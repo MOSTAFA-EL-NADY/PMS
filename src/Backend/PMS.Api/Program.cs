@@ -16,5 +16,5 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.MapControllers();
-
+app.UseAuthentication();
 app.Run();
