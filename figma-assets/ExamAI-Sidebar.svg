@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="600" viewBox="0 0 256 600" fill="none">
+  <rect width="256" height="600" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1"/>
+  <rect x="24" y="24" width="80" height="32" rx="4" fill="#2563EB"/>
+  <text x="64" y="44" font-family="Inter, sans-serif" font-size="18" font-weight="600" fill="#FFFFFF" text-anchor="middle">ExamAI</text>
+  <rect x="24" y="96" width="208" height="40" rx="8" fill="#F3F4F6"/>
+  <text x="128" y="122" font-family="Inter, sans-serif" font-size="14" font-weight="500" fill="#111827" text-anchor="middle">Dashboard</text>
+  <rect x="24" y="144" width="208" height="40" rx="8" fill="none"/>
+  <text x="128" y="170" font-family="Inter, sans-serif" font-size="14" font-weight="400" fill="#4B5563" text-anchor="middle">Exams</text>
+  <rect x="24" y="192" width="208" height="40" rx="8" fill="none"/>
+  <text x="128" y="218" font-family="Inter, sans-serif" font-size="14" font-weight="400" fill="#4B5563" text-anchor="middle">Courses</text>
+  <rect x="24" y="240" width="208" height="40" rx="8" fill="none"/>
+  <text x="128" y="266" font-family="Inter, sans-serif" font-size="14" font-weight="400" fill="#4B5563" text-anchor="middle">Analytics</text>
+  <line x1="24" y1="520" x2="232" y2="520" stroke="#E5E7EB" stroke-width="1"/>
+  <rect x="24" y="540" width="80" height="40" rx="20" fill="#F3F4F6"/>
+  <text x="64" y="565" font-family="Inter, sans-serif" font-size="14" font-weight="500" fill="#111827" text-anchor="middle">User</text>
+</svg>

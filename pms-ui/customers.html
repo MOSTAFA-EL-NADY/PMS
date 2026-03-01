@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PMS — Customers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #0a0a0f;
+      --bg-sidebar: rgba(20, 20, 30, 0.95);
+      --bg-panel: rgba(25, 25, 40, 0.6);
+      --bg-card: rgba(35, 35, 50, 0.8);
+      --bg-card-hover: rgba(40, 40, 60, 0.9);
+      --bg-input: rgba(15, 15, 25, 0.6);
+      --color-primary: #8b5cf6;
+      --color-primary-hover: #7c3aed;
+      --color-primary-light: #a78bfa;
+      --color-primary-subtle: rgba(139, 92, 246, 0.12);
+      --color-success: #22c55e;
+      --color-success-subtle: rgba(34, 197, 94, 0.12);
+      --color-warning: #eab308;
+      --color-warning-subtle: rgba(234, 179, 8, 0.12);
+      --color-error: #ef4444;
+      --color-error-subtle: rgba(239, 68, 68, 0.12);
+      --color-info: #3b82f6;
+      --accent-teal: #14b8a6;
+      --accent-orange: #f97316;
+      --accent-pink: #ec4899;
+      --accent-blue: #3b82f6;
+      --text-primary: #ffffff;
+      --text-secondary: rgba(255, 255, 255, 0.8);
+      --text-muted: rgba(255, 255, 255, 0.6);
+      --text-disabled: rgba(255, 255, 255, 0.3);
+      --border-default: rgba(255, 255, 255, 0.06);
+      --border-hover: rgba(255, 255, 255, 0.12);
+      --shadow-panel: 0 0 60px rgba(139, 92, 246, 0.06);
+      --shadow-card-hover: 0 4px 20px rgba(0, 0, 0, 0.3);
+      --shadow-focus: 0 0 0 3px rgba(139, 92, 246, 0.25);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* ==================== PARTICLE CANVAS ==================== */
+    #particle-canvas {
+      position: fixed; top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0; pointer-events: none;
+    }
+    .glow-overlay {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(120, 80, 200, 0.15), transparent),
+        radial-gradient(ellipse 60% 40% at 80% 50%, rgba(90, 60, 180, 0.1), transparent),
+        radial-gradient(ellipse 50% 30% at 20% 60%, rgba(80, 100, 220, 0.08), transparent);
+    }
+
+    /* ==================== APP SHELL ==================== */
+    .app { position: relative; z-index: 2; display: flex; min-height: 100vh; }
+
+    /* ==================== TOP BAR ==================== */
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+      height: 56px; display: flex; align-items: center; gap: 16px;
+      padding: 0 24px;
+      background: rgba(12, 12, 20, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-default);
+    }
+    .topbar-hamburger {
+      display: none; width: 40px; height: 40px; border-radius: 8px;
+      border: none; background: transparent; color: var(--text-muted); cursor: pointer;
+      align-items: center; justify-content: center;
+    }
+    .topbar-store {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border-default);
+      border-radius: 8px; padding: 6px 14px; cursor: pointer; color: var(--text-primary);
+      font-size: 14px; font-weight: 500; font-family: inherit;
+    }
+    .topbar-store svg { width: 16px; height: 16px; color: var(--text-muted); }
+    .topbar-spacer { flex: 1; }
+    .topbar-search {
+      width: 280px; height: 36px; display: flex; align-items: center; gap: 8px;
+      background: var(--bg-input); border: 1px solid var(--border-default);
+      border-radius: 8px; padding: 0 12px; transition: border-color 0.15s;
+    }
+    .topbar-search:focus-within { border-color: var(--color-primary); box-shadow: var(--shadow-focus); }
+    .topbar-search svg { width: 16px; height: 16px; color: var(--text-muted); flex-shrink: 0; }
+    .topbar-search input {
+      flex: 1; background: none; border: none; outline: none;
+      color: var(--text-primary); font-size: 13px; font-family: inherit;
+    }
+    .topbar-search input::placeholder { color: var(--text-muted); }
+    .topbar-notif {
+      position: relative; width: 40px; height: 40px; border-radius: 8px;
+      border: none; background: transparent; color: var(--text-muted); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; transition: color 0.15s;
+    }
+    .topbar-notif:hover { color: var(--text-primary); background: rgba(255,255,255,0.04); }
+    .topbar-notif svg { width: 20px; height: 20px; }
+    .notif-dot {
+      position: absolute; top: 8px; right: 8px;
+      width: 8px; height: 8px; background: var(--color-error); border-radius: 50%;
+      border: 2px solid rgba(12, 12, 20, 0.85);
+    }
+    .topbar-user {
+      display: flex; align-items: center; gap: 10px; cursor: pointer;
+      padding: 4px 8px; border-radius: 8px; transition: background 0.15s;
+    }
+    .topbar-user:hover { background: rgba(255,255,255,0.04); }
+    .topbar-avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 600; color: white;
+    }
+    .topbar-user-name { font-size: 14px; font-weight: 500; }
+    .topbar-user svg { width: 16px; height: 16px; color: var(--text-muted); }
+
+    /* ==================== SIDEBAR ==================== */
+    .sidebar {
+      position: fixed; top: 56px; left: 0; bottom: 0; width: 260px;
+      background: var(--bg-sidebar);
+      backdrop-filter: blur(12px);
+      border-right: 1px solid var(--border-default);
+      padding: 16px 12px;
+      overflow-y: auto; z-index: 150;
+      display: flex; flex-direction: column;
+    }
+    .sidebar-brand {
+      display: flex; align-items: center; gap: 10px;
+      padding: 4px 12px 16px; border-bottom: 1px solid var(--border-default); margin-bottom: 8px;
+    }
+    .sidebar-brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover));
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .sidebar-brand-icon svg { width: 20px; height: 20px; color: white; }
+    .sidebar-brand-text { font-size: 18px; font-weight: 600; }
+    .sidebar-brand-sub { font-size: 11px; color: var(--text-muted); margin-top: -2px; }
+    .nav-group { margin-bottom: 8px; }
+    .nav-group-label {
+      font-size: 10px; font-weight: 600; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.08em;
+      padding: 12px 16px 6px;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 16px; border-radius: 10px;
+      color: var(--text-secondary); text-decoration: none;
+      font-size: 14px; font-weight: 500; margin-bottom: 2px;
+      transition: all 0.15s; position: relative; cursor: pointer;
+      border: none; background: none; width: 100%; text-align: left; font-family: inherit;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.04); color: var(--text-primary); }
+    .nav-item.active {
+      background: var(--color-primary-subtle); color: var(--color-primary-light);
+      border-left: 3px solid var(--color-primary);
+    }
+    .nav-item.active svg { color: var(--color-primary-light); }
+    .nav-item svg { width: 20px; height: 20px; color: var(--text-muted); flex-shrink: 0; }
+    .nav-badge {
+      margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px;
+      border-radius: 9999px; font-size: 10px; font-weight: 600; color: white;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .nav-badge.primary { background: var(--color-primary); }
+    .nav-badge.error { background: var(--color-error); }
+    .sidebar-spacer { flex: 1; }
+    .sidebar-footer {
+      padding: 12px; border-top: 1px solid var(--border-default); margin-top: 8px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .sidebar-footer-avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 600; color: white; flex-shrink: 0;
+    }
+    .sidebar-footer-info { flex: 1; min-width: 0; }
+    .sidebar-footer-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-footer-role { font-size: 11px; color: var(--text-muted); }
+    .sidebar-footer-logout {
+      width: 32px; height: 32px; border-radius: 8px; border: none;
+      background: transparent; color: var(--text-muted); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .sidebar-footer-logout:hover { color: var(--color-error); background: var(--color-error-subtle); }
+    .sidebar-footer-logout svg { width: 18px; height: 18px; }
+
+    /* ==================== MAIN CONTENT ==================== */
+    .main { flex: 1; margin-left: 260px; margin-top: 56px; padding: 32px; }
+    .main-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-default);
+      border-radius: 16px; padding: 32px;
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-panel);
+    }
+
+    /* ==================== PAGE HEADER ==================== */
+    .page-header {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      margin-bottom: 24px; flex-wrap: wrap; gap: 16px;
+    }
+    .breadcrumb {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12px; color: var(--text-muted); margin-bottom: 4px;
+    }
+    .breadcrumb a { color: var(--text-muted); text-decoration: none; }
+    .breadcrumb a:hover { color: var(--text-primary); }
+    .breadcrumb svg { width: 12px; height: 12px; }
+    .page-title { font-size: 24px; font-weight: 700; }
+    .page-header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 18px; border-radius: 8px; font-size: 13px; font-weight: 500;
+      border: none; background: var(--color-primary); color: white;
+      cursor: pointer; font-family: inherit; transition: all 0.15s;
+    }
+    .btn-primary:hover { background: var(--color-primary-hover); }
+    .btn-primary svg { width: 16px; height: 16px; }
+    .btn-secondary {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
+      border: 1px solid rgba(255,255,255,0.2); background: transparent;
+      color: white; cursor: pointer; font-family: inherit; transition: all 0.15s;
+    }
+    .btn-secondary:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.3); }
+    .btn-secondary svg { width: 16px; height: 16px; }
+
+    /* ==================== TABS ==================== */
+    .tab-bar {
+      display: flex; gap: 0; border-bottom: 1px solid var(--border-default);
+      margin-bottom: 24px;
+    }
+    .tab-btn {
+      padding: 12px 24px; font-size: 14px; font-weight: 500;
+      border: none; background: transparent; color: var(--text-muted);
+      cursor: pointer; font-family: inherit; position: relative;
+      transition: color 0.15s;
+    }
+    .tab-btn:hover { color: var(--text-primary); }
+    .tab-btn.active { color: var(--color-primary-light); }
+    .tab-btn.active::after {
+      content: ''; position: absolute; bottom: -1px; left: 0; right: 0;
+      height: 2px; background: var(--color-primary); border-radius: 2px 2px 0 0;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ==================== TABLE TOOLBAR ==================== */
+    .table-toolbar {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;
+    }
+    .toolbar-search {
+      width: 260px; height: 36px; display: flex; align-items: center; gap: 8px;
+      background: var(--bg-input); border: 1px solid var(--border-default);
+      border-radius: 8px; padding: 0 12px; transition: border-color 0.15s;
+    }
+    .toolbar-search:focus-within { border-color: var(--color-primary); box-shadow: var(--shadow-focus); }
+    .toolbar-search svg { width: 16px; height: 16px; color: var(--text-muted); flex-shrink: 0; }
+    .toolbar-search input {
+      flex: 1; background: none; border: none; outline: none;
+      color: var(--text-primary); font-size: 13px; font-family: inherit;
+    }
+    .toolbar-search input::placeholder { color: var(--text-muted); }
+    .toolbar-select {
+      height: 36px; padding: 0 32px 0 12px; border-radius: 8px;
+      background: var(--bg-input); border: 1px solid var(--border-default);
+      color: var(--text-secondary); font-size: 13px; font-family: inherit;
+      cursor: pointer; transition: border-color 0.15s;
+      -webkit-appearance: none; -moz-appearance: none; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.6)' stroke-width='2' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 10px center;
+    }
+    .toolbar-select:focus { border-color: var(--color-primary); outline: none; box-shadow: var(--shadow-focus); }
+    .toolbar-select option { background: #1a1a2e; color: white; }
+
+    /* ==================== CUSTOMER TABLE ==================== */
+    .table-card {
+      background: var(--bg-card); border: 1px solid var(--border-default);
+      border-radius: 12px; overflow: hidden;
+    }
+    .cust-table { width: 100%; border-collapse: collapse; }
+    .cust-table thead th {
+      font-size: 11px; font-weight: 600; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.05em;
+      text-align: left; padding: 14px 12px;
+      background: rgba(255, 255, 255, 0.02);
+      border-bottom: 1px solid var(--border-default);
+      position: sticky; top: 0; z-index: 10; white-space: nowrap;
+    }
+    .cust-table thead th.right { text-align: right; }
+    .cust-table thead th.center { text-align: center; }
+    .cust-table tbody td {
+      font-size: 14px; padding: 12px; border-bottom: 1px solid var(--border-default);
+      vertical-align: middle;
+    }
+    .cust-table tbody tr { transition: background 0.15s; cursor: pointer; }
+    .cust-table tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
+    .cust-table tbody tr:last-child td { border-bottom: none; }
+
+    .customer-cell { display: flex; align-items: center; gap: 12px; }
+    .customer-avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 600; color: white; flex-shrink: 0;
+    }
+    .customer-avatar.a { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+    .customer-avatar.b { background: linear-gradient(135deg, #14b8a6, #0d9488); }
+    .customer-avatar.c { background: linear-gradient(135deg, #f97316, #ea580c); }
+    .customer-avatar.d { background: linear-gradient(135deg, #ec4899, #db2777); }
+    .customer-avatar.e { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+    .customer-name { font-weight: 500; }
+    .customer-joined { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+    .td-muted { color: var(--text-muted); font-size: 13px; }
+    .td-right { text-align: right; }
+
+    .tier-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 10px; border-radius: 9999px; font-size: 12px; font-weight: 500;
+    }
+    .tier-badge.bronze { background: rgba(249, 115, 22, 0.12); color: var(--accent-orange); }
+    .tier-badge.silver { background: rgba(255, 255, 255, 0.08); color: var(--text-secondary); }
+    .tier-badge.gold { background: rgba(234, 179, 8, 0.12); color: var(--color-warning); }
+    .tier-badge.platinum { background: rgba(139, 92, 246, 0.12); color: var(--color-primary-light); }
+
+    .action-btn {
+      width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--border-default);
+      background: transparent; color: var(--text-muted); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; transition: all 0.15s;
+    }
+    .action-btn:hover { background: rgba(255,255,255,0.04); color: var(--text-primary); border-color: var(--border-hover); }
+    .action-btn svg { width: 16px; height: 16px; }
+    .actions-cell { display: flex; gap: 6px; justify-content: flex-end; }
+
+    /* ==================== PAGINATION ==================== */
+    .pagination {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 0 0; border-top: 1px solid var(--border-default); margin-top: 16px;
+    }
+    .pagination-info { font-size: 13px; color: var(--text-muted); }
+    .pagination-btns { display: flex; gap: 4px; }
+    .page-btn {
+      min-width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--border-default);
+      background: transparent; color: var(--text-muted); cursor: pointer;
+      font-size: 13px; font-weight: 500; font-family: inherit;
+      display: inline-flex; align-items: center; justify-content: center; transition: all 0.15s;
+    }
+    .page-btn:hover { background: rgba(255,255,255,0.04); color: var(--text-primary); }
+    .page-btn.active { background: var(--color-primary); color: white; border-color: var(--color-primary); }
+    .page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .page-btn svg { width: 16px; height: 16px; }
+
+    /* ==================== SEGMENTS TAB ==================== */
+    .segments-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .segment-card {
+      background: var(--bg-card); border: 1px solid var(--border-default);
+      border-radius: 12px; padding: 24px; transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .segment-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-hover); }
+    .segment-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .segment-card-title { font-size: 16px; font-weight: 600; }
+    .segment-card-count { font-size: 13px; color: var(--text-muted); }
+    .segment-card-desc { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5; }
+    .segment-stat-row { display: flex; gap: 16px; }
+    .segment-stat { flex: 1; }
+    .segment-stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+    .segment-stat-value { font-size: 18px; font-weight: 700; }
+
+    /* ==================== LOYALTY TAB ==================== */
+    .loyalty-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .loyalty-tier-card {
+      background: var(--bg-card); border: 1px solid var(--border-default);
+      border-radius: 12px; padding: 24px; text-align: center;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .loyalty-tier-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-hover); }
+    .loyalty-tier-icon {
+      width: 48px; height: 48px; border-radius: 50%; margin: 0 auto 12px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .loyalty-tier-icon svg { width: 24px; height: 24px; }
+    .loyalty-tier-icon.bronze { background: rgba(249, 115, 22, 0.12); color: var(--accent-orange); }
+    .loyalty-tier-icon.silver { background: rgba(255, 255, 255, 0.08); color: var(--text-secondary); }
+    .loyalty-tier-icon.gold { background: rgba(234, 179, 8, 0.12); color: var(--color-warning); }
+    .loyalty-tier-icon.platinum { background: rgba(139, 92, 246, 0.12); color: var(--color-primary-light); }
+    .loyalty-tier-name { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+    .loyalty-tier-range { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
+    .loyalty-tier-members { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+    .loyalty-tier-label { font-size: 12px; color: var(--text-muted); }
+    .loyalty-rules-card {
+      background: var(--bg-card); border: 1px solid var(--border-default);
+      border-radius: 12px; padding: 24px; margin-top: 24px;
+    }
+    .loyalty-rules-card h3 { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+    .rule-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 0; border-bottom: 1px solid var(--border-default);
+    }
+    .rule-row:last-child { border-bottom: none; }
+    .rule-info { display: flex; align-items: center; gap: 12px; }
+    .rule-icon {
+      width: 36px; height: 36px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .rule-icon svg { width: 18px; height: 18px; }
+    .rule-icon.teal { background: rgba(20, 184, 166, 0.12); color: var(--accent-teal); }
+    .rule-icon.orange { background: rgba(249, 115, 22, 0.12); color: var(--accent-orange); }
+    .rule-icon.blue { background: rgba(59, 130, 246, 0.12); color: var(--accent-blue); }
+    .rule-icon.pink { background: rgba(236, 72, 153, 0.12); color: var(--accent-pink); }
+    .rule-name { font-size: 14px; font-weight: 500; }
+    .rule-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .rule-value { font-size: 14px; font-weight: 600; color: var(--color-primary-light); }
+    .rule-toggle {
+      width: 44px; height: 24px; border-radius: 12px; border: none;
+      background: rgba(255,255,255,0.1); cursor: pointer; position: relative;
+      transition: background 0.2s;
+    }
+    .rule-toggle.on { background: var(--color-primary); }
+    .rule-toggle::after {
+      content: ''; position: absolute; top: 3px; left: 3px;
+      width: 18px; height: 18px; border-radius: 50%; background: white;
+      transition: transform 0.2s;
+    }
+    .rule-toggle.on::after { transform: translateX(20px); }
+
+    /* ==================== CUSTOMER DRAWER ==================== */
+    .drawer-overlay {
+      position: fixed; inset: 0; z-index: 300;
+      background: rgba(0, 0, 0, 0.5); opacity: 0;
+      pointer-events: none; transition: opacity 0.3s;
+    }
+    .drawer-overlay.open { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: fixed; top: 0; right: -500px; bottom: 0; z-index: 301;
+      width: 480px; background: var(--bg-sidebar);
+      border-left: 1px solid var(--border-default);
+      backdrop-filter: blur(16px);
+      overflow-y: auto; transition: right 0.3s ease;
+    }
+    .drawer.open { right: 0; }
+    .drawer-header {
+      padding: 24px; border-bottom: 1px solid var(--border-default);
+      display: flex; align-items: flex-start; justify-content: space-between;
+    }
+    .drawer-close {
+      width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--border-default);
+      background: transparent; color: var(--text-muted); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+    }
+    .drawer-close:hover { background: rgba(255,255,255,0.04); color: var(--text-primary); }
+    .drawer-close svg { width: 18px; height: 18px; }
+    .drawer-profile { display: flex; align-items: center; gap: 16px; }
+    .drawer-avatar {
+      width: 56px; height: 56px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: 700; color: white; flex-shrink: 0;
+    }
+    .drawer-name { font-size: 18px; font-weight: 600; }
+    .drawer-meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+    .drawer-points { font-size: 13px; color: var(--text-muted); }
+    .drawer-contact {
+      padding: 16px 24px; display: flex; gap: 24px;
+      border-bottom: 1px solid var(--border-default);
+    }
+    .drawer-contact-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); }
+    .drawer-contact-item svg { width: 14px; height: 14px; color: var(--text-muted); flex-shrink: 0; }
+
+    .drawer-tabs {
+      display: flex; border-bottom: 1px solid var(--border-default);
+    }
+    .drawer-tab {
+      flex: 1; padding: 12px; font-size: 13px; font-weight: 500;
+      border: none; background: transparent; color: var(--text-muted);
+      cursor: pointer; font-family: inherit; text-align: center; position: relative;
+      transition: color 0.15s;
+    }
+    .drawer-tab:hover { color: var(--text-primary); }
+    .drawer-tab.active { color: var(--color-primary-light); }
+    .drawer-tab.active::after {
+      content: ''; position: absolute; bottom: -1px; left: 0; right: 0;
+      height: 2px; background: var(--color-primary);
+    }
+    .drawer-panel { display: none; padding: 24px; }
+    .drawer-panel.active { display: block; }
+
+    .drawer-kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 20px; }
+    .drawer-kpi {
+      background: var(--bg-card); border: 1px solid var(--border-default);
+      border-radius: 10px; padding: 16px;
+    }
+    .drawer-kpi-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+    .drawer-kpi-value { font-size: 20px; font-weight: 700; }
+    .drawer-kpi-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    .drawer-section-title { font-size: 13px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 12px; }
+    .top-categories { display: flex; gap: 8px; flex-wrap: wrap; }
+    .cat-chip {
+      padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 500;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border-default);
+      color: var(--text-secondary);
+    }
+
+    .drawer-history-table { width: 100%; border-collapse: collapse; }
+    .drawer-history-table thead th {
+      font-size: 11px; font-weight: 600; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.04em;
+      text-align: left; padding: 10px 8px;
+      border-bottom: 1px solid var(--border-default);
+    }
+    .drawer-history-table tbody td {
+      font-size: 13px; padding: 10px 8px;
+      border-bottom: 1px solid var(--border-default);
+    }
+    .drawer-history-table tbody tr:last-child td { border-bottom: none; }
+
+    .loyalty-progress { margin-bottom: 20px; }
+    .loyalty-progress-header { display: flex; justify-content: space-between; margin-bottom: 8px; }
+    .loyalty-progress-tier { font-size: 14px; font-weight: 500; }
+    .loyalty-progress-pts { font-size: 13px; color: var(--text-muted); }
+    .progress-track {
+      width: 100%; height: 8px; border-radius: 4px;
+      background: rgba(255,255,255,0.08); overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; border-radius: 4px;
+      background: linear-gradient(90deg, var(--color-primary), var(--color-primary-light));
+      transition: width 0.5s ease;
+    }
+    .loyalty-progress-labels { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--text-muted); }
+    .add-points-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 20px; border-radius: 8px; font-size: 13px; font-weight: 500;
+      border: none; background: var(--color-primary); color: white;
+      cursor: pointer; font-family: inherit; transition: all 0.15s;
+      margin-top: 16px;
+    }
+    .add-points-btn:hover { background: var(--color-primary-hover); }
+    .add-points-btn svg { width: 16px; height: 16px; }
+
+    .points-history { margin-top: 20px; }
+    .points-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 0; border-bottom: 1px solid var(--border-default);
+    }
+    .points-row:last-child { border-bottom: none; }
+    .points-row-info { font-size: 13px; }
+    .points-row-date { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .points-row-amount { font-size: 14px; font-weight: 600; }
+    .points-row-amount.positive { color: var(--color-success); }
+    .points-row-amount.negative { color: var(--color-error); }
+
+    /* ==================== RESPONSIVE ==================== */
+    @media (max-width: 1280px) {
+      .segments-grid { grid-template-columns: repeat(2, 1fr); }
+      .loyalty-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 1024px) {
+      .sidebar { width: 72px; padding: 12px 8px; }
+      .sidebar-brand-text, .sidebar-brand-sub,
+      .nav-item span, .nav-group-label, .nav-badge,
+      .sidebar-footer-info, .sidebar-footer-logout { display: none; }
+      .sidebar-brand { padding: 4px 0 12px; justify-content: center; }
+      .nav-item { justify-content: center; padding: 12px; }
+      .sidebar-footer { justify-content: center; }
+      .main { margin-left: 72px; }
+    }
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .topbar-hamburger { display: flex; }
+      .main { margin-left: 0; padding: 24px 16px; }
+      .segments-grid { grid-template-columns: 1fr; }
+      .loyalty-grid { grid-template-columns: 1fr; }
+      .topbar-search { width: 180px; }
+      .topbar-user-name { display: none; }
+      .drawer { width: 100%; right: -100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="particle-canvas"></canvas>
+  <div class="glow-overlay"></div>
+
+  <header class="topbar">
+    <button class="topbar-hamburger">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <button class="topbar-store">
+      Downtown Store
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input type="text" placeholder="Search products, orders..">
+    </div>
+    <button class="topbar-notif">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span class="notif-dot"></span>
+    </button>
+    <div class="topbar-user">
+      <div class="topbar-avatar">JD</div>
+      <span class="topbar-user-name">John Doe</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+  </header>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="sidebar-brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        </div>
+        <div>
+          <div class="sidebar-brand-text">PMS</div>
+          <div class="sidebar-brand-sub">Downtown Store</div>
+        </div>
+      </div>
+
+      <nav class="nav-group">
+        <a href="dashboard.html" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Dashboard</span>
+        </a>
+        <a href="pos.html" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          <span>POS</span>
+          <span class="nav-badge primary">3</span>
+        </a>
+        <a href="products.html" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16.5 9.4l-9-5.19"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          <span>Products</span>
+        </a>
+        <a href="inventory.html" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35z"/><path d="M6 18h12"/><path d="M6 14h12"/></svg>
+          <span>Inventory</span>
+          <span class="nav-badge error">5</span>
+        </a>
+        <a href="customers.html" class="nav-item active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Customers</span>
+        </a>
+        <a href="reports.html" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>Reports</span>
+        </a>
+      </nav>
+
+      <nav class="nav-group">
+        <div class="nav-group-label">Operations</div>
+        <a href="#" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Purchases</span>
+        </a>
+        <a href="#" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+          <span>Suppliers</span>
+        </a>
+      </nav>
+
+      <nav class="nav-group">
+        <div class="nav-group-label">Commerce</div>
+        <a href="#" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+          <span>Pricing & Promos</span>
+        </a>
+        <a href="#" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          <span>Returns</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+
+      <nav class="nav-group">
+        <a href="#" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-footer-avatar">JD</div>
+        <div class="sidebar-footer-info">
+          <div class="sidebar-footer-name">John Doe</div>
+          <div class="sidebar-footer-role">Manager</div>
+        </div>
+        <button class="sidebar-footer-logout">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="main-panel">
+        <div class="page-header">
+          <div class="page-header-left">
+            <div class="breadcrumb">
+              <a href="dashboard.html">Home</a>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+              <span>Customers</span>
+            </div>
+            <h1 class="page-title">Customers</h1>
+          </div>
+          <div class="page-header-right">
+            <button class="btn-primary" id="addCustomerBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Add Customer
+            </button>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="customers">Customers</button>
+          <button class="tab-btn" data-tab="segments">Segments</button>
+          <button class="tab-btn" data-tab="loyalty">Loyalty Rules</button>
+        </div>
+
+        <!-- Customers Tab -->
+        <div class="tab-panel active" id="tab-customers">
+          <div class="table-toolbar">
+            <div class="toolbar-search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+              <input type="text" placeholder="Search by name, phone, email...">
+            </div>
+            <select class="toolbar-select">
+              <option>All Tiers</option>
+              <option>Bronze</option>
+              <option>Silver</option>
+              <option>Gold</option>
+              <option>Platinum</option>
+            </select>
+            <select class="toolbar-select">
+              <option>All Segments</option>
+              <option>VIP</option>
+              <option>Regular</option>
+              <option>At Risk</option>
+              <option>New</option>
+            </select>
+          </div>
+
+          <div class="table-card">
+            <table class="cust-table">
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Phone</th>
+                  <th>Email</th>
+                  <th class="right">Points</th>
+                  <th class="center">Tier</th>
+                  <th class="right">LTV</th>
+                  <th class="right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="customerTableBody">
+                <tr onclick="openDrawer(0)">
+                  <td><div class="customer-cell"><div class="customer-avatar a">SK</div><div><div class="customer-name">Sophia Kumar</div><div class="customer-joined">Joined Jan 2024</div></div></div></td>
+                  <td class="td-muted">+1 (555) 234-8901</td>
+                  <td class="td-muted">sophia.kumar@email.com</td>
+                  <td class="td-right" style="font-weight:600">4,820</td>
+                  <td class="td-right" style="text-align:center"><span class="tier-badge gold">Gold</span></td>
+                  <td class="td-right" style="font-weight:600">$12,450</td>
+                  <td><div class="actions-cell"><button class="action-btn" title="View"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="action-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button></div></td>
+                </tr>
+                <tr onclick="openDrawer(1)">
+                  <td><div class="customer-cell"><div class="customer-avatar b">ML</div><div><div class="customer-name">Marcus Lee</div><div class="customer-joined">Joined Mar 2024</div></div></div></td>
+                  <td class="td-muted">+1 (555) 345-6789</td>
+                  <td class="td-muted">marcus.lee@email.com</td>
+                  <td class="td-right" style="font-weight:600">2,340</td>
+                  <td class="td-right" style="text-align:center"><span class="tier-badge silver">Silver</span></td>
+                  <td class="td-right" style="font-weight:600">$7,830</td>
+                  <td><div class="actions-cell"><button class="action-btn" title="View"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="action-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button></div></td>
+                </tr>
+                <tr onclick="openDrawer(2)">
+                  <td><div class="customer-cell"><div class="customer-avatar c">AR</div><div><div class="customer-name">Aisha Rahman</div><div class="customer-joined">Joined Nov 2023</div></div></div></td>
+                  <td class="td-muted">+1 (555) 456-1234</td>
+                  <td class="td-muted">aisha.r@email.com</td>
+                  <td class="td-right" style="font-weight:600">7,150</td>
+                  <td class="td-right" style="text-align:center"><span class="tier-badge platinum">Platinum</span></td>
+                  <td class="td-right" style="font-weight:600">$22,100</td>
+                  <td><div class="actions-cell"><button class="action-btn" title="View"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="action-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button></div></td>
+                </tr>
+                <tr onclick="openDrawer(3)">
+                  <td><div class="customer-cell"><div class="customer-avatar d">JP</div><div><div class="customer-name">James Patel</div><div class="customer-joined">Joined Jun 2024</div></div></div></td>
+                  <td class="td-muted">+1 (555) 567-4321</td>
+                  <td class="td-muted">jpatel@email.com</td>
+                  <td class="td-right" style="font-weight:600">890</td>
+                  <td class="td-right" style="text-align:center"><span class="tier-badge bronze">Bronze</span></td>
+                  <td class="td-right" style="font-weight:600">$2,450</td>
+                  <td><div class="actions-cell"><button class="action-btn" title="View"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="action-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button></div></td>
+                </tr>
+                <tr onclick="openDrawer(4)">
+                  <td><div class="customer-cell"><div class="customer-avatar e">EW</div><div><div class="customer-name">Elena Wu</div><div class="customer-joined">Joined Aug 2024</div></div></div></td>
+                  <td class="td-muted">+1 (555) 678-5432</td>
+                  <td class="td-muted">elena.wu@email.com</td>
+                  <td class="td-right" style="font-weight:600">1,560</td>
+                  <td class="td-right" style="text-align:center"><span class="tier-badge silver">Silver</span></td>
+                  <td class="td-right" style="font-weight:600">$5,200</td>
+                  <td><div class="actions-cell"><button class="action-btn" title="View"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="action-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button></div></td>
+                </tr>
+                <tr onclick="openDrawer(5)">
+                  <td><div class="customer-cell"><div class="customer-avatar a">DM</div><div><div class="customer-name">David Martinez</div><div class="customer-joined">Joined Feb 2024</div></div></div></td>
+                  <td class="td-muted">+1 (555) 789-6543</td>
+                  <td class="td-muted">d.martinez@email.com</td>
+                  <td class="td-right" style="font-weight:600">3,720</td>
+                  <td class="td-right" style="text-align:center"><span class="tier-badge gold">Gold</span></td>
+                  <td class="td-right" style="font-weight:600">$9,800</td>
+                  <td><div class="actions-cell"><button class="action-btn" title="View"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="action-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button></div></td>
+                </tr>
+                <tr onclick="openDrawer(6)">
+                  <td><div class="customer-cell"><div class="customer-avatar b">RJ</div><div><div class="customer-name">Rachel Johnson</div><div class="customer-joined">Joined Dec 2023</div></div></div></td>
+                  <td class="td-muted">+1 (555) 890-7654</td>
+                  <td class="td-muted">rachel.j@email.com</td>
+                  <td class="td-right" style="font-weight:600">5,480</td>
+                  <td class="td-right" style="text-align:center"><span class="tier-badge gold">Gold</span></td>
+                  <td class="td-right" style="font-weight:600">$15,300</td>
+                  <td><div class="actions-cell"><button class="action-btn" title="View"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="action-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button></div></td>
+                </tr>
+                <tr onclick="openDrawer(7)">
+                  <td><div class="customer-cell"><div class="customer-avatar c">OT</div><div><div class="customer-name">Omar Thompson</div><div class="customer-joined">Joined Sep 2024</div></div></div></td>
+                  <td class="td-muted">+1 (555) 901-8765</td>
+                  <td class="td-muted">omar.t@email.com</td>
+                  <td class="td-right" style="font-weight:600">420</td>
+                  <td class="td-right" style="text-align:center"><span class="tier-badge bronze">Bronze</span></td>
+                  <td class="td-right" style="font-weight:600">$1,280</td>
+                  <td><div class="actions-cell"><button class="action-btn" title="View"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="action-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button></div></td>
+                </tr>
+                <tr onclick="openDrawer(8)">
+                  <td><div class="customer-cell"><div class="customer-avatar d">LC</div><div><div class="customer-name">Lisa Chen</div><div class="customer-joined">Joined Apr 2024</div></div></div></td>
+                  <td class="td-muted">+1 (555) 012-9876</td>
+                  <td class="td-muted">lisa.chen@email.com</td>
+                  <td class="td-right" style="font-weight:600">3,100</td>
+                  <td class="td-right" style="text-align:center"><span class="tier-badge silver">Silver</span></td>
+                  <td class="td-right" style="font-weight:600">$8,650</td>
+                  <td><div class="actions-cell"><button class="action-btn" title="View"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="action-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button></div></td>
+                </tr>
+                <tr onclick="openDrawer(9)">
+                  <td><div class="customer-cell"><div class="customer-avatar e">NK</div><div><div class="customer-name">Nathan Kim</div><div class="customer-joined">Joined Jul 2024</div></div></div></td>
+                  <td class="td-muted">+1 (555) 123-0987</td>
+                  <td class="td-muted">n.kim@email.com</td>
+                  <td class="td-right" style="font-weight:600">1,980</td>
+                  <td class="td-right" style="text-align:center"><span class="tier-badge silver">Silver</span></td>
+                  <td class="td-right" style="font-weight:600">$6,100</td>
+                  <td><div class="actions-cell"><button class="action-btn" title="View"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="action-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button></div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pagination">
+            <div class="pagination-info">Showing 1-10 of 248 customers</div>
+            <div class="pagination-btns">
+              <button class="page-btn" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
+              <button class="page-btn active">1</button>
+              <button class="page-btn">2</button>
+              <button class="page-btn">3</button>
+              <button class="page-btn">...</button>
+              <button class="page-btn">25</button>
+              <button class="page-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Segments Tab -->
+        <div class="tab-panel" id="tab-segments">
+          <div class="segments-grid">
+            <div class="segment-card" style="border-left:3px solid var(--color-primary)">
+              <div class="segment-card-header">
+                <div class="segment-card-title">VIP Customers</div>
+                <div class="segment-card-count">42 members</div>
+              </div>
+              <div class="segment-card-desc">High-value customers with LTV above $10,000 and 5+ purchases in the last 90 days.</div>
+              <div class="segment-stat-row">
+                <div class="segment-stat"><div class="segment-stat-label">Avg LTV</div><div class="segment-stat-value">$18,200</div></div>
+                <div class="segment-stat"><div class="segment-stat-label">Avg Orders</div><div class="segment-stat-value">24</div></div>
+              </div>
+            </div>
+            <div class="segment-card" style="border-left:3px solid var(--accent-teal)">
+              <div class="segment-card-header">
+                <div class="segment-card-title">Regular Shoppers</div>
+                <div class="segment-card-count">128 members</div>
+              </div>
+              <div class="segment-card-desc">Consistent buyers with monthly purchases and moderate spending patterns.</div>
+              <div class="segment-stat-row">
+                <div class="segment-stat"><div class="segment-stat-label">Avg LTV</div><div class="segment-stat-value">$4,500</div></div>
+                <div class="segment-stat"><div class="segment-stat-label">Avg Orders</div><div class="segment-stat-value">8</div></div>
+              </div>
+            </div>
+            <div class="segment-card" style="border-left:3px solid var(--color-warning)">
+              <div class="segment-card-header">
+                <div class="segment-card-title">At Risk</div>
+                <div class="segment-card-count">35 members</div>
+              </div>
+              <div class="segment-card-desc">Previously active customers with no purchases in 60+ days. Re-engagement recommended.</div>
+              <div class="segment-stat-row">
+                <div class="segment-stat"><div class="segment-stat-label">Avg LTV</div><div class="segment-stat-value">$6,100</div></div>
+                <div class="segment-stat"><div class="segment-stat-label">Days Since</div><div class="segment-stat-value">82</div></div>
+              </div>
+            </div>
+            <div class="segment-card" style="border-left:3px solid var(--color-success)">
+              <div class="segment-card-header">
+                <div class="segment-card-title">New Customers</div>
+                <div class="segment-card-count">43 members</div>
+              </div>
+              <div class="segment-card-desc">Customers joined within the last 30 days. First purchase conversion tracking active.</div>
+              <div class="segment-stat-row">
+                <div class="segment-stat"><div class="segment-stat-label">Conversion</div><div class="segment-stat-value">68%</div></div>
+                <div class="segment-stat"><div class="segment-stat-label">Avg Ticket</div><div class="segment-stat-value">$85</div></div>
+              </div>
+            </div>
+            <div class="segment-card" style="border-left:3px solid var(--accent-pink)">
+              <div class="segment-card-header">
+                <div class="segment-card-title">High Spenders</div>
+                <div class="segment-card-count">28 members</div>
+              </div>
+              <div class="segment-card-desc">Customers with average order value above $200. Premium product preference noted.</div>
+              <div class="segment-stat-row">
+                <div class="segment-stat"><div class="segment-stat-label">Avg AOV</div><div class="segment-stat-value">$310</div></div>
+                <div class="segment-stat"><div class="segment-stat-label">Avg Orders</div><div class="segment-stat-value">12</div></div>
+              </div>
+            </div>
+            <div class="segment-card" style="border-left:3px solid var(--accent-blue)">
+              <div class="segment-card-header">
+                <div class="segment-card-title">Bargain Hunters</div>
+                <div class="segment-card-count">56 members</div>
+              </div>
+              <div class="segment-card-desc">Customers primarily purchasing during sales and promotional events. High coupon usage.</div>
+              <div class="segment-stat-row">
+                <div class="segment-stat"><div class="segment-stat-label">Discount %</div><div class="segment-stat-value">32%</div></div>
+                <div class="segment-stat"><div class="segment-stat-label">Avg Ticket</div><div class="segment-stat-value">$62</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Loyalty Rules Tab -->
+        <div class="tab-panel" id="tab-loyalty">
+          <div class="loyalty-grid">
+            <div class="loyalty-tier-card">
+              <div class="loyalty-tier-icon bronze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+              <div class="loyalty-tier-name">Bronze</div>
+              <div class="loyalty-tier-range">0 — 999 pts</div>
+              <div class="loyalty-tier-members">86</div>
+              <div class="loyalty-tier-label">Members</div>
+            </div>
+            <div class="loyalty-tier-card">
+              <div class="loyalty-tier-icon silver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+              <div class="loyalty-tier-name">Silver</div>
+              <div class="loyalty-tier-range">1,000 — 2,999 pts</div>
+              <div class="loyalty-tier-members">104</div>
+              <div class="loyalty-tier-label">Members</div>
+            </div>
+            <div class="loyalty-tier-card">
+              <div class="loyalty-tier-icon gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+              <div class="loyalty-tier-name">Gold</div>
+              <div class="loyalty-tier-range">3,000 — 5,999 pts</div>
+              <div class="loyalty-tier-members">42</div>
+              <div class="loyalty-tier-label">Members</div>
+            </div>
+            <div class="loyalty-tier-card">
+              <div class="loyalty-tier-icon platinum"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+              <div class="loyalty-tier-name">Platinum</div>
+              <div class="loyalty-tier-range">6,000+ pts</div>
+              <div class="loyalty-tier-members">16</div>
+              <div class="loyalty-tier-label">Members</div>
+            </div>
+          </div>
+
+          <div class="loyalty-rules-card">
+            <h3>Earning Rules</h3>
+            <div class="rule-row">
+              <div class="rule-info">
+                <div class="rule-icon teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+                <div><div class="rule-name">Purchase Points</div><div class="rule-desc">Earn points for every dollar spent</div></div>
+              </div>
+              <div class="rule-value">1 pt / $1</div>
+              <button class="rule-toggle on"></button>
+            </div>
+            <div class="rule-row">
+              <div class="rule-info">
+                <div class="rule-icon orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+                <div><div class="rule-name">Referral Bonus</div><div class="rule-desc">Points when a referred customer signs up</div></div>
+              </div>
+              <div class="rule-value">200 pts</div>
+              <button class="rule-toggle on"></button>
+            </div>
+            <div class="rule-row">
+              <div class="rule-info">
+                <div class="rule-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+                <div><div class="rule-name">Birthday Bonus</div><div class="rule-desc">Bonus points awarded on customer's birthday</div></div>
+              </div>
+              <div class="rule-value">500 pts</div>
+              <button class="rule-toggle on"></button>
+            </div>
+            <div class="rule-row">
+              <div class="rule-info">
+                <div class="rule-icon pink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
+                <div><div class="rule-name">Double Points Days</div><div class="rule-desc">2x points on designated promotional days</div></div>
+              </div>
+              <div class="rule-value">2x multiplier</div>
+              <button class="rule-toggle"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Customer Detail Drawer -->
+  <div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+  <div class="drawer" id="customerDrawer">
+    <div class="drawer-header">
+      <div class="drawer-profile">
+        <div class="drawer-avatar" id="drawerAvatar" style="background:linear-gradient(135deg,#8b5cf6,#7c3aed)">SK</div>
+        <div>
+          <div class="drawer-name" id="drawerName">Sophia Kumar</div>
+          <div class="drawer-meta">
+            <span class="tier-badge gold" id="drawerTier">Gold</span>
+            <span class="drawer-points" id="drawerPoints">4,820 pts</span>
+          </div>
+        </div>
+      </div>
+      <button class="drawer-close" onclick="closeDrawer()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="drawer-contact">
+      <div class="drawer-contact-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        <span id="drawerPhone">+1 (555) 234-8901</span>
+      </div>
+      <div class="drawer-contact-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        <span id="drawerEmail">sophia.kumar@email.com</span>
+      </div>
+    </div>
+
+    <div class="drawer-tabs">
+      <button class="drawer-tab active" data-dtab="overview">Overview</button>
+      <button class="drawer-tab" data-dtab="history">History</button>
+      <button class="drawer-tab" data-dtab="dloyalty">Loyalty</button>
+    </div>
+
+    <!-- Overview Panel -->
+    <div class="drawer-panel active" id="dtab-overview">
+      <div class="drawer-kpi-grid">
+        <div class="drawer-kpi" style="border-left:3px solid var(--accent-teal)">
+          <div class="drawer-kpi-label">Lifetime Value</div>
+          <div class="drawer-kpi-value" id="dkpi-ltv">$12,450</div>
+        </div>
+        <div class="drawer-kpi" style="border-left:3px solid var(--accent-orange)">
+          <div class="drawer-kpi-label">Total Orders</div>
+          <div class="drawer-kpi-value" id="dkpi-orders">34</div>
+        </div>
+        <div class="drawer-kpi" style="border-left:3px solid var(--accent-blue)">
+          <div class="drawer-kpi-label">Avg Ticket</div>
+          <div class="drawer-kpi-value" id="dkpi-ticket">$366</div>
+        </div>
+        <div class="drawer-kpi" style="border-left:3px solid var(--accent-pink)">
+          <div class="drawer-kpi-label">Last Visit</div>
+          <div class="drawer-kpi-value" id="dkpi-visit">2 days ago</div>
+        </div>
+      </div>
+      <div class="drawer-section-title">Top Categories</div>
+      <div class="top-categories" id="drawerCategories">
+        <span class="cat-chip">Tops & T-Shirts</span>
+        <span class="cat-chip">Denim</span>
+        <span class="cat-chip">Accessories</span>
+        <span class="cat-chip">Footwear</span>
+      </div>
+    </div>
+
+    <!-- History Panel -->
+    <div class="drawer-panel" id="dtab-history">
+      <table class="drawer-history-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Order ID</th>
+            <th>Items</th>
+            <th style="text-align:right">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Feb 25, 2026</td><td style="color:var(--color-primary-light)">#ORD-4821</td><td>3</td><td style="text-align:right;font-weight:600">$284.00</td></tr>
+          <tr><td>Feb 18, 2026</td><td style="color:var(--color-primary-light)">#ORD-4756</td><td>1</td><td style="text-align:right;font-weight:600">$89.00</td></tr>
+          <tr><td>Feb 10, 2026</td><td style="color:var(--color-primary-light)">#ORD-4683</td><td>5</td><td style="text-align:right;font-weight:600">$512.00</td></tr>
+          <tr><td>Jan 28, 2026</td><td style="color:var(--color-primary-light)">#ORD-4590</td><td>2</td><td style="text-align:right;font-weight:600">$176.00</td></tr>
+          <tr><td>Jan 15, 2026</td><td style="color:var(--color-primary-light)">#ORD-4412</td><td>4</td><td style="text-align:right;font-weight:600">$390.00</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Loyalty Panel -->
+    <div class="drawer-panel" id="dtab-dloyalty">
+      <div class="loyalty-progress">
+        <div class="loyalty-progress-header">
+          <span class="loyalty-progress-tier" id="drawerCurrentTier">Gold Tier</span>
+          <span class="loyalty-progress-pts" id="drawerProgressPts">4,820 / 6,000 pts</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="drawerProgressBar" style="width:80%"></div>
+        </div>
+        <div class="loyalty-progress-labels">
+          <span>Gold (3,000)</span>
+          <span>Platinum (6,000)</span>
+        </div>
+      </div>
+      <button class="add-points-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Points
+      </button>
+
+      <div class="points-history">
+        <div class="drawer-section-title" style="margin-top:24px">Points History</div>
+        <div class="points-row">
+          <div><div class="points-row-info">Purchase #ORD-4821</div><div class="points-row-date">Feb 25, 2026</div></div>
+          <div class="points-row-amount positive">+284</div>
+        </div>
+        <div class="points-row">
+          <div><div class="points-row-info">Purchase #ORD-4756</div><div class="points-row-date">Feb 18, 2026</div></div>
+          <div class="points-row-amount positive">+89</div>
+        </div>
+        <div class="points-row">
+          <div><div class="points-row-info">Reward Redeemed</div><div class="points-row-date">Feb 12, 2026</div></div>
+          <div class="points-row-amount negative">-500</div>
+        </div>
+        <div class="points-row">
+          <div><div class="points-row-info">Purchase #ORD-4683</div><div class="points-row-date">Feb 10, 2026</div></div>
+          <div class="points-row-amount positive">+512</div>
+        </div>
+        <div class="points-row">
+          <div><div class="points-row-info">Birthday Bonus</div><div class="points-row-date">Jan 30, 2026</div></div>
+          <div class="points-row-amount positive">+500</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      const canvas = document.getElementById('particle-canvas');
+      const ctx = canvas.getContext('2d');
+      let w, h;
+      const particles = [];
+      const colors = [
+        'rgba(139, 92, 246, 0.8)',
+        'rgba(167, 139, 250, 0.6)',
+        'rgba(96, 165, 250, 0.5)',
+        'rgba(255, 255, 255, 0.3)'
+      ];
+
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+        initParticles();
+      }
+
+      function initParticles() {
+        particles.length = 0;
+        const count = Math.min(120, Math.floor((w * h) / 16000));
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: Math.random() * w, y: Math.random() * h,
+            r: Math.random() * 1.5 + 0.3,
+            vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            opacity: Math.random() * 0.4 + 0.2
+          });
+        }
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, w, h);
+        particles.forEach(p => {
+          p.x += p.vx; p.y += p.vy;
+          if (p.x < 0 || p.x > w) p.vx *= -1;
+          if (p.y < 0 || p.y > h) p.vy *= -1;
+          const c = p.color.replace(/[\d.]+\)$/, p.opacity + ')');
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = c; ctx.fill();
+          if (p.r > 1) {
+            const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4);
+            g.addColorStop(0, c);
+            g.addColorStop(0.5, p.color.replace(/[\d.]+\)$/, '0.15)'));
+            g.addColorStop(1, 'transparent');
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 4, 0, Math.PI * 2);
+            ctx.fillStyle = g; ctx.fill();
+          }
+        });
+        requestAnimationFrame(animate);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      animate();
+    })();
+
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Drawer tab switching
+    document.querySelectorAll('.drawer-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.drawer-tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.drawer-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('dtab-' + btn.dataset.dtab).classList.add('active');
+      });
+    });
+
+    // Toggle switches
+    document.querySelectorAll('.rule-toggle').forEach(btn => {
+      btn.addEventListener('click', () => btn.classList.toggle('on'));
+    });
+
+    // Customer data for drawer
+    const customers = [
+      { initials:'SK', name:'Sophia Kumar', tier:'Gold', tierClass:'gold', points:'4,820', phone:'+1 (555) 234-8901', email:'sophia.kumar@email.com', ltv:'$12,450', orders:'34', ticket:'$366', visit:'2 days ago', grad:'#8b5cf6,#7c3aed', progress:80, progLabel:'4,820 / 6,000 pts', tierLabel:'Gold Tier' },
+      { initials:'ML', name:'Marcus Lee', tier:'Silver', tierClass:'silver', points:'2,340', phone:'+1 (555) 345-6789', email:'marcus.lee@email.com', ltv:'$7,830', orders:'18', ticket:'$435', visit:'5 days ago', grad:'#14b8a6,#0d9488', progress:78, progLabel:'2,340 / 3,000 pts', tierLabel:'Silver Tier' },
+      { initials:'AR', name:'Aisha Rahman', tier:'Platinum', tierClass:'platinum', points:'7,150', phone:'+1 (555) 456-1234', email:'aisha.r@email.com', ltv:'$22,100', orders:'52', ticket:'$425', visit:'1 day ago', grad:'#f97316,#ea580c', progress:100, progLabel:'7,150 pts — Max Tier', tierLabel:'Platinum Tier' },
+      { initials:'JP', name:'James Patel', tier:'Bronze', tierClass:'bronze', points:'890', phone:'+1 (555) 567-4321', email:'jpatel@email.com', ltv:'$2,450', orders:'6', ticket:'$408', visit:'12 days ago', grad:'#ec4899,#db2777', progress:89, progLabel:'890 / 1,000 pts', tierLabel:'Bronze Tier' },
+      { initials:'EW', name:'Elena Wu', tier:'Silver', tierClass:'silver', points:'1,560', phone:'+1 (555) 678-5432', email:'elena.wu@email.com', ltv:'$5,200', orders:'14', ticket:'$371', visit:'3 days ago', grad:'#3b82f6,#2563eb', progress:52, progLabel:'1,560 / 3,000 pts', tierLabel:'Silver Tier' },
+      { initials:'DM', name:'David Martinez', tier:'Gold', tierClass:'gold', points:'3,720', phone:'+1 (555) 789-6543', email:'d.martinez@email.com', ltv:'$9,800', orders:'26', ticket:'$377', visit:'1 day ago', grad:'#8b5cf6,#7c3aed', progress:62, progLabel:'3,720 / 6,000 pts', tierLabel:'Gold Tier' },
+      { initials:'RJ', name:'Rachel Johnson', tier:'Gold', tierClass:'gold', points:'5,480', phone:'+1 (555) 890-7654', email:'rachel.j@email.com', ltv:'$15,300', orders:'38', ticket:'$403', visit:'Today', grad:'#14b8a6,#0d9488', progress:91, progLabel:'5,480 / 6,000 pts', tierLabel:'Gold Tier' },
+      { initials:'OT', name:'Omar Thompson', tier:'Bronze', tierClass:'bronze', points:'420', phone:'+1 (555) 901-8765', email:'omar.t@email.com', ltv:'$1,280', orders:'4', ticket:'$320', visit:'8 days ago', grad:'#f97316,#ea580c', progress:42, progLabel:'420 / 1,000 pts', tierLabel:'Bronze Tier' },
+      { initials:'LC', name:'Lisa Chen', tier:'Silver', tierClass:'silver', points:'3,100', phone:'+1 (555) 012-9876', email:'lisa.chen@email.com', ltv:'$8,650', orders:'22', ticket:'$393', visit:'4 days ago', grad:'#ec4899,#db2777', progress:100, progLabel:'3,100 / 3,000 pts', tierLabel:'Silver Tier' },
+      { initials:'NK', name:'Nathan Kim', tier:'Silver', tierClass:'silver', points:'1,980', phone:'+1 (555) 123-0987', email:'n.kim@email.com', ltv:'$6,100', orders:'16', ticket:'$381', visit:'6 days ago', grad:'#3b82f6,#2563eb', progress:66, progLabel:'1,980 / 3,000 pts', tierLabel:'Silver Tier' }
+    ];
+
+    function openDrawer(idx) {
+      const c = customers[idx];
+      document.getElementById('drawerAvatar').textContent = c.initials;
+      document.getElementById('drawerAvatar').style.background = 'linear-gradient(135deg,' + c.grad + ')';
+      document.getElementById('drawerName').textContent = c.name;
+      const tierBadge = document.getElementById('drawerTier');
+      tierBadge.textContent = c.tier;
+      tierBadge.className = 'tier-badge ' + c.tierClass;
+      document.getElementById('drawerPoints').textContent = c.points + ' pts';
+      document.getElementById('drawerPhone').textContent = c.phone;
+      document.getElementById('drawerEmail').textContent = c.email;
+      document.getElementById('dkpi-ltv').textContent = c.ltv;
+      document.getElementById('dkpi-orders').textContent = c.orders;
+      document.getElementById('dkpi-ticket').textContent = c.ticket;
+      document.getElementById('dkpi-visit').textContent = c.visit;
+      document.getElementById('drawerCurrentTier').textContent = c.tierLabel;
+      document.getElementById('drawerProgressPts').textContent = c.progLabel;
+      document.getElementById('drawerProgressBar').style.width = c.progress + '%';
+
+      document.getElementById('drawerOverlay').classList.add('open');
+      document.getElementById('customerDrawer').classList.add('open');
+      document.body.style.overflow = 'hidden';
+
+      // Reset to overview tab
+      document.querySelectorAll('.drawer-tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.drawer-panel').forEach(p => p.classList.remove('active'));
+      document.querySelector('.drawer-tab[data-dtab="overview"]').classList.add('active');
+      document.getElementById('dtab-overview').classList.add('active');
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawerOverlay').classList.remove('open');
+      document.getElementById('customerDrawer').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+    // Pagination
+    document.querySelectorAll('.page-btn:not(:disabled)').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.textContent === '...') return;
+        document.querySelectorAll('.page-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>

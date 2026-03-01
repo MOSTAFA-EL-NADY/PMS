@@ -1,0 +1,31 @@
+# Build
+bin/
+obj/
+out/
+dist/
+*.dll
+*.exe
+*.pdb
+*.user
+*.suo
+*.cache
+
+# IDE
+.vs/
+.idea/
+*.swp
+*.swo
+
+# Node / Angular
+node_modules/
+npm-debug.log
+.npm
+
+# Environment
+.env
+.env.local
+*.local
+
+# Logs
+logs/
+*.log

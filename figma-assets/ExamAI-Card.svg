@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="160" viewBox="0 0 280 160" fill="none">
+  <rect x="0" y="0" width="280" height="160" rx="8" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1"/>
+  <filter id="shadow" x="-2" y="-2" width="284" height="164">
+    <feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-opacity="0.1"/>
+  </filter>
+  <rect x="24" y="24" width="120" height="24" rx="4" fill="#111827"/>
+  <rect x="24" y="60" width="200" height="12" rx="2" fill="#9CA3AF"/>
+  <rect x="24" y="80" width="180" height="12" rx="2" fill="#9CA3AF"/>
+  <rect x="24" y="112" width="80" height="32" rx="8" fill="#2563EB"/>
+  <text x="64" y="132" font-family="Inter, sans-serif" font-size="14" font-weight="500" fill="#FFFFFF" text-anchor="middle">Action</text>
+</svg>

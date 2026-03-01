@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PMS — Inventory</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #0a0a0f;
+      --bg-sidebar: rgba(20, 20, 30, 0.95);
+      --bg-panel: rgba(25, 25, 40, 0.6);
+      --bg-card: rgba(35, 35, 50, 0.8);
+      --bg-card-hover: rgba(40, 40, 60, 0.9);
+      --bg-input: rgba(15, 15, 25, 0.6);
+      --color-primary: #8b5cf6;
+      --color-primary-hover: #7c3aed;
+      --color-primary-light: #a78bfa;
+      --color-primary-subtle: rgba(139, 92, 246, 0.12);
+      --color-success: #22c55e;
+      --color-success-subtle: rgba(34, 197, 94, 0.12);
+      --color-warning: #eab308;
+      --color-warning-subtle: rgba(234, 179, 8, 0.12);
+      --color-error: #ef4444;
+      --color-error-subtle: rgba(239, 68, 68, 0.12);
+      --color-info: #3b82f6;
+      --accent-teal: #14b8a6;
+      --accent-orange: #f97316;
+      --accent-pink: #ec4899;
+      --accent-blue: #3b82f6;
+      --text-primary: #ffffff;
+      --text-secondary: rgba(255, 255, 255, 0.8);
+      --text-muted: rgba(255, 255, 255, 0.6);
+      --text-disabled: rgba(255, 255, 255, 0.3);
+      --border-default: rgba(255, 255, 255, 0.06);
+      --border-hover: rgba(255, 255, 255, 0.12);
+      --shadow-panel: 0 0 60px rgba(139, 92, 246, 0.06);
+      --shadow-card-hover: 0 4px 20px rgba(0, 0, 0, 0.3);
+      --shadow-focus: 0 0 0 3px rgba(139, 92, 246, 0.25);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* ==================== PARTICLE CANVAS ==================== */
+    #particle-canvas {
+      position: fixed; top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0; pointer-events: none;
+    }
+    .glow-overlay {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(120, 80, 200, 0.15), transparent),
+        radial-gradient(ellipse 60% 40% at 80% 50%, rgba(90, 60, 180, 0.1), transparent),
+        radial-gradient(ellipse 50% 30% at 20% 60%, rgba(80, 100, 220, 0.08), transparent);
+    }
+
+    /* ==================== APP SHELL ==================== */
+    .app { position: relative; z-index: 2; display: flex; min-height: 100vh; }
+
+    /* ==================== TOP BAR ==================== */
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+      height: 56px; display: flex; align-items: center; gap: 16px;
+      padding: 0 24px;
+      background: rgba(12, 12, 20, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-default);
+    }
+    .topbar-hamburger {
+      display: none; width: 40px; height: 40px; border-radius: 8px;
+      border: none; background: transparent; color: var(--text-muted); cursor: pointer;
+      align-items: center; justify-content: center;
+    }
+    .topbar-store {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border-default);
+      border-radius: 8px; padding: 6px 14px; cursor: pointer; color: var(--text-primary);
+      font-size: 14px; font-weight: 500; font-family: inherit;
+    }
+    .topbar-store svg { width: 16px; height: 16px; color: var(--text-muted); }
+    .topbar-spacer { flex: 1; }
+    .topbar-search {
+      width: 280px; height: 36px; display: flex; align-items: center; gap: 8px;
+      background: var(--bg-input); border: 1px solid var(--border-default);
+      border-radius: 8px; padding: 0 12px; transition: border-color 0.15s;
+    }
+    .topbar-search:focus-within { border-color: var(--color-primary); box-shadow: var(--shadow-focus); }
+    .topbar-search svg { width: 16px; height: 16px; color: var(--text-muted); flex-shrink: 0; }
+    .topbar-search input {
+      flex: 1; background: none; border: none; outline: none;
+      color: var(--text-primary); font-size: 13px; font-family: inherit;
+    }
+    .topbar-search input::placeholder { color: var(--text-muted); }
+    .topbar-notif {
+      position: relative; width: 40px; height: 40px; border-radius: 8px;
+      border: none; background: transparent; color: var(--text-muted); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; transition: color 0.15s;
+    }
+    .topbar-notif:hover { color: var(--text-primary); background: rgba(255,255,255,0.04); }
+    .topbar-notif svg { width: 20px; height: 20px; }
+    .notif-dot {
+      position: absolute; top: 8px; right: 8px;
+      width: 8px; height: 8px; background: var(--color-error); border-radius: 50%;
+      border: 2px solid rgba(12, 12, 20, 0.85);
+    }
+    .topbar-user {
+      display: flex; align-items: center; gap: 10px; cursor: pointer;
+      padding: 4px 8px; border-radius: 8px; transition: background 0.15s;
+    }
+    .topbar-user:hover { background: rgba(255,255,255,0.04); }
+    .topbar-avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 600; color: white;
+    }
+    .topbar-user-name { font-size: 14px; font-weight: 500; }
+    .topbar-user svg { width: 16px; height: 16px; color: var(--text-muted); }
+
+    /* ==================== SIDEBAR ==================== */
+    .sidebar {
+      position: fixed; top: 56px; left: 0; bottom: 0; width: 260px;
+      background: var(--bg-sidebar);
+      backdrop-filter: blur(12px);
+      border-right: 1px solid var(--border-default);
+      padding: 16px 12px;
+      overflow-y: auto; z-index: 150;
+      display: flex; flex-direction: column;
+    }
+    .sidebar-brand {
+      display: flex; align-items: center; gap: 10px;
+      padding: 4px 12px 16px; border-bottom: 1px solid var(--border-default); margin-bottom: 8px;
+    }
+    .sidebar-brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover));
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .sidebar-brand-icon svg { width: 20px; height: 20px; color: white; }
+    .sidebar-brand-text { font-size: 18px; font-weight: 600; }
+    .sidebar-brand-sub { font-size: 11px; color: var(--text-muted); margin-top: -2px; }
+    .nav-group { margin-bottom: 8px; }
+    .nav-group-label {
+      font-size: 10px; font-weight: 600; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.08em;
+      padding: 12px 16px 6px;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 16px; border-radius: 10px;
+      color: var(--text-secondary); text-decoration: none;
+      font-size: 14px; font-weight: 500; margin-bottom: 2px;
+      transition: all 0.15s; position: relative; cursor: pointer;
+      border: none; background: none; width: 100%; text-align: left; font-family: inherit;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.04); color: var(--text-primary); }
+    .nav-item.active {
+      background: var(--color-primary-subtle); color: var(--color-primary-light);
+      border-left: 3px solid var(--color-primary);
+    }
+    .nav-item.active svg { color: var(--color-primary-light); }
+    .nav-item svg { width: 20px; height: 20px; color: var(--text-muted); flex-shrink: 0; }
+    .nav-badge {
+      margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px;
+      border-radius: 9999px; font-size: 10px; font-weight: 600; color: white;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .nav-badge.primary { background: var(--color-primary); }
+    .nav-badge.error { background: var(--color-error); }
+    .sidebar-spacer { flex: 1; }
+    .sidebar-footer {
+      padding: 12px; border-top: 1px solid var(--border-default); margin-top: 8px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .sidebar-footer-avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 600; color: white; flex-shrink: 0;
+    }
+    .sidebar-footer-info { flex: 1; min-width: 0; }
+    .sidebar-footer-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-footer-role { font-size: 11px; color: var(--text-muted); }
+    .sidebar-footer-logout {
+      width: 32px; height: 32px; border-radius: 8px; border: none;
+      background: transparent; color: var(--text-muted); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .sidebar-footer-logout:hover { color: var(--color-error); background: var(--color-error-subtle); }
+    .sidebar-footer-logout svg { width: 18px; height: 18px; }
+
+    /* ==================== MAIN CONTENT ==================== */
+    .main { flex: 1; margin-left: 260px; margin-top: 56px; padding: 32px; }
+    .main-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-default);
+      border-radius: 16px; padding: 32px;
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-panel);
+    }
+
+    /* ==================== PAGE HEADER ==================== */
+    .page-header {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      margin-bottom: 24px; flex-wrap: wrap; gap: 16px;
+    }
+    .breadcrumb {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12px; color: var(--text-muted); margin-bottom: 4px;
+    }
+    .breadcrumb a { color: var(--text-muted); text-decoration: none; }
+    .breadcrumb a:hover { color: var(--text-primary); }
+    .breadcrumb svg { width: 12px; height: 12px; }
+    .page-title { font-size: 24px; font-weight: 700; }
+    .page-header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 18px; border-radius: 8px; font-size: 13px; font-weight: 500;
+      border: none; background: var(--color-primary); color: white;
+      cursor: pointer; font-family: inherit; transition: all 0.15s;
+    }
+    .btn-primary:hover { background: var(--color-primary-hover); }
+    .btn-primary svg { width: 16px; height: 16px; }
+    .btn-secondary {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
+      border: 1px solid rgba(255,255,255,0.2); background: transparent;
+      color: white; cursor: pointer; font-family: inherit; transition: all 0.15s;
+    }
+    .btn-secondary:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.3); }
+    .btn-secondary svg { width: 16px; height: 16px; }
+    .btn-ghost {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--border-default);
+      background: transparent; color: var(--text-muted); cursor: pointer; transition: all 0.15s;
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.04); color: var(--text-primary); border-color: var(--border-hover); }
+    .btn-ghost svg { width: 18px; height: 18px; }
+
+    /* ==================== LOW STOCK ALERT BAR ==================== */
+    .low-stock-bar {
+      display: flex; align-items: center; gap: 10px;
+      height: 44px; padding: 0 16px;
+      background: var(--color-warning-subtle);
+      border: 1px solid rgba(234, 179, 8, 0.2);
+      border-radius: 8px; margin-bottom: 16px;
+    }
+    .low-stock-bar svg { width: 16px; height: 16px; color: var(--color-warning); flex-shrink: 0; }
+    .low-stock-bar span { font-size: 14px; font-weight: 500; color: var(--color-warning); }
+    .low-stock-bar .view-link {
+      margin-left: auto; font-size: 13px; font-weight: 500;
+      color: var(--color-warning); text-decoration: none; cursor: pointer;
+      display: flex; align-items: center; gap: 4px;
+      transition: color 0.15s; white-space: nowrap;
+    }
+    .low-stock-bar .view-link:hover { color: #fbbf24; }
+    .low-stock-bar .view-link svg { width: 14px; height: 14px; }
+
+    /* ==================== TABLE TOOLBAR ==================== */
+    .table-toolbar {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;
+    }
+    .toolbar-search {
+      width: 240px; height: 36px; display: flex; align-items: center; gap: 8px;
+      background: var(--bg-input); border: 1px solid var(--border-default);
+      border-radius: 8px; padding: 0 12px; transition: border-color 0.15s;
+    }
+    .toolbar-search:focus-within { border-color: var(--color-primary); box-shadow: var(--shadow-focus); }
+    .toolbar-search svg { width: 16px; height: 16px; color: var(--text-muted); flex-shrink: 0; }
+    .toolbar-search input {
+      flex: 1; background: none; border: none; outline: none;
+      color: var(--text-primary); font-size: 13px; font-family: inherit;
+    }
+    .toolbar-search input::placeholder { color: var(--text-muted); }
+    .toolbar-select {
+      height: 36px; padding: 0 32px 0 12px; border-radius: 8px;
+      background: var(--bg-input); border: 1px solid var(--border-default);
+      color: var(--text-secondary); font-size: 13px; font-family: inherit;
+      cursor: pointer; transition: border-color 0.15s;
+      -webkit-appearance: none; -moz-appearance: none; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.6)' stroke-width='2' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 10px center;
+    }
+    .toolbar-select:focus { border-color: var(--color-primary); outline: none; box-shadow: var(--shadow-focus); }
+    .toolbar-select option { background: #1a1a2e; color: white; }
+    .toolbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+    /* ==================== BULK ACTION BAR ==================== */
+    .bulk-bar {
+      display: none; align-items: center; gap: 12px; margin-bottom: 16px;
+      padding: 10px 16px; background: var(--color-primary-subtle);
+      border: 1px solid rgba(139, 92, 246, 0.2); border-radius: 8px;
+    }
+    .bulk-bar.visible { display: flex; }
+    .bulk-bar-count { font-size: 14px; font-weight: 500; color: var(--color-primary-light); }
+    .bulk-bar-actions { display: flex; gap: 8px; margin-left: auto; }
+    .bulk-bar-actions button {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 500;
+      border: 1px solid rgba(255,255,255,0.15); background: transparent;
+      color: var(--text-secondary); cursor: pointer; font-family: inherit; transition: all 0.15s;
+    }
+    .bulk-bar-actions button:hover { background: rgba(255,255,255,0.06); }
+    .bulk-bar-actions button svg { width: 14px; height: 14px; }
+    .bulk-bar-clear {
+      background: none; border: none; color: var(--text-muted); cursor: pointer;
+      font-size: 13px; font-family: inherit; text-decoration: underline;
+      transition: color 0.15s;
+    }
+    .bulk-bar-clear:hover { color: var(--text-primary); }
+
+    /* ==================== INVENTORY TABLE ==================== */
+    .table-card {
+      background: var(--bg-card); border: 1px solid var(--border-default);
+      border-radius: 12px; overflow: hidden;
+    }
+    .inv-table { width: 100%; border-collapse: collapse; }
+    .inv-table thead th {
+      font-size: 11px; font-weight: 600; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.05em;
+      text-align: left; padding: 14px 12px;
+      background: rgba(255, 255, 255, 0.02);
+      border-bottom: 1px solid var(--border-default);
+      position: sticky; top: 0; z-index: 10;
+      white-space: nowrap;
+    }
+    .inv-table thead th.center { text-align: center; }
+    .inv-table thead th.right { text-align: right; }
+    .inv-table tbody td {
+      font-size: 14px; padding: 12px; border-bottom: 1px solid var(--border-default);
+      vertical-align: middle;
+    }
+    .inv-table tbody tr { transition: background 0.15s; }
+    .inv-table tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
+    .inv-table tbody tr:last-child td { border-bottom: none; }
+    .inv-table tbody tr.selected { background: rgba(139, 92, 246, 0.06); }
+
+    .col-check { width: 40px; text-align: center; }
+    .col-product { width: 200px; }
+    .col-variant { width: 160px; }
+    .col-sku { width: 130px; }
+    .col-store { width: 120px; }
+    .col-qty { width: 100px; text-align: right; }
+    .col-status { width: 120px; }
+    .col-reorder { width: 80px; text-align: right; }
+    .col-actions { width: 50px; text-align: center; }
+
+    .inv-check {
+      width: 16px; height: 16px; accent-color: var(--color-primary);
+      cursor: pointer; border-radius: 4px;
+    }
+    .product-cell { display: flex; align-items: center; gap: 10px; }
+    .product-thumb {
+      width: 32px; height: 32px; border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .product-thumb svg { width: 16px; height: 16px; color: var(--text-muted); }
+    .product-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+
+    .variant-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500;
+      background: rgba(255, 255, 255, 0.06); color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .chip .color-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    }
+
+    .sku-text { font-family: 'Courier New', Courier, monospace; font-size: 13px; color: var(--text-secondary); }
+    .store-text { font-size: 14px; color: var(--text-secondary); }
+
+    .qty-value { font-weight: 600; text-align: right; }
+    .qty-value.normal { color: var(--text-primary); }
+    .qty-value.low { color: var(--color-warning); }
+    .qty-value.out { color: var(--color-error); }
+
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 10px; border-radius: 9999px; font-size: 11px; font-weight: 500;
+      white-space: nowrap;
+    }
+    .status-badge.in-stock { background: var(--color-success-subtle); color: var(--color-success); }
+    .status-badge.low-stock { background: var(--color-warning-subtle); color: var(--color-warning); }
+    .status-badge.out-of-stock { background: var(--color-error-subtle); color: var(--color-error); }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; }
+    .status-badge.in-stock .status-dot { background: var(--color-success); }
+    .status-badge.low-stock .status-dot { background: var(--color-warning); }
+    .status-badge.out-of-stock .status-dot { background: var(--color-error); }
+
+    .reorder-text { text-align: right; color: var(--text-muted); font-size: 13px; }
+
+    .action-btn {
+      width: 32px; height: 32px; border-radius: 6px;
+      border: none; background: transparent; color: var(--text-muted);
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      transition: all 0.15s; position: relative;
+    }
+    .action-btn:hover { background: rgba(255, 255, 255, 0.06); color: var(--text-primary); }
+    .action-btn svg { width: 18px; height: 18px; }
+
+    /* Action dropdown */
+    .action-dropdown {
+      display: none; position: absolute; top: 100%; right: 0;
+      min-width: 160px; padding: 4px;
+      background: rgba(30, 30, 48, 0.98); border: 1px solid var(--border-hover);
+      border-radius: 8px; z-index: 100;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .action-dropdown.open { display: block; }
+    .action-dropdown button {
+      display: flex; align-items: center; gap: 8px; width: 100%;
+      padding: 8px 12px; border: none; background: none; border-radius: 6px;
+      color: var(--text-secondary); font-size: 13px; font-family: inherit;
+      cursor: pointer; transition: all 0.1s; text-align: left;
+    }
+    .action-dropdown button:hover { background: rgba(255,255,255,0.06); color: var(--text-primary); }
+    .action-dropdown button svg { width: 14px; height: 14px; color: var(--text-muted); }
+    .action-dropdown .separator { height: 1px; background: var(--border-default); margin: 4px 0; }
+
+    /* ==================== PAGINATION ==================== */
+    .pagination {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 0 0; flex-wrap: wrap; gap: 12px;
+    }
+    .pagination-info { font-size: 13px; color: var(--text-muted); display: flex; align-items: center; gap: 12px; }
+    .pagination-info select {
+      height: 32px; padding: 0 28px 0 10px; border-radius: 6px;
+      background: var(--bg-input); border: 1px solid var(--border-default);
+      color: var(--text-secondary); font-size: 13px; font-family: inherit;
+      cursor: pointer; -webkit-appearance: none; -moz-appearance: none; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.6)' stroke-width='2' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 8px center;
+    }
+    .pagination-info select option { background: #1a1a2e; color: white; }
+    .pagination-pages { display: flex; align-items: center; gap: 4px; }
+    .page-btn {
+      min-width: 32px; height: 32px; border-radius: 6px;
+      border: none; background: transparent; color: var(--text-muted);
+      font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+    }
+    .page-btn:hover:not(.active):not(:disabled) { background: rgba(255,255,255,0.06); color: var(--text-primary); }
+    .page-btn.active { background: var(--color-primary); color: white; }
+    .page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .page-btn svg { width: 16px; height: 16px; }
+    .page-ellipsis { color: var(--text-muted); font-size: 13px; padding: 0 4px; }
+
+    /* ==================== MODAL ==================== */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; z-index: 500;
+      background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px);
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      width: 480px; max-width: 95vw; max-height: 90vh;
+      background: rgba(30, 30, 48, 0.98); border: 1px solid var(--border-hover);
+      border-radius: 16px; overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      animation: modalIn 0.2s ease-out;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.95) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 24px 0;
+    }
+    .modal-title { font-size: 18px; font-weight: 600; }
+    .modal-close {
+      width: 32px; height: 32px; border-radius: 8px; border: none;
+      background: transparent; color: var(--text-muted); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+    }
+    .modal-close:hover { background: rgba(255,255,255,0.06); color: var(--text-primary); }
+    .modal-close svg { width: 20px; height: 20px; }
+    .modal-body { padding: 24px; }
+
+    .modal-product-info {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px; background: rgba(255,255,255,0.03);
+      border-radius: 8px; margin-bottom: 20px;
+    }
+    .modal-product-thumb {
+      width: 40px; height: 40px; border-radius: 8px;
+      background: rgba(255,255,255,0.06);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .modal-product-thumb svg { width: 20px; height: 20px; color: var(--text-muted); }
+    .modal-product-name { font-size: 15px; font-weight: 600; }
+    .modal-product-sku { font-size: 12px; color: var(--text-muted); font-family: 'Courier New', monospace; margin-top: 2px; }
+
+    .modal-field { margin-bottom: 20px; }
+    .modal-label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
+    .modal-value { font-size: 24px; font-weight: 700; }
+
+    .segment-control {
+      display: flex; gap: 0; border: 1px solid var(--border-default);
+      border-radius: 8px; overflow: hidden;
+    }
+    .segment-btn {
+      flex: 1; padding: 10px 16px; font-size: 14px; font-weight: 500;
+      border: none; background: transparent; color: var(--text-muted);
+      cursor: pointer; font-family: inherit; transition: all 0.15s;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .segment-btn:not(:last-child) { border-right: 1px solid var(--border-default); }
+    .segment-btn:hover { color: var(--text-primary); background: rgba(255,255,255,0.04); }
+    .segment-btn.active { background: var(--color-primary); color: white; }
+    .segment-btn svg { width: 16px; height: 16px; }
+
+    .qty-input-wrap {
+      display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px;
+    }
+    .qty-input {
+      width: 120px; height: 48px; border-radius: 8px; text-align: center;
+      background: var(--bg-input); border: 1px solid var(--border-default);
+      color: var(--text-primary); font-size: 20px; font-weight: 600; font-family: inherit;
+      transition: border-color 0.15s;
+    }
+    .qty-input:focus { border-color: var(--color-primary); outline: none; box-shadow: var(--shadow-focus); }
+    .qty-spin {
+      width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--border-default);
+      background: transparent; color: var(--text-muted); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+    }
+    .qty-spin:hover { background: rgba(255,255,255,0.06); color: var(--text-primary); }
+    .qty-spin svg { width: 16px; height: 16px; }
+
+    .new-stock-display {
+      text-align: center; padding: 12px; background: rgba(255,255,255,0.03);
+      border-radius: 8px; margin-top: 8px;
+    }
+    .new-stock-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+    .new-stock-value { font-size: 28px; font-weight: 700; transition: color 0.2s; }
+    .new-stock-value.increase { color: var(--color-success); }
+    .new-stock-value.decrease { color: var(--color-error); }
+    .new-stock-value.same { color: var(--text-primary); }
+
+    .modal-select {
+      width: 100%; height: 40px; padding: 0 32px 0 12px; border-radius: 8px;
+      background: var(--bg-input); border: 1px solid var(--border-default);
+      color: var(--text-secondary); font-size: 14px; font-family: inherit;
+      cursor: pointer; -webkit-appearance: none; -moz-appearance: none; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.6)' stroke-width='2' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 10px center;
+    }
+    .modal-select:focus { border-color: var(--color-primary); outline: none; box-shadow: var(--shadow-focus); }
+    .modal-select option { background: #1a1a2e; color: white; }
+    .modal-select.invalid { border-color: var(--color-error); }
+
+    .modal-textarea {
+      width: 100%; min-height: 72px; padding: 10px 12px; border-radius: 8px;
+      background: var(--bg-input); border: 1px solid var(--border-default);
+      color: var(--text-primary); font-size: 14px; font-family: inherit;
+      resize: vertical; transition: border-color 0.15s;
+    }
+    .modal-textarea:focus { border-color: var(--color-primary); outline: none; box-shadow: var(--shadow-focus); }
+    .modal-textarea::placeholder { color: var(--text-muted); }
+
+    .modal-footer {
+      display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+      padding: 0 24px 24px;
+    }
+    .btn-cancel {
+      padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 500;
+      border: 1px solid var(--border-default); background: transparent;
+      color: var(--text-secondary); cursor: pointer; font-family: inherit; transition: all 0.15s;
+    }
+    .btn-cancel:hover { background: rgba(255,255,255,0.06); }
+    .btn-confirm {
+      padding: 10px 24px; border-radius: 8px; font-size: 14px; font-weight: 500;
+      border: none; background: var(--color-primary); color: white;
+      cursor: pointer; font-family: inherit; transition: all 0.15s;
+    }
+    .btn-confirm:hover { background: var(--color-primary-hover); }
+    .btn-confirm:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ==================== RESPONSIVE ==================== */
+    @media (max-width: 1024px) {
+      .sidebar { width: 72px; padding: 12px 8px; }
+      .sidebar-brand-text, .sidebar-brand-sub,
+      .nav-item span, .nav-group-label, .nav-badge,
+      .sidebar-footer-info, .sidebar-footer-logout { display: none; }
+      .sidebar-brand { padding: 4px 0 12px; justify-content: center; }
+      .nav-item { justify-content: center; padding: 12px; }
+      .sidebar-footer { justify-content: center; }
+      .main { margin-left: 72px; }
+    }
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .topbar-hamburger { display: flex; }
+      .main { margin-left: 0; padding: 24px 16px; }
+      .topbar-search { width: 180px; }
+      .topbar-user-name { display: none; }
+      .table-toolbar { flex-direction: column; align-items: stretch; }
+      .toolbar-search { width: 100%; }
+      .toolbar-right { margin-left: 0; }
+      .page-header { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Dynamic Background -->
+  <canvas id="particle-canvas"></canvas>
+  <div class="glow-overlay"></div>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <button class="topbar-hamburger">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <button class="topbar-store">
+      Downtown Store
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input type="text" placeholder="Search products, orders..">
+    </div>
+    <button class="topbar-notif">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span class="notif-dot"></span>
+    </button>
+    <div class="topbar-user">
+      <div class="topbar-avatar">JD</div>
+      <span class="topbar-user-name">John Doe</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+  </header>
+
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="sidebar-brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        </div>
+        <div>
+          <div class="sidebar-brand-text">PMS</div>
+          <div class="sidebar-brand-sub">Downtown Store</div>
+        </div>
+      </div>
+
+      <nav class="nav-group">
+        <a href="dashboard.html" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Dashboard</span>
+        </a>
+        <a href="pos.html" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          <span>POS</span>
+          <span class="nav-badge primary">3</span>
+        </a>
+        <a href="products.html" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16.5 9.4l-9-5.19"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          <span>Products</span>
+        </a>
+        <a href="inventory.html" class="nav-item active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35z"/><path d="M6 18h12"/><path d="M6 14h12"/></svg>
+          <span>Inventory</span>
+          <span class="nav-badge error">5</span>
+        </a>
+        <a href="customers.html" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Customers</span>
+        </a>
+        <a href="reports.html" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>Reports</span>
+        </a>
+      </nav>
+
+      <nav class="nav-group">
+        <div class="nav-group-label">Operations</div>
+        <a href="#" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Purchases</span>
+        </a>
+        <a href="#" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+          <span>Suppliers</span>
+        </a>
+      </nav>
+
+      <nav class="nav-group">
+        <div class="nav-group-label">Commerce</div>
+        <a href="#" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+          <span>Pricing & Promos</span>
+        </a>
+        <a href="#" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          <span>Returns</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+
+      <nav class="nav-group">
+        <a href="#" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-footer-avatar">JD</div>
+        <div class="sidebar-footer-info">
+          <div class="sidebar-footer-name">John Doe</div>
+          <div class="sidebar-footer-role">Manager</div>
+        </div>
+        <button class="sidebar-footer-logout">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <div class="main-panel">
+        <!-- Page Header -->
+        <div class="page-header">
+          <div>
+            <div class="breadcrumb">
+              <a href="dashboard.html">Home</a>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+              <span>Inventory</span>
+            </div>
+            <h1 class="page-title">Inventory</h1>
+          </div>
+          <div class="page-header-right">
+            <button class="btn-primary" onclick="openAdjustModal(0)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Add Stock
+            </button>
+            <button class="btn-primary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M21 3l-8.5 8.5"/><path d="M3 21l8.5-8.5"/></svg>
+              Stock Transfer
+            </button>
+            <button class="btn-secondary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Import CSV
+            </button>
+            <button class="btn-secondary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export
+            </button>
+            <button class="btn-secondary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="13" y2="16"/></svg>
+              Generate Barcodes
+            </button>
+          </div>
+        </div>
+
+        <!-- Low Stock Alert Bar -->
+        <div class="low-stock-bar" id="lowStockBar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span>12 items below reorder level</span>
+          <a class="view-link" onclick="filterLowStock()">
+            View All
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+
+        <!-- Table Toolbar -->
+        <div class="table-toolbar">
+          <div class="toolbar-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input type="text" id="tableSearch" placeholder="Search inventory..." oninput="filterTable()">
+          </div>
+          <select class="toolbar-select" id="storeFilter" onchange="filterTable()">
+            <option value="">All Stores</option>
+            <option value="Downtown">Downtown</option>
+            <option value="Mall">Mall Central</option>
+            <option value="Airport">Airport</option>
+          </select>
+          <select class="toolbar-select" id="categoryFilter" onchange="filterTable()">
+            <option value="">All Categories</option>
+            <option value="Tops">Tops</option>
+            <option value="Bottoms">Bottoms</option>
+            <option value="Dresses">Dresses</option>
+            <option value="Outerwear">Outerwear</option>
+            <option value="Accessories">Accessories</option>
+            <option value="Footwear">Footwear</option>
+          </select>
+          <select class="toolbar-select" id="statusFilter" onchange="filterTable()">
+            <option value="">All Status</option>
+            <option value="in-stock">In Stock</option>
+            <option value="low-stock">Low Stock</option>
+            <option value="out-of-stock">Out of Stock</option>
+          </select>
+          <div class="toolbar-right">
+            <button class="btn-ghost" title="Column settings">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bulk Action Bar -->
+        <div class="bulk-bar" id="bulkBar">
+          <span class="bulk-bar-count" id="bulkCount">0 selected</span>
+          <button class="bulk-bar-clear" onclick="clearSelection()">Clear selection</button>
+          <div class="bulk-bar-actions">
+            <button>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M21 3l-8.5 8.5"/><path d="M3 21l8.5-8.5"/></svg>
+              Transfer
+            </button>
+            <button>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export
+            </button>
+            <button>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="13" y2="16"/></svg>
+              Print Labels
+            </button>
+          </div>
+        </div>
+
+        <!-- Inventory Table -->
+        <div class="table-card">
+          <table class="inv-table" id="invTable">
+            <thead>
+              <tr>
+                <th class="col-check"><input type="checkbox" class="inv-check" id="selectAll" onchange="toggleSelectAll()"></th>
+                <th class="col-product">Product</th>
+                <th class="col-variant">Variant</th>
+                <th class="col-sku">SKU</th>
+                <th class="col-store">Store</th>
+                <th class="col-qty right">Qty</th>
+                <th class="col-status">Status</th>
+                <th class="col-reorder right">Reorder</th>
+                <th class="col-actions center">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="invBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination">
+          <div class="pagination-info">
+            <span id="pageInfo">Showing 1–15 of 342 items</span>
+            <span>Rows per page</span>
+            <select id="rowsPerPage">
+              <option value="20" selected>20</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </div>
+          <div class="pagination-pages">
+            <button class="page-btn" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <button class="page-btn active">1</button>
+            <button class="page-btn">2</button>
+            <button class="page-btn">3</button>
+            <span class="page-ellipsis">...</span>
+            <button class="page-btn">18</button>
+            <button class="page-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Stock Adjustment Modal -->
+  <div class="modal-overlay" id="adjustModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">Adjust Stock</div>
+        <button class="modal-close" onclick="closeModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-product-info">
+          <div class="modal-product-thumb">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          </div>
+          <div>
+            <div class="modal-product-name" id="modalProductName">Classic T-Shirt</div>
+            <div class="modal-product-sku" id="modalProductSku">TSH-CLS-BLK-M</div>
+          </div>
+        </div>
+
+        <div class="modal-field">
+          <div class="modal-label">Current Stock</div>
+          <div class="modal-value" id="modalCurrentStock">45</div>
+        </div>
+
+        <div class="modal-field">
+          <div class="modal-label">Adjustment Type</div>
+          <div class="segment-control">
+            <button class="segment-btn active" data-type="add" onclick="setAdjustType('add', this)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Add
+            </button>
+            <button class="segment-btn" data-type="remove" onclick="setAdjustType('remove', this)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Remove
+            </button>
+            <button class="segment-btn" data-type="set" onclick="setAdjustType('set', this)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22 6 12 13 2 6"/></svg>
+              Set
+            </button>
+          </div>
+        </div>
+
+        <div class="modal-field">
+          <div class="modal-label">Quantity</div>
+          <div class="qty-input-wrap">
+            <button class="qty-spin" onclick="spinQty(-1)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <input type="number" class="qty-input" id="adjustQty" value="0" min="0" oninput="calcNewStock()">
+            <button class="qty-spin" onclick="spinQty(1)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+          </div>
+          <div class="new-stock-display">
+            <div class="new-stock-label">New Stock Level</div>
+            <div class="new-stock-value same" id="newStockValue">45</div>
+          </div>
+        </div>
+
+        <div class="modal-field">
+          <div class="modal-label">Reason <span style="color:var(--color-error)">*</span></div>
+          <select class="modal-select" id="adjustReason">
+            <option value="">Select a reason...</option>
+            <option value="received">Received</option>
+            <option value="returned">Returned</option>
+            <option value="damaged">Damaged</option>
+            <option value="correction">Correction</option>
+            <option value="transfer">Transfer</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+
+        <div class="modal-field" style="margin-bottom:0">
+          <div class="modal-label">Notes <span style="color:var(--text-muted);font-weight:400;text-transform:none">(optional)</span></div>
+          <textarea class="modal-textarea" id="adjustNotes" placeholder="Add any notes about this adjustment..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+        <button class="btn-confirm" id="confirmBtn" onclick="confirmAdjust()">Confirm Adjustment</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== PARTICLE CANVAS ====================
+    (function() {
+      const canvas = document.getElementById('particle-canvas');
+      const ctx = canvas.getContext('2d');
+      let w, h;
+      const particles = [];
+      const colors = [
+        'rgba(139, 92, 246, 0.8)',
+        'rgba(167, 139, 250, 0.6)',
+        'rgba(96, 165, 250, 0.5)',
+        'rgba(255, 255, 255, 0.3)'
+      ];
+
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+        initParticles();
+      }
+
+      function initParticles() {
+        particles.length = 0;
+        const count = Math.min(120, Math.floor((w * h) / 16000));
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: Math.random() * w, y: Math.random() * h,
+            r: Math.random() * 1.5 + 0.3,
+            vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            opacity: Math.random() * 0.4 + 0.2
+          });
+        }
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, w, h);
+        particles.forEach(p => {
+          p.x += p.vx; p.y += p.vy;
+          if (p.x < 0 || p.x > w) p.vx *= -1;
+          if (p.y < 0 || p.y > h) p.vy *= -1;
+          const c = p.color.replace(/[\d.]+\)$/, p.opacity + ')');
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill();
+          if (p.r > 1) {
+            const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4);
+            g.addColorStop(0, c);
+            g.addColorStop(0.5, p.color.replace(/[\d.]+\)$/, '0.15)'));
+            g.addColorStop(1, 'transparent');
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 4, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+          }
+        });
+        requestAnimationFrame(animate);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      animate();
+    })();
+
+    // ==================== INVENTORY DATA ====================
+    const inventoryData = [
+      { id: 1,  name: 'Classic T-Shirt',      size: 'M',   color: 'Black',   colorHex: '#1a1a1a', sku: 'TSH-CLS-BLK-M',  store: 'Downtown',  qty: 45,  reorder: 10, category: 'Tops' },
+      { id: 2,  name: 'Classic T-Shirt',      size: 'L',   color: 'White',   colorHex: '#f5f5f5', sku: 'TSH-CLS-WHT-L',  store: 'Downtown',  qty: 8,   reorder: 10, category: 'Tops' },
+      { id: 3,  name: 'Slim Fit Jeans',       size: '32',  color: 'Indigo',  colorHex: '#3f51b5', sku: 'JNS-SLM-IND-32', store: 'Mall',      qty: 23,  reorder: 8,  category: 'Bottoms' },
+      { id: 4,  name: 'Slim Fit Jeans',       size: '34',  color: 'Black',   colorHex: '#1a1a1a', sku: 'JNS-SLM-BLK-34', store: 'Downtown',  qty: 3,   reorder: 8,  category: 'Bottoms' },
+      { id: 5,  name: 'Summer Floral Dress',  size: 'S',   color: 'Rose',    colorHex: '#e91e63', sku: 'DRS-FLR-RSE-S',  store: 'Mall',      qty: 15,  reorder: 5,  category: 'Dresses' },
+      { id: 6,  name: 'Leather Jacket',       size: 'M',   color: 'Brown',   colorHex: '#795548', sku: 'JKT-LTH-BRN-M',  store: 'Downtown',  qty: 0,   reorder: 3,  category: 'Outerwear' },
+      { id: 7,  name: 'Cotton Hoodie',        size: 'XL',  color: 'Grey',    colorHex: '#9e9e9e', sku: 'HOD-CTN-GRY-XL', store: 'Airport',   qty: 28,  reorder: 10, category: 'Tops' },
+      { id: 8,  name: 'Pleated Skirt',        size: 'M',   color: 'Navy',    colorHex: '#1a237e', sku: 'SKT-PLT-NVY-M',  store: 'Mall',      qty: 5,   reorder: 6,  category: 'Bottoms' },
+      { id: 9,  name: 'Canvas Sneakers',      size: '10',  color: 'White',   colorHex: '#f5f5f5', sku: 'SNK-CVS-WHT-10', store: 'Downtown',  qty: 0,   reorder: 5,  category: 'Footwear' },
+      { id: 10, name: 'Silk Blouse',          size: 'S',   color: 'Ivory',   colorHex: '#fffde7', sku: 'BLS-SLK-IVR-S',  store: 'Mall',      qty: 12,  reorder: 4,  category: 'Tops' },
+      { id: 11, name: 'Cargo Pants',          size: '30',  color: 'Olive',   colorHex: '#689f38', sku: 'PNT-CRG-OLV-30', store: 'Airport',   qty: 2,   reorder: 5,  category: 'Bottoms' },
+      { id: 12, name: 'Denim Jacket',         size: 'L',   color: 'Blue',    colorHex: '#2196f3', sku: 'JKT-DNM-BLU-L',  store: 'Downtown',  qty: 18,  reorder: 6,  category: 'Outerwear' },
+      { id: 13, name: 'Wool Scarf',           size: 'OS',  color: 'Red',     colorHex: '#f44336', sku: 'SCR-WOL-RED-OS', store: 'Mall',      qty: 34,  reorder: 8,  category: 'Accessories' },
+      { id: 14, name: 'Running Shoes',        size: '9',   color: 'Neon',    colorHex: '#76ff03', sku: 'SHO-RUN-NEO-9',  store: 'Airport',   qty: 7,   reorder: 8,  category: 'Footwear' },
+      { id: 15, name: 'Linen Shirt',          size: 'L',   color: 'Sky',     colorHex: '#81d4fa', sku: 'SHT-LNN-SKY-L',  store: 'Downtown',  qty: 0,   reorder: 5,  category: 'Tops' },
+    ];
+
+    const selectedRows = new Set();
+    let currentAdjustRow = null;
+    let adjustType = 'add';
+    let openDropdownId = null;
+
+    const thumbSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>';
+
+    function getStatus(qty, reorder) {
+      if (qty === 0) return { cls: 'out-of-stock', label: 'Out of Stock', qtyCls: 'out' };
+      if (qty <= reorder) return { cls: 'low-stock', label: 'Low Stock', qtyCls: 'low' };
+      return { cls: 'in-stock', label: 'In Stock', qtyCls: 'normal' };
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('invBody');
+      tbody.innerHTML = '';
+      const search = document.getElementById('tableSearch').value.toLowerCase();
+      const storeFilter = document.getElementById('storeFilter').value;
+      const categoryFilter = document.getElementById('categoryFilter').value;
+      const statusFilter = document.getElementById('statusFilter').value;
+
+      const filtered = inventoryData.filter(row => {
+        const s = getStatus(row.qty, row.reorder);
+        if (search && !row.name.toLowerCase().includes(search) && !row.sku.toLowerCase().includes(search)) return false;
+        if (storeFilter && !row.store.includes(storeFilter)) return false;
+        if (categoryFilter && row.category !== categoryFilter) return false;
+        if (statusFilter && s.cls !== statusFilter) return false;
+        return true;
+      });
+
+      filtered.forEach((row, idx) => {
+        const s = getStatus(row.qty, row.reorder);
+        const checked = selectedRows.has(row.id);
+        const tr = document.createElement('tr');
+        tr.className = checked ? 'selected' : '';
+        tr.dataset.id = row.id;
+        tr.innerHTML = `
+          <td class="col-check"><input type="checkbox" class="inv-check" ${checked ? 'checked' : ''} onchange="toggleRow(${row.id}, this.checked)"></td>
+          <td class="col-product"><div class="product-cell"><div class="product-thumb">${thumbSvg}</div><div class="product-name">${row.name}</div></div></td>
+          <td class="col-variant"><div class="variant-chips"><span class="chip">${row.size}</span><span class="chip"><span class="color-dot" style="background:${row.colorHex};border:1px solid rgba(255,255,255,0.15)"></span>${row.color}</span></div></td>
+          <td class="col-sku"><span class="sku-text">${row.sku}</span></td>
+          <td class="col-store"><span class="store-text">${row.store}</span></td>
+          <td class="col-qty"><div class="qty-value ${s.qtyCls}">${row.qty}</div></td>
+          <td class="col-status"><span class="status-badge ${s.cls}"><span class="status-dot"></span>${s.label}</span></td>
+          <td class="col-reorder"><span class="reorder-text">${row.reorder}</span></td>
+          <td class="col-actions" style="position:relative">
+            <button class="action-btn" onclick="toggleDropdown(event, ${row.id})">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+            </button>
+            <div class="action-dropdown" id="dropdown-${row.id}">
+              <button onclick="openAdjustModal(${row.id})">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Adjust Stock
+              </button>
+              <button>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                View Details
+              </button>
+              <button>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M21 3l-8.5 8.5"/><path d="M3 21l8.5-8.5"/></svg>
+                Transfer
+              </button>
+              <div class="separator"></div>
+              <button>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                Audit Log
+              </button>
+            </div>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('pageInfo').textContent = `Showing 1–${filtered.length} of 342 items`;
+      updateBulkBar();
+    }
+
+    function filterTable() {
+      renderTable();
+    }
+
+    function filterLowStock() {
+      document.getElementById('statusFilter').value = 'low-stock';
+      filterTable();
+    }
+
+    // ==================== CHECKBOXES ====================
+    function toggleRow(id, checked) {
+      if (checked) selectedRows.add(id); else selectedRows.delete(id);
+      const tr = document.querySelector(`tr[data-id="${id}"]`);
+      if (tr) tr.className = checked ? 'selected' : '';
+      updateBulkBar();
+      updateSelectAll();
+    }
+
+    function toggleSelectAll() {
+      const all = document.getElementById('selectAll').checked;
+      document.querySelectorAll('#invBody .inv-check').forEach(cb => {
+        const id = parseInt(cb.closest('tr').dataset.id);
+        cb.checked = all;
+        if (all) selectedRows.add(id); else selectedRows.delete(id);
+        cb.closest('tr').className = all ? 'selected' : '';
+      });
+      updateBulkBar();
+    }
+
+    function updateSelectAll() {
+      const cbs = document.querySelectorAll('#invBody .inv-check');
+      const all = cbs.length > 0 && [...cbs].every(cb => cb.checked);
+      document.getElementById('selectAll').checked = all;
+    }
+
+    function clearSelection() {
+      selectedRows.clear();
+      document.querySelectorAll('#invBody .inv-check').forEach(cb => {
+        cb.checked = false;
+        cb.closest('tr').className = '';
+      });
+      document.getElementById('selectAll').checked = false;
+      updateBulkBar();
+    }
+
+    function updateBulkBar() {
+      const bar = document.getElementById('bulkBar');
+      const count = selectedRows.size;
+      if (count > 0) {
+        bar.classList.add('visible');
+        document.getElementById('bulkCount').textContent = `${count} selected`;
+      } else {
+        bar.classList.remove('visible');
+      }
+    }
+
+    // ==================== ACTION DROPDOWN ====================
+    function toggleDropdown(e, id) {
+      e.stopPropagation();
+      if (openDropdownId === id) {
+        closeAllDropdowns();
+        return;
+      }
+      closeAllDropdowns();
+      const dd = document.getElementById(`dropdown-${id}`);
+      if (dd) { dd.classList.add('open'); openDropdownId = id; }
+    }
+
+    function closeAllDropdowns() {
+      document.querySelectorAll('.action-dropdown.open').forEach(d => d.classList.remove('open'));
+      openDropdownId = null;
+    }
+
+    document.addEventListener('click', closeAllDropdowns);
+
+    // ==================== MODAL ====================
+    function openAdjustModal(id) {
+      closeAllDropdowns();
+      const row = id ? inventoryData.find(r => r.id === id) : inventoryData[0];
+      if (!row) return;
+      currentAdjustRow = row;
+      adjustType = 'add';
+
+      document.getElementById('modalProductName').textContent = row.name;
+      document.getElementById('modalProductSku').textContent = row.sku;
+      document.getElementById('modalCurrentStock').textContent = row.qty;
+      document.getElementById('adjustQty').value = 0;
+      document.getElementById('adjustReason').value = '';
+      document.getElementById('adjustReason').classList.remove('invalid');
+      document.getElementById('adjustNotes').value = '';
+
+      document.querySelectorAll('.segment-btn').forEach(b => b.classList.remove('active'));
+      document.querySelector('.segment-btn[data-type="add"]').classList.add('active');
+
+      calcNewStock();
+      document.getElementById('adjustModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('adjustModal').classList.remove('open');
+      currentAdjustRow = null;
+    }
+
+    document.getElementById('adjustModal').addEventListener('click', function(e) {
+      if (e.target === this) closeModal();
+    });
+
+    function setAdjustType(type, btn) {
+      adjustType = type;
+      document.querySelectorAll('.segment-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      calcNewStock();
+    }
+
+    function spinQty(delta) {
+      const input = document.getElementById('adjustQty');
+      let val = parseInt(input.value) || 0;
+      val = Math.max(0, val + delta);
+      input.value = val;
+      calcNewStock();
+    }
+
+    function calcNewStock() {
+      if (!currentAdjustRow) return;
+      const current = currentAdjustRow.qty;
+      const adj = parseInt(document.getElementById('adjustQty').value) || 0;
+      let newVal;
+
+      if (adjustType === 'add') newVal = current + adj;
+      else if (adjustType === 'remove') newVal = Math.max(0, current - adj);
+      else newVal = adj;
+
+      const el = document.getElementById('newStockValue');
+      el.textContent = newVal;
+      el.className = 'new-stock-value ' + (newVal > current ? 'increase' : newVal < current ? 'decrease' : 'same');
+    }
+
+    function confirmAdjust() {
+      const reason = document.getElementById('adjustReason');
+      if (!reason.value) {
+        reason.classList.add('invalid');
+        reason.focus();
+        return;
+      }
+      reason.classList.remove('invalid');
+
+      if (currentAdjustRow) {
+        const adj = parseInt(document.getElementById('adjustQty').value) || 0;
+        if (adjustType === 'add') currentAdjustRow.qty += adj;
+        else if (adjustType === 'remove') currentAdjustRow.qty = Math.max(0, currentAdjustRow.qty - adj);
+        else currentAdjustRow.qty = adj;
+        renderTable();
+      }
+      closeModal();
+    }
+
+    // ==================== PAGE NAV ====================
+    document.querySelectorAll('.page-btn:not(:disabled)').forEach(btn => {
+      btn.addEventListener('click', function() {
+        if (this.querySelector('svg')) return;
+        document.querySelectorAll('.page-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+      });
+    });
+
+    // ==================== INIT ====================
+    renderTable();
+  </script>
+</body>
+</html>

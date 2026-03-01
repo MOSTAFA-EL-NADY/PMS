@@ -1,0 +1,1 @@
+ProductManagement Commands folder - CQRS commands will be placed here

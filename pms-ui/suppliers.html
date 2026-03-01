@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PMS — Suppliers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #0a0a0f;
+      --bg-sidebar: rgba(20, 20, 30, 0.95);
+      --bg-panel: rgba(25, 25, 40, 0.6);
+      --bg-card: rgba(35, 35, 50, 0.8);
+      --bg-card-hover: rgba(40, 40, 60, 0.9);
+      --bg-input: rgba(15, 15, 25, 0.6);
+      --color-primary: #8b5cf6;
+      --color-primary-hover: #7c3aed;
+      --color-primary-light: #a78bfa;
+      --color-primary-subtle: rgba(139, 92, 246, 0.12);
+      --color-success: #22c55e;
+      --color-success-subtle: rgba(34, 197, 94, 0.12);
+      --color-warning: #eab308;
+      --color-warning-subtle: rgba(234, 179, 8, 0.12);
+      --color-error: #ef4444;
+      --color-error-subtle: rgba(239, 68, 68, 0.12);
+      --color-info: #3b82f6;
+      --color-info-subtle: rgba(59, 130, 246, 0.12);
+      --accent-teal: #14b8a6;
+      --accent-orange: #f97316;
+      --accent-pink: #ec4899;
+      --accent-blue: #3b82f6;
+      --text-primary: #ffffff;
+      --text-secondary: rgba(255, 255, 255, 0.8);
+      --text-muted: rgba(255, 255, 255, 0.6);
+      --text-disabled: rgba(255, 255, 255, 0.3);
+      --border-default: rgba(255, 255, 255, 0.06);
+      --border-hover: rgba(255, 255, 255, 0.12);
+      --shadow-panel: 0 0 60px rgba(139, 92, 246, 0.06);
+      --shadow-card-hover: 0 4px 20px rgba(0, 0, 0, 0.3);
+      --shadow-focus: 0 0 0 3px rgba(139, 92, 246, 0.25);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    #particle-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+    .glow-overlay {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(120, 80, 200, 0.15), transparent),
+        radial-gradient(ellipse 60% 40% at 80% 50%, rgba(90, 60, 180, 0.1), transparent),
+        radial-gradient(ellipse 50% 30% at 20% 60%, rgba(80, 100, 220, 0.08), transparent);
+    }
+
+    .app { position: relative; z-index: 2; display: flex; min-height: 100vh; }
+
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+      height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 24px;
+      background: rgba(12, 12, 20, 0.85); backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-default);
+    }
+    .topbar-hamburger { display: none; width: 40px; height: 40px; border-radius: 8px; border: none; background: transparent; color: var(--text-muted); cursor: pointer; align-items: center; justify-content: center; }
+    .topbar-store { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.04); border: 1px solid var(--border-default); border-radius: 8px; padding: 6px 14px; cursor: pointer; color: var(--text-primary); font-size: 14px; font-weight: 500; font-family: inherit; }
+    .topbar-store svg { width: 16px; height: 16px; color: var(--text-muted); }
+    .topbar-spacer { flex: 1; }
+    .topbar-search { width: 280px; height: 36px; display: flex; align-items: center; gap: 8px; background: var(--bg-input); border: 1px solid var(--border-default); border-radius: 8px; padding: 0 12px; transition: border-color 0.15s; }
+    .topbar-search:focus-within { border-color: var(--color-primary); box-shadow: var(--shadow-focus); }
+    .topbar-search svg { width: 16px; height: 16px; color: var(--text-muted); flex-shrink: 0; }
+    .topbar-search input { flex: 1; background: none; border: none; outline: none; color: var(--text-primary); font-size: 13px; font-family: inherit; }
+    .topbar-search input::placeholder { color: var(--text-muted); }
+    .topbar-notif { position: relative; width: 40px; height: 40px; border-radius: 8px; border: none; background: transparent; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: color 0.15s; }
+    .topbar-notif:hover { color: var(--text-primary); background: rgba(255,255,255,0.04); }
+    .topbar-notif svg { width: 20px; height: 20px; }
+    .notif-dot { position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; background: var(--color-error); border-radius: 50%; border: 2px solid rgba(12, 12, 20, 0.85); }
+    .topbar-user { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 4px 8px; border-radius: 8px; transition: background 0.15s; }
+    .topbar-user:hover { background: rgba(255,255,255,0.04); }
+    .topbar-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover)); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: white; }
+    .topbar-user-name { font-size: 14px; font-weight: 500; }
+    .topbar-user svg { width: 16px; height: 16px; color: var(--text-muted); }
+
+    .sidebar { position: fixed; top: 56px; left: 0; bottom: 0; width: 260px; background: var(--bg-sidebar); backdrop-filter: blur(12px); border-right: 1px solid var(--border-default); padding: 16px 12px; overflow-y: auto; z-index: 150; display: flex; flex-direction: column; }
+    .sidebar-brand { display: flex; align-items: center; gap: 10px; padding: 4px 12px 16px; border-bottom: 1px solid var(--border-default); margin-bottom: 8px; }
+    .sidebar-brand-icon { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover)); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .sidebar-brand-icon svg { width: 20px; height: 20px; color: white; }
+    .sidebar-brand-text { font-size: 18px; font-weight: 600; }
+    .sidebar-brand-sub { font-size: 11px; color: var(--text-muted); margin-top: -2px; }
+    .nav-group { margin-bottom: 8px; }
+    .nav-group-label { font-size: 10px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; padding: 12px 16px 6px; }
+    .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 10px; color: var(--text-secondary); text-decoration: none; font-size: 14px; font-weight: 500; margin-bottom: 2px; transition: all 0.15s; position: relative; cursor: pointer; border: none; background: none; width: 100%; text-align: left; font-family: inherit; }
+    .nav-item:hover { background: rgba(255,255,255,0.04); color: var(--text-primary); }
+    .nav-item.active { background: var(--color-primary-subtle); color: var(--color-primary-light); border-left: 3px solid var(--color-primary); }
+    .nav-item.active svg { color: var(--color-primary-light); }
+    .nav-item svg { width: 20px; height: 20px; color: var(--text-muted); flex-shrink: 0; }
+    .nav-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 9999px; font-size: 10px; font-weight: 600; color: white; display: flex; align-items: center; justify-content: center; }
+    .nav-badge.primary { background: var(--color-primary); }
+    .nav-badge.error { background: var(--color-error); }
+    .sidebar-spacer { flex: 1; }
+    .sidebar-footer { padding: 12px; border-top: 1px solid var(--border-default); margin-top: 8px; display: flex; align-items: center; gap: 10px; }
+    .sidebar-footer-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover)); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: white; flex-shrink: 0; }
+    .sidebar-footer-info { flex: 1; min-width: 0; }
+    .sidebar-footer-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-footer-role { font-size: 11px; color: var(--text-muted); }
+    .sidebar-footer-logout { width: 32px; height: 32px; border-radius: 8px; border: none; background: transparent; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .sidebar-footer-logout:hover { color: var(--color-error); background: var(--color-error-subtle); }
+    .sidebar-footer-logout svg { width: 18px; height: 18px; }
+
+    .main { flex: 1; margin-left: 260px; margin-top: 56px; padding: 32px; }
+    .main-panel { background: var(--bg-panel); border: 1px solid var(--border-default); border-radius: 16px; padding: 32px; backdrop-filter: blur(12px); box-shadow: var(--shadow-panel); }
+
+    .page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 16px; }
+    .breadcrumb { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+    .breadcrumb a { color: var(--text-muted); text-decoration: none; }
+    .breadcrumb a:hover { color: var(--text-primary); }
+    .breadcrumb svg { width: 12px; height: 12px; }
+    .page-title { font-size: 24px; font-weight: 700; }
+    .page-header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .btn-primary { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 8px; font-size: 13px; font-weight: 500; border: none; background: var(--color-primary); color: white; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    .btn-primary:hover { background: var(--color-primary-hover); }
+    .btn-primary svg { width: 16px; height: 16px; }
+    .btn-secondary { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 8px; font-size: 13px; font-weight: 500; border: 1px solid rgba(255,255,255,0.15); background: transparent; color: var(--text-secondary); cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    .btn-secondary:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.25); color: white; }
+    .btn-secondary svg { width: 16px; height: 16px; }
+
+    .toolbar-search { width: 300px; height: 36px; display: flex; align-items: center; gap: 8px; background: var(--bg-input); border: 1px solid var(--border-default); border-radius: 8px; padding: 0 12px; transition: border-color 0.15s; margin-bottom: 16px; }
+    .toolbar-search:focus-within { border-color: var(--color-primary); box-shadow: var(--shadow-focus); }
+    .toolbar-search svg { width: 16px; height: 16px; color: var(--text-muted); flex-shrink: 0; }
+    .toolbar-search input { flex: 1; background: none; border: none; outline: none; color: var(--text-primary); font-size: 13px; font-family: inherit; }
+    .toolbar-search input::placeholder { color: var(--text-muted); }
+
+    .table-card { background: var(--bg-card); border: 1px solid var(--border-default); border-radius: 12px; overflow: hidden; }
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table thead th {
+      font-size: 11px; font-weight: 600; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.05em;
+      text-align: left; padding: 14px 14px;
+      background: rgba(255, 255, 255, 0.02);
+      border-bottom: 1px solid var(--border-default); white-space: nowrap;
+    }
+    .data-table thead th.center { text-align: center; }
+    .data-table tbody td { font-size: 14px; padding: 16px 14px; border-bottom: 1px solid var(--border-default); vertical-align: middle; }
+    .data-table tbody tr { transition: background 0.15s; }
+    .data-table tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
+    .data-table tbody tr:last-child td { border-bottom: none; }
+
+    .supplier-cell { display: flex; align-items: center; gap: 12px; }
+    .supplier-avatar { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: white; flex-shrink: 0; }
+    .supplier-name { font-weight: 600; font-size: 14px; }
+    .supplier-email { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .contact-cell { line-height: 1.5; }
+    .contact-phone { font-size: 14px; color: var(--text-secondary); }
+    .contact-email { font-size: 12px; color: var(--text-muted); }
+    .product-count { font-weight: 600; font-size: 14px; }
+    .date-text { color: var(--text-muted); font-size: 13px; }
+
+    .stars { display: flex; gap: 2px; }
+    .star { width: 16px; height: 16px; }
+    .star.filled { color: var(--color-warning); }
+    .star.empty { color: rgba(255,255,255,0.12); }
+
+    .action-btn { width: 32px; height: 32px; border-radius: 6px; border: none; background: transparent; color: var(--text-muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.15s; }
+    .action-btn:hover { background: rgba(255, 255, 255, 0.06); color: var(--text-primary); }
+    .action-btn svg { width: 18px; height: 18px; }
+
+    @media (max-width: 1024px) {
+      .sidebar { width: 72px; padding: 12px 8px; }
+      .sidebar-brand-text, .sidebar-brand-sub, .nav-item span, .nav-group-label, .nav-badge, .sidebar-footer-info, .sidebar-footer-logout { display: none; }
+      .sidebar-brand { padding: 4px 0 12px; justify-content: center; }
+      .nav-item { justify-content: center; padding: 12px; }
+      .sidebar-footer { justify-content: center; }
+      .main { margin-left: 72px; }
+    }
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .topbar-hamburger { display: flex; }
+      .main { margin-left: 0; padding: 24px 16px; }
+      .topbar-search { width: 180px; }
+      .topbar-user-name { display: none; }
+      .toolbar-search { width: 100%; }
+      .page-header { flex-direction: column; }
+    }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.15); }
+  </style>
+</head>
+<body>
+
+  <canvas id="particle-canvas"></canvas>
+  <div class="glow-overlay"></div>
+
+  <header class="topbar">
+    <button class="topbar-hamburger">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <button class="topbar-store">
+      Downtown Store
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input type="text" placeholder="Search products, orders..">
+    </div>
+    <button class="topbar-notif">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span class="notif-dot"></span>
+    </button>
+    <div class="topbar-user">
+      <div class="topbar-avatar">JD</div>
+      <span class="topbar-user-name">John Doe</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+  </header>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="sidebar-brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        </div>
+        <div>
+          <div class="sidebar-brand-text">PMS</div>
+          <div class="sidebar-brand-sub">Downtown Store</div>
+        </div>
+      </div>
+
+      <nav class="nav-group">
+        <a href="dashboard.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></a>
+        <a href="pos.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg><span>POS</span><span class="nav-badge primary">3</span></a>
+        <a href="products.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16.5 9.4l-9-5.19"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg><span>Products</span></a>
+        <a href="inventory.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35z"/><path d="M6 18h12"/><path d="M6 14h12"/></svg><span>Inventory</span><span class="nav-badge error">5</span></a>
+        <a href="customers.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Customers</span></a>
+        <a href="#" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Reports</span></a>
+      </nav>
+
+      <nav class="nav-group">
+        <div class="nav-group-label">Operations</div>
+        <a href="purchases.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>Purchases</span></a>
+        <a href="suppliers.html" class="nav-item active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg><span>Suppliers</span></a>
+      </nav>
+
+      <nav class="nav-group">
+        <div class="nav-group-label">Commerce</div>
+        <a href="pricing.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg><span>Pricing & Promos</span></a>
+        <a href="returns.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg><span>Returns</span></a>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+
+      <nav class="nav-group">
+        <a href="#" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-footer-avatar">JD</div>
+        <div class="sidebar-footer-info">
+          <div class="sidebar-footer-name">John Doe</div>
+          <div class="sidebar-footer-role">Manager</div>
+        </div>
+        <button class="sidebar-footer-logout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="main-panel">
+        <div class="page-header">
+          <div>
+            <div class="breadcrumb">
+              <a href="dashboard.html">Home</a>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+              <span>Operations</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+              <span>Suppliers</span>
+            </div>
+            <h1 class="page-title">Suppliers</h1>
+          </div>
+          <div class="page-header-right">
+            <button class="btn-primary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Add Supplier
+            </button>
+            <button class="btn-secondary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Import Vendors
+            </button>
+          </div>
+        </div>
+
+        <div class="toolbar-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input type="text" placeholder="Search suppliers...">
+        </div>
+
+        <div class="table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Supplier</th>
+                <th>Contact</th>
+                <th class="center">Products</th>
+                <th>Performance</th>
+                <th>Last Order</th>
+                <th class="center">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <div class="supplier-cell">
+                    <div class="supplier-avatar" style="background:#6366f1">FW</div>
+                    <div><div class="supplier-name">FabricWorld Inc</div><div class="supplier-email">procurement@fabricworld.com</div></div>
+                  </div>
+                </td>
+                <td>
+                  <div class="contact-cell"><div class="contact-phone">+1 (555) 234-5678</div><div class="contact-email">San Francisco, CA</div></div>
+                </td>
+                <td style="text-align:center"><span class="product-count">142</span></td>
+                <td>
+                  <div class="stars">
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                  </div>
+                </td>
+                <td><span class="date-text">Feb 25, 2026</span></td>
+                <td style="text-align:center">
+                  <button class="action-btn" title="View"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                  <button class="action-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                  <button class="action-btn" title="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="supplier-cell">
+                    <div class="supplier-avatar" style="background:#3b82f6">SC</div>
+                    <div><div class="supplier-name">StyleCo Textiles</div><div class="supplier-email">orders@styleco.com</div></div>
+                  </div>
+                </td>
+                <td>
+                  <div class="contact-cell"><div class="contact-phone">+1 (555) 876-5432</div><div class="contact-email">New York, NY</div></div>
+                </td>
+                <td style="text-align:center"><span class="product-count">98</span></td>
+                <td>
+                  <div class="stars">
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star empty" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                  </div>
+                </td>
+                <td><span class="date-text">Feb 22, 2026</span></td>
+                <td style="text-align:center">
+                  <button class="action-btn" title="View"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                  <button class="action-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                  <button class="action-btn" title="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="supplier-cell">
+                    <div class="supplier-avatar" style="background:#14b8a6">TM</div>
+                    <div><div class="supplier-name">ThreadMaster Ltd</div><div class="supplier-email">supply@threadmaster.co.uk</div></div>
+                  </div>
+                </td>
+                <td>
+                  <div class="contact-cell"><div class="contact-phone">+44 20 7946 0958</div><div class="contact-email">London, UK</div></div>
+                </td>
+                <td style="text-align:center"><span class="product-count">76</span></td>
+                <td>
+                  <div class="stars">
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                  </div>
+                </td>
+                <td><span class="date-text">Feb 20, 2026</span></td>
+                <td style="text-align:center">
+                  <button class="action-btn" title="View"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                  <button class="action-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                  <button class="action-btn" title="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="supplier-cell">
+                    <div class="supplier-avatar" style="background:#f97316">PG</div>
+                    <div><div class="supplier-name">Pacific Garments</div><div class="supplier-email">vendor@pacificgarments.com</div></div>
+                  </div>
+                </td>
+                <td>
+                  <div class="contact-cell"><div class="contact-phone">+1 (555) 345-6789</div><div class="contact-email">Los Angeles, CA</div></div>
+                </td>
+                <td style="text-align:center"><span class="product-count">54</span></td>
+                <td>
+                  <div class="stars">
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star empty" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star empty" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                  </div>
+                </td>
+                <td><span class="date-text">Feb 18, 2026</span></td>
+                <td style="text-align:center">
+                  <button class="action-btn" title="View"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                  <button class="action-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                  <button class="action-btn" title="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="supplier-cell">
+                    <div class="supplier-avatar" style="background:#ec4899">NT</div>
+                    <div><div class="supplier-name">NovaTrend Supply</div><div class="supplier-email">hello@novatrendsupply.com</div></div>
+                  </div>
+                </td>
+                <td>
+                  <div class="contact-cell"><div class="contact-phone">+1 (555) 789-0123</div><div class="contact-email">Miami, FL</div></div>
+                </td>
+                <td style="text-align:center"><span class="product-count">210</span></td>
+                <td>
+                  <div class="stars">
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star empty" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                  </div>
+                </td>
+                <td><span class="date-text">Feb 15, 2026</span></td>
+                <td style="text-align:center">
+                  <button class="action-btn" title="View"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                  <button class="action-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                  <button class="action-btn" title="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <div class="supplier-cell">
+                    <div class="supplier-avatar" style="background:#22c55e">GA</div>
+                    <div><div class="supplier-name">Global Apparel Co</div><div class="supplier-email">sales@globalapparel.com</div></div>
+                  </div>
+                </td>
+                <td>
+                  <div class="contact-cell"><div class="contact-phone">+1 (555) 456-7890</div><div class="contact-email">Chicago, IL</div></div>
+                </td>
+                <td style="text-align:center"><span class="product-count">165</span></td>
+                <td>
+                  <div class="stars">
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <svg class="star filled" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                  </div>
+                </td>
+                <td><span class="date-text">Feb 10, 2026</span></td>
+                <td style="text-align:center">
+                  <button class="action-btn" title="View"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                  <button class="action-btn" title="Edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+                  <button class="action-btn" title="More"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function() {
+      const canvas = document.getElementById('particle-canvas');
+      const ctx = canvas.getContext('2d');
+      let w, h;
+      const particles = [];
+      const colors = ['rgba(139,92,246,0.8)','rgba(167,139,250,0.6)','rgba(96,165,250,0.5)','rgba(255,255,255,0.3)'];
+      function resize() {
+        w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight;
+        particles.length = 0;
+        const count = Math.min(120, Math.floor((w * h) / 16000));
+        for (let i = 0; i < count; i++) {
+          particles.push({ x: Math.random()*w, y: Math.random()*h, r: Math.random()*1.5+0.3, vx: (Math.random()-0.5)*0.3, vy: (Math.random()-0.5)*0.3, color: colors[Math.floor(Math.random()*colors.length)], opacity: Math.random()*0.4+0.2 });
+        }
+      }
+      function animate() {
+        ctx.clearRect(0,0,w,h);
+        particles.forEach(p => {
+          p.x += p.vx; p.y += p.vy;
+          if (p.x<0||p.x>w) p.vx*=-1; if (p.y<0||p.y>h) p.vy*=-1;
+          const c = p.color.replace(/[\d.]+\)$/,p.opacity+')');
+          ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fillStyle=c; ctx.fill();
+          if (p.r>1) { const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*4); g.addColorStop(0,c); g.addColorStop(0.5,p.color.replace(/[\d.]+\)$/,'0.15)')); g.addColorStop(1,'transparent'); ctx.beginPath(); ctx.arc(p.x,p.y,p.r*4,0,Math.PI*2); ctx.fillStyle=g; ctx.fill(); }
+        });
+        requestAnimationFrame(animate);
+      }
+      window.addEventListener('resize',resize); resize(); animate();
+    })();
+  </script>
+</body>
+</html>

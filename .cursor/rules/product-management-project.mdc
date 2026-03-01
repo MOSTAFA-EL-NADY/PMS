@@ -1,0 +1,261 @@
+---
+description: 
+alwaysApply: true
+---
+
+# Product Management System (PMS) — Project Rule
+
+## Project Overview
+
+Multi-tenant SaaS platform for retail POS, inventory management, product catalog, reporting, and multi-store operations. Multiple independent clients (tenants) share a single hosted deployment; each tenant manages their own stores, products, and data in isolation.
+Stack: .NET 10 Web API (C#) backend, Angular 20 (TypeScript) frontend, SQL Server database.
+Architecture: Clean Architecture, ACID compliance, cloud-agnostic (IIS, Azure, AWS), shared-database multi-tenancy with TenantID isolation.
+
+## Features
+
+0. **Multi-Tenancy** — Self-service registration (creates Tenant + admin User + first Store), shared-database isolation via TenantID, EF Core global query filters, JWT-based tenant resolution, tenant-scoped data for all modules
+1. **POS & Checkout** — Fast cashier interface, barcode scanning (size/color variants), multi-payment (cash/card/wallet), digital receipts, discounts/promos, returns/exchanges, offline mode
+2. **Inventory** — Real-time stock across stores, variant management (size/color/style/batch/MRP), low-stock alerts, bulk import/export, barcode/QR generation, multi-warehouse, unit conversion
+3. **Product Catalog** — Product master with attributes, variant matrix (size × color × style), images, categories/collections, seasonal/trend tagging, barcode SKU generator
+4. **Reports** — Real-time dashboards (daily/weekly/monthly), inventory reports, P&L, product performance, sales trends, exportable (PDF/Excel)
+5. **CRM** — Customer profiles, purchase history, loyalty (points/tiers/rewards), targeted promotions
+6. **Multi-Store** — Central dashboard per tenant, user roles (admin/manager/cashier) with RBAC, stock transfers, centralized pricing
+7. **Pricing** — Promotions (seasonal/bundle), auto discount rules, coupon codes, price books
+8. **Purchasing** — PO creation/tracking, vendor sync, goods receiving, supplier metrics
+9. **Returns** — Return workflows tied to original sale, reason tracking, fraud prevention, condition tracking
+10. **Integrations** — Accounting (tax/VAT), eCommerce sync (Shopify/WooCommerce), payment gateways, email/SMS, analytics (Power BI/Looker)
+11. **Security** — RBAC, audit logs, secure login/sessions, backup/recovery, tenant data isolation
+12. **Cloud/Mobile/Offline** — Cloud dashboard, mobile app for managers, offline POS with auto-sync
+
+## Tech Stack
+
+### Backend
+- .NET 10 Web API (C#) — enterprise-grade, IIS/Azure/Linux deployment
+- Entity Framework Core — ORM, ACID transactions
+- AutoMapper — DTO mapping
+- ASP.NET Core Identity / JWT — RBAC authentication
+- fluent validation 
+- Serilog - Seq for structured logging.
+- Follow SOLID principles strictly -clean readable simple code 
+- Generic Repository pattern.
+- Use Global Exception Handling Middleware
+- All APIs must be async
+- Never access DbContext directly from Controllers.
+- All queries must support pagination.
+- Use projection (Select) instead of returning full entities.
+- Avoid N+1 queries.
+- Use AsNoTracking() for read queries.
+- Use database indexes.
+- Optimize product search (by name, SKU, barcode).
+- Use Unified API Response pattren
+
+### Code Quality Rules
+- No duplicate logic.
+- No business logic inside Controllers.
+- No database logic inside Application layer.
+- Keep methods small.
+- Write clean, readable code.
+- Use meaningful naming.
+
+### Documentation Requirements
+For each module:
+Create README explaining:
+Endpoints
+Database tables
+Business rules
+
+### Error Handling Strategy
+- Use centralized exception middleware.
+- Return consistent error response.
+- Never expose stack trace in production.
+- Log all unhandled exceptions.
+
+### Database
+- SQL Server — ACID, 20k+ SKUs, heavy indexing (SKU, Barcode, CustomerID)
+- Optimistic Concurrency — RowVersion on InventoryStock
+- Explicit transactions for all Sales, Returns, Stock Adjustments
+- use indexes properly 
+
+### Frontend
+- Angular 20 (TypeScript) — component-based, strong typing
+- UI: Angular Material / PrimeNG / Tailwind CSS — dark theme, minimalist, Square/Clover POS inspired
+- NgRx — state management (cart, session, store context)
+- Lazy loading — POS module loads first and fast
+
+### Offline Strategy
+- IndexedDB (Angular service) — local transactional storage
+- Batch sync to .NET API on reconnect
+- Server-side ACID reconciliation; offline sales never deleted
+
+### Future
+- Redis (v2.0) — session management, caching
+- React Native or .NET MAUI — mobile manager app
+
+## Project Structure
+
+```
+PMS.sln
+├── .github/workflows/ (CI/CD)
+├── docs/
+├── src/
+│   ├── Backend/
+│   │   ├── PMS.Api/              Controllers (Pos, Inventory, Product, Report, User)
+│   │   ├── PMS.Application/      Features with CQRS (Commands/Queries/Handlers)
+│   │   ├── PMS.Domain/           Entities, Enums, ValueObjects
+│   │   ├── PMS.Infrastructure/   Persistence (DbContext, Repos), Services
+│   │   └── PMS.SharedKernel/     DTOs
+│   └── Frontend/
+│       └── src/app/
+│           ├── core/             services, guards, interceptors
+│           ├── features/         pos, inventory, catalog, reports, management
+│           └── shared/           ui-components, pipes-and-directives
+└── tests/
+    ├── PMS.Api.IntegrationTests/
+    ├── PMS.Application.UnitTests/
+    └── PMS.Frontend.UnitTests/
+```
+
+### Backend Layers (Clean Architecture)
+- **PMS.Api** — Controllers: PosController, InventoryController, ProductController, ReportController, UserController
+- **PMS.Application** — Feature folders: ProductManagement, InventoryControl, SalesAndPos (each with Commands/, Queries/, Handlers/). Common/ for mappers/validators. Interfaces/ for abstractions.
+- **PMS.Domain** — Entities: Tenant, Product, ProductVariant (SKU/Size/Color/Barcode/MRP), InventoryRecord, SaleTransaction, SaleItem, User, Customer. Interfaces: ITenantScoped (marks entities with TenantID). ValueObjects: Money, DiscountRule.
+- **PMS.Infrastructure** — ApplicationDbContext, Fluent API Configurations, Repositories, BarcodeGeneratorService, PaymentGatewayAdapter, DbScripts/
+- **PMS.SharedKernel** — ProductVariantDTO, SaleTransactionDTO
+
+### Frontend Modules
+- **pos/** — CheckoutView, PaymentComponent, ScannerInput (primary cashier flow)
+- **inventory/** — stock-adjustment, stock-transfer
+- **catalog/** — product-editor, variant-matrix
+- **reports/** — sales-summary, stock-status
+- **management/** — users, stores, settings
+- **shared/** — BigButtons, TouchKeypad, ScannerFeedback
+
+## Database Schema
+
+### Multi-Tenancy (Root)
+- **Tenants** (TenantID PK, Name, Slug Unique, ContactEmail, ContactPhone, IsActive, CreatedAt) — root entity for multi-tenancy; each client is a Tenant
+
+### Org & Users (Tenant-Scoped)
+- **Stores** (StoreID PK, **TenantID FK**, Name, Address, IsActive, IsWarehouse) — belongs to Tenant
+- **Users** (UserID PK, **TenantID FK**, StoreID FK nullable, Username, Email, HashedPassword, RoleID FK, IsActive) — belongs to Tenant
+- **Roles** (RoleID PK, **TenantID FK nullable**, RoleName, PermissionsJson) — RBAC; nullable TenantID for system-wide roles
+
+### Product Catalog (Tenant-Scoped)
+- **Products** (ProductID PK, **TenantID FK**, Name, Description, BaseCost, BasePrice, CategoryID FK, BrandID FK)
+- **Categories** (CategoryID PK, **TenantID FK**, Name, ParentCategoryID self-ref FK) — hierarchical
+- **Attributes** (AttributeID PK, **TenantID FK**, Name) — Size, Color, Style, or any tenant-defined attribute
+- **AttributeValues** (ValueID PK, AttributeID FK, ValueName, SortOrder) — inherits tenant from Attribute
+- **ProductVariants** (VariantID PK, ProductID FK, SKU Unique, Barcode Unique, CostPrice, SuggestedRetailPrice, IsActive) — inherits tenant from Product. **SKU critical for POS lookups**
+- **VariantAttributeMap** (VariantID FK, ValueID FK) — composite PK, enables variant matrix
+- **ProductMedia** (MediaID PK, VariantID FK nullable, ProductID FK nullable, Url, IsPrimary, MediaType)
+
+### Inventory (Tenant-Scoped via Store)
+- **InventoryStock** (StockID PK, VariantID FK, StoreID FK, QuantityOnHand, **RowVersion**) — index on (VariantID, StoreID); inherits tenant from Store
+- **InventoryAuditLog** (LogID PK, VariantID FK, StoreID FK, TransactionType, QuantityChange, ReferenceID, Timestamp, UserID FK) — immutable; inherits tenant from Store
+- **StockTransfers** (TransferID PK, SourceStoreID FK, DestinationStoreID FK, TransferDate, Status)
+
+### Sales & POS (Tenant-Scoped via Store)
+- **SalesOrders** (OrderID PK, StoreID FK, UserID FK, TransactionDateTime, TotalAmount, DiscountTotal, OrderStatus: Completed/PendingSync/Returned)
+- **SalesOrderLines** (LineID PK, OrderID FK, VariantID FK, Quantity, UnitPrice, LineTotal, AppliedDiscount)
+- **Payments** (PaymentID PK, OrderID FK, PaymentMethodID FK, AmountPaid, TransactionReference) — multi-payment per order
+- **PaymentMethods** (PaymentMethodID PK, **TenantID FK nullable**, Name) — nullable for system defaults
+- **Discounts** (DiscountID PK, OrderID FK, DiscountRuleID FK, DiscountAmount, Reason)
+- **Promotions** (PromotionID PK, **TenantID FK**, Name, Type, StartDate, EndDate, DiscountValue, RuleConditions) — belongs to Tenant
+
+### CRM (Tenant-Scoped)
+- **Customers** (CustomerID PK, **TenantID FK**, FirstName, LastName, Email, Phone, DateJoined, CurrentLoyaltyPoints)
+- **CustomerPurchases** (PurchaseID PK, CustomerID FK, OrderID FK)
+- **LoyaltyTiers** (TierID PK, **TenantID FK**, Name, RequiredPointsThreshold)
+
+### Purchasing (Tenant-Scoped)
+- **Suppliers** (SupplierID PK, **TenantID FK**, Name, ContactInfo)
+- **PurchaseOrders** (POID PK, SupplierID FK, StoreID FK, OrderDate, ExpectedDate, Status)
+- **PurchaseOrderLines** (POLineID PK, POID FK, VariantID FK, QuantityOrdered, CostPerUnitReceived)
+
+### Indexing Strategy
+- Tenants: Slug (Unique) — fast tenant resolution
+- Stores: TenantID — store listing per tenant
+- Products: TenantID — product listing per tenant
+- ProductVariants: SKU (Unique), Barcode (Unique) — fast POS lookup
+- InventoryStock: (VariantID, StoreID) — stock per store
+- SalesOrders: TransactionDateTime, StoreID — dashboards
+- SalesOrderLines: VariantID, OrderID — product performance
+- Customers: TenantID, Phone, Email — checkout lookup
+- Suppliers: TenantID — supplier listing per tenant
+- Users: TenantID, Email — user lookup per tenant
+- InventoryAuditLog: ReferenceID — trace impact
+
+### Multi-Tenancy Strategy
+- **Shared Database, Shared Schema** — all tenants in one DB, isolated by TenantID
+- **Tenant Resolution** — TenantID from JWT claim on every authenticated request
+- **EF Core Global Query Filters** — `HasQueryFilter(e => e.TenantID == currentTenantId)` on all tenant-scoped entities
+- **Auto TenantID on Insert** — SaveChanges interceptor sets TenantID automatically
+- **Registration** — public endpoint creates Tenant + admin User + first Store in single ACID transaction
+
+### Data Consistency
+- POS: SalesOrders + SalesOrderLines + InventoryStock in single ACID transaction
+- Inventory: RowVersion optimistic concurrency; conflict = rollback + prompt re-scan
+- Offline: temp UUID OrderID, Status=PendingSync; ACID reconciliation on sync
+- Reporting: Daily Sales Summary View, Inventory Valuation Table, Profitability View (via Views/SP)
+
+## User Flows
+
+### Cashier — Fast Checkout
+Load POS (auto-focus barcode) → Scan Product (variant modal if needed) → Add to Cart (qty +/-) → Apply Discount (validate rules) → Complete Sale (Cash/Card/Wallet) → Process Payment (PAID, Sale ID) → Receipt (Email/SMS)
+
+### Cashier — Returns
+Returns tab → Search by Sale ID → Select items → Specify reason (required) → Process Return (negative transaction, stock increased, refund) → Audit log
+
+### Manager — Dashboard
+KPI cards (Total Sales, Transactions, AOV, Returns) → Payment breakdown (Cash/Card/Wallet %) → Stock alerts (Low Stock, High Returns) → Profit drill down (Gross Margin %)
+
+### Stock Receiving
+Select PO or Manual → Scan items (qty per variant) → Handle discrepancies (flag variance, mandatory comment) → Finalize (DB transaction: Inventory + Audit Log + Sync)
+
+### User Management
+Settings > Users → Add New User (Name, Email, Password) → Assign Role (RBAC matrix) → Save (audit log, optional email)
+
+### Offline Sync
+Connection lost → POS functional, transactions flagged OFFLINE → Sale written to local IndexedDB → Connection restored → Batch upload to .NET API → Central ACID reconciliation → OFFLINE flag cleared → Dashboards updated
+
+## Styling Guidelines
+
+### Dark Theme Color Palette
+- Background: `#0a0a0f` | Sidebar: `rgba(20,20,30,0.95)` | Panel: `rgba(25,25,40,0.6)` | Card: `rgba(35,35,50,0.8)`
+- Primary: `#8b5cf6` | Hover: `#7c3aed` | Light: `#a78bfa`
+- Text: `#fff` / `rgba(255,255,255,0.9)` / `0.8` / `0.6` (muted)
+- Border: `rgba(255,255,255,0.06)`
+- Success: `#22c55e` | Warning: `#eab308` | Error: `#ef4444` | Info: `#3b82f6`
+- Accents: Teal `#14b8a6`, Orange `#f97316`, Pink `#ec4899`, Blue `#3b82f6`
+
+### Typography
+- Font: Inter (400, 500, 600, 700)
+- Page title: 24px/700 | Section: 18px/600 | Card: 16px/600 | Body: 14px/400
+- **POS totals: 32px/700** (critical) | Labels: 12px/400 Muted | Nav/Button: 14px/500
+
+### Spacing & Radius
+- xs=8, sm=16, md=24, lg=32, xl=48px | Sidebar=260px
+- Radius: sm=8 (buttons/inputs), md=12 (cards), lg=16 (sidebar/modals)
+- Shadow: `0 0 60px rgba(139,92,246,0.06)`
+
+### UI Components
+- **Buttons:** Primary `#8b5cf6` min 40px (56px POS), Secondary transparent+border, Ghost, Danger `#ef4444`. Pay button = largest.
+- **Inputs:** 40px height, 8px radius, Primary focus border. POS search: large, auto-focus.
+- **Cards:** rgba(35,35,50,0.8), 14px radius, 24px padding, optional 3px left accent (Teal/Green/Orange/Blue). Hover: translateY(-2px).
+- **Sidebar:** 260px, rgba(20,20,30,0.95), 16px radius, purple active nav + left accent.
+- **Tables:** 12px/600 headers (Muted), 14px body, icon actions. No striping in POS list.
+- **Modals:** Dark 60% overlay, centered, 16px radius, max 480-600px.
+- **Badges:** Pill — Success green, Warning yellow, Error red.
+- **Icons:** Lucide/Feather, 18-24px, Muted inactive / Primary active.
+
+### POS-Specific Rules
+- Totals: 32px bold, fixed, high contrast (Subtotal, Tax, Discounts, Grand Total)
+- Scan: instant appearance + green flash feedback
+- Payment: large Cash/Card/Wallet buttons
+- Barcode input: dedicated, auto-focus, resolves to variant
+- Status badges: In stock=Success, Low=Warning, Out=Danger
+
+### Accessibility
+- WCAG AA (4.5:1 contrast)
+- Keyboard-operable POS
+- ARIA labels for icons and status updates

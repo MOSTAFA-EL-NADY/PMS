@@ -1,0 +1,1 @@
+pos - CheckoutView, PaymentComponent, ScannerInput (primary cashier flow)
