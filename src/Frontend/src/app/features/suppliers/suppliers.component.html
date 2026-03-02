@@ -1,0 +1,51 @@
+<div class="main-panel">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><span>Operations</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>Suppliers</span></div>
+      <h1 class="page-title">Suppliers</h1>
+    </div>
+    <button class="btn-primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add Supplier
+    </button>
+  </div>
+
+  <div style="display:flex;gap:12px;align-items:center;margin-bottom:24px;flex-wrap:wrap">
+    <div class="search-bar" style="flex:1;max-width:320px;height:40px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input [(ngModel)]="searchQuery" placeholder="Search suppliers…">
+    </div>
+    <select class="form-select" [(ngModel)]="statusFilter" style="width:140px">
+      <option>All</option><option>Active</option><option>Inactive</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <table class="data-table">
+      <thead><tr><th>Supplier</th><th>Contact</th><th>Category</th><th>Orders</th><th>Total Spent</th><th>Rating</th><th>Status</th></tr></thead>
+      <tbody>
+        @for (s of filtered; track s.id) {
+          <tr>
+            <td>
+              <div style="font-weight:500">{{s.name}}</div>
+              <div style="font-size:11px;color:var(--text-muted)">{{s.email}}</div>
+            </td>
+            <td><div>{{s.contact}}</div><div style="font-size:11px;color:var(--text-muted)">{{s.phone}}</div></td>
+            <td>{{s.category}}</td>
+            <td style="font-weight:500">{{s.totalOrders}}</td>
+            <td style="font-weight:600">${{s.totalSpent.toLocaleString()}}</td>
+            <td>
+              <div class="stars">
+                @for (filled of stars(s.rating); track $index) {
+                  <span [class]="filled?'star-filled':'star-empty'">★</span>
+                }
+                <span style="font-size:12px;color:var(--text-muted);margin-left:4px">{{s.rating}}</span>
+              </div>
+            </td>
+            <td><span class="badge" [class]="s.status==='Active'?'badge-success':'badge-error'">{{s.status}}</span></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

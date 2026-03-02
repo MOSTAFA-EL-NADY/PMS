@@ -1,0 +1,3 @@
+.stars { display:flex; align-items:center; gap:1px; font-size:14px; }
+.star-filled { color:var(--color-warning); }
+.star-empty  { color:var(--text-disabled); }

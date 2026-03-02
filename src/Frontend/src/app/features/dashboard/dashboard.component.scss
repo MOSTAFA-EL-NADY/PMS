@@ -1,0 +1,63 @@
+.content-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px; margin-bottom: 24px; }
+
+.chart-bars {
+  display: flex; align-items: flex-end; gap: 6px;
+  height: 220px; padding-top: 20px;
+}
+.chart-bar-group { display: flex; flex-direction: column; align-items: center; flex: 1; gap: 8px; }
+.chart-bar {
+  width: 100%; border-radius: 4px 4px 0 0; min-height: 8px;
+  background: linear-gradient(180deg, var(--color-primary), rgba(139,92,246,0.4));
+  transition: all 0.3s;
+  &:hover { background: linear-gradient(180deg, var(--color-primary-light), rgba(139,92,246,0.6)); }
+}
+.chart-label { font-size: 11px; color: var(--text-muted); }
+
+/* Low stock alert card */
+.alert-card { border-left: 3px solid var(--color-warning); }
+.alert-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 20px; height: 20px; padding: 0 6px;
+  background: var(--color-error); color: white;
+  font-size: 10px; font-weight: 600; border-radius: 9999px; margin-left: 8px;
+}
+.alert-list { list-style: none; }
+.alert-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 24px; border-bottom: 1px solid var(--border-default);
+  cursor: pointer; transition: background 0.15s;
+  &:last-child { border-bottom: none; }
+  &:hover { background: rgba(255,255,255,0.02); }
+}
+.alert-name { font-size: 14px; font-weight: 500; }
+.alert-sku  { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.alert-qty  {
+  font-size: 14px; font-weight: 600;
+  &.low { color: var(--color-warning); }
+  &.out { color: var(--color-error);   }
+}
+
+/* Donut chart */
+.donut-chart {
+  width: 180px; height: 180px; border-radius: 50%; margin: 0 auto 20px; position: relative;
+}
+.donut-hole {
+  position: absolute; inset: 28%; border-radius: 50%;
+  background: var(--bg-card); display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+.donut-value { font-size: 20px; font-weight: 700; }
+.donut-label { font-size: 11px; color: var(--text-muted); }
+.donut-legend { display: flex; flex-direction: column; gap: 8px; }
+.donut-legend-item { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.donut-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.donut-pct { margin-left: auto; font-weight: 600; color: var(--text-muted); }
+
+/* Table helpers */
+.td-muted { color: var(--text-muted); font-size: 12px; }
+.product-cell { display: flex; align-items: center; gap: 10px; }
+.margin-wrap  { display: flex; align-items: center; gap: 8px; }
+.margin-bar-bg   { width: 60px; height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; }
+.margin-bar-fill { height: 100%; border-radius: 3px; background: var(--color-success); }
+
+@media (max-width: 1024px) { .content-grid { grid-template-columns: 1fr; } }

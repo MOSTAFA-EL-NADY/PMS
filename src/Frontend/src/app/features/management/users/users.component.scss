@@ -1,0 +1,4 @@
+.role-pills { display: flex; gap: 6px; }
+.filter-pill { padding: 6px 14px; background: rgba(255,255,255,0.04); border: 1px solid var(--border-default); border-radius: 100px; color: var(--text-muted); font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.15s; &:hover { background: rgba(255,255,255,0.08); } &.active { background: var(--color-primary-subtle); border-color: var(--color-primary); color: var(--color-primary-light); } }
+.user-avatar-cell { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover)); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: white; flex-shrink: 0; }
+.td-muted { color: var(--text-muted); font-size: 13px; }

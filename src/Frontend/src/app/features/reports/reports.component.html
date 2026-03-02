@@ -1,0 +1,118 @@
+<div class="main-panel">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><span>Home</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>Reports</span></div>
+      <h1 class="page-title">Reports & Analytics</h1>
+    </div>
+    <div class="page-header-actions">
+      <div class="date-pills">
+        @for (p of periods; track p) {
+          <button class="date-pill" [class.active]="activePeriod===p" (click)="activePeriod=p">{{p}}</button>
+        }
+      </div>
+      <button class="btn-secondary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export
+      </button>
+    </div>
+  </div>
+
+  <!-- Report type tabs -->
+  <div class="report-tabs">
+    @for (r of reports; track r) {
+      <button class="report-tab" [class.active]="activeReport===r" (click)="activeReport=r">{{r | titlecase}}</button>
+    }
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid" style="margin-top:24px">
+    <div class="kpi-card accent-teal">
+      <div class="kpi-top"><div class="kpi-icon teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><span class="kpi-trend up">+12%</span></div>
+      <div class="kpi-label">Total Revenue</div><div class="kpi-value">$284,320</div><div class="kpi-compare">vs $253,850 last period</div>
+    </div>
+    <div class="kpi-card accent-orange">
+      <div class="kpi-top"><div class="kpi-icon orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg></div><span class="kpi-trend up">+7%</span></div>
+      <div class="kpi-label">Total Orders</div><div class="kpi-value">1,847</div><div class="kpi-compare">vs 1,726 last period</div>
+    </div>
+    <div class="kpi-card accent-blue">
+      <div class="kpi-top"><div class="kpi-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div><span class="kpi-trend up">+3.2%</span></div>
+      <div class="kpi-label">New Customers</div><div class="kpi-value">142</div><div class="kpi-compare">vs 138 last period</div>
+    </div>
+    <div class="kpi-card accent-pink">
+      <div class="kpi-top"><div class="kpi-icon pink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><span class="kpi-trend up">+8.5%</span></div>
+      <div class="kpi-label">Gross Margin</div><div class="kpi-value">58.4%</div><div class="kpi-compare">vs 53.8% last period</div>
+    </div>
+  </div>
+
+  <!-- Sales chart -->
+  <div class="card" style="margin-top:24px">
+    <div class="card-header"><div class="card-title">Revenue Trend</div><div class="card-subtitle">{{activePeriod}}</div></div>
+    <div class="card-body">
+      <div class="chart-bars">
+        @for (val of data.salesChartData; track $index; let i = $index) {
+          <div class="chart-bar-group">
+            <div class="chart-bar" [style.height]="barHeight(val)"></div>
+            <div class="chart-label">{{data.salesChartLabels[i]}}</div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Top products + payment mix -->
+  <div class="content-grid" style="margin-top:24px">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Top Products</div></div>
+      <div class="card-body" style="padding-bottom:0">
+        <table class="data-table">
+          <thead><tr><th>Product</th><th>Qty Sold</th><th>Revenue</th><th>Margin</th></tr></thead>
+          <tbody>
+            @for (p of data.topProducts; track p.sku) {
+              <tr>
+                <td style="font-weight:500">{{p.name}}</td>
+                <td>{{p.qtySold}}</td>
+                <td style="font-weight:600">{{p.revenue}}</td>
+                <td><div class="margin-wrap"><div class="margin-bar-bg"><div class="margin-bar-fill" [style.width]="p.margin+'%'"></div></div>{{p.margin}}%</div></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Sales by Category</div></div>
+      <div class="card-body">
+        @for (cat of [['Tops',32],['Bottoms',24],['Shoes',18],['Accessories',14],['Dresses',8],['Outerwear',4]]; track cat[0]) {
+          <div class="cat-row">
+            <span class="cat-name">{{cat[0]}}</span>
+            <div class="cat-bar-wrap"><div class="cat-bar" [style.width]="cat[1]+'%'"></div></div>
+            <span class="cat-pct">{{cat[1]}}%</span>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent transactions -->
+  <div class="card" style="margin-top:24px">
+    <div class="card-header"><div class="card-title">All Transactions</div></div>
+    <div class="card-body" style="padding-bottom:0">
+      <table class="data-table">
+        <thead><tr><th>Time</th><th>Order ID</th><th>Customer</th><th>Items</th><th>Payment</th><th>Status</th><th style="text-align:right">Total</th></tr></thead>
+        <tbody>
+          @for (s of data.recentSales; track s.id) {
+            <tr>
+              <td style="color:var(--text-muted);font-size:12px">{{s.time}}</td>
+              <td>{{s.id}}</td>
+              <td>{{s.customer}}</td>
+              <td>{{s.items}}</td>
+              <td>{{s.paymentMethod}}</td>
+              <td><span class="badge" [class]="s.status==='Completed'?'badge-success':s.status==='Returned'?'badge-error':'badge-warning'"><span class="badge-dot"></span>{{s.status}}</span></td>
+              <td style="text-align:right;font-weight:600">${{s.total.toFixed(2)}}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

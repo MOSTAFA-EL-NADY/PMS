@@ -1,0 +1,54 @@
+<div class="main-panel">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><span>Operations</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>Purchases</span></div>
+      <h1 class="page-title">Purchase Orders</h1>
+    </div>
+    <button class="btn-primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      New PO
+    </button>
+  </div>
+
+  <!-- Summary KPIs -->
+  <div class="po-summary">
+    @for (s of [['Pending','2','badge-warning'],['Ordered','2','badge-info'],['Partial','1','badge-primary'],['Received','2','badge-success']]; track s[0]) {
+      <div class="summary-tile">
+        <div class="summary-num">{{s[1]}}</div>
+        <span class="badge" [class]="s[2]">{{s[0]}}</span>
+      </div>
+    }
+  </div>
+
+  <!-- Filters -->
+  <div style="display:flex;gap:12px;align-items:center;margin-bottom:24px;flex-wrap:wrap">
+    <div class="search-bar" style="flex:1;max-width:320px;height:40px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input [(ngModel)]="searchQuery" placeholder="Search PO or supplier…">
+    </div>
+    <div class="status-tabs">
+      @for (s of statuses; track s) {
+        <button class="status-tab" [class.active]="statusFilter===s" (click)="statusFilter=s">{{s}}</button>
+      }
+    </div>
+  </div>
+
+  <div class="card">
+    <table class="data-table">
+      <thead><tr><th>PO Number</th><th>Supplier</th><th>Order Date</th><th>Expected</th><th>Items</th><th>Total</th><th>Status</th></tr></thead>
+      <tbody>
+        @for (po of filtered; track po.id) {
+          <tr>
+            <td style="font-weight:600">{{po.id}}</td>
+            <td>{{po.supplier}}</td>
+            <td class="td-muted">{{po.orderDate}}</td>
+            <td class="td-muted">{{po.expectedDate}}</td>
+            <td>{{po.items}}</td>
+            <td style="font-weight:600">${{po.total.toLocaleString()}}</td>
+            <td><span class="badge" [class]="statusClass(po.status)"><span class="badge-dot"></span>{{po.status}}</span></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

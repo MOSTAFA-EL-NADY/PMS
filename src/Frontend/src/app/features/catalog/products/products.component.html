@@ -1,0 +1,104 @@
+<div class="main-panel">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><span>Catalog</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>Products</span></div>
+      <h1 class="page-title">Products & Catalog</h1>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn-secondary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Import
+      </button>
+      <button class="btn-primary" (click)="openAdd()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Product
+      </button>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-bar">
+    <div class="search-bar" style="flex:1;max-width:320px;height:40px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input type="text" [(ngModel)]="searchQuery" placeholder="Search products, SKU…">
+    </div>
+    <div class="filter-pills">
+      @for (cat of categories; track cat) {
+        <button class="filter-pill" [class.active]="categoryFilter===cat" (click)="categoryFilter=cat">{{cat}}</button>
+      }
+    </div>
+    <select class="form-select" [(ngModel)]="statusFilter" style="width:140px">
+      <option>All</option><option>Active</option><option>Draft</option>
+    </select>
+  </div>
+
+  <!-- Table -->
+  <div class="card" style="margin-top:24px">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Product</th><th>SKU</th><th>Category</th>
+          <th>Price</th><th>Stock</th><th>Status</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of filtered; track p.id) {
+          <tr>
+            <td><div class="product-cell"><div class="product-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div><span>{{p.name}}</span></div></td>
+            <td class="td-muted">{{p.sku}}</td>
+            <td>{{p.category}}</td>
+            <td>${{p.price.toFixed(2)}}</td>
+            <td>
+              <span class="badge" [class]="stockStatus(p)==='in-stock'?'badge-success':stockStatus(p)==='low'?'badge-warning':'badge-error'">
+                {{p.stock}}
+              </span>
+            </td>
+            <td><span class="badge" [class]="p.status==='active'?'badge-success':'badge-primary'">{{p.status | titlecase}}</span></td>
+            <td>
+              <div class="action-btns">
+                <button class="btn-ghost" style="height:32px;padding:0 10px" (click)="openEdit(p)">Edit</button>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (filtered.length === 0) {
+      <div class="empty-state">No products match your filters.</div>
+    }
+  </div>
+</div>
+
+<!-- Add/Edit Modal -->
+@if (showModal && editingProduct) {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&closeModal()">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div class="modal-title">{{editingProduct.id ? 'Edit' : 'Add'}} Product</div>
+        <button class="modal-close" (click)="closeModal()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group"><label class="form-label">Product Name</label><input class="form-input" [(ngModel)]="editingProduct.name" placeholder="e.g. Classic T-Shirt"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="form-group"><label class="form-label">SKU</label><input class="form-input" [(ngModel)]="editingProduct.sku" placeholder="TSH-CLS-001"></div>
+          <div class="form-group"><label class="form-label">Category</label>
+            <select class="form-select" [(ngModel)]="editingProduct.category">
+              @for (c of categories.slice(1); track c) { <option>{{c}}</option> }
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">Price ($)</label><input class="form-input" type="number" [(ngModel)]="editingProduct.price" placeholder="0.00"></div>
+          <div class="form-group"><label class="form-label">Cost ($)</label><input class="form-input" type="number" [(ngModel)]="editingProduct.cost" placeholder="0.00"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Status</label>
+          <select class="form-select" [(ngModel)]="editingProduct.status">
+            <option value="active">Active</option><option value="draft">Draft</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" (click)="closeModal()">Cancel</button>
+        <button class="btn-primary" (click)="save()">Save Product</button>
+      </div>
+    </div>
+  </div>
+}

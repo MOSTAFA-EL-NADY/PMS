@@ -1,0 +1,88 @@
+<div class="main-panel">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><span>Management</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>Settings</span></div>
+      <h1 class="page-title">Settings</h1>
+    </div>
+    <button class="btn-primary">Save Changes</button>
+  </div>
+
+  <div class="settings-layout">
+    <!-- Left nav -->
+    <div class="settings-nav">
+      @for (s of sections; track s.id) {
+        <button class="settings-nav-item" [class.active]="activeSection===s.id" (click)="activeSection=s.id">
+          {{s.label}}
+        </button>
+      }
+    </div>
+
+    <!-- Content -->
+    <div class="settings-content">
+      @if (activeSection === 'general') {
+        <div class="settings-section">
+          <h2 class="section-title">General Settings</h2>
+          <div class="settings-group">
+            <div class="form-group"><label class="form-label">Store Name</label><input class="form-input" [(ngModel)]="storeName"></div>
+            <div class="form-group"><label class="form-label">Currency</label>
+              <select class="form-select" [(ngModel)]="currency">
+                <option value="USD">USD — US Dollar</option>
+                <option value="EUR">EUR — Euro</option>
+                <option value="GBP">GBP — British Pound</option>
+              </select>
+            </div>
+            <div class="form-group"><label class="form-label">Timezone</label>
+              <select class="form-select" [(ngModel)]="timezone">
+                <option>America/New_York</option>
+                <option>America/Chicago</option>
+                <option>America/Los_Angeles</option>
+                <option>Europe/London</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      }
+
+      @if (activeSection === 'taxes') {
+        <div class="settings-section">
+          <h2 class="section-title">Tax Settings</h2>
+          <div class="settings-group">
+            <div class="form-group"><label class="form-label">Default Tax Rate (%)</label><input class="form-input" type="number" [(ngModel)]="taxRate" min="0" max="100"></div>
+            <div class="toggle-row">
+              <div><div style="font-weight:500">Include tax in price display</div><div style="font-size:12px;color:var(--text-muted)">Show prices inclusive of tax on receipts</div></div>
+              <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="toggle-row">
+              <div><div style="font-weight:500">Auto-calculate tax at checkout</div><div style="font-size:12px;color:var(--text-muted)">Automatically apply tax to all transactions</div></div>
+              <label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+            </div>
+          </div>
+        </div>
+      }
+
+      @if (activeSection === 'payments') {
+        <div class="settings-section">
+          <h2 class="section-title">Payment Methods</h2>
+          <div class="pm-list">
+            @for (pm of [['Cash','Enabled'],['Credit/Debit Card','Enabled'],['Digital Wallet','Enabled'],['Bank Transfer','Disabled']]; track pm[0]) {
+              <div class="pm-item">
+                <div><div style="font-weight:500">{{pm[0]}}</div></div>
+                <span class="badge" [class]="pm[1]==='Enabled'?'badge-success':'badge-error'">{{pm[1]}}</span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      @if (activeSection !== 'general' && activeSection !== 'taxes' && activeSection !== 'payments') {
+        <div class="settings-section">
+          <h2 class="section-title">{{getActiveSectionLabel()}}</h2>
+          <div class="placeholder-msg">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="48" height="48"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <p>{{getActiveSectionLabel()}} settings are coming soon.</p>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

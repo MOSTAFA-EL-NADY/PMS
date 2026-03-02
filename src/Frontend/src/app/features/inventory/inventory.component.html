@@ -1,0 +1,80 @@
+<div class="main-panel">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb"><span>Operations</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>Inventory</span></div>
+      <h1 class="page-title">Inventory</h1>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn-secondary">Transfer Stock</button>
+      <button class="btn-secondary">Adjust Stock</button>
+      <button class="btn-primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export
+      </button>
+    </div>
+  </div>
+
+  <!-- Summary KPIs -->
+  <div class="inv-summary">
+    <div class="summary-card success">
+      <div class="summary-value">{{inStockCount}}</div>
+      <div class="summary-label">In Stock</div>
+    </div>
+    <div class="summary-card warning">
+      <div class="summary-value">{{lowStockCount}}</div>
+      <div class="summary-label">Low Stock</div>
+    </div>
+    <div class="summary-card error">
+      <div class="summary-value">{{outOfStockCount}}</div>
+      <div class="summary-label">Out of Stock</div>
+    </div>
+    <div class="summary-card info">
+      <div class="summary-value">{{data.inventoryItems.length}}</div>
+      <div class="summary-label">Total SKUs</div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-bar" style="margin-bottom:24px">
+    <div class="search-bar" style="flex:1;max-width:320px;height:40px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input [(ngModel)]="searchQuery" placeholder="Search products, SKU…">
+    </div>
+    <div class="status-tabs">
+      @for (s of ['All','in-stock','low','out']; track s) {
+        <button class="status-tab" [class.active]="statusFilter===s" (click)="statusFilter=s">
+          {{s==='in-stock'?'In Stock':s==='low'?'Low Stock':s==='out'?'Out of Stock':'All'}}
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="card">
+    <table class="data-table">
+      <thead>
+        <tr><th>Product</th><th>SKU</th><th>Store</th><th>On Hand</th><th>Reserved</th><th>Available</th><th>Reorder Pt.</th><th>Status</th><th>Last Updated</th></tr>
+      </thead>
+      <tbody>
+        @for (item of filtered; track item.id) {
+          <tr>
+            <td><div style="font-weight:500">{{item.productName}}</div><div style="font-size:11px;color:var(--text-muted)">{{item.category}}</div></td>
+            <td class="td-muted">{{item.sku}}</td>
+            <td>{{item.store}}</td>
+            <td style="font-weight:600">{{item.onHand}}</td>
+            <td class="td-muted">{{item.reserved}}</td>
+            <td style="font-weight:500">{{item.available}}</td>
+            <td class="td-muted">{{item.reorderPoint}}</td>
+            <td>
+              <span class="badge" [class]="item.status==='in-stock'?'badge-success':item.status==='low'?'badge-warning':'badge-error'">
+                <span class="badge-dot"></span>
+                {{item.status==='in-stock'?'In Stock':item.status==='low'?'Low Stock':'Out of Stock'}}
+              </span>
+            </td>
+            <td class="td-muted">{{item.lastUpdated}}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

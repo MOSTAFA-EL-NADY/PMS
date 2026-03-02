@@ -1,0 +1,15 @@
+.settings-layout { display: grid; grid-template-columns: 220px 1fr; gap: 24px; }
+.settings-nav { background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 8px; height: fit-content; }
+.settings-nav-item { display: block; width: 100%; padding: 10px 14px; border: none; background: transparent; color: var(--text-secondary); text-align: left; font-size: 14px; font-weight: 500; border-radius: 8px; cursor: pointer; transition: all 0.15s; margin-bottom: 2px; &:hover { background: rgba(255,255,255,0.04); color: var(--text-primary); } &.active { background: var(--color-primary-subtle); color: var(--color-primary-light); border-left: 3px solid var(--color-primary); } }
+.settings-content { background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 28px; }
+.section-title { font-size: 18px; font-weight: 600; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border-default); }
+.settings-group { max-width: 480px; }
+.toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid var(--border-default); &:last-child { border-bottom: none; } }
+.toggle { position: relative; display: inline-block; width: 44px; height: 24px; input { opacity: 0; width: 0; height: 0; } }
+.toggle-slider { position: absolute; cursor: pointer; inset: 0; background: rgba(255,255,255,0.12); border-radius: 24px; transition: 0.3s; &::before { content:''; position:absolute; height:18px; width:18px; left:3px; bottom:3px; background:white; border-radius:50%; transition:0.3s; } }
+input:checked + .toggle-slider { background: var(--color-primary); }
+input:checked + .toggle-slider::before { transform: translateX(20px); }
+.pm-list { display: flex; flex-direction: column; gap: 0; }
+.pm-item { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--border-default); &:last-child { border-bottom: none; } }
+.placeholder-msg { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 64px; gap: 16px; color: var(--text-muted); text-align: center; svg { opacity: 0.3; } }
+@media (max-width: 768px) { .settings-layout { grid-template-columns: 1fr; } }

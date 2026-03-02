@@ -1,0 +1,15 @@
+.promo-summary { display: flex; gap: 16px; margin-bottom: 24px; }
+.promo-kpi { background: var(--bg-card); border: 1px solid var(--border-default); border-left: 3px solid transparent; border-radius: var(--radius-md); padding: 20px 28px; min-width: 140px; }
+.promo-kpi-value { font-size: 28px; font-weight: 700; }
+.promo-kpi-label { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+.filter-pill { padding: 6px 14px; background: rgba(255,255,255,0.04); border: 1px solid var(--border-default); border-radius: 100px; color: var(--text-muted); font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.15s; &:hover { background: rgba(255,255,255,0.08); } &.active { background: var(--color-primary-subtle); border-color: var(--color-primary); color: var(--color-primary-light); } }
+.promo-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px; }
+.promo-card { background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 20px; transition: transform 0.2s; &:hover { transform: translateY(-2px); } }
+.promo-card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+.promo-name  { font-size: 15px; font-weight: 600; }
+.promo-type  { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.promo-value { font-size: 22px; font-weight: 700; color: var(--color-primary-light); margin-bottom: 12px; }
+.promo-dates { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+.promo-usage { font-size: 12px; color: var(--text-muted); }
+@media (max-width: 1200px) { .promo-grid { grid-template-columns: repeat(2,1fr); } }
+@media (max-width: 768px)  { .promo-grid { grid-template-columns: 1fr; } }
