@@ -42,8 +42,8 @@ This section handles the complexity of product attributes, sizes, colors, and un
 | :--- | :--- | :--- | :--- |
 | **Products** | Base product definition (e.g., \"T-Shirt\"). | ProductID (PK), **TenantID (FK)**, Name, Description, BaseCost, BasePrice (if no price books), CategoryID (FK), BrandID (FK) | Belongs to a Tenant. Parent to ProductVariants. |
 | **Categories** | Product classification structure. | CategoryID (PK), **TenantID (FK)**, Name, ParentCategoryID (Self-Ref FK) | Belongs to a Tenant. Supports hierarchical categorization. |
-| **Attributes** | Defines dimension types (e.g., Size, Color, Style). | AttributeID (PK), **TenantID (FK)**, Name (e.g., \"Size\") | Belongs to a Tenant. Each tenant defines their own attribute types. |
-| **AttributeValues** | Specific values for attributes (e.g., S, M, L for Size). | ValueID (PK), AttributeID (FK), ValueName (e.g., \"Medium\"), SortOrder | Inherits tenant scope from Attribute. |
+| **Attributes** | Defines dimension types (e.g., Size, Color, Style). | AttributeID (PK), **TenantID (FK)**, **CategoryID (FK)**, Name (e.g., \"Size\") | Belongs to a Tenant and a Category. Each category defines its own attribute types. |
+| **AttributeValues** | Specific values for attributes (e.g., S, M, L for Size). | ValueID (PK), AttributeID (FK), ValueName (e.g., \"Medium\"), SortOrder | Inherits tenant scope from Attribute (and therefore from the Attribute's Category). |
 | **ProductVariants** | The specific sellable SKU (e.g., T-Shirt, Blue, Medium). | VariantID (PK), ProductID (FK), SKU (Unique Index, Critical), Barcode (Unique Index, Optional), CostPrice, SuggestedRetailPrice, IsActive | Core linking table. **SKU is critical for POS/Inventory lookups.** |
 | **VariantAttributeMap** | Links Variants to their specific attribute values. | VariantID (FK), ValueID (FK) | Composite PK (VariantID, ValueID). Enables the Variant Matrix. |
 | **ProductMedia** | Images and associated metadata. | MediaID (PK), VariantID (FK, Nullable), ProductID (FK, Nullable), Url, IsPrimary, MediaType | Can link to Product or specific Variant. |
@@ -128,6 +128,7 @@ The following indexes are essential, especially for the POS interface and high-v
 | **SalesOrderLines** | VariantID, OrderID | Non-Clustered | Essential for reporting product performance and tracing individual line items. |
 | **Customers** | TenantID, Phone, Email | Non-Clustered | Quick customer lookup during checkout, scoped by tenant. |
 | **Suppliers** | TenantID | Non-Clustered | Supplier listing per tenant. |
+| **Attributes** | TenantID, CategoryID | Non-Clustered | Fast attribute lookups per category. |
 | **InventoryAuditLog** | ReferenceID (OrderID/POID) | Non-Clustered | Tracing the impact of a specific sale or purchase on stock. |
 | **Users** | TenantID, Email | Non-Clustered | Fast user lookup per tenant. |
 

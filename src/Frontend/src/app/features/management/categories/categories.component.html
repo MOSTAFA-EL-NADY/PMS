@@ -1,0 +1,148 @@
+<div [class.main-panel]="!embedded">
+  @if (showHeader) {
+    <div class="page-header">
+      <div>
+        <div class="breadcrumb">
+          <span>Management</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 18l6-6-6-6"/>
+          </svg>
+          <span>Categories & Attributes</span>
+        </div>
+        <h1 class="page-title">Product Categories</h1>
+      </div>
+      <button class="btn-primary" (click)="openAddCategory()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        Add Category
+      </button>
+    </div>
+  }
+
+  <div class="cats-layout">
+    <!-- Left -->
+    <div class="cats-left">
+      <div class="cats-left-title-row">
+        <div class="cats-left-title">Categories</div>
+        @if (!showHeader) {
+          <button class="btn-secondary" style="height:36px;padding:0 14px;font-size:12px" (click)="openAddCategory()">Add Category</button>
+        }
+      </div>
+      <div class="cats-list">
+        @for (c of data.productCategories; track c.name) {
+          <button class="cats-item" [class.active]="selectedCategoryName===c.name" (click)="selectCategory(c.name)">
+            <div class="cats-item-name">{{c.name}}</div>
+            <div class="cats-item-sub">{{c.attributes.length}} attributes</div>
+          </button>
+        }
+        @if (!data.productCategories.length) {
+          <div class="empty-state">No categories yet.</div>
+        }
+      </div>
+    </div>
+
+    <!-- Right -->
+    <div class="cats-right">
+      @if (selectedCategory) {
+        <div class="cats-right-header">
+          <div>
+            <div class="cats-right-title">{{selectedCategory.name}}</div>
+            <div class="cats-right-sub">Define the attributes that products inside this category will use.</div>
+          </div>
+        </div>
+
+        <div class="card cats-card" style="margin-top:16px">
+          <div class="card-title">Add Attribute</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div class="form-group">
+              <label class="form-label">Attribute Key</label>
+              <input class="form-input" [(ngModel)]="attributeKey" placeholder="e.g. size, color, voltage">
+              <div class="field-hint">Used as the field name (letters/numbers/_/-).</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Attribute Label</label>
+              <input class="form-input" [(ngModel)]="attributeLabel" placeholder="e.g. Size, Color, Voltage">
+            </div>
+          </div>
+
+          @if (attributeError) {
+            <div class="error-msg">{{attributeError}}</div>
+          }
+
+          <div class="cats-actions">
+            <button class="btn-primary" (click)="addAttribute()" [disabled]="!attributeKey || !attributeLabel">Add Attribute</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Key</th>
+                <th>Label</th>
+                <th style="width:120px">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (a of selectedCategory.attributes; track a.key) {
+                <tr>
+                  <td class="td-muted">{{a.key}}</td>
+                  <td>{{a.label}}</td>
+                  <td>
+                    <button class="btn-ghost" style="height:32px;padding:0 10px;color:var(--color-error)" (click)="removeAttribute(a.key)">Remove</button>
+                  </td>
+                </tr>
+              }
+              @if (!selectedCategory.attributes.length) {
+                <tr>
+                  <td colspan="3">
+                    <div class="empty-state">No attributes defined for this category.</div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="placeholder-msg">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="48" height="48">
+            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <p>Select a category to define its attributes.</p>
+        </div>
+      }
+    </div>
+  </div>
+</div>
+
+@if (showAddCategoryModal) {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&(closeAddCategory())">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div class="modal-title">Add Category</div>
+        <button class="modal-close" (click)="closeAddCategory()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Category Name</label>
+          <input class="form-input" [(ngModel)]="newCategoryName" placeholder="e.g. Shoes, Electronics">
+        </div>
+        @if (categoryError) {
+          <div class="error-msg">{{categoryError}}</div>
+        }
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-secondary" (click)="closeAddCategory()">Cancel</button>
+        <button class="btn-primary" (click)="addCategory()" [disabled]="!newCategoryName.trim()">Create</button>
+      </div>
+    </div>
+  </div>
+}
+

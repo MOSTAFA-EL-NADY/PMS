@@ -1,7 +1,8 @@
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { CategoriesComponent } from '../categories/categories.component';
 
-@Component({ selector:'app-settings', standalone:true, imports:[FormsModule], templateUrl:'./settings.component.html', styleUrl:'./settings.component.scss' })
+@Component({ selector:'app-settings', standalone:true, imports:[FormsModule, CategoriesComponent], templateUrl:'./settings.component.html', styleUrl:'./settings.component.scss' })
 export class SettingsComponent {
   activeSection = 'general';
   sections = [
@@ -9,6 +10,7 @@ export class SettingsComponent {
     { id:'stores',       label:'Stores',            icon:'store' },
     { id:'payments',     label:'Payment Methods',   icon:'card' },
     { id:'taxes',        label:'Tax Settings',      icon:'tax' },
+    { id:'categories',  label:'Categories & Attributes', icon:'categories' },
     { id:'receipts',     label:'Receipts',          icon:'receipt' },
     { id:'integrations', label:'Integrations',      icon:'connect' },
     { id:'security',     label:'Security',          icon:'lock' },

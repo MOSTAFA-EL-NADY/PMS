@@ -74,7 +74,14 @@
         </div>
       }
 
-      @if (activeSection !== 'general' && activeSection !== 'taxes' && activeSection !== 'payments') {
+      @if (activeSection === 'categories') {
+        <div class="settings-section">
+          <h2 class="section-title">Categories & Attributes</h2>
+          <app-categories [embedded]="true" [showHeader]="false"></app-categories>
+        </div>
+      }
+
+      @if (activeSection !== 'general' && activeSection !== 'taxes' && activeSection !== 'payments' && activeSection !== 'categories') {
         <div class="settings-section">
           <h2 class="section-title">{{getActiveSectionLabel()}}</h2>
           <div class="placeholder-msg">

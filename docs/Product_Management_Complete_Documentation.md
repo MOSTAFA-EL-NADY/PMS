@@ -747,6 +747,7 @@ erDiagram
     
     Products ||--o{ ProductVariants : "has"
     Categories ||--o{ Products : "categorizes"
+    Categories ||--o{ Attributes : "defines"
     Attributes ||--o{ AttributeValues : "has"
     ProductVariants }o--o{ AttributeValues : "VariantAttributeMap"
     Products ||--o{ ProductMedia : "has"
@@ -864,8 +865,8 @@ flowchart LR
 |:-----------|:--------|:-----------|:--------------------|
 | **Products** | Base product definition (e.g., "T-Shirt") | ProductID (PK), **TenantID (FK)**, Name, Description, BaseCost, BasePrice, CategoryID (FK), BrandID (FK) | Belongs to a Tenant. Parent to ProductVariants. |
 | **Categories** | Product classification structure | CategoryID (PK), **TenantID (FK)**, Name, ParentCategoryID (Self-Ref FK) | Belongs to a Tenant. Hierarchical categorization. |
-| **Attributes** | Dimension types (e.g., Size, Color, Style) | AttributeID (PK), **TenantID (FK)**, Name | Belongs to a Tenant. |
-| **AttributeValues** | Specific values (e.g., S, M, L for Size) | ValueID (PK), AttributeID (FK), ValueName, SortOrder | Inherits tenant from Attribute. |
+| **Attributes** | Dimension types (e.g., Size, Color, Style) | AttributeID (PK), **TenantID (FK)**, **CategoryID (FK)**, Name | Belongs to a Tenant and a Category. |
+| **AttributeValues** | Specific values (e.g., S, M, L for Size) | ValueID (PK), AttributeID (FK), ValueName, SortOrder | Inherits tenant scope from Attribute (and therefore from the Attribute's Category). |
 | **ProductVariants** | Specific sellable SKU (e.g., T-Shirt Blue Medium) | VariantID (PK), ProductID (FK), SKU (Unique), Barcode (Unique, Optional), CostPrice, SuggestedRetailPrice, IsActive | **SKU critical for POS/Inventory lookups** |
 | **VariantAttributeMap** | Links Variants to attribute values | VariantID (FK), ValueID (FK) | Composite PK; enables Variant Matrix |
 | **ProductMedia** | Images and metadata | MediaID (PK), VariantID (FK, Nullable), ProductID (FK, Nullable), Url, IsPrimary, MediaType | Links to Product or Variant |
@@ -954,6 +955,7 @@ flowchart LR
 | **SalesOrderLines** | VariantID, OrderID | Non-Clustered | Product performance, line tracing |
 | **Customers** | TenantID, Phone, Email | Non-Clustered | Quick customer lookup at checkout, scoped by tenant |
 | **Suppliers** | TenantID | Non-Clustered | Supplier listing per tenant |
+| **Attributes** | TenantID, CategoryID | Non-Clustered | Fast attribute lookups per category |
 | **Users** | TenantID, Email | Non-Clustered | User lookup per tenant |
 | **InventoryAuditLog** | ReferenceID (OrderID/POID) | Non-Clustered | Trace sale/purchase impact on stock |
 

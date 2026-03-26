@@ -40,6 +40,11 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
       <input [(ngModel)]="searchQuery" placeholder="Search products, SKU…">
     </div>
+    <select class="form-select" [(ngModel)]="categoryFilter" style="width:180px">
+      @for (category of categories; track category) {
+        <option>{{category}}</option>
+      }
+    </select>
     <div class="status-tabs">
       @for (s of ['All','in-stock','low','out']; track s) {
         <button class="status-tab" [class.active]="statusFilter===s" (click)="statusFilter=s">
@@ -58,7 +63,17 @@
       <tbody>
         @for (item of filtered; track item.id) {
           <tr>
-            <td><div style="font-weight:500">{{item.productName}}</div><div style="font-size:11px;color:var(--text-muted)">{{item.category}}</div></td>
+            <td>
+              <div style="font-weight:500">{{item.productName}}</div>
+              <div style="font-size:11px;color:var(--text-muted)">{{item.category}}</div>
+              @if (attributePairs(item).length) {
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+                  @for (entry of attributePairs(item); track entry[0]) {
+                    <span class="badge badge-primary" style="font-size:10px;padding:2px 8px">{{entry[0]}}: {{entry[1]}}</span>
+                  }
+                </div>
+              }
+            </td>
             <td class="td-muted">{{item.sku}}</td>
             <td>{{item.store}}</td>
             <td style="font-weight:600">{{item.onHand}}</td>

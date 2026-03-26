@@ -46,7 +46,16 @@
           <tr>
             <td><div class="product-cell"><div class="product-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div><span>{{p.name}}</span></div></td>
             <td class="td-muted">{{p.sku}}</td>
-            <td>{{p.category}}</td>
+            <td>
+              <div>{{p.category}}</div>
+              @if (attributePairs(p).length) {
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+                  @for (entry of attributePairs(p); track entry[0]) {
+                    <span class="badge badge-primary" style="font-size:10px;padding:2px 8px">{{entry[0]}}: {{entry[1]}}</span>
+                  }
+                </div>
+              }
+            </td>
             <td>${{p.price.toFixed(2)}}</td>
             <td>
               <span class="badge" [class]="stockStatus(p)==='in-stock'?'badge-success':stockStatus(p)==='low'?'badge-warning':'badge-error'">
@@ -82,13 +91,23 @@
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
           <div class="form-group"><label class="form-label">SKU</label><input class="form-input" [(ngModel)]="editingProduct.sku" placeholder="TSH-CLS-001"></div>
           <div class="form-group"><label class="form-label">Category</label>
-            <select class="form-select" [(ngModel)]="editingProduct.category">
-              @for (c of categories.slice(1); track c) { <option>{{c}}</option> }
+            <select class="form-select" [(ngModel)]="editingProduct.category" (ngModelChange)="onCategoryChange($event)">
+              @for (c of selectableCategories; track c) { <option>{{c}}</option> }
             </select>
           </div>
           <div class="form-group"><label class="form-label">Price ($)</label><input class="form-input" type="number" [(ngModel)]="editingProduct.price" placeholder="0.00"></div>
           <div class="form-group"><label class="form-label">Cost ($)</label><input class="form-input" type="number" [(ngModel)]="editingProduct.cost" placeholder="0.00"></div>
         </div>
+        @if (editingProduct?.category) {
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            @for (attribute of getCategoryAttributes(editingProduct.category); track attribute.key) {
+              <div class="form-group">
+                <label class="form-label">{{attribute.label}}</label>
+                <input class="form-input" [(ngModel)]="ensureAttributeValues()[attribute.key]" [placeholder]="'Enter ' + attribute.label.toLowerCase()">
+              </div>
+            }
+          </div>
+        }
         <div class="form-group"><label class="form-label">Status</label>
           <select class="form-select" [(ngModel)]="editingProduct.status">
             <option value="active">Active</option><option value="draft">Draft</option>

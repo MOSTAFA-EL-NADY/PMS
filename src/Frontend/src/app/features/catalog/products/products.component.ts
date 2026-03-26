@@ -17,9 +17,15 @@ export class ProductsComponent {
   showModal = false;
   editingProduct: Partial<Product> | null = null;
 
-  categories = ['All','Tops','Bottoms','Shoes','Accessories','Dresses','Outerwear','Activewear'];
-
   constructor(public data: StaticDataService) {}
+
+  get categories() {
+    return ['All', ...this.data.productCategories.map((category) => category.name)];
+  }
+
+  get selectableCategories() {
+    return this.data.productCategories.map((category) => category.name);
+  }
 
   get filtered() {
     return this.data.products.filter(p => {
@@ -36,8 +42,48 @@ export class ProductsComponent {
     return 'in-stock';
   }
 
-  openAdd()  { this.editingProduct = { status: 'active' }; this.showModal = true; }
-  openEdit(p: Product) { this.editingProduct = { ...p }; this.showModal = true; }
+  getCategoryAttributes(categoryName?: string) {
+    if (!categoryName) return [];
+    return this.data.productCategories.find((category) => category.name === categoryName)?.attributes ?? [];
+  }
+
+  attributePairs(product: { attributeValues?: Record<string, string> }) {
+    if (!product.attributeValues) return [];
+    return Object.entries(product.attributeValues).filter(([, value]) => !!value);
+  }
+
+  ensureAttributeValues(): Record<string, string> {
+    if (!this.editingProduct) return {};
+    if (!this.editingProduct.attributeValues) {
+      this.editingProduct.attributeValues = {};
+    }
+    return this.editingProduct.attributeValues;
+  }
+
+  onCategoryChange(categoryName: string) {
+    if (!this.editingProduct) return;
+    const nextValues: Record<string, string> = {};
+    for (const attribute of this.getCategoryAttributes(categoryName)) {
+      nextValues[attribute.key] = this.editingProduct.attributeValues?.[attribute.key] ?? '';
+    }
+    this.editingProduct.attributeValues = nextValues;
+  }
+
+  openAdd() {
+    const defaultCategory = this.selectableCategories[0] ?? '';
+    this.editingProduct = { status: 'active', category: defaultCategory, attributeValues: {} };
+    this.onCategoryChange(defaultCategory);
+    this.showModal = true;
+  }
+
+  openEdit(p: Product) {
+    this.editingProduct = {
+      ...p,
+      attributeValues: { ...(p.attributeValues ?? {}) }
+    };
+    this.onCategoryChange(p.category);
+    this.showModal = true;
+  }
   closeModal() { this.showModal = false; this.editingProduct = null; }
   save() { this.closeModal(); }
 }

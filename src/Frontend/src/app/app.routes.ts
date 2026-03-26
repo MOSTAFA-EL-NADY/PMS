@@ -59,6 +59,10 @@ export const routes: Routes = [
         path: 'settings',
         loadComponent: () => import('./features/management/settings/settings.component').then(m => m.SettingsComponent)
       },
+      {
+        path: 'categories',
+        loadComponent: () => import('./features/management/categories/categories.component').then(m => m.CategoriesComponent)
+      },
     ]
   },
   { path: '**', redirectTo: 'dashboard' }
