@@ -1,1 +1,0 @@
-ProductManagement Handlers folder - CQRS handlers will be placed here

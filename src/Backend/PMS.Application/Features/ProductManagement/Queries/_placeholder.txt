@@ -1,1 +1,0 @@
-ProductManagement Queries folder - CQRS queries will be placed here

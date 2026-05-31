@@ -1,0 +1,19 @@
+using PMS.Domain.Common;
+
+namespace PMS.Domain.Entities;
+
+/// <summary>
+/// Root multi-tenancy entity. NOT itself ITenantScoped (it is the tenant).
+/// Single currency per tenant (CurrencyCode, ISO 4217).
+/// </summary>
+public class Tenant : AuditableEntity
+{
+    public string Name { get; set; } = string.Empty;
+    public string Slug { get; set; } = string.Empty;
+    public string CurrencyCode { get; set; } = "USD";
+    public string? ContactEmail { get; set; }
+    public string? ContactPhone { get; set; }
+    public bool IsActive { get; set; } = true;
+
+    public ICollection<Store> Stores { get; set; } = new List<Store>();
+}

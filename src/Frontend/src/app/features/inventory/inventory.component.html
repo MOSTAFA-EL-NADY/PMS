@@ -17,19 +17,19 @@
   <!-- Summary KPIs -->
   <div class="inv-summary">
     <div class="summary-card success">
-      <div class="summary-value">{{inStockCount}}</div>
+      <div class="summary-value">{{inStockCount()}}</div>
       <div class="summary-label">In Stock</div>
     </div>
     <div class="summary-card warning">
-      <div class="summary-value">{{lowStockCount}}</div>
+      <div class="summary-value">{{lowStockCount()}}</div>
       <div class="summary-label">Low Stock</div>
     </div>
     <div class="summary-card error">
-      <div class="summary-value">{{outOfStockCount}}</div>
+      <div class="summary-value">{{outOfStockCount()}}</div>
       <div class="summary-label">Out of Stock</div>
     </div>
     <div class="summary-card info">
-      <div class="summary-value">{{data.inventoryItems.length}}</div>
+      <div class="summary-value">{{totalCount()}}</div>
       <div class="summary-label">Total SKUs</div>
     </div>
   </div>
@@ -86,10 +86,17 @@
                 {{item.status==='in-stock'?'In Stock':item.status==='low'?'Low Stock':'Out of Stock'}}
               </span>
             </td>
-            <td class="td-muted">{{item.lastUpdated}}</td>
+            <td class="td-muted">{{item.lastUpdated | date:'mediumDate'}}</td>
           </tr>
         }
       </tbody>
     </table>
+    @if (loading()) {
+      <div class="empty-state">Loading inventory…</div>
+    } @else if (error()) {
+      <div class="empty-state" style="color:var(--color-error)">{{error()}}</div>
+    } @else if (filtered.length === 0) {
+      <div class="empty-state">No inventory items match your filters.</div>
+    }
   </div>
 </div>

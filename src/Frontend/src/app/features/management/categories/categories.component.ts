@@ -1,6 +1,7 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { StaticDataService, ProductCategory } from '../../../core/services/static-data.service';
+import { CategoriesApi } from '../../../core/api/catalog.api';
+import { CategoryDto } from '../../../core/models/catalog.models';
 
 @Component({
   selector: 'app-categories',
@@ -9,9 +10,11 @@ import { StaticDataService, ProductCategory } from '../../../core/services/stati
   templateUrl: './categories.component.html',
   styleUrl: './categories.component.scss'
 })
-export class CategoriesComponent {
+export class CategoriesComponent implements OnInit {
   @Input() embedded = false;
   @Input() showHeader = true;
+
+  categories = signal<CategoryDto[]>([]);
 
   showAddCategoryModal = false;
   newCategoryName = '';
@@ -22,12 +25,25 @@ export class CategoriesComponent {
   attributeLabel = '';
   attributeError = '';
 
-  constructor(public data: StaticDataService) {
-    this.selectedCategoryName = this.data.productCategories[0]?.name ?? '';
+  constructor(private api: CategoriesApi) {}
+
+  ngOnInit(): void {
+    this.reload();
   }
 
-  get selectedCategory(): ProductCategory | undefined {
-    return this.data.getCategory(this.selectedCategoryName);
+  reload(selectName?: string) {
+    this.api.list().subscribe({
+      next: cats => {
+        this.categories.set(cats);
+        const target = selectName ?? this.selectedCategoryName;
+        this.selectedCategoryName = cats.find(c => c.name === target)?.name ?? cats[0]?.name ?? '';
+      },
+      error: () => this.categories.set([]),
+    });
+  }
+
+  get selectedCategory(): CategoryDto | undefined {
+    return this.categories().find(c => c.name === this.selectedCategoryName);
   }
 
   selectCategory(name: string) {
@@ -51,31 +67,27 @@ export class CategoriesComponent {
 
   addCategory() {
     this.categoryError = '';
-    try {
-      const created = this.data.addCategory(this.newCategoryName);
-      this.selectCategory(created.name);
-      this.closeAddCategory();
-    } catch (e: any) {
-      this.categoryError = e?.message ?? 'Unable to create category.';
-    }
+    const name = this.newCategoryName.trim();
+    if (!name) { this.categoryError = 'Category name is required.'; return; }
+    this.api.create(name).subscribe({
+      next: () => { this.reload(name); this.closeAddCategory(); },
+      error: e => this.categoryError = e?.message ?? 'Unable to create category.',
+    });
   }
 
   addAttribute() {
     this.attributeError = '';
-    if (!this.selectedCategoryName) return;
-
-    try {
-      this.data.addAttribute(this.selectedCategoryName, this.attributeKey, this.attributeLabel);
-      this.attributeKey = '';
-      this.attributeLabel = '';
-    } catch (e: any) {
-      this.attributeError = e?.message ?? 'Unable to add attribute.';
-    }
+    const category = this.selectedCategory;
+    if (!category) return;
+    this.api.addAttribute(category.id, this.attributeKey, this.attributeLabel).subscribe({
+      next: () => { this.attributeKey = ''; this.attributeLabel = ''; this.reload(); },
+      error: e => this.attributeError = e?.message ?? 'Unable to add attribute.',
+    });
   }
 
   removeAttribute(key: string) {
-    if (!this.selectedCategoryName) return;
-    this.data.removeAttribute(this.selectedCategoryName, key);
+    const category = this.selectedCategory;
+    if (!category) return;
+    this.api.removeAttribute(category.id, key).subscribe({ next: () => this.reload() });
   }
 }
-

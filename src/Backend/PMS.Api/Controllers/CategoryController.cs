@@ -1,0 +1,48 @@
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using PMS.Application.Features.ProductManagement.Commands;
+using PMS.Application.Features.ProductManagement.Queries;
+using PMS.SharedKernel.Common;
+using PMS.SharedKernel.Dtos;
+
+namespace PMS.Api.Controllers;
+
+public record CreateCategoryRequest(string Name);
+public record AddAttributeRequest(string Key, string Label);
+
+[Authorize]
+[ApiController]
+[Route("api/[controller]")]
+public class CategoryController : ControllerBase
+{
+    private readonly ISender _sender;
+
+    public CategoryController(ISender sender) => _sender = sender;
+
+    [HttpGet]
+    public async Task<ActionResult<ApiResponse<List<CategoryDto>>>> Get(CancellationToken ct)
+        => Ok(ApiResponse<List<CategoryDto>>.Ok(await _sender.Send(new GetCategoriesQuery(), ct)));
+
+    [HttpPost]
+    public async Task<ActionResult<ApiResponse<Guid>>> Create([FromBody] CreateCategoryRequest request, CancellationToken ct)
+        => Ok(ApiResponse<Guid>.Ok(await _sender.Send(new CreateCategoryCommand(request.Name), ct)));
+
+    [HttpDelete("{id:guid}")]
+    public async Task<ActionResult<ApiResponse<bool>>> Delete(Guid id, CancellationToken ct)
+    {
+        var ok = await _sender.Send(new DeleteCategoryCommand(id), ct);
+        return ok ? Ok(ApiResponse<bool>.Ok(true)) : NotFound(ApiResponse<bool>.Fail("Category not found."));
+    }
+
+    [HttpPost("{id:guid}/attributes")]
+    public async Task<ActionResult<ApiResponse<bool>>> AddAttribute(Guid id, [FromBody] AddAttributeRequest request, CancellationToken ct)
+        => Ok(ApiResponse<bool>.Ok(await _sender.Send(new AddAttributeCommand(id, request.Key, request.Label), ct)));
+
+    [HttpDelete("{id:guid}/attributes/{key}")]
+    public async Task<ActionResult<ApiResponse<bool>>> RemoveAttribute(Guid id, string key, CancellationToken ct)
+    {
+        var ok = await _sender.Send(new RemoveAttributeCommand(id, key), ct);
+        return ok ? Ok(ApiResponse<bool>.Ok(true)) : NotFound(ApiResponse<bool>.Fail("Attribute not found."));
+    }
+}

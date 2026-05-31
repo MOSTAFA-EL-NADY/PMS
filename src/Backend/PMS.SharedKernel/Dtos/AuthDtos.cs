@@ -1,0 +1,38 @@
+namespace PMS.SharedKernel.Dtos;
+
+public class RegisterRequest
+{
+    public string OrganizationName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
+    public string? FullName { get; set; }
+    public string? StoreName { get; set; }
+    public string? ContactPhone { get; set; }
+    public string CurrencyCode { get; set; } = "USD";
+}
+
+public class LoginRequest
+{
+    public string Email { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
+    /// <summary>Optional tenant slug to disambiguate when an email exists in multiple tenants.</summary>
+    public string? TenantSlug { get; set; }
+}
+
+public class UserDto
+{
+    public Guid Id { get; set; }
+    public string Username { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string Role { get; set; } = string.Empty;
+    public Guid TenantId { get; set; }
+    public string TenantName { get; set; } = string.Empty;
+    public Guid? StoreId { get; set; }
+}
+
+public class AuthResultDto
+{
+    public string Token { get; set; } = string.Empty;
+    public DateTime ExpiresAt { get; set; }
+    public UserDto User { get; set; } = new();
+}

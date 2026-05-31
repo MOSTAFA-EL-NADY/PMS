@@ -1,7 +1,20 @@
-import { Component, signal } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TitleCasePipe } from '@angular/common';
-import { StaticDataService, Product } from '../../../core/services/static-data.service';
+import { ProductsApi, CategoriesApi } from '../../../core/api/catalog.api';
+import { CategoryDto, ProductListItem, SaveProductRequest } from '../../../core/models/catalog.models';
+
+interface ProductForm {
+  id?: string;
+  name: string;
+  sku: string;
+  barcode?: string;
+  category: string;
+  price: number;
+  cost: number;
+  status: 'active' | 'draft';
+  attributeValues: Record<string, string>;
+}
 
 @Component({
   selector: 'app-products',
@@ -10,33 +23,62 @@ import { StaticDataService, Product } from '../../../core/services/static-data.s
   templateUrl: './products.component.html',
   styleUrl: './products.component.scss'
 })
-export class ProductsComponent {
+export class ProductsComponent implements OnInit {
   searchQuery = '';
   categoryFilter = 'All';
   statusFilter = 'All';
   showModal = false;
-  editingProduct: Partial<Product> | null = null;
+  editingProduct: ProductForm | null = null;
 
-  constructor(public data: StaticDataService) {}
+  products = signal<ProductListItem[]>([]);
+  productCategories = signal<CategoryDto[]>([]);
+  loading = signal(false);
+  error = signal<string | null>(null);
+  saving = signal(false);
+
+  constructor(private productsApi: ProductsApi, private categoriesApi: CategoriesApi) {}
+
+  ngOnInit(): void {
+    this.loadCategories();
+    this.loadProducts();
+  }
+
+  loadProducts() {
+    this.loading.set(true);
+    this.error.set(null);
+    this.productsApi.list({ pageSize: 200 }).subscribe({
+      next: result => { this.products.set(result.items); this.loading.set(false); },
+      error: err => { this.error.set(err?.message ?? 'Failed to load products.'); this.loading.set(false); },
+    });
+  }
+
+  loadCategories() {
+    this.categoriesApi.list().subscribe({
+      next: cats => this.productCategories.set(cats),
+      error: () => this.productCategories.set([]),
+    });
+  }
 
   get categories() {
-    return ['All', ...this.data.productCategories.map((category) => category.name)];
+    return ['All', ...this.productCategories().map(c => c.name)];
   }
 
   get selectableCategories() {
-    return this.data.productCategories.map((category) => category.name);
+    return this.productCategories().map(c => c.name);
   }
 
-  get filtered() {
-    return this.data.products.filter(p => {
-      const matchSearch = !this.searchQuery || p.name.toLowerCase().includes(this.searchQuery.toLowerCase()) || p.sku.toLowerCase().includes(this.searchQuery.toLowerCase());
-      const matchCat    = this.categoryFilter === 'All' || p.category === this.categoryFilter;
-      const matchStatus = this.statusFilter   === 'All' || p.status   === this.statusFilter.toLowerCase();
+  get filtered(): ProductListItem[] {
+    const term = this.searchQuery.toLowerCase();
+    return this.products().filter(p => {
+      const matchSearch = !term || p.name.toLowerCase().includes(term) || p.sku.toLowerCase().includes(term);
+      const matchCat = this.categoryFilter === 'All' || p.category === this.categoryFilter;
+      const matchStatus = this.statusFilter === 'All' || p.status === this.statusFilter.toLowerCase();
       return matchSearch && matchCat && matchStatus;
     });
   }
 
-  stockStatus(p: Product) {
+  stockStatus(p: ProductListItem) {
+    if (p.stock === null || p.stock === undefined) return 'unknown';
     if (p.stock === 0) return 'out';
     if (p.stock < 10) return 'low';
     return 'in-stock';
@@ -44,7 +86,7 @@ export class ProductsComponent {
 
   getCategoryAttributes(categoryName?: string) {
     if (!categoryName) return [];
-    return this.data.productCategories.find((category) => category.name === categoryName)?.attributes ?? [];
+    return this.productCategories().find(c => c.name === categoryName)?.attributes ?? [];
   }
 
   attributePairs(product: { attributeValues?: Record<string, string> }) {
@@ -54,9 +96,7 @@ export class ProductsComponent {
 
   ensureAttributeValues(): Record<string, string> {
     if (!this.editingProduct) return {};
-    if (!this.editingProduct.attributeValues) {
-      this.editingProduct.attributeValues = {};
-    }
+    this.editingProduct.attributeValues ??= {};
     return this.editingProduct.attributeValues;
   }
 
@@ -71,19 +111,54 @@ export class ProductsComponent {
 
   openAdd() {
     const defaultCategory = this.selectableCategories[0] ?? '';
-    this.editingProduct = { status: 'active', category: defaultCategory, attributeValues: {} };
+    this.editingProduct = { name: '', sku: '', price: 0, cost: 0, status: 'active', category: defaultCategory, attributeValues: {} };
     this.onCategoryChange(defaultCategory);
+    this.error.set(null);
     this.showModal = true;
   }
 
-  openEdit(p: Product) {
+  openEdit(p: ProductListItem) {
     this.editingProduct = {
-      ...p,
-      attributeValues: { ...(p.attributeValues ?? {}) }
+      id: p.id,
+      name: p.name,
+      sku: p.sku,
+      barcode: p.barcode,
+      category: p.category,
+      price: p.price,
+      cost: p.cost,
+      status: p.status,
+      attributeValues: { ...(p.attributeValues ?? {}) },
     };
     this.onCategoryChange(p.category);
+    this.error.set(null);
     this.showModal = true;
   }
+
   closeModal() { this.showModal = false; this.editingProduct = null; }
-  save() { this.closeModal(); }
+
+  save() {
+    if (!this.editingProduct) return;
+    const form = this.editingProduct;
+    const request: SaveProductRequest = {
+      name: form.name,
+      category: form.category,
+      sku: form.sku,
+      barcode: form.barcode,
+      price: Number(form.price) || 0,
+      cost: Number(form.cost) || 0,
+      status: form.status,
+      attributeValues: form.attributeValues ?? {},
+    };
+
+    this.saving.set(true);
+    this.error.set(null);
+    const done = () => { this.saving.set(false); this.closeModal(); this.loadProducts(); };
+    const fail = (err: any) => { this.saving.set(false); this.error.set(err?.message ?? 'Failed to save product.'); };
+
+    if (form.id) {
+      this.productsApi.update(form.id, request).subscribe({ next: done, error: fail });
+    } else {
+      this.productsApi.create(request).subscribe({ next: done, error: fail });
+    }
+  }
 }

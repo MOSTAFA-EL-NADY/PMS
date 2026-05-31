@@ -1,0 +1,41 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using PMS.Application.Common.Interfaces;
+using PMS.Application.Interfaces;
+using PMS.Infrastructure.Persistence;
+using PMS.Infrastructure.Persistence.Interceptors;
+using PMS.Infrastructure.Repositories;
+using PMS.Infrastructure.Services;
+using PMS.SharedKernel.Settings;
+
+namespace PMS.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services, IConfigurationManager configuration, JwtSettings jwtSettings)
+    {
+        var connectionString = configuration.GetConnectionString("Postgres")
+            ?? throw new InvalidOperationException("Missing connection string 'Postgres'.");
+
+        // NOTE: ITenantContext is registered by the API layer (HttpTenantContext, JWT-claim based).
+        services.AddScoped<TenantSaveChangesInterceptor>();
+
+        services.AddDbContext<ApplicationDbContext>((sp, options) =>
+        {
+            options.UseNpgsql(connectionString);
+            options.AddInterceptors(sp.GetRequiredService<TenantSaveChangesInterceptor>());
+        });
+
+        services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+        services.AddSingleton(jwtSettings);
+        services.AddScoped<IPasswordHasher, PasswordHasher>();
+        services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
+
+        return services;
+    }
+
+}

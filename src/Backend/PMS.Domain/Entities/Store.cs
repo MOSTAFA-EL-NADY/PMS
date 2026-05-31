@@ -1,0 +1,14 @@
+using PMS.Domain.Common;
+
+namespace PMS.Domain.Entities;
+
+public class Store : AuditableEntity, ITenantScoped
+{
+    public Guid TenantID { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? Address { get; set; }
+    public bool IsActive { get; set; } = true;
+    public bool IsWarehouse { get; set; }
+
+    public Tenant? Tenant { get; set; }
+}

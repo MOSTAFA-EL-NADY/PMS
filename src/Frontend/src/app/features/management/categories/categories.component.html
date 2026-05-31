@@ -30,13 +30,13 @@
         }
       </div>
       <div class="cats-list">
-        @for (c of data.productCategories; track c.name) {
+        @for (c of categories(); track c.id) {
           <button class="cats-item" [class.active]="selectedCategoryName===c.name" (click)="selectCategory(c.name)">
             <div class="cats-item-name">{{c.name}}</div>
             <div class="cats-item-sub">{{c.attributes.length}} attributes</div>
           </button>
         }
-        @if (!data.productCategories.length) {
+        @if (!categories().length) {
           <div class="empty-state">No categories yet.</div>
         }
       </div>

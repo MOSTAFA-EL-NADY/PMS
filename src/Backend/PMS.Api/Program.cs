@@ -1,20 +1,71 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using PMS.Api;
+using PMS.Api.Middleware;
+using PMS.Api.Services;
+using PMS.Application;
+using PMS.Application.Common.Interfaces;
+using PMS.Infrastructure;
+using PMS.Infrastructure.Persistence;
+using PMS.SharedKernel.Settings;
+using System.Text;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+const string FrontendCors = "frontend";
+var jwtSettings = builder.Configuration.GetSection("Jwt").Get<JwtSettings>()
+          ?? throw new InvalidOperationException("Missing 'Jwt' configuration section.");
+
+builder.ConfigureSerilog();
+builder.Services.AddCorsPolicy(FrontendCors);
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(builder.Configuration, jwtSettings);
+
+// Tenant context resolved from the JWT (replaces the Phase-0 dev tenant context).
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ITenantContext, HttpTenantContext>();
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwtSettings.Issuer,
+            ValidAudience = jwtSettings.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Key)),
+            ClockSkew = TimeSpan.FromMinutes(1)
+        };
+    });
+builder.Services.AddAuthorization();
+
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+app.UseMiddleware<ExceptionHandlingMiddleware>();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+    await DbSeeder.SeedAsync(db, hasher);
 }
 
 app.UseHttpsRedirection();
-app.MapControllers();
+app.UseCors(FrontendCors);
 app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+
 app.Run();
+
+public partial class Program { }
