@@ -150,7 +150,7 @@ A comprehensive web application for product management with the following featur
 
 ### User Flow Documentation
 
-**PROJECT:** Product Management Web Application (.NET/Angular/SQL Server)  
+**PROJECT:** Product Management Web Application (.NET/Angular/PostgreSQL)  
 **VERSION:** 1.0  
 **DATE:** 2024-05-29
 
@@ -365,7 +365,7 @@ This document outlines the recommended technology stack for the Product Manageme
 | Component | Technology | Justification / Details |
 |:----------|:-----------|:------------------------|
 | **Framework** | .NET 10 Web API (C#) | High performance, robust security, excellent tooling for enterprise-grade applications. Supports deployment across IIS, Azure App Service, Linux-based containers (AWS EC2). Strong typing aids reliable transactional systems. |
-| **ORM** | Entity Framework Core | Object-Relational Mapping for SQL Server. Essential for ACID properties through database transactions. |
+| **ORM** | Entity Framework Core | Object-Relational Mapping for PostgreSQL (Npgsql). Essential for ACID properties through database transactions. |
 | **HTTP** | .NET HttpClientFactory | Reliable communication with external integrations (payment gateways, e-commerce platforms). |
 | **Mapping** | AutoMapper | DTO (Data Transfer Object) mapping between domain models and API contracts. |
 | **Security** | ASP.NET Core Identity or JWT | Role-Based Access Control (RBAC) as required by Security Feature #11. |
@@ -376,9 +376,9 @@ This document outlines the recommended technology stack for the Product Manageme
 
 | Component | Technology | Details |
 |:----------|:-----------|:--------|
-| **RDBMS** | SQL Server | Mandated by constraints. Strong ACID compliance for accurate POS transactions and inventory updates. Advanced indexing for fast SKU/barcode lookups (up to 20,000 SKUs). |
+| **RDBMS** | PostgreSQL | Strong ACID compliance for accurate POS transactions and inventory updates. Advanced indexing for fast SKU/barcode lookups (up to 20,000+ SKUs). JSONB optional for flexible metadata. |
 | **Schema** | Relational, normalized | Product Master, Variants, Sales Transactions, Inventory Logs, Customer Profiles. |
-| **Concurrency** | Optimistic Concurrency (RowVersion/timestamp) | Implement on Inventory tables for concurrent stock updates during POS operations. |
+| **Concurrency** | Optimistic concurrency (PostgreSQL: EF Core `xmin` or version/timestamp column) | Implement on Inventory tables for concurrent stock updates during POS operations. |
 | **Performance** | Heavy indexing | Common search fields: SKU, Barcode, Customer ID. Stored Procedures optional for complex reporting (e.g., Profit Margin). |
 | **Transactions** | Explicit | All critical operations (Sales, Returns, Stock Adjustments) MUST be wrapped in explicit database transactions. |
 
@@ -405,7 +405,7 @@ This document outlines the recommended technology stack for the Product Manageme
 | **Local Storage** | IndexedDB (Angular service) | Asynchronous, transactional storage. Superior to LocalStorage for complex POS sales data. |
 | **Protocol** | 1. Offline Transactions | Sales recorded locally in IndexedDB. |
 | | 2. Connection Restoration | Client sends batch of pending transactions to .NET API. |
-| | 3. Central Reconciliation | Backend processes sales within single transaction scope per batch; updates SQL Server Inventory based on total sold quantities. |
+| | 3. Central Reconciliation | Backend processes sales within single transaction scope per batch; updates PostgreSQL inventory based on total sold quantities. |
 | | 4. Conflict Resolution | Offline sales never deleted. Conflicts (inventory quantity) managed server-side; ACID compliance for final state. |
 
 ---
@@ -450,7 +450,7 @@ flowchart TB
     end
     
     subgraph Data["Data Layer"]
-        SQL[(SQL Server)]
+        SQL[(PostgreSQL)]
         Redis[(Redis - v2.0)]
     end
     
@@ -479,7 +479,7 @@ flowchart TB
 
 **Project Name:** Product Management System (PMS)  
 **Description:** A multi-tenant SaaS platform for retail Point of Sale (POS), inventory management, product catalog handling, reporting, and multi-store operations. Multiple independent clients (tenants) share a single hosted deployment with strict data isolation.  
-**Stack:** .NET 10 Web API backend, Angular 20 frontend, SQL Server database.  
+**Stack:** .NET 10 Web API backend, Angular 20 frontend, PostgreSQL database.  
 **Key Principles:** Clean Architecture, Shared-database multi-tenancy (TenantID), Relational Database (ACID compliance), Cloud-agnostic deployment (IIS, Azure, AWS).
 
 ---
@@ -682,26 +682,26 @@ src/Frontend/
 
 ---
 
-### 5. Data Model Considerations (SQL Server Focus)
+### 5. Data Model Considerations (PostgreSQL Focus)
 
 **5.1. Critical Tables Requiring Indexing/Concurrency Control**
 
 | Table | Indexes / Notes |
 |:------|:----------------|
-| Products | SKU, Barcode |
-| ProductVariants | Fast variant lookups during POS scan |
-| Inventory | (WarehouseID, ProductVariantID) — crucial for high-volume stock reads/writes |
-| SaleTransactions | Date, StoreID |
+| Tenants | Slug (Unique) |
+| ProductVariants | (TenantID, SKU) Unique, (TenantID, Barcode) Unique — fast per-tenant POS scan lookups |
+| InventoryStock | (TenantID, VariantID, StoreID) Unique — crucial for high-volume stock reads/writes |
+| SalesOrders | (TenantID, TransactionDateTime), (TenantID, StoreID) |
 
 **5.2. Concurrency Strategy**
 
-- Inventory updates must use RowVersion/Timestamp (EF Core Optimistic Concurrency) within database transactions.
+- Inventory updates must use a PostgreSQL-compatible concurrency token (EF Core optimistic concurrency, e.g. `xmin` or `RowVersion` column) within database transactions.
 - Prevents overselling during high POS throughput (200 tx/hr/store).
 
 **5.3. Offline Synchronization Strategy**
 
 - Offline POS sales stored locally (POS device/browser cache, PWA) or sent to dedicated sync endpoint.
-- Transactions marked with local identifier and StoreID.
+- Transactions use **UUID primary keys** generated on-device plus StoreID/TenantID, so locally-created IDs never collide on sync.
 - Central reconciliation processes offline batches asynchronously against Application Layer; ACID compliance at central DB; recalculates global inventory from validated sales totals.
 
 ---
@@ -710,7 +710,7 @@ src/Frontend/
 
 ### Schema Design Document
 
-**Purpose:** Relational database (SQL Server) supporting a **multi-tenant** Product Management, POS, and Inventory system with .NET 10 Web API and Angular 20. Multiple independent clients (tenants) share a single database with strict data isolation via TenantID.
+**Purpose:** Relational database (**PostgreSQL**) supporting a **multi-tenant** Product Management, POS, and Inventory system with .NET 10 Web API and Angular 20. Multiple independent clients (tenants) share a single database with strict data isolation via TenantID.
 
 **Priorities:**
 - Multi-tenant data isolation (shared database, TenantID filtering)
@@ -758,14 +758,19 @@ erDiagram
     
     Users ||--o{ SalesOrders : "processes"
     Stores ||--o{ SalesOrders : "at"
+    Customers ||--o{ SalesOrders : "buys"
     SalesOrders ||--o{ SalesOrderLines : "contains"
     SalesOrders ||--o{ Payments : "paid by"
     SalesOrders ||--o{ Discounts : "has"
     PaymentMethods ||--o{ Payments : "via"
+    TaxRates ||--o{ SalesOrderLines : "taxed by"
     
-    Customers ||--o{ CustomerPurchases : "makes"
-    SalesOrders ||--o{ CustomerPurchases : "linked"
+    SalesOrders ||--o{ Returns : "returned via"
+    Returns ||--o{ ReturnLines : "contains"
+    SalesOrderLines ||--o{ ReturnLines : "returned as"
+    
     LoyaltyTiers ||--o{ Customers : "tier"
+    Customers ||--o{ LoyaltyTransactions : "earns/redeems"
     
     Suppliers ||--o{ PurchaseOrders : "supplies"
     Stores ||--o{ PurchaseOrders : "destined for"
@@ -773,6 +778,9 @@ erDiagram
     
     Stores ||--o{ StockTransfers : "source"
     Stores ||--o{ StockTransfers : "destination"
+    StockTransfers ||--o{ StockTransferLines : "contains"
+    Roles ||--o{ RolePermissions : "grants"
+    Permissions ||--o{ RolePermissions : "in"
 ```
 
 ---
@@ -789,6 +797,8 @@ flowchart LR
         Stores
         Users
         Roles
+        Permissions
+        RolePermissions
     end
     
     subgraph Catalog["Catalog"]
@@ -805,6 +815,7 @@ flowchart LR
         InventoryStock
         InventoryAuditLog
         StockTransfers
+        StockTransferLines
     end
     
     subgraph Sales["Sales & POS"]
@@ -812,13 +823,16 @@ flowchart LR
         SalesOrderLines
         Payments
         PaymentMethods
+        TaxRates
         Discounts
         Promotions
+        Returns
+        ReturnLines
     end
     
     subgraph CRM["CRM"]
         Customers
-        CustomerPurchases
+        LoyaltyTransactions
         LoyaltyTiers
     end
     
@@ -840,19 +854,24 @@ flowchart LR
 
 ---
 
+> **Schema conventions** (apply throughout): every tenant-scoped table has a **direct `TenantID`** column; FKs between tenant-scoped tables are **composite and include `TenantID`** (DB-level cross-tenant protection); sales/offline tables use **UUID PKs**; money is `numeric(18,2)` and cost/price `numeric(18,4)`; currency is **single per tenant** (`Tenants.CurrencyCode`); timestamps are `timestamptz`; mutable entities carry `CreatedAt`/`UpdatedAt` + a concurrency token. See the canonical [product_management_schema.md](product_management_schema.md) for full detail.
+
 ### 2.1. Multi-Tenancy & Organizational Structure
 
 | Table Name | Purpose | Key Fields | Relationships/Notes |
 |:-----------|:--------|:-----------|:--------------------|
-| **Tenants** | Top-level entity representing a client/organization | TenantID (PK), Name, Slug (Unique), ContactEmail, ContactPhone, IsActive, CreatedAt | Root entity for multi-tenancy. All tenant-scoped data chains back here. |
+| **Tenants** | Top-level entity representing a client/organization | TenantID (PK), Name, Slug (Unique), **CurrencyCode (ISO 4217)**, ContactEmail, ContactPhone, IsActive, CreatedAt, UpdatedAt | Root entity for multi-tenancy. All tenant-scoped data chains back here. |
 | **Stores** | Defines physical locations/warehouses within a tenant | StoreID (PK), **TenantID (FK)**, Name, Address, IsActive, IsWarehouse | Belongs to a Tenant. Parent entity for Inventory tracking. |
-| **Users** | System login credentials and roles | UserID (PK), **TenantID (FK)**, StoreID (FK, nullable for tenant-wide admin), Username, Email, HashedPassword, RoleID (FK), IsActive | Belongs to a Tenant. |
-| **Roles** | Defines permissions (Admin, Manager, Cashier) | RoleID (PK), **TenantID (FK, nullable)**, RoleName, PermissionsJson (or RolePermissions table) | RBAC. Nullable TenantID for system-wide roles. |
+| **Users** | System login credentials and roles | UserID (PK), **TenantID (FK)**, StoreID (FK, nullable for tenant-wide admin), Username, Email, HashedPassword, RoleID (FK), IsActive | `(TenantID, StoreID)` composite FK ensures same-tenant store. |
+| **Roles** | Defines permissions (Admin, Manager, Cashier) | RoleID (PK), **TenantID (FK, nullable)**, RoleName, IsSystemRole | RBAC. Permissions normalized via RolePermissions (not a JSON blob). |
+| **Permissions** | Catalog of discrete permission keys | PermissionID (PK), Key (Unique), Description | System-wide reference data (not tenant-scoped). |
+| **RolePermissions** | Maps roles → granted permissions | RoleID (FK), PermissionID (FK) | Composite PK. |
 
 **Multi-Tenancy Notes:**
 - Tenant resolved from JWT on every authenticated request.
-- EF Core global query filters enforce `TenantID` isolation on reads.
+- EF Core global query filters enforce `TenantID` isolation on reads (direct `TenantID` on every table → no joins needed).
 - `SaveChanges` interceptor auto-sets `TenantID` on inserts.
+- Composite tenant FKs make cross-tenant references impossible at the DB level.
 - Registration creates Tenant + admin User + first Store in single ACID transaction.
 
 ---
@@ -863,13 +882,15 @@ flowchart LR
 
 | Table Name | Purpose | Key Fields | Relationships/Notes |
 |:-----------|:--------|:-----------|:--------------------|
-| **Products** | Base product definition (e.g., "T-Shirt") | ProductID (PK), **TenantID (FK)**, Name, Description, BaseCost, BasePrice, CategoryID (FK), BrandID (FK) | Belongs to a Tenant. Parent to ProductVariants. |
+| **Products** | Base product definition (e.g., "T-Shirt") | ProductID (PK), **TenantID (FK)**, Name, Description, BaseCost, BasePrice, CategoryID (FK), BrandID (FK), IsActive | `BaseCost`/`BasePrice` are **defaults**; the variant value is authoritative when set. |
 | **Categories** | Product classification structure | CategoryID (PK), **TenantID (FK)**, Name, ParentCategoryID (Self-Ref FK) | Belongs to a Tenant. Hierarchical categorization. |
 | **Attributes** | Dimension types (e.g., Size, Color, Style) | AttributeID (PK), **TenantID (FK)**, **CategoryID (FK)**, Name | Belongs to a Tenant and a Category. |
-| **AttributeValues** | Specific values (e.g., S, M, L for Size) | ValueID (PK), AttributeID (FK), ValueName, SortOrder | Inherits tenant scope from Attribute (and therefore from the Attribute's Category). |
-| **ProductVariants** | Specific sellable SKU (e.g., T-Shirt Blue Medium) | VariantID (PK), ProductID (FK), SKU (Unique), Barcode (Unique, Optional), CostPrice, SuggestedRetailPrice, IsActive | **SKU critical for POS/Inventory lookups** |
-| **VariantAttributeMap** | Links Variants to attribute values | VariantID (FK), ValueID (FK) | Composite PK; enables Variant Matrix |
-| **ProductMedia** | Images and metadata | MediaID (PK), VariantID (FK, Nullable), ProductID (FK, Nullable), Url, IsPrimary, MediaType | Links to Product or Variant |
+| **AttributeValues** | Specific values (e.g., S, M, L for Size) | ValueID (PK), **TenantID (FK)**, AttributeID (FK), ValueName, SortOrder | Direct tenant scope; composite FK `(TenantID, AttributeID)`. |
+| **ProductVariants** | Specific sellable SKU (e.g., T-Shirt Blue Medium) | VariantID (PK), **TenantID (FK)**, ProductID (FK), SKU, Barcode (Optional), **CostPrice (authoritative)**, **SellingPrice (authoritative)**, IsActive | **SKU/Barcode unique _per tenant_** — `(TenantID, SKU)` / `(TenantID, Barcode)`. |
+| **VariantAttributeMap** | Links Variants to attribute values | **TenantID (FK)**, VariantID (FK), ValueID (FK) | Composite PK; chosen values must belong to the product's category (app-layer rule). |
+| **ProductMedia** | Images and metadata | MediaID (PK), **TenantID (FK)**, VariantID (FK, Nullable), ProductID (FK, Nullable), Url, IsPrimary, MediaType | CHECK: exactly one of Product/Variant set. |
+
+**Pricing/cost source of truth:** `ProductVariants.SellingPrice` (selling) and `ProductVariants.CostPrice` (cost, updated on PO receipt) are authoritative; `Products.Base*` are defaults. `PurchaseOrderLines.CostPerUnitReceived` is the historical receipt cost (audit only).
 
 ---
 
@@ -879,9 +900,10 @@ flowchart LR
 
 | Table Name | Purpose | Key Fields | Relationships/Notes |
 |:-----------|:--------|:-----------|:--------------------|
-| **InventoryStock** | **Real-time Stock Levels** (most frequently updated) | StockID (PK), VariantID (FK), StoreID (FK), QuantityOnHand, **RowVersion** | Critical index on (VariantID, StoreID) |
-| **InventoryAuditLog** | Immutable log of stock movements (In, Out, Adjustment) | LogID (PK), VariantID (FK), StoreID (FK), TransactionType (PO Receipt, Sale, Return, Transfer), QuantityChange, ReferenceID (SaleID/POID), Timestamp, UserID (FK) | Reconciliation and auditing |
-| **StockTransfers** | Stock moving between stores/warehouses | TransferID (PK), SourceStoreID (FK), DestinationStoreID (FK), TransferDate, Status (Pending, Shipped, Received) | Linked to InventoryAuditLog |
+| **InventoryStock** | **Real-time Stock Levels** (most frequently updated) | StockID (PK), **TenantID (FK)**, VariantID (FK), StoreID (FK), QuantityOnHand, **concurrency token** (`xmin`/RowVersion) | Unique index on (TenantID, VariantID, StoreID) |
+| **InventoryAuditLog** | Immutable log of stock movements | LogID (PK, UUID), **TenantID (FK)**, VariantID (FK), StoreID (FK), **TransactionType (enum)**, QuantityChange, **BalanceAfter**, ReferenceType, ReferenceID, Timestamp, UserID (FK) | Enum types: PO_Receipt, Sale, Return, TransferOut/In, Adjustment |
+| **StockTransfers** | Header: stock moving between stores | TransferID (PK), **TenantID (FK)**, SourceStoreID (FK), DestinationStoreID (FK), TransferDate, Status (Pending, Shipped, Received) | Both store FKs composite with TenantID |
+| **StockTransferLines** | Which variants/quantities move | TransferLineID (PK), **TenantID (FK)**, TransferID (FK), VariantID (FK), QuantityRequested, QuantityReceived | Required — transfers move nothing without lines |
 
 ---
 
@@ -891,44 +913,56 @@ flowchart LR
 
 | Table Name | Purpose | Key Fields | Relationships/Notes |
 |:-----------|:--------|:-----------|:--------------------|
-| **SalesOrders** | Header record for transaction | OrderID (PK), StoreID (FK), UserID (FK - Cashier), TransactionDateTime, TotalAmount, DiscountTotal, PaymentTypeID (FK), OrderStatus (Completed, Pending Sync, Returned) | Offline sales → Pending Sync |
-| **SalesOrderLines** | Item details within order | LineID (PK), OrderID (FK), VariantID (FK), Quantity, UnitPrice, LineTotal, AppliedDiscount | — |
-| **Payments** | How order was paid | PaymentID (PK), OrderID (FK), PaymentMethodID (FK), AmountPaid, TransactionReference (Gateway ID) | Multiple payments per order (cash + card) |
-| **PaymentMethods** | Cash, Card, Wallet, etc. | PaymentMethodID (PK), **TenantID (FK, nullable)**, Name | Nullable TenantID for system defaults. |
-| **Discounts** | Applied discounts (promo/manual) | DiscountID (PK), OrderID (FK, Nullable), DiscountRuleID (FK, Nullable), DiscountAmount, Reason ("BOGO", "Manager Override") | — |
-| **Promotions** | Active sales/promo rules | PromotionID (PK), **TenantID (FK)**, Name, Type, StartDate, EndDate, DiscountValue/Percentage, RuleConditions | Belongs to a Tenant. Linked to Discount on application. |
+| **SalesOrders** | Header record for transaction | OrderID (PK, **UUID**), **TenantID (FK)**, StoreID (FK), UserID (FK - Cashier), **CustomerID (FK, nullable)**, TransactionDateTime, SubTotal, DiscountTotal, **TaxTotal**, TotalAmount, OrderStatus (Completed, PendingSync, Returned, PartiallyReturned) | UUID PK for offline gen. **No payment method on header** (see Payments). |
+| **SalesOrderLines** | Item details within order | LineID (PK, **UUID**), **TenantID (FK)**, OrderID (FK), VariantID (FK), Quantity, UnitPrice, LineDiscount, **TaxRateID (FK)**, TaxAmount, LineTotal | Composite FK `(TenantID, OrderID)` |
+| **Payments** | How order was paid | PaymentID (PK, **UUID**), **TenantID (FK)**, OrderID (FK), PaymentMethodID (FK), AmountPaid, TransactionReference | Multiple payments per order (cash + card split) — sole payment record |
+| **PaymentMethods** | Cash, Card, Wallet, etc. | PaymentMethodID (PK), **TenantID (FK, nullable)**, Name, IsActive | Nullable TenantID for system defaults. |
+| **TaxRates** | Tax/VAT rates for line items | TaxRateID (PK), **TenantID (FK)**, Name, RatePercent, IsActive | Referenced by SalesOrderLines |
+| **Discounts** | Applied discounts (promo/manual) | DiscountID (PK), **TenantID (FK)**, OrderID (FK), **PromotionID (FK, Nullable)**, Scope (Order/Line), LineID (FK, Nullable), DiscountAmount, Reason | `PromotionID` nullable for manual; `Scope`+`LineID` distinguish order/line discounts |
+| **Promotions** | Active sales/promo rules | PromotionID (PK), **TenantID (FK)**, Name, Type, StartDate, EndDate, DiscountValue/Percentage, RuleConditions | Linked to Discounts on application. |
 
 ---
 
-### 2.5. Customer Management (CRM)
+### 2.5. Returns & Refunds
 
 | Table Name | Purpose | Key Fields | Relationships/Notes |
 |:-----------|:--------|:-----------|:--------------------|
-| **Customers** | Central customer profiles | CustomerID (PK), **TenantID (FK)**, FirstName, LastName, Email, Phone, DateJoined, CurrentLoyaltyPoints | Belongs to a Tenant. |
-| **CustomerPurchases** | Purchase history link | PurchaseID (PK), CustomerID (FK), OrderID (FK) | Inherits tenant from Customer. |
+| **Returns** | Header for a return against an original sale | ReturnID (PK, **UUID**), **TenantID (FK)**, OriginalOrderID (FK), StoreID (FK), UserID (FK), ReturnDateTime, RefundTotal, RefundMethodID (FK), Status | Drives restock via InventoryAuditLog (Return type) |
+| **ReturnLines** | Line items being returned | ReturnLineID (PK, **UUID**), **TenantID (FK)**, ReturnID (FK), OriginalLineID (FK), VariantID (FK), Quantity, RefundAmount, Restock (bool) | `Restock` controls stock increment (damaged goods may not restock) |
+
+---
+
+### 2.6. Customer Management (CRM)
+
+| Table Name | Purpose | Key Fields | Relationships/Notes |
+|:-----------|:--------|:-----------|:--------------------|
+| **Customers** | Central customer profiles | CustomerID (PK), **TenantID (FK)**, FirstName, LastName, Email, Phone, DateJoined, **LoyaltyTierID (FK, nullable)**, CurrentLoyaltyPoints | `CurrentLoyaltyPoints` is a cached balance from the ledger. |
+| **LoyaltyTransactions** | Immutable points ledger | LoyaltyTxnID (PK), **TenantID (FK)**, CustomerID (FK), OrderID (FK, nullable), ReturnID (FK, nullable), PointsDelta, Reason, Timestamp | Source of truth for points; enables audit + reversal on returns |
 | **LoyaltyTiers** | Tiers (Bronze, Silver, Gold) | TierID (PK), **TenantID (FK)**, Name, RequiredPointsThreshold | Belongs to a Tenant. |
 
+> **Removed** the `CustomerPurchases` junction — a sale links to a customer via the nullable `SalesOrders.CustomerID`; purchase history is a query over `SalesOrders`.
+
 ---
 
-### 2.6. Purchasing and Suppliers
+### 2.7. Purchasing and Suppliers
 
 | Table Name | Purpose | Key Fields | Relationships/Notes |
 |:-----------|:--------|:-----------|:--------------------|
-| **Suppliers** | Vendor information | SupplierID (PK), **TenantID (FK)**, Name, ContactInfo | Belongs to a Tenant. |
-| **PurchaseOrders** | Orders to suppliers | POID (PK), SupplierID (FK), StoreID (FK - Destination), OrderDate, ExpectedDate, Status (Draft, Ordered, Received, Closed) | Inherits tenant from Store/Supplier. |
-| **PurchaseOrderLines** | Items in PO | POLineID (PK), POID (FK), VariantID (FK), QuantityOrdered, CostPerUnitReceived | Crucial when receiving inventory |
+| **Suppliers** | Vendor information | SupplierID (PK), **TenantID (FK)**, Name, ContactInfo, IsActive | Belongs to a Tenant. |
+| **PurchaseOrders** | Orders to suppliers | POID (PK), **TenantID (FK)**, SupplierID (FK), StoreID (FK - Destination), OrderDate, ExpectedDate, Status (Draft, Ordered, PartiallyReceived, Received, Closed) | Composite FKs include TenantID. |
+| **PurchaseOrderLines** | Items in PO | POLineID (PK), **TenantID (FK)**, POID (FK), VariantID (FK), QuantityOrdered, **QuantityReceived**, CostPerUnitReceived | `QuantityReceived` supports partial receipts; on receipt updates variant cost + audit log |
 
 ---
 
 ### 3. Reporting & Analytics Schema
 
-*Uses materialized views or indexed summary tables from SalesOrders, SalesOrderLines, InventoryAuditLog.*
+*Uses materialized views or indexed summary tables from SalesOrders, SalesOrderLines, InventoryAuditLog. All queries remain tenant-filtered.*
 
 | View / Process | Purpose |
 |:---------------|:--------|
-| **Daily Sales Summary View** | Aggregates SalesOrders + Payments by Day/Store/PaymentMethod (Real-Time Sales Tally) |
-| **Inventory Valuation Table** | Scheduled process: InventoryStock × CostPrice (from PO or ProductVariants) for Stock Value |
-| **Profitability View** | SalesOrderLines (Selling Price) joined with last received CostPrice from POs → Gross Margin % |
+| **Daily Sales Summary View** | Aggregates SalesOrders + Payments by Day/Store/PaymentMethod, net of Returns (Real-Time Sales Tally) |
+| **Inventory Valuation Table** | Scheduled process: InventoryStock × authoritative `ProductVariants.CostPrice` for Stock Value |
+| **Profitability View** | SalesOrderLines (SellingPrice, net of tax/discount) joined with `ProductVariants.CostPrice` → Gross Margin % |
 
 ---
 
@@ -936,28 +970,33 @@ flowchart LR
 
 | Scenario | Strategy |
 |:---------|:---------|
-| **POS Transactions** | All inserts into SalesOrders, SalesOrderLines, and updates to InventoryStock within **single, isolated** database transaction (ACID) |
-| **Inventory Updates** | Decrement InventoryStock on sale. Use **RowVersion** (EF Core optimistic concurrency). If conflict → rollback, prompt cashier to re-scan/reconfirm |
-| **Offline Sync** | Offline transactions: temporary OrderID (or UUID), OrderStatus = Pending Sync. On sync: validate stock, convert to master SalesOrder, update central inventory via ACID. Reconciliation based on totals sold from all stores |
+| **POS Transactions** | All inserts into SalesOrders, SalesOrderLines, Payments, and updates to InventoryStock within **single, isolated** database transaction (ACID) |
+| **Inventory Updates** | Decrement InventoryStock on sale. Use **PostgreSQL-compatible concurrency token** (`xmin`/RowVersion). If conflict → rollback, prompt cashier to re-scan/reconfirm |
+| **Offline Sync** | Offline transactions use **UUID PKs** and OrderStatus = PendingSync. IDs are globally unique → no remapping on sync. On sync: validate + finalize, update central inventory via ACID |
+| **Returns** | Returns + ReturnLines, refund (Payments/refund method), loyalty reversal (LoyaltyTransactions), and restock (InventoryStock + AuditLog) in one transaction |
+| **Attribute/Category integrity** | VariantAttributeMap values must match the product's category attributes (FluentValidation in app layer) |
 
 ---
 
 ### 5. Indexing Strategy (Critical for Performance)
 
-| Table | Indexed Columns | Index Type | Rationale |
-|:------|:----------------|:-----------|:----------|
-| **Tenants** | Slug (Unique) | Non-Clustered | Fast tenant resolution |
-| **Stores** | TenantID | Non-Clustered | Store listing per tenant |
-| **Products** | TenantID | Non-Clustered | Product listing per tenant |
-| **ProductVariants** | SKU (Unique), Barcode (Unique) | Clustered/Non-Clustered | **Fast POS product lookup** |
-| **InventoryStock** | (VariantID, StoreID) | Non-Clustered | Fast stock lookup per item per store |
-| **SalesOrders** | TransactionDateTime, StoreID | Non-Clustered | Daily/hourly dashboards |
-| **SalesOrderLines** | VariantID, OrderID | Non-Clustered | Product performance, line tracing |
-| **Customers** | TenantID, Phone, Email | Non-Clustered | Quick customer lookup at checkout, scoped by tenant |
-| **Suppliers** | TenantID | Non-Clustered | Supplier listing per tenant |
-| **Attributes** | TenantID, CategoryID | Non-Clustered | Fast attribute lookups per category |
-| **Users** | TenantID, Email | Non-Clustered | User lookup per tenant |
-| **InventoryAuditLog** | ReferenceID (OrderID/POID) | Non-Clustered | Trace sale/purchase impact on stock |
+*PostgreSQL uses B-tree indexes; there is no SQL-Server "clustered" index (terminology removed).*
+
+| Table | Indexed Columns | Rationale |
+|:------|:----------------|:----------|
+| **Tenants** | Slug (Unique) | Fast tenant resolution |
+| **Stores** | TenantID | Store listing per tenant |
+| **Products** | TenantID | Product listing per tenant |
+| **ProductVariants** | **(TenantID, SKU) Unique**, **(TenantID, Barcode) Unique** | **Fast POS lookup, per-tenant uniqueness** |
+| **InventoryStock** | (TenantID, VariantID, StoreID) Unique | Fast stock lookup per item per store |
+| **SalesOrders** | (TenantID, TransactionDateTime), (TenantID, StoreID), (TenantID, CustomerID) | Dashboards, customer history |
+| **SalesOrderLines** | (TenantID, OrderID), (TenantID, VariantID) | Product performance, line tracing |
+| **Customers** | (TenantID, Phone), (TenantID, Email) | Quick customer lookup at checkout |
+| **Suppliers** | TenantID | Supplier listing per tenant |
+| **Attributes** | (TenantID, CategoryID) | Fast attribute lookups per category |
+| **Users** | (TenantID, Email) | User lookup per tenant |
+| **InventoryAuditLog** | (TenantID, ReferenceType, ReferenceID) | Trace sale/return/PO impact on stock |
+| **Returns** | (TenantID, OriginalOrderID) | Locating returns against an order |
 
 ---
 

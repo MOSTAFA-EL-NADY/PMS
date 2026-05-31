@@ -3,7 +3,7 @@
 
 ## User Flow
 USERFLOW DOCUMENTATION: PRODUCT MANAGEMENT SYSTEM (POS, INVENTORY, REPORTING)
-PROJECT: Multi-Tenant SaaS Product Management Web Application (.NET/Angular/SQL Server)
+PROJECT: Multi-Tenant SaaS Product Management Web Application (.NET/Angular/PostgreSQL)
 VERSION: 1.1
 DATE: 2024-05-29
 

@@ -8,7 +8,7 @@ alwaysApply: true
 ## Project Overview
 
 Multi-tenant SaaS platform for retail POS, inventory management, product catalog, reporting, and multi-store operations. Multiple independent clients (tenants) share a single hosted deployment; each tenant manages their own stores, products, and data in isolation.
-Stack: .NET 10 Web API (C#) backend, Angular 20 (TypeScript) frontend, SQL Server database.
+Stack: .NET 10 Web API (C#) backend, Angular 20 (TypeScript) frontend, PostgreSQL database.
 Architecture: Clean Architecture, ACID compliance, cloud-agnostic (IIS, Azure, AWS), shared-database multi-tenancy with TenantID isolation.
 
 ## Features
@@ -31,7 +31,7 @@ Architecture: Clean Architecture, ACID compliance, cloud-agnostic (IIS, Azure, A
 
 ### Backend
 - .NET 10 Web API (C#) — enterprise-grade, IIS/Azure/Linux deployment
-- Entity Framework Core — ORM, ACID transactions
+- Entity Framework Core — ORM, ACID transactions (Npgsql provider for PostgreSQL)
 - AutoMapper — DTO mapping
 - ASP.NET Core Identity / JWT — RBAC authentication
 - fluent validation 
@@ -71,8 +71,8 @@ Business rules
 - Log all unhandled exceptions.
 
 ### Database
-- SQL Server — ACID, 20k+ SKUs, heavy indexing (SKU, Barcode, CustomerID)
-- Optimistic Concurrency — RowVersion on InventoryStock
+- PostgreSQL — ACID, 20k+ SKUs, heavy indexing (SKU, Barcode, CustomerID); JSONB where useful for flexible metadata
+- Optimistic Concurrency — concurrency token on InventoryStock (PostgreSQL: EF Core with `xmin` or a dedicated version/`updated_at` column)
 - Explicit transactions for all Sales, Returns, Stock Adjustments
 - use indexes properly 
 
@@ -150,7 +150,7 @@ PMS.sln
 - **ProductMedia** (MediaID PK, VariantID FK nullable, ProductID FK nullable, Url, IsPrimary, MediaType)
 
 ### Inventory (Tenant-Scoped via Store)
-- **InventoryStock** (StockID PK, VariantID FK, StoreID FK, QuantityOnHand, **RowVersion**) — index on (VariantID, StoreID); inherits tenant from Store
+- **InventoryStock** (StockID PK, VariantID FK, StoreID FK, QuantityOnHand, **concurrency token** for optimistic locking) — index on (VariantID, StoreID); inherits tenant from Store
 - **InventoryAuditLog** (LogID PK, VariantID FK, StoreID FK, TransactionType, QuantityChange, ReferenceID, Timestamp, UserID FK) — immutable; inherits tenant from Store
 - **StockTransfers** (TransferID PK, SourceStoreID FK, DestinationStoreID FK, TransferDate, Status)
 
@@ -194,7 +194,7 @@ PMS.sln
 
 ### Data Consistency
 - POS: SalesOrders + SalesOrderLines + InventoryStock in single ACID transaction
-- Inventory: RowVersion optimistic concurrency; conflict = rollback + prompt re-scan
+- Inventory: optimistic concurrency (PostgreSQL concurrency token); conflict = rollback + prompt re-scan
 - Offline: temp UUID OrderID, Status=PendingSync; ACID reconciliation on sync
 - Reporting: Daily Sales Summary View, Inventory Valuation Table, Profitability View (via Views/SP)
 

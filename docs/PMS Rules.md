@@ -3,7 +3,7 @@
 ## Project Overview
 
 Multi-tenant SaaS platform for retail POS, inventory management, product catalog, reporting, and multi-store operations. Multiple independent clients (tenants) share a single hosted deployment; each tenant manages their own stores, products, and data in isolation.
-Stack: .NET 10 Web API (C#) backend, Angular 20 (TypeScript) frontend, SQL Server database.
+Stack: .NET 10 Web API (C#) backend, Angular 20 (TypeScript) frontend, PostgreSQL database.
 Architecture: Clean Architecture, ACID compliance, cloud-agnostic (IIS, Azure, AWS), shared-database multi-tenancy with TenantID isolation.
 
 ## Features
@@ -11,7 +11,7 @@ Architecture: Clean Architecture, ACID compliance, cloud-agnostic (IIS, Azure, A
 0. **Multi-Tenancy** — Self-service registration (creates Tenant + admin User + first Store), shared-database isolation via TenantID, EF Core global query filters, JWT-based tenant resolution, tenant-scoped data for all modules
 1. **POS & Checkout** — Fast cashier interface, barcode scanning (size/color variants), multi-payment (cash/card/wallet), digital receipts, discounts/promos, returns/exchanges, offline mode
 2. **Inventory** — Real-time stock across stores, variant management (size/color/style/batch/MRP), low-stock alerts, bulk import/export, barcode/QR generation, multi-warehouse, unit conversion
-3. **Product Catalog** — Product master with attributes, variant matrix (size × color × style), images, categories/collections, seasonal/trend tagging, barcode SKU generator
+3. **Product Catalog** — Product master with **category-scoped attributes** (each category defines its own attribute types, e.g. Shoes: size/color/brand; Electronics: type/voltage), variant matrix, images, categories/collections, seasonal/trend tagging, barcode SKU generator
 4. **Reports** — Real-time dashboards (daily/weekly/monthly), inventory reports, P&L, product performance, sales trends, exportable (PDF/Excel)
 5. **CRM** — Customer profiles, purchase history, loyalty (points/tiers/rewards), targeted promotions
 6. **Multi-Store** — Central dashboard per tenant, user roles (admin/manager/cashier) with RBAC, stock transfers, centralized pricing
@@ -26,7 +26,7 @@ Architecture: Clean Architecture, ACID compliance, cloud-agnostic (IIS, Azure, A
 
 ### Backend
 - .NET 10 Web API (C#) — enterprise-grade, IIS/Azure/Linux deployment
-- Entity Framework Core — ORM, ACID transactions
+- Entity Framework Core — ORM, ACID transactions (Npgsql provider for PostgreSQL)
 - AutoMapper — DTO mapping
 - ASP.NET Core Identity / JWT — RBAC authentication
 - fluent validation 
@@ -66,8 +66,8 @@ Business rules
 - Log all unhandled exceptions.
 
 ### Database
-- SQL Server — ACID, 20k+ SKUs, heavy indexing (SKU, Barcode, CustomerID)
-- Optimistic Concurrency — RowVersion on InventoryStock
+- PostgreSQL — ACID, 20k+ SKUs, heavy indexing (SKU, Barcode, CustomerID); JSONB where useful for flexible metadata
+- Optimistic Concurrency — concurrency token on InventoryStock (PostgreSQL: EF Core with `xmin` or a dedicated version/`updated_at` column)
 - Explicit transactions for all Sales, Returns, Stock Adjustments
 - use indexes properly 
 
@@ -113,7 +113,7 @@ PMS.sln
 ### Backend Layers (Clean Architecture)
 - **PMS.Api** — Controllers: PosController, InventoryController, ProductController, ReportController, UserController
 - **PMS.Application** — Feature folders: ProductManagement, InventoryControl, SalesAndPos (each with Commands/, Queries/, Handlers/). Common/ for mappers/validators. Interfaces/ for abstractions.
-- **PMS.Domain** — Entities: Tenant, Product, ProductVariant (SKU/Size/Color/Barcode/MRP), InventoryRecord, SaleTransaction, SaleItem, User, Customer. Interfaces: ITenantScoped (marks entities with TenantID). ValueObjects: Money, DiscountRule.
+- **PMS.Domain** — Entities: Tenant, Product, ProductVariant (SKU/Size/Color/Barcode/MRP), Category, Attribute (**CategoryID** FK), AttributeValue, InventoryRecord, SaleTransaction, SaleItem, User, Customer. Interfaces: ITenantScoped (marks entities with TenantID). ValueObjects: Money, DiscountRule.
 - **PMS.Infrastructure** — ApplicationDbContext, Fluent API Configurations, Repositories, BarcodeGeneratorService, PaymentGatewayAdapter, DbScripts/
 - **PMS.SharedKernel** — ProductVariantDTO, SaleTransactionDTO
 
@@ -122,75 +122,91 @@ PMS.sln
 - **inventory/** — stock-adjustment, stock-transfer
 - **catalog/** — product-editor, variant-matrix
 - **reports/** — sales-summary, stock-status
-- **management/** — users, stores, settings
+- **management/** — users, stores, settings, categories & attributes (category-scoped attribute definitions)
 - **shared/** — BigButtons, TouchKeypad, ScannerFeedback
 
 ## Database Schema
 
+> **Conventions:** every tenant-scoped table has a **direct `TenantID`**; FKs between tenant-scoped tables are **composite (include TenantID)**; sales/offline tables use **UUID PKs**; money `numeric(18,2)`, cost/price `numeric(18,4)`; single currency per tenant; `timestamptz`; mutable entities have `CreatedAt`/`UpdatedAt` + concurrency token. Canonical: `product_management_schema.md`.
+
 ### Multi-Tenancy (Root)
-- **Tenants** (TenantID PK, Name, Slug Unique, ContactEmail, ContactPhone, IsActive, CreatedAt) — root entity for multi-tenancy; each client is a Tenant
+- **Tenants** (TenantID PK, Name, Slug Unique, **CurrencyCode ISO 4217**, ContactEmail, ContactPhone, IsActive, CreatedAt, UpdatedAt) — root entity for multi-tenancy; each client is a Tenant
 
 ### Org & Users (Tenant-Scoped)
 - **Stores** (StoreID PK, **TenantID FK**, Name, Address, IsActive, IsWarehouse) — belongs to Tenant
-- **Users** (UserID PK, **TenantID FK**, StoreID FK nullable, Username, Email, HashedPassword, RoleID FK, IsActive) — belongs to Tenant
-- **Roles** (RoleID PK, **TenantID FK nullable**, RoleName, PermissionsJson) — RBAC; nullable TenantID for system-wide roles
+- **Users** (UserID PK, **TenantID FK**, StoreID FK nullable, Username, Email, HashedPassword, RoleID FK, IsActive) — `(TenantID, StoreID)` composite FK
+- **Roles** (RoleID PK, **TenantID FK nullable**, RoleName, IsSystemRole) — RBAC; permissions normalized (not JSON)
+- **Permissions** (PermissionID PK, Key Unique, Description) — system-wide reference data
+- **RolePermissions** (RoleID FK, PermissionID FK) — composite PK
 
 ### Product Catalog (Tenant-Scoped)
-- **Products** (ProductID PK, **TenantID FK**, Name, Description, BaseCost, BasePrice, CategoryID FK, BrandID FK)
+- **Products** (ProductID PK, **TenantID FK**, Name, Description, BaseCost, BasePrice, CategoryID FK, BrandID FK, IsActive) — Base* are **defaults**; variant value authoritative
 - **Categories** (CategoryID PK, **TenantID FK**, Name, ParentCategoryID self-ref FK) — hierarchical
-- **Attributes** (AttributeID PK, **TenantID FK**, Name) — Size, Color, Style, or any tenant-defined attribute
-- **AttributeValues** (ValueID PK, AttributeID FK, ValueName, SortOrder) — inherits tenant from Attribute
-- **ProductVariants** (VariantID PK, ProductID FK, SKU Unique, Barcode Unique, CostPrice, SuggestedRetailPrice, IsActive) — inherits tenant from Product. **SKU critical for POS lookups**
-- **VariantAttributeMap** (VariantID FK, ValueID FK) — composite PK, enables variant matrix
-- **ProductMedia** (MediaID PK, VariantID FK nullable, ProductID FK nullable, Url, IsPrimary, MediaType)
+- **Attributes** (AttributeID PK, **TenantID FK**, **CategoryID FK**, Name) — dimension types **per category** (e.g. Shoes: Size, Color, Brand; Electronics: Type, Voltage)
+- **AttributeValues** (ValueID PK, **TenantID FK**, AttributeID FK, ValueName, SortOrder) — composite FK `(TenantID, AttributeID)`
+- **ProductVariants** (VariantID PK, **TenantID FK**, ProductID FK, SKU, Barcode, **CostPrice authoritative**, **SellingPrice authoritative**, IsActive) — **SKU/Barcode unique _per tenant_**
+- **VariantAttributeMap** (**TenantID FK**, VariantID FK, ValueID FK) — composite PK; values must match product's category (app-layer rule)
+- **ProductMedia** (MediaID PK, **TenantID FK**, VariantID FK nullable, ProductID FK nullable, Url, IsPrimary, MediaType) — CHECK: exactly one of Product/Variant set
 
-### Inventory (Tenant-Scoped via Store)
-- **InventoryStock** (StockID PK, VariantID FK, StoreID FK, QuantityOnHand, **RowVersion**) — index on (VariantID, StoreID); inherits tenant from Store
-- **InventoryAuditLog** (LogID PK, VariantID FK, StoreID FK, TransactionType, QuantityChange, ReferenceID, Timestamp, UserID FK) — immutable; inherits tenant from Store
-- **StockTransfers** (TransferID PK, SourceStoreID FK, DestinationStoreID FK, TransferDate, Status)
+### Inventory (Tenant-Scoped)
+- **InventoryStock** (StockID PK, **TenantID FK**, VariantID FK, StoreID FK, QuantityOnHand, **concurrency token**) — unique (TenantID, VariantID, StoreID)
+- **InventoryAuditLog** (LogID PK UUID, **TenantID FK**, VariantID FK, StoreID FK, **TransactionType enum**, QuantityChange, **BalanceAfter**, ReferenceType, ReferenceID, Timestamp, UserID FK) — immutable
+- **StockTransfers** (TransferID PK, **TenantID FK**, SourceStoreID FK, DestinationStoreID FK, TransferDate, Status)
+- **StockTransferLines** (TransferLineID PK, **TenantID FK**, TransferID FK, VariantID FK, QuantityRequested, QuantityReceived)
 
-### Sales & POS (Tenant-Scoped via Store)
-- **SalesOrders** (OrderID PK, StoreID FK, UserID FK, TransactionDateTime, TotalAmount, DiscountTotal, OrderStatus: Completed/PendingSync/Returned)
-- **SalesOrderLines** (LineID PK, OrderID FK, VariantID FK, Quantity, UnitPrice, LineTotal, AppliedDiscount)
-- **Payments** (PaymentID PK, OrderID FK, PaymentMethodID FK, AmountPaid, TransactionReference) — multi-payment per order
-- **PaymentMethods** (PaymentMethodID PK, **TenantID FK nullable**, Name) — nullable for system defaults
-- **Discounts** (DiscountID PK, OrderID FK, DiscountRuleID FK, DiscountAmount, Reason)
-- **Promotions** (PromotionID PK, **TenantID FK**, Name, Type, StartDate, EndDate, DiscountValue, RuleConditions) — belongs to Tenant
+### Sales & POS (Tenant-Scoped)
+- **SalesOrders** (OrderID PK **UUID**, **TenantID FK**, StoreID FK, UserID FK, **CustomerID FK nullable**, TransactionDateTime, SubTotal, DiscountTotal, **TaxTotal**, TotalAmount, OrderStatus: Completed/PendingSync/Returned/PartiallyReturned) — no payment method on header
+- **SalesOrderLines** (LineID PK **UUID**, **TenantID FK**, OrderID FK, VariantID FK, Quantity, UnitPrice, LineDiscount, **TaxRateID FK**, TaxAmount, LineTotal)
+- **Payments** (PaymentID PK **UUID**, **TenantID FK**, OrderID FK, PaymentMethodID FK, AmountPaid, TransactionReference) — multi-payment per order; sole payment record
+- **PaymentMethods** (PaymentMethodID PK, **TenantID FK nullable**, Name, IsActive) — nullable for system defaults
+- **TaxRates** (TaxRateID PK, **TenantID FK**, Name, RatePercent, IsActive)
+- **Discounts** (DiscountID PK, **TenantID FK**, OrderID FK, **PromotionID FK nullable**, Scope Order/Line, LineID FK nullable, DiscountAmount, Reason)
+- **Promotions** (PromotionID PK, **TenantID FK**, Name, Type, StartDate, EndDate, DiscountValue, RuleConditions) — linked to Discounts on application
+
+### Returns & Refunds (Tenant-Scoped)
+- **Returns** (ReturnID PK **UUID**, **TenantID FK**, OriginalOrderID FK, StoreID FK, UserID FK, ReturnDateTime, RefundTotal, RefundMethodID FK, Status)
+- **ReturnLines** (ReturnLineID PK **UUID**, **TenantID FK**, ReturnID FK, OriginalLineID FK, VariantID FK, Quantity, RefundAmount, Restock bool)
 
 ### CRM (Tenant-Scoped)
-- **Customers** (CustomerID PK, **TenantID FK**, FirstName, LastName, Email, Phone, DateJoined, CurrentLoyaltyPoints)
-- **CustomerPurchases** (PurchaseID PK, CustomerID FK, OrderID FK)
+- **Customers** (CustomerID PK, **TenantID FK**, FirstName, LastName, Email, Phone, DateJoined, **LoyaltyTierID FK nullable**, CurrentLoyaltyPoints) — points is a cached balance from the ledger
+- **LoyaltyTransactions** (LoyaltyTxnID PK, **TenantID FK**, CustomerID FK, OrderID FK nullable, ReturnID FK nullable, PointsDelta, Reason, Timestamp) — source of truth for points
 - **LoyaltyTiers** (TierID PK, **TenantID FK**, Name, RequiredPointsThreshold)
 
+*(`CustomerPurchases` removed — sale→customer is the nullable `SalesOrders.CustomerID`.)*
+
 ### Purchasing (Tenant-Scoped)
-- **Suppliers** (SupplierID PK, **TenantID FK**, Name, ContactInfo)
-- **PurchaseOrders** (POID PK, SupplierID FK, StoreID FK, OrderDate, ExpectedDate, Status)
-- **PurchaseOrderLines** (POLineID PK, POID FK, VariantID FK, QuantityOrdered, CostPerUnitReceived)
+- **Suppliers** (SupplierID PK, **TenantID FK**, Name, ContactInfo, IsActive)
+- **PurchaseOrders** (POID PK, **TenantID FK**, SupplierID FK, StoreID FK, OrderDate, ExpectedDate, Status: Draft/Ordered/PartiallyReceived/Received/Closed)
+- **PurchaseOrderLines** (POLineID PK, **TenantID FK**, POID FK, VariantID FK, QuantityOrdered, **QuantityReceived**, CostPerUnitReceived) — supports partial receipts
 
 ### Indexing Strategy
 - Tenants: Slug (Unique) — fast tenant resolution
 - Stores: TenantID — store listing per tenant
 - Products: TenantID — product listing per tenant
-- ProductVariants: SKU (Unique), Barcode (Unique) — fast POS lookup
-- InventoryStock: (VariantID, StoreID) — stock per store
-- SalesOrders: TransactionDateTime, StoreID — dashboards
-- SalesOrderLines: VariantID, OrderID — product performance
-- Customers: TenantID, Phone, Email — checkout lookup
+- ProductVariants: **(TenantID, SKU) Unique, (TenantID, Barcode) Unique** — per-tenant fast POS lookup
+- Attributes: (TenantID, CategoryID) — attribute listing and variant UI per category
+- InventoryStock: (TenantID, VariantID, StoreID) Unique — stock per store
+- SalesOrders: (TenantID, TransactionDateTime), (TenantID, StoreID), (TenantID, CustomerID) — dashboards, history
+- SalesOrderLines: (TenantID, OrderID), (TenantID, VariantID) — product performance
+- Customers: (TenantID, Phone), (TenantID, Email) — checkout lookup
 - Suppliers: TenantID — supplier listing per tenant
-- Users: TenantID, Email — user lookup per tenant
-- InventoryAuditLog: ReferenceID — trace impact
+- Users: (TenantID, Email) — user lookup per tenant
+- InventoryAuditLog: (TenantID, ReferenceType, ReferenceID) — trace impact
+- Returns: (TenantID, OriginalOrderID)
 
 ### Multi-Tenancy Strategy
-- **Shared Database, Shared Schema** — all tenants in one DB, isolated by TenantID
+- **Shared Database, Shared Schema** — all tenants in one DB, isolated by a **direct TenantID** on every tenant-scoped table (including child tables)
+- **Composite Tenant FKs** — FKs include TenantID; DB rejects cross-tenant references
 - **Tenant Resolution** — TenantID from JWT claim on every authenticated request
-- **EF Core Global Query Filters** — `HasQueryFilter(e => e.TenantID == currentTenantId)` on all tenant-scoped entities
+- **EF Core Global Query Filters** — `HasQueryFilter(e => e.TenantID == currentTenantId)` on all tenant-scoped entities (no joins needed)
 - **Auto TenantID on Insert** — SaveChanges interceptor sets TenantID automatically
 - **Registration** — public endpoint creates Tenant + admin User + first Store in single ACID transaction
 
 ### Data Consistency
-- POS: SalesOrders + SalesOrderLines + InventoryStock in single ACID transaction
-- Inventory: RowVersion optimistic concurrency; conflict = rollback + prompt re-scan
-- Offline: temp UUID OrderID, Status=PendingSync; ACID reconciliation on sync
+- POS: SalesOrders + SalesOrderLines + Payments + InventoryStock in single ACID transaction
+- Inventory: optimistic concurrency (PostgreSQL concurrency token); conflict = rollback + prompt re-scan
+- Offline: **UUID PKs** generated on-device, Status=PendingSync; no ID remapping needed; ACID reconciliation on sync
+- Returns: Returns + ReturnLines + refund + loyalty reversal + restock in one transaction
 - Reporting: Daily Sales Summary View, Inventory Valuation Table, Profitability View (via Views/SP)
 
 ## User Flows

@@ -6,7 +6,7 @@ PROJECT STRUCTURE DOCUMENT: Product Management Web Application
 
 1. PROJECT OVERVIEW
    1.1. Project Name: Product Management System (PMS)
-   1.2. Description: A multi-tenant SaaS platform for retail Point of Sale (POS), inventory management, product catalog handling, reporting, and multi-store operations, built on a .NET 10 Web API backend, Angular 20 frontend, and SQL Server database. Multiple independent clients (tenants) share a single hosted deployment with strict data isolation via TenantID.
+   1.2. Description: A multi-tenant SaaS platform for retail Point of Sale (POS), inventory management, product catalog handling, reporting, and multi-store operations, built on a .NET 10 Web API backend, Angular 20 frontend, and PostgreSQL database. Multiple independent clients (tenants) share a single hosted deployment with strict data isolation via TenantID.
    1.3. Key Architectural Principles: Clean Architecture, Shared-database multi-tenancy (TenantID), Relational Database Schema (ACID compliance), Cloud-agnostic deployment (IIS, Azure, AWS).
 
 2. DIRECTORY STRUCTURE (ROOT LEVEL)
@@ -150,31 +150,31 @@ Focuses on UX principles: Minimalist, Large Touch Targets, Fast Scanning Workflo
 │ ├── build-backend.yml
 │ └── deploy.yml
 
-5. DATA MODEL CONSIDERATIONS (SQL Server Focus)
+5. DATA MODEL CONSIDERATIONS (PostgreSQL Focus)
 
 5.0. Multi-Tenancy:
 
-- Shared database with TenantID on all tenant-scoped tables (Stores, Products, Categories, Attributes, Users, Customers, Suppliers, Promotions, LoyaltyTiers, PaymentMethods, Roles).
-- EF Core global query filters enforce tenant isolation.
+- Shared database with a **direct TenantID on every tenant-scoped table**, including child tables (e.g. ProductVariants, SalesOrders, SalesOrderLines, Payments, InventoryStock). The earlier "inherited-only scope" model is not used.
+- Foreign keys between tenant-scoped tables are **composite and include TenantID**, so the database itself rejects cross-tenant references.
+- EF Core global query filters enforce tenant isolation (direct TenantID → no joins required).
 - Tenant resolved from JWT on every authenticated request.
 - Registration endpoint creates Tenant + admin User + first Store in single ACID transaction.
 
 5.1. Critical Tables Requiring Indexing/Concurrency Control:
 
 - Tenants (Slug - Unique)
-- Products (TenantID, SKU, Barcode)
-- ProductVariants (For fast variant lookups during POS scan)
-- Inventory (WarehouseID, ProductVariantID) -> Crucial for high-volume stock reads/writes.
-- SaleTransactions (Date, StoreID)
-- Users (TenantID, Email)
-- Customers (TenantID, Phone, Email)
+- ProductVariants ((TenantID, SKU) Unique, (TenantID, Barcode) Unique) -> per-tenant uniqueness; fast POS scan lookups
+- InventoryStock ((TenantID, VariantID, StoreID) Unique) -> Crucial for high-volume stock reads/writes
+- SalesOrders ((TenantID, TransactionDateTime), (TenantID, StoreID))
+- Users ((TenantID, Email))
+- Customers ((TenantID, Phone), (TenantID, Email))
 
 5.2. Concurrency Strategy:
 
-- Inventory updates must use RowVersion/Timestamp columns managed by EF Core (Optimistic Concurrency) within database transactions to prevent overselling during high POS throughput (200 tx/hr/store).
+- Inventory updates must use a PostgreSQL-compatible concurrency token (EF Core optimistic concurrency, e.g. `xmin` or `RowVersion` column) within database transactions to prevent overselling during high POS throughput (200 tx/hr/store).
 
 5.3. Offline Synchronization Strategy:
 
 - Offline POS sales are temporarily stored locally on the POS device/browser cache (if PWA supported) or sent to a dedicated sync endpoint.
-- Transactions are marked with a local identifier, StoreID, and TenantID.
+- Sales/offline tables use **UUID primary keys** generated on-device, alongside StoreID and TenantID, so locally-created records never collide with central IDs on sync.
 - Central reconciliation processes (likely a batch job or dedicated service running asynchronously against the Application Layer) will process these offline batches per tenant, ensuring ACID compliance at the central database level and recalculating tenant-scoped inventory based on the validated sales totals.

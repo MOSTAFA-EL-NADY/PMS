@@ -20,21 +20,21 @@ Justification:
 .NET 10 provides high performance, robust security features, and excellent tooling necessary for enterprise-grade business applications. It supports the required deployment flexibility across IIS, Azure App Service, and Linux-based containers (AWS EC2). The strong typing of C# aids in building reliable transactional systems.
 
 Frameworks & Libraries:
-Entity Framework Core (EF Core): Used for Object-Relational Mapping (ORM) to interact with the SQL Server database. Essential for leveraging ACID properties through database transactions.
+Entity Framework Core (EF Core): Used for Object-Relational Mapping (ORM) to interact with the PostgreSQL database (Npgsql provider). Essential for leveraging ACID properties through database transactions.
 .NET HttpClientFactory: For reliable communication with external integrations (e.g., future payment gateways or e-commerce platforms).
 AutoMapper (Recommended): To handle DTO (Data Transfer Object) mapping between domain models and API contracts, keeping the API clean.
 Security: ASP.NET Core Identity or JWT implementation for Role-Based Access Control (RBAC) as required by Security Feature #11.
 
 4. DATABASE (DATA PERSISTENCE)
 
-Technology: SQL Server
+Technology: PostgreSQL
 Justification:
-SQL Server is mandated by the constraints and is ideal for this application due to its strong commitment to ACID compliance, necessary for accurate POS transactions and inventory updates. Its advanced indexing capabilities are crucial for fast SKU/barcode lookups (up to 20,000 SKUs).
+PostgreSQL is ideal for this application due to strong ACID compliance, necessary for accurate POS transactions and inventory updates. Advanced indexing (B-tree; GiST/GIN where needed) supports fast SKU/barcode lookups (up to 20,000+ SKUs). JSONB is available for flexible rule/metadata when appropriate.
 
 Data Strategy:
 Multi-Tenancy: Shared database with TenantID on all tenant-scoped tables. EF Core global query filters enforce strict tenant data isolation. Tenant resolved from JWT on every authenticated request.
 Relational Schema: Strong normalization required for Tenant, Product Master, Variants, Sales Transactions, Inventory Logs, and Customer Profiles.
-Concurrency Control: Implement Optimistic Concurrency (using EF Core's RowVersion/timestamp) specifically on Inventory tables to handle concurrent stock updates during POS operations.
+Concurrency Control: Implement optimistic concurrency on Inventory tables (PostgreSQL: EF Core with `xmin` or a dedicated version/timestamp column) to handle concurrent stock updates during POS operations.
 Performance: Heavy indexing required on common search fields (TenantID, SKU, Barcode, Customer ID). Stored Procedures are optional for complex, high-volume reporting tasks (e.g., Profit Margin calculation).
 Transactions: All critical operations (Sales, Returns, Stock Adjustments) MUST be wrapped in explicit database transactions.
 
@@ -63,7 +63,7 @@ The architecture dictates that each store operates independently offline.
 
 1. Offline Transactions: Sales are recorded locally in IndexedDB.
 2. Connection Restoration: Upon network availability, the client sends a batch of pending transactions to the .NET API.
-3. Central Reconciliation: The backend API processes these sales within a single transaction scope per batch, updating the central SQL Server Inventory tables based on the _total sold quantities_.
+3. Central Reconciliation: The backend API processes these sales within a single transaction scope per batch, updating the central PostgreSQL inventory tables based on the _total sold quantities_.
 4. Conflict Resolution: Since offline sales are treated as valid and never deleted, conflicts primarily revolve around inventory quantity, managed by the server-side transaction processing ensuring ACID compliance for the _final_ inventory state.
 
 5. CACHING & PERFORMANCE OPTIMIZATION
