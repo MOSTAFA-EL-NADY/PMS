@@ -26,10 +26,21 @@ public class InventoryController : ControllerBase
         return Ok(ApiResponse<PagedResult<InventoryItemDto>>.Ok(result));
     }
 
+    [HttpGet("stockable")]
+    public async Task<ActionResult<ApiResponse<List<StockableVariantDto>>>> Stockable([FromQuery] Guid storeId, CancellationToken ct)
+        => Ok(ApiResponse<List<StockableVariantDto>>.Ok(await _sender.Send(new GetStockableVariantsQuery(storeId), ct)));
+
     [HttpPost("adjust")]
     public async Task<ActionResult<ApiResponse<int>>> Adjust([FromBody] AdjustStockRequest request, CancellationToken ct)
     {
         var newOnHand = await _sender.Send(new AdjustStockCommand(request), ct);
         return Ok(ApiResponse<int>.Ok(newOnHand));
+    }
+
+    [HttpPost("transfer")]
+    public async Task<ActionResult<ApiResponse<Guid>>> Transfer([FromBody] CreateTransferRequest request, CancellationToken ct)
+    {
+        var transferId = await _sender.Send(new CreateStockTransferCommand(request), ct);
+        return Ok(ApiResponse<Guid>.Ok(transferId));
     }
 }

@@ -34,6 +34,8 @@ public static class DbSeeder
 
         var store = new Store { TenantID = tenant.Id, Name = "Downtown", IsActive = true };
         db.Stores.Add(store);
+        // Second location enables stock transfers in the demo.
+        db.Stores.Add(new Store { TenantID = tenant.Id, Name = "Warehouse", IsActive = true, IsWarehouse = true });
 
         // Roles + demo admin user (login: admin@pms.com / Admin@123).
         var adminRole = new Role { TenantID = tenant.Id, Name = "Admin" };
@@ -101,10 +103,20 @@ public static class DbSeeder
         // On-hand quantities per SKU (mirrors the legacy mock stock levels).
         var onHandBySku = new Dictionary<string, int>
         {
-            ["TSH-CLS-001"] = 124, ["JNS-SLM-004"] = 88, ["BLT-LTH-012"] = 45, ["SNK-RUN-007"] = 4,
-            ["DRS-SMR-008"] = 32, ["HDY-ZIP-002"] = 67, ["SRT-CRG-003"] = 3, ["BAG-CVS-009"] = 0,
-            ["JKT-DNM-005"] = 21, ["LGG-YGA-011"] = 55, ["PLO-NVY-006"] = 0, ["SNK-CVS-015"] = 19,
-            ["BLZ-LNN-013"] = 12, ["SCF-SLK-014"] = 28,
+            ["TSH-CLS-001"] = 124,
+            ["JNS-SLM-004"] = 88,
+            ["BLT-LTH-012"] = 45,
+            ["SNK-RUN-007"] = 4,
+            ["DRS-SMR-008"] = 32,
+            ["HDY-ZIP-002"] = 67,
+            ["SRT-CRG-003"] = 3,
+            ["BAG-CVS-009"] = 0,
+            ["JKT-DNM-005"] = 21,
+            ["LGG-YGA-011"] = 55,
+            ["PLO-NVY-006"] = 0,
+            ["SNK-CVS-015"] = 19,
+            ["BLZ-LNN-013"] = 12,
+            ["SCF-SLK-014"] = 28,
         };
 
         var valueCache = new Dictionary<(ProductAttribute, string), ProductAttributeValue>();

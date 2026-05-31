@@ -23,6 +23,31 @@ public class InventoryStockConfiguration : IEntityTypeConfiguration<InventorySto
     }
 }
 
+public class StockTransferConfiguration : IEntityTypeConfiguration<StockTransfer>
+{
+    public void Configure(EntityTypeBuilder<StockTransfer> b)
+    {
+        b.ToTable("StockTransfers");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Status).HasConversion<int>();
+        b.Property(x => x.Notes).HasMaxLength(500);
+        b.HasOne(x => x.SourceStore).WithMany().HasForeignKey(x => x.SourceStoreId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.DestinationStore).WithMany().HasForeignKey(x => x.DestinationStoreId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.TenantID, x.TransferDate });
+    }
+}
+
+public class StockTransferLineConfiguration : IEntityTypeConfiguration<StockTransferLine>
+{
+    public void Configure(EntityTypeBuilder<StockTransferLine> b)
+    {
+        b.ToTable("StockTransferLines");
+        b.HasKey(x => x.Id);
+        b.HasOne(x => x.Transfer).WithMany(t => t.Lines).HasForeignKey(x => x.TransferId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne(x => x.Variant).WithMany().HasForeignKey(x => x.VariantId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 public class InventoryAuditLogConfiguration : IEntityTypeConfiguration<InventoryAuditLog>
 {
     public void Configure(EntityTypeBuilder<InventoryAuditLog> b)

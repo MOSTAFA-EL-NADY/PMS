@@ -31,6 +31,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<ProductMedia> ProductMedia => Set<ProductMedia>();
     public DbSet<InventoryStock> InventoryStock => Set<InventoryStock>();
     public DbSet<InventoryAuditLog> InventoryAuditLogs => Set<InventoryAuditLog>();
+    public DbSet<StockTransfer> StockTransfers => Set<StockTransfer>();
+    public DbSet<StockTransferLine> StockTransferLines => Set<StockTransferLine>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -42,6 +44,8 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<User>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
         modelBuilder.Entity<InventoryStock>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
         modelBuilder.Entity<InventoryAuditLog>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
+        modelBuilder.Entity<StockTransfer>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
+        modelBuilder.Entity<StockTransferLine>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
         modelBuilder.Entity<Category>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
         modelBuilder.Entity<ProductAttribute>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
         modelBuilder.Entity<ProductAttributeValue>().HasQueryFilter(e => e.TenantID == CurrentTenantId);

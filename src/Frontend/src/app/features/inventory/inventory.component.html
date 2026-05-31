@@ -5,8 +5,9 @@
       <h1 class="page-title">Inventory</h1>
     </div>
     <div class="page-header-actions">
-      <button class="btn-secondary">Transfer Stock</button>
-      <button class="btn-secondary">Adjust Stock</button>
+      <button class="btn-secondary" (click)="openAdd()">Add Item</button>
+      <button class="btn-secondary" (click)="openTransfer()" [disabled]="!items().length">Transfer Stock</button>
+      <button class="btn-secondary" (click)="openAdjust()" [disabled]="!items().length">Adjust Stock</button>
       <button class="btn-primary">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         Export
@@ -58,7 +59,7 @@
   <div class="card">
     <table class="data-table">
       <thead>
-        <tr><th>Product</th><th>SKU</th><th>Store</th><th>On Hand</th><th>Reserved</th><th>Available</th><th>Reorder Pt.</th><th>Status</th><th>Last Updated</th></tr>
+        <tr><th>Product</th><th>SKU</th><th>Store</th><th>On Hand</th><th>Reserved</th><th>Available</th><th>Reorder Pt.</th><th>Status</th><th>Last Updated</th><th>Actions</th></tr>
       </thead>
       <tbody>
         @for (item of filtered; track item.id) {
@@ -87,6 +88,12 @@
               </span>
             </td>
             <td class="td-muted">{{item.lastUpdated | date:'mediumDate'}}</td>
+            <td>
+              <div class="action-btns">
+                <button class="btn-ghost" style="height:32px;padding:0 10px" (click)="openAdjust(item)">Adjust</button>
+                <button class="btn-ghost" style="height:32px;padding:0 10px" (click)="openTransfer(item)">Transfer</button>
+              </div>
+            </td>
           </tr>
         }
       </tbody>
@@ -100,3 +107,138 @@
     }
   </div>
 </div>
+
+<!-- Add Item to Stock Modal -->
+@if (addOpen()) {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&closeAdd()">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div class="modal-title">Add Item to Stock</div>
+        <button class="modal-close" (click)="closeAdd()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Store</label>
+          <select class="form-select" [(ngModel)]="addStoreId" (ngModelChange)="loadStockable()">
+            @for (s of stores(); track s.id) { <option [value]="s.id">{{s.name}}</option> }
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Product</label>
+          @if (stockable().length) {
+            <select class="form-select" [(ngModel)]="addVariantId">
+              @for (v of stockable(); track v.variantId) { <option [value]="v.variantId">{{v.productName}} — {{v.sku}}</option> }
+            </select>
+          } @else {
+            <div class="td-muted">All products are already stocked at this store. Create a product first, or use Adjust.</div>
+          }
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="form-group">
+            <label class="form-label">Initial Quantity</label>
+            <input class="form-input" type="number" min="1" [(ngModel)]="addQuantity">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Reason</label>
+            <input class="form-input" [(ngModel)]="addReason" placeholder="Initial stock">
+          </div>
+        </div>
+        @if (modalError()) { <div class="error-msg" style="color:var(--color-error)">{{modalError()}}</div> }
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" (click)="closeAdd()">Cancel</button>
+        <button class="btn-primary" (click)="submitAdd()" [disabled]="saving() || !stockable().length">{{ saving() ? 'Adding…' : 'Add to Stock' }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Adjust Stock Modal -->
+@if (adjustOpen()) {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&closeAdjust()">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div class="modal-title">Adjust Stock</div>
+        <button class="modal-close" (click)="closeAdjust()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Item</label>
+          <select class="form-select" [(ngModel)]="adjustItemId">
+            @for (i of items(); track i.id) { <option [value]="i.id">{{i.productName}} — {{i.sku}} ({{i.store}})</option> }
+          </select>
+        </div>
+        @if (adjustItem) {
+          <div class="td-muted" style="margin:-6px 0 12px">Current on hand: <strong>{{adjustItem.onHand}}</strong> @ {{adjustItem.store}}</div>
+        }
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="form-group">
+            <label class="form-label">Direction</label>
+            <select class="form-select" [(ngModel)]="adjustDirection">
+              <option value="add">Add (+)</option>
+              <option value="remove">Remove (−)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Quantity</label>
+            <input class="form-input" type="number" min="1" [(ngModel)]="adjustQuantity">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Reason</label>
+          <input class="form-input" [(ngModel)]="adjustReason" placeholder="e.g. Stock count correction, damage">
+        </div>
+        @if (modalError()) { <div class="error-msg" style="color:var(--color-error)">{{modalError()}}</div> }
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" (click)="closeAdjust()">Cancel</button>
+        <button class="btn-primary" (click)="submitAdjust()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Apply Adjustment' }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Transfer Stock Modal -->
+@if (transferOpen()) {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&closeTransfer()">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div class="modal-title">Transfer Stock</div>
+        <button class="modal-close" (click)="closeTransfer()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Item</label>
+          <select class="form-select" [(ngModel)]="transferItemId" (ngModelChange)="onTransferItemChange()">
+            @for (i of items(); track i.id) { <option [value]="i.id">{{i.productName}} — {{i.sku}} ({{i.store}})</option> }
+          </select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="form-group">
+            <label class="form-label">From</label>
+            <input class="form-input" [value]="transferItem?.store || ''" disabled>
+          </div>
+          <div class="form-group">
+            <label class="form-label">To</label>
+            <select class="form-select" [(ngModel)]="transferDestStoreId">
+              @for (s of destStores; track s.id) { <option [value]="s.id">{{s.name}}</option> }
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Quantity @if (transferItem) { <span class="td-muted">(max {{transferItem.onHand}})</span> }</label>
+          <input class="form-input" type="number" min="1" [max]="transferItem?.onHand ?? null" [(ngModel)]="transferQuantity">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notes</label>
+          <input class="form-input" [(ngModel)]="transferNotes" placeholder="Optional">
+        </div>
+        @if (modalError()) { <div class="error-msg" style="color:var(--color-error)">{{modalError()}}</div> }
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" (click)="closeTransfer()">Cancel</button>
+        <button class="btn-primary" (click)="submitTransfer()" [disabled]="saving()">{{ saving() ? 'Transferring…' : 'Transfer' }}</button>
+      </div>
+    </div>
+  </div>
+}
