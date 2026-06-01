@@ -1,5 +1,5 @@
 // Development environment — points at the locally-running PMS.Api (http profile).
 export const environment = {
   production: false,
-  apiBaseUrl: 'http://localhost:5002/api',
+  apiBaseUrl: 'https://localhost:5002/api',
 };
