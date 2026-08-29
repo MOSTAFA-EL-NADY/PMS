@@ -138,3 +138,23 @@ POS screens: large totals (32px bold), auto-focus barcode input, fast tap feedba
 ## Module Documentation Convention
 
 Each backend module should include a README covering: endpoints, database tables used, and business rules enforced.
+
+---
+
+## Knowledge Base Sync (PMS_Memory / Obsidian vault)
+
+`PMS_Memory/` is an Obsidian vault holding a linked knowledge base of this project (start at `PMS_Memory/Home.md`). It restates the docs and, critically, tracks **what's actually implemented vs. mocked vs. not started** — a job the static docs in `docs/` don't do.
+
+**After completing a task that changes reality on the ground, update the matching vault note(s) as part of finishing the task — don't wait to be asked separately.** Specifically:
+
+| You just... | Update this note |
+|---|---|
+| Implemented/started a backend endpoint or handler for a feature | `PMS_Memory/03 Features/<Feature>.md` (flip its status, move it off "not started" in `06 Status/Implementation Status.md`) |
+| Wired a frontend feature to the real API (replaced `StaticDataService`) | Same as above, plus `01 Architecture/Frontend Architecture.md` "Real vs. mock data" section |
+| Added/changed an entity, table, or migration | `02 Database/Database Schema.md` |
+| Changed multi-tenancy behavior (query filters, interceptor, composite FKs) | `01 Architecture/Multi-Tenancy.md` |
+| Added a controller, changed the Clean Architecture layout, added a feature folder | `01 Architecture/Backend Architecture.md` |
+| Changed routing, added a real NgRx store, restructured `features/` | `01 Architecture/Frontend Architecture.md` |
+| Any of the above | Always check off / correct the row in `06 Status/Implementation Status.md` — it's the single source of truth for "is this actually done" |
+
+Keep edits small and factual (status flips, new endpoints/tables, corrected gaps) — don't rewrite a note's structure unless it's actually stale. If a change doesn't fit any existing note, it's fine to leave the vault alone rather than force a new file for something minor.

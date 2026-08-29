@@ -1,0 +1,46 @@
+---
+tags: [moc, pms]
+---
+
+# PMS Knowledge Base
+
+Map of content for the **Product Management System (PMS)** — a multi-tenant SaaS platform for retail POS, inventory, product catalog, reporting, and multi-store operations.
+
+Stack: .NET 10 Web API + Angular 20 + PostgreSQL, Clean Architecture backend, standalone-component Angular frontend.
+
+> This vault is a living knowledge base. Docs in `/docs` and `CLAUDE.md` are the source of truth on disk — this vault restates and cross-links them for fast recall, and adds notes on what's *actually* implemented in code vs. still planned. When code and docs disagree, treat the code as ground truth and update [[Implementation Status]].
+
+## Start here
+- [[Project Overview]] — what PMS is, who uses it, the 13 feature areas
+- [[Tech Stack]] — backend/frontend/db technology choices and why
+- [[Implementation Status]] — **what's actually built vs. mocked vs. not started** (most important note to keep current)
+
+## Architecture
+- [[Backend Architecture]] — Clean Architecture layers, actual project/folder layout
+- [[Frontend Architecture]] — Angular standalone components, actual routes/features
+- [[Multi-Tenancy]] — TenantID isolation strategy, the core architectural constraint of the whole system
+
+## Data
+- [[Database Schema]] — full entity/table reference, per domain
+- [[Coding Rules & Conventions]] — backend/frontend rules, error handling, documentation conventions
+
+## Feature domains
+- [[POS & Checkout]]
+- [[Inventory Management]]
+- [[Product Catalog]]
+- [[Pricing, Discounts & Promotions]]
+- [[Returns & Refunds]]
+- [[CRM & Loyalty]]
+- [[Purchasing & Suppliers]]
+- [[Reports & Analytics]]
+- [[Multi-Store & RBAC]]
+- [[Offline Sync]]
+
+## Flows & design
+- [[Core User Flows]] — cashier checkout, returns, manager dashboard, receiving, registration, offline sync
+- [[Dark Theme Design System]] — colors, typography, spacing, component rules (Square/Clover-inspired POS UI)
+
+## Conventions for this vault
+- Every module note has a **Spec** section (what the docs describe) and a **Status** line (what's actually in the code right now) — check [[Implementation Status]] before trusting a Spec section as "done."
+- Wikilinks (`[[Note Name]]`) connect related notes — follow them instead of duplicating content.
+- Source docs live in `docs/` at the project root: `PMS Rules.md`, `product_management_schema.md`, `product_management_structure.md`, `product_management_tech_stack.md`, `product_management_user_flow.md`, `product_management_styling.md`, `PMS-UI-UX-Design-Specification.md`, `PMS_Unimplemented_Features.md`, `Product_Management_Complete_Documentation.md`. `CLAUDE.md` at the repo root governs how Claude Code works in this repo.

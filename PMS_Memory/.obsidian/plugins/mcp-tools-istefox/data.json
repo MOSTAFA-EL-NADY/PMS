@@ -1,0 +1,74 @@
+{
+  "toolLoading": {
+    "profile": "all",
+    "promoted": [],
+    "profiles": {
+      "default": {
+        "profile": "all",
+        "promoted": [],
+        "allowed": null
+      }
+    }
+  },
+  "mcpTransport": {
+    "tokens": [
+      {
+        "id": "default",
+        "label": "Default",
+        "token": "KZaJSEH8GS3pICSs7mAa9CFxhsZBpe9IyVqwRCvTVME",
+        "createdAt": 1788001401830
+      }
+    ],
+    "bearerToken": "KZaJSEH8GS3pICSs7mAa9CFxhsZBpe9IyVqwRCvTVME",
+    "livePort": 27200
+  },
+  "semanticSearch": {
+    "provider": "auto",
+    "indexingMode": "live",
+    "unloadModelWhenIdle": false
+  },
+  "mcpClientConfig": {
+    "autoWriteClaudeDesktopConfig": true,
+    "autoWriteTokenId": "default",
+    "mcpRemotePreWarm": {
+      "lastWarmedAt": "2026-08-29T11:26:54.527Z"
+    }
+  },
+  "commandPermissions": {
+    "enabled": true,
+    "allowlist": [
+      "editor:toggle-bold",
+      "editor:toggle-strikethrough",
+      "editor:toggle-highlight",
+      "editor:toggle-code",
+      "editor:toggle-inline-math",
+      "editor:toggle-blockquote",
+      "editor:toggle-bullet-list",
+      "editor:toggle-numbered-list",
+      "editor:toggle-checklist-status",
+      "editor:toggle-comments",
+      "editor:insert-link",
+      "editor:insert-wikilink",
+      "editor:insert-embed",
+      "editor:insert-horizontal-rule",
+      "editor:insert-callout",
+      "editor:insert-tag",
+      "app:go-back",
+      "app:go-forward",
+      "editor:focus-top",
+      "editor:focus-bottom",
+      "editor:focus-left",
+      "editor:focus-right",
+      "workspace:split-vertical",
+      "workspace:split-horizontal",
+      "workspace:close",
+      "workspace:next-tab",
+      "workspace:previous-tab",
+      "graph:open",
+      "graph:open-local",
+      "global-search:open",
+      "switcher:open",
+      "file-explorer:reveal-active-file"
+    ]
+  }
+}

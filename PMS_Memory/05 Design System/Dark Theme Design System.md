@@ -1,0 +1,73 @@
+---
+tags: [design, ui, ux]
+---
+
+# Dark Theme Design System
+
+Source: `CLAUDE.md`, `docs/PMS Rules.md` (Styling Guidelines), `docs/product_management_styling.md`, `TEMPLATE-REFERENCE.md`. All PMS UI follows a dark, minimalist, Square/Clover-POS-inspired look. This governs [[Frontend Architecture]] styling decisions.
+
+## Color palette
+| Token | Value |
+|---|---|
+| Background | `#0a0a0f` |
+| Sidebar | `rgba(20,20,30,0.95)` |
+| Panel | `rgba(25,25,40,0.6)` |
+| Card | `rgba(35,35,50,0.8)` |
+| Primary | `#8b5cf6` (purple) |
+| Primary hover | `#7c3aed` |
+| Primary light | `#a78bfa` |
+| Text primary | `#fff` / `rgba(255,255,255,0.9)` |
+| Text secondary | `rgba(255,255,255,0.8)` |
+| Text muted | `rgba(255,255,255,0.6)` |
+| Border | `rgba(255,255,255,0.06)` |
+| Success | `#22c55e` |
+| Warning | `#eab308` |
+| Error | `#ef4444` |
+| Info | `#3b82f6` |
+| Accents | Teal `#14b8a6`, Orange `#f97316`, Pink `#ec4899`, Blue `#3b82f6` |
+
+## Typography
+Font: **Inter** (400/500/600/700).
+| Element | Size / weight |
+|---|---|
+| Page title | 24px / 700 |
+| Section heading | 18px / 600 |
+| Card title | 16px / 600 |
+| Body | 14px / 400 |
+| **POS totals** | **32px / 700 (critical — largest text on any screen)** |
+| Labels | 12px / 400, muted |
+| Nav / button | 14px / 500 |
+
+## Spacing & radius
+- Scale: xs=8, sm=16, md=24, lg=32, xl=48px
+- Sidebar width: 260px
+- Radius: sm=8 (buttons/inputs), md=12 (cards), lg=16 (sidebar/modals)
+- Ambient shadow: `0 0 60px rgba(139,92,246,0.06)`
+
+## Components
+- **Buttons** — Primary `#8b5cf6`, min 40px tall (56px in POS context); Secondary transparent + border; Ghost; Danger `#ef4444`. The Pay button on checkout must be the visually largest button on screen.
+- **Inputs** — 40px height, 8px radius, primary-color focus border. POS search/barcode input is oversized and **auto-focused** on screen load.
+- **Cards** — `rgba(35,35,50,0.8)`, 14px radius, 24px padding, optional 3px left accent (Teal/Green/Orange/Blue). Hover: `translateY(-2px)` + stronger shadow.
+- **Sidebar** — 260px, `rgba(20,20,30,0.95)`, 16px radius, purple-tinted active nav item with left accent bar.
+- **Tables** — 12px/600 muted headers, 14px body, icon-based row actions. No zebra striping in POS list views.
+- **Modals** — 60% dark overlay, centered, 16px radius, max width 480–600px.
+- **Badges** — pill-shaped: Success green, Warning yellow, Error red.
+- **Icons** — Lucide/Feather style, 18–24px, muted when inactive, primary color when active.
+
+## POS-specific rules (non-negotiable — POS is the flagship screen)
+- Totals (Subtotal, Tax, Discounts, Grand Total) at 32px bold, fixed position, high contrast
+- Scanning a product gives instant visual appearance in the cart + a green flash for success feedback
+- Payment method buttons (Cash/Card/Wallet) are large and visually distinct from everything else on screen
+- Barcode input is dedicated, always auto-focused, resolves directly to a variant
+- Stock status badges: In stock = Success green, Low = Warning yellow, Out = Danger red
+
+## Accessibility
+- WCAG AA — minimum 4.5:1 contrast ratio
+- POS must be fully keyboard-operable (cashiers may use a wedge scanner + keyboard, not a mouse)
+- ARIA labels required on icon-only buttons and on live status updates (e.g. scan success, stock warnings)
+
+## Note on `TEMPLATE-REFERENCE.md` and `figma-assets/`
+`TEMPLATE-REFERENCE.md` and the SVGs in `figma-assets/` are a **generic one-page-scroller template** (originally for a different project, "ExamAI") reused as a starting design reference — they share the same color/typography tokens as above but describe a marketing-site layout (hero + particle canvas + dashboard scroller), not the actual PMS app shell. Useful for the token values and component patterns (cards, buttons, sidebar); not a literal spec for PMS screens. The actual dashboard shell is `shared/components/shell/`, `sidebar/`, `topbar/` in the Angular app — see [[Frontend Architecture]].
+
+## Related
+[[Frontend Architecture]] · [[Core User Flows]] · [[POS & Checkout]]

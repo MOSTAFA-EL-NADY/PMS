@@ -1,0 +1,33 @@
+---
+tags: [architecture, multi-tenancy, core-constraint]
+---
+
+# Multi-Tenancy
+
+This is the **single most important architectural constraint** in PMS — every entity, query, and feature must respect it. Strategy: **shared database, shared schema**, isolated by a **direct `TenantID`** column on every tenant-scoped table.
+
+## The rules
+
+1. **Every tenant-scoped table has a direct `TenantID` FK** — including child tables (`ProductVariants`, `InventoryStock`, and, once built, `SalesOrders`/`SalesOrderLines`/`Payments`). There is deliberately **no "inherited-only" scope** where a child table relies on a join through its parent to determine tenant ownership.
+2. **Composite FKs include TenantID** — a FK between two tenant-scoped tables is `(TenantID, ForeignId)`, not just `ForeignId`. This makes the database itself reject a row that references another tenant's data, as a second line of defense beyond query filters.
+3. **EF Core global query filters** — `HasQueryFilter(e => e.TenantID == currentTenantId)` applied to every tenant-scoped entity. Because `TenantID` is direct (not inherited), no joins are needed to filter.
+4. **Auto TenantID on insert** — a `SaveChanges` interceptor (`PMS.Infrastructure/Persistence/Interceptors/TenantSaveChangesInterceptor.cs`) sets `TenantID` automatically from the current tenant context, so application code can't forget it or get it wrong.
+5. **Tenant resolution from JWT** — `TenantID` is embedded in the JWT at login; every authenticated request resolves the current tenant from that claim (`HttpTenantContext` in `PMS.Api/Services/`). Local dev has a `DevTenantContext` shortcut in `PMS.Infrastructure/Services/`.
+6. **Registration is one ACID transaction** — a new client's self-service registration creates a `Tenant` + admin `User` + first `Store` together; if any part fails, the whole thing rolls back. Implemented as `RegisterTenantCommand`/`RegisterTenantCommandHandler` in `PMS.Application/Features/Identity/`.
+7. **Single currency per tenant** — `Tenants.CurrencyCode` (ISO 4217). All of a tenant's prices/transactions are in that one currency; there's no per-transaction currency conversion.
+8. **Per-tenant uniqueness, not global** — e.g. `ProductVariants.SKU` and `.Barcode` are unique **per tenant** (`(TenantID, SKU)`, `(TenantID, Barcode)`), not globally. Two different tenants can legitimately use the same SKU.
+
+## Why direct TenantID (not inherited-only)
+
+An earlier schema iteration used an "inherited-only" model where child tables had no `TenantID` of their own and relied on joining up to a tenant-scoped parent. That was replaced (see `product_management_schema.md` §7, revision #2) because it:
+- blocked per-tenant unique constraints like `(TenantID, SKU)`,
+- required joins for every EF Core query filter, hurting performance at POS scale,
+- couldn't prevent cross-tenant references at the database level.
+
+If you ever see a table proposed without its own `TenantID`, that's a regression back to the rejected model — flag it.
+
+## Not-tenant-scoped (system-wide reference data)
+`Permissions`, `RolePermissions`, and `Roles` rows where `TenantID IS NULL` (shared system roles). Everything else in the schema is tenant-scoped — see [[Database Schema]].
+
+## Security layering
+Global query filters + composite tenant FKs are **layered defenses**, not either/or — a bug in one shouldn't be able to leak data past the other. Admin-level platform operations (e.g. managing tenants themselves) are restricted to a separate system-admin role, distinct from a tenant's own admin.

@@ -1,0 +1,59 @@
+---
+tags: [architecture, frontend]
+---
+
+# Frontend Architecture
+
+Angular 20, **standalone components only** (no NgModules). Routing in `app.routes.ts`; authenticated routes are children of `ShellComponent` (sidebar + topbar layout). Routes use `loadComponent()` for lazy loading. Default route → `/dashboard`.
+
+## Actual structure (`src/Frontend/src/app/`)
+
+```
+app.component.ts, app.config.ts, app.routes.ts
+core/
+  api/          api.service.ts (base HTTP wrapper), catalog.api.ts, inventory.api.ts
+  auth/         auth.service.ts, auth.guard.ts, auth.interceptor.ts
+  models/       auth.models.ts, catalog.models.ts, inventory.models.ts
+  services/     static-data.service.ts   ← mock data source, still used by most features
+features/
+  auth/         login/, register/
+  dashboard/    dashboard.component.ts
+  pos/          pos.component.ts               (UI shell only — backed by StaticDataService, no real checkout)
+  catalog/
+    products/   products.component.ts          (real API via catalog.api.ts)
+  inventory/    inventory.component.ts          (real API via inventory.api.ts)
+  reports/      reports.component.ts            (mock)
+  customers/    customers.component.ts          (mock)
+  purchases/    purchases.component.ts          (mock)
+  suppliers/    suppliers.component.ts          (mock)
+  pricing/      pricing.component.ts            (mock)
+  returns/      returns.component.ts            (mock)
+  management/
+    users/      users.component.ts              (mock)
+    settings/   settings.component.ts           (mock)
+    categories/ categories.component.ts         (real API)
+shared/
+  components/   shell/, sidebar/, topbar/, particle-canvas/
+```
+
+This is flatter than the docs describe (`docs/product_management_structure.md` envisions `pos/components/{CheckoutView,PaymentComponent,ScannerInput}`, `inventory/{stock-adjustment,stock-transfer}`, `catalog/{product-editor,variant-matrix}`, `shared/ui-components/{BigButtons,TouchKeypad,ScannerFeedback}`) — those subcomponent breakdowns haven't been built out yet; each feature is currently a single top-level component.
+
+## State management
+- Docs specify **NgRx** for cart, session, and store-context state.
+- Actual code uses **plain Angular services + signals** (`auth.service.ts`, `static-data.service.ts`) — NgRx is not wired in. Don't assume an NgRx store exists when reading feature code; check for a signal-based service instead.
+
+## Real vs. mock data
+- `core/api/` + `core/models/` = real HTTP integration, currently only for **catalog** (`catalog.api.ts`) and **inventory** (`inventory.api.ts`), plus auth (`auth.service.ts` calling the API directly).
+- `core/services/static-data.service.ts` = mock/static data, still the source for **pos, reports, customers, purchases, suppliers, pricing, returns, users, settings**.
+- See [[Implementation Status]] for the authoritative per-feature breakdown.
+
+## Routing & guards
+- `app.routes.ts` defines the route tree; `auth.guard.ts` protects authenticated routes; `auth.interceptor.ts` attaches the JWT to outgoing requests.
+- `ShellComponent` wraps authenticated routes with `SidebarComponent` + `TopbarComponent`.
+
+## Performance priorities
+- The **POS module must load and be interactive first** — this is a hard architectural constraint, not a nice-to-have, because cashier checkout speed is the product's core value prop. Any lazy-loading or bundle-splitting change should be checked against this.
+- Offline mode target: IndexedDB via an Angular service, batch sync to the API on reconnect — see [[Offline Sync]] (not implemented).
+
+## Design system
+All UI follows the dark POS-inspired theme — see [[Dark Theme Design System]] for the full token reference (colors, spacing, component rules).

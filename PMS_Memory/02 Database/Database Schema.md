@@ -1,0 +1,99 @@
+---
+tags: [database, schema, postgresql]
+---
+
+# Database Schema
+
+Canonical source: `docs/product_management_schema.md`. This note restates it by domain and flags where actual EF Core code (migrations `InitialCatalog`, `AddIdentity`, `AddInventory`) has landed vs. where it's still spec-only. See [[Multi-Tenancy]] for the isolation rules that apply to every table here, and [[Backend Architecture]] for a note on the PK type deviation (code uses Guid everywhere, not just on sync tables).
+
+## Conventions (apply to every table)
+- Every tenant-scoped table has a **direct `TenantID`**; FKs between tenant-scoped tables are **composite** (include `TenantID`)
+- Money: `numeric(18,2)`; cost/price needing sub-cent precision: `numeric(18,4)`
+- All timestamps: `timestamptz` (UTC)
+- Single currency per tenant (`Tenants.CurrencyCode`)
+- Mutable entities: `CreatedAt`/`UpdatedAt` + concurrency token where contention-prone
+- Master data uses `IsActive` for soft deactivation, not hard deletes
+- Actual code: **all PKs are `Guid`**, not the bigint-identity/UUID split the doc originally specified
+
+## 1. Multi-tenancy & org — ✅ built
+- **Tenants** — TenantID PK, Name, Slug (unique), CurrencyCode, ContactEmail, ContactPhone, IsActive
+- **Stores** — StoreID PK, TenantID FK, Name, Address, IsActive, IsWarehouse
+- **Users** — UserID PK, TenantID FK, StoreID FK (nullable = tenant-wide admin), Username, Email, PasswordHash, RoleID FK, IsActive — `(TenantID, StoreID)` composite FK
+- **Roles** — RoleID PK, TenantID FK (nullable for system roles), RoleName, IsSystemRole
+- **Permissions** — PermissionID PK, Key (unique), Description — system-wide, not tenant-scoped
+- **RolePermissions** — composite PK (RoleID, PermissionID) — **table/model described in docs; verify presence in code, RBAC enforcement is not wired into controllers yet (`[Authorize]` only, no permission checks)**
+
+## 2. Product catalog & variants — ✅ built (core), 🟡 partial (variant matrix)
+- **Products** — ProductID PK, TenantID FK, Name, Description, BaseCost, BasePrice, CategoryID FK, Status, IsActive. `Base*` are **defaults**; the variant's own value is authoritative when set.
+- **Categories** — CategoryID PK, TenantID FK, ParentCategoryID (self-ref, hierarchical)
+- **Attributes** (code: `ProductAttribute`) — AttributeID PK, TenantID FK, **CategoryID FK**, Name — each category defines its own attribute types (e.g. Shoes: Size/Color/Brand; Electronics: Type/Voltage)
+- **AttributeValues** (code: `ProductAttributeValue`) — ValueID PK, TenantID FK, AttributeID FK, ValueName, SortOrder
+- **ProductVariants** — VariantID PK, TenantID FK, ProductID FK, SKU, Barcode (optional), CostPrice (authoritative), SellingPrice (authoritative), IsActive — **SKU/Barcode unique per tenant**
+- **VariantAttributeMap** — composite PK (VariantID, ValueID) + TenantID — a variant's attribute values must belong to attributes of its product's category (app-layer rule, FluentValidation, not a DB constraint)
+- **ProductMedia** — MediaID PK, TenantID FK, VariantID FK nullable, ProductID FK nullable, Url, IsPrimary, MediaType — CHECK: exactly one of Product/Variant set. Entity exists but **no upload endpoint/UI yet**.
+
+**Pricing/cost source of truth:** `ProductVariants.SellingPrice`/`CostPrice` are authoritative for POS and valuation. `CostPrice` updates on each Purchase Order receipt (last-received cost); `PurchaseOrderLines.CostPerUnitReceived` is a historical audit record, not a retroactive override.
+
+**Gap vs. spec:** only a single primary variant per product is supported in the UI today — no size×color variant matrix, no per-variant SKU/pricing editing yet. Barcode field missing from the add/edit product modal. See [[Implementation Status]].
+
+## 3. Inventory — ✅ built
+- **InventoryStock** — StockID PK, TenantID FK, VariantID FK, StoreID FK, QuantityOnHand, Reserved, ReorderPoint, **concurrency token** (`xmin`) — unique `(TenantID, VariantID, StoreID)`. `Reserved` is always 0 today (will be set by future sales logic).
+- **InventoryAuditLog** — LogID PK, TenantID FK, VariantID FK, StoreID FK, TransactionType enum, QuantityChange, BalanceAfter, ReferenceType, ReferenceID, Timestamp, UserID FK — immutable. `InventoryTransactionType` enum defines Sale/Return/Receipt/Adjustment/Transfer types, but **only Adjustment and Transfer entries are actually produced so far** — Sale/Return/Receipt wiring waits on POS/Returns/Purchasing.
+- **StockTransfers** — TransferID PK, TenantID FK, SourceStoreID FK, DestinationStoreID FK, TransferDate, Status
+- **StockTransferLines** — TransferLineID PK, TenantID FK, TransferID FK, VariantID FK, QuantityRequested, QuantityReceived
+
+## 4. Sales & POS — ❌ not built (schema only, in docs)
+- **SalesOrders** — OrderID PK (UUID), TenantID FK, StoreID FK, UserID FK, CustomerID FK nullable, TransactionDateTime, SubTotal, DiscountTotal, TaxTotal, TotalAmount, OrderStatus (Completed/PendingSync/Returned/PartiallyReturned) — **no payment method on the header**, see Payments
+- **SalesOrderLines** — LineID PK (UUID), TenantID FK, OrderID FK, VariantID FK, Quantity, UnitPrice, LineDiscount, TaxRateID FK, TaxAmount, LineTotal
+- **Payments** — PaymentID PK (UUID), TenantID FK, OrderID FK, PaymentMethodID FK, AmountPaid, TransactionReference — supports **multiple payments per order** (split tender); this is the sole place payment method is recorded
+- **PaymentMethods** — PaymentMethodID PK, TenantID FK nullable (nullable = system default like Cash/Card), Name, IsActive
+- **TaxRates** — TaxRateID PK, TenantID FK, Name, RatePercent, IsActive
+- **Discounts** — DiscountID PK, TenantID FK, OrderID FK, PromotionID FK nullable, Scope (Order/Line), LineID FK nullable, DiscountAmount, Reason
+- **Promotions** — PromotionID PK, TenantID FK, Name, Type, StartDate, EndDate, DiscountValue, RuleConditions (JSON)
+
+`OrderStatus` enum and `SaleTransactionDto` already exist in code (scaffolded ahead of the feature), but there's no migration, no handler, and `PosController` is an empty class.
+
+## 5. Returns & refunds — ❌ not built
+- **Returns** — ReturnID PK (UUID), TenantID FK, OriginalOrderID FK, StoreID FK, UserID FK, ReturnDateTime, RefundTotal, RefundMethodID FK (→ PaymentMethods), Status
+- **ReturnLines** — ReturnLineID PK (UUID), TenantID FK, ReturnID FK, OriginalLineID FK (→ SalesOrderLines), VariantID FK, Quantity, RefundAmount, Restock (bool — damaged goods may not restock)
+
+## 6. CRM — ❌ not built
+- **Customers** — CustomerID PK, TenantID FK, FirstName, LastName, Email, Phone, DateJoined, LoyaltyTierID FK nullable, CurrentLoyaltyPoints (cached balance)
+- **LoyaltyTransactions** — LoyaltyTxnID PK, TenantID FK, CustomerID FK, OrderID FK nullable, ReturnID FK nullable, PointsDelta, Reason, Timestamp — source of truth for points; enables reversal on returns
+- **LoyaltyTiers** — TierID PK, TenantID FK, Name, RequiredPointsThreshold
+- No `CustomerPurchases` junction — a sale links to at most one customer via nullable `SalesOrders.CustomerID`; purchase history is a query over `SalesOrders` by `CustomerID`.
+
+## 7. Purchasing — ❌ not built
+- **Suppliers** — SupplierID PK, TenantID FK, Name, ContactInfo, IsActive
+- **PurchaseOrders** — POID PK, TenantID FK, SupplierID FK, StoreID FK (destination), OrderDate, ExpectedDate, Status (Draft/Ordered/PartiallyReceived/Received/Closed)
+- **PurchaseOrderLines** — POLineID PK, TenantID FK, POID FK, VariantID FK, QuantityOrdered, **QuantityReceived** (supports partial receipts), CostPerUnitReceived — receipt updates `ProductVariants.CostPrice` + writes `InventoryAuditLog`
+
+## Indexing strategy (critical for POS performance)
+| Table | Index | Why |
+|---|---|---|
+| Tenants | Slug (unique) | fast tenant resolution |
+| ProductVariants | (TenantID, SKU) unique, (TenantID, Barcode) unique | POS scan lookup, per tenant |
+| InventoryStock | (TenantID, VariantID, StoreID) unique | one row per variant/store |
+| SalesOrders | (TenantID, TransactionDateTime), (TenantID, StoreID), (TenantID, CustomerID) | dashboards, history |
+| SalesOrderLines | (TenantID, OrderID), (TenantID, VariantID) | order retrieval, product performance |
+| Customers | (TenantID, Phone), (TenantID, Email) | checkout lookup |
+| Attributes | (TenantID, CategoryID) | attribute UI per category |
+| Users | (TenantID, Email) | login lookup |
+| InventoryAuditLog | (TenantID, ReferenceType, ReferenceID) | trace a document's stock impact |
+| Returns | (TenantID, OriginalOrderID) | locate returns against an order |
+
+PostgreSQL uses B-tree indexes by default — there's no SQL-Server-style "clustered index" concept here.
+
+## Data consistency rules
+- **POS transaction** = SalesOrders + SalesOrderLines + Payments + InventoryStock update, one ACID transaction (once built)
+- **Inventory update** = optimistic concurrency via `xmin`; conflict → rollback + prompt cashier to re-scan
+- **Offline sync** = UUID PKs generated client-side, `OrderStatus = PendingSync`, no ID remapping needed on sync
+- **Returns** = Returns + ReturnLines + refund + loyalty reversal + restock, one transaction (once built)
+- **Reporting** = Daily Sales Summary view, Inventory Valuation table, Profitability view — via SQL views/stored procs, not yet built
+
+## Migration history (actual)
+1. `InitialCatalog` — Products, Categories, Attributes, AttributeValues, ProductVariants, VariantAttributeMap, ProductMedia
+2. `AddIdentity` — Tenant, Store, User, Role
+3. `AddInventory` — InventoryStock, InventoryAuditLog
+
+No migrations yet for Sales/POS, Returns, CRM, Purchasing, or Pricing/Promotions tables.

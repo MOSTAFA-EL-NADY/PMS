@@ -1,0 +1,66 @@
+---
+tags: [architecture, backend]
+---
+
+# Backend Architecture
+
+Clean Architecture, 5 projects under `src/Backend/`. Dependency flow: **Api → Application → Domain ← Infrastructure → Domain**. Controllers dispatch MediatR commands/queries only — no business logic in controllers, and the Application layer never touches `ApplicationDbContext` directly (goes through repository interfaces).
+
+## Projects (verified against actual code)
+
+### PMS.Api — presentation layer
+Controllers, currently:
+- `AuthController` — register (tenant + admin + store), login, `/me`
+- `ProductController` — full CRUD (`GetProducts`, `GetById`, `Create`, `Update`, `Delete`)
+- `CategoryController` — categories + category-scoped attributes (add/remove attribute)
+- `InventoryController` — `GET /` (paged list), `GET /stockable`, `POST /adjust`, `POST /transfer`
+- `StoreController` — store listing
+- `UserController`, `ReportController` — **stub/minimal**, no real logic yet
+- `PosController` — **empty class, no endpoints at all** (checkout is not started on the backend)
+
+Also: `ProgramDiExtensions.cs` (DI wiring), `Middleware/ExceptionHandlingMiddleware.cs` (centralized exception handling → unified `ApiResponse<T>`), `Services/HttpTenantContext.cs` (resolves tenant from the HTTP/JWT context).
+
+### PMS.Application — CQRS via MediatR
+Feature folders under `Features/`, each with `Commands/`, `Queries/`, and validators alongside commands:
+- `ProductManagement/Products/` — Create/Update/Delete commands, GetProducts/GetProductById queries
+- `ProductManagement/Categories/` — Create/Delete category, Add/RemoveAttribute commands, GetCategories query
+- `Identity/` — RegisterTenantCommand, LoginCommand, GetCurrentUserQuery
+- `InventoryControl/` — AdjustStockCommand, CreateStockTransferCommand, GetInventoryQuery, GetStockableVariantsQuery
+- `Organization/` — GetStoresQuery
+
+Cross-cutting: `Common/Behaviors/ValidationBehavior.cs` (FluentValidation pipeline behavior for MediatR), `Common/Interfaces/` (`ITenantContext`, `IGenericRepository`), `Interfaces/IUnitOfWork.cs`.
+
+Feature folders described in the docs but **not yet present in code**: `SalesAndPos`, dedicated `Reporting`/`CRM`/`Purchase` feature folders.
+
+### PMS.Domain — entities, enums, value objects
+Key entities (all inherit `AuditableEntity` + implement `ITenantScoped`, all use **Guid PKs** — see note below): `Tenant`, `Store`, `User`, `Role`, `Category`, `ProductAttribute`, `ProductAttributeValue`, `Product`, `ProductVariant`, `VariantAttributeMap`, `ProductMedia`, `InventoryStock`, `InventoryAuditLog`.
+
+- `ITenantScoped` — interface marking `TenantID` property, used by the global query filter and the save-changes interceptor
+- `AuditableEntity` (`Domain/Common/`) — base class, presumably `CreatedAt`/`UpdatedAt`
+- Enums: `OrderStatus`, `ProductStatus`, `InventoryTransactionType`
+- ValueObjects: `Money` (present); `DiscountRule` described in docs but not yet in code
+
+**Implementation deviates from the schema doc's PK convention**: the schema doc (`product_management_schema.md`) specifies `bigint` identity PKs for master data and UUID PKs only for sync-affected tables (Sales, Payments, Returns, InventoryAuditLog). The actual code uses **`Guid` PKs everywhere** (`Product.CategoryId`, `InventoryStock.VariantId`/`StoreId`, etc.) — treat the code as ground truth over the schema doc on this point.
+
+### PMS.Infrastructure — persistence & services
+- `Persistence/ApplicationDbContext` + `Persistence/ApplicationDbContextFactory` (design-time factory for migrations)
+- `Persistence/Configurations/` — `CatalogConfigurations.cs`, `IdentityConfigurations.cs` (EF Fluent API mappings)
+- `Persistence/Interceptors/TenantSaveChangesInterceptor.cs` — auto-sets `TenantID` on insert (implements the "Auto TenantID on Insert" rule from [[Multi-Tenancy]])
+- `Persistence/Migrations/` — `InitialCatalog`, `AddIdentity`, `AddInventory` (chronological; POS/Sales/CRM/Purchasing migrations don't exist yet)
+- `Repositories/GenericRepository.cs`, `Repositories/UnitOfWork.cs`
+- `Services/PasswordHasher.cs`, `Services/JwtTokenGenerator.cs`, `Services/DevTenantContext.cs` (dev-only tenant context, presumably bypassing JWT resolution for local dev)
+- `BarcodeGeneratorService`, `PaymentGatewayAdapter` — described in docs as planned; verify presence before relying on them
+
+### PMS.SharedKernel — DTOs, no business logic
+- `Common/ApiResponse.cs` — the unified API response wrapper used by all controllers
+- `Common/PagedResult.cs` — pagination envelope (all list queries must return this, per [[Coding Rules & Conventions]])
+- `Common/Settings/JwtSettings.cs`
+- `Dtos/` — `ProductDtos`, `ProductVariantDto`, `CategoryDto`, `AuthDtos`, `SaleTransactionDto` (DTO exists even though POS/sales isn't implemented yet — likely scaffolded ahead of the feature)
+
+## Key rules (see [[Coding Rules & Conventions]] for the full list)
+- All APIs async
+- All list queries paginated, returned as `ApiResponse<PagedResult<T>>`
+- Use `Select` projections, never return full entities
+- `AsNoTracking()` for reads
+- Explicit transactions for Sales, Returns, Stock Adjustments
+- Optimistic concurrency on `InventoryStock`
