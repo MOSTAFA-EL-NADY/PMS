@@ -57,3 +57,5 @@ This is flatter than the docs describe (`docs/product_management_structure.md` e
 
 ## Design system
 All UI follows the dark POS-inspired theme — see [[Dark Theme Design System]] for the full token reference (colors, spacing, component rules).
+
+**Modals** (`.modal-panel` / `.modal-body` / `.modal-footer` in `styles.scss`): the panel is a flex column capped at `max-height: 90vh` with the body scrolling and header/footer pinned. Before this, a tall form grew the panel past the viewport and pushed the footer — including its Save button — off screen with no way to reach it. If you add a modal with a long form, don't reintroduce a fixed height or `overflow: hidden` on the body. Widen a specific modal with an inline `max-width` (the products and transfer-history modals do this).
