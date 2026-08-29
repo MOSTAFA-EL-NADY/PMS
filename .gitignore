@@ -29,3 +29,6 @@ npm-debug.log
 # Logs
 logs/
 *.log
+
+# Uploaded media (local file storage) — user content, never committed
+src/Backend/PMS.Api/wwwroot/uploads/

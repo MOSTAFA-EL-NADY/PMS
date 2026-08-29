@@ -53,13 +53,15 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
                 p.BasePrice,
                 p.BaseCost,
                 p.Status,
-                VariantCount = p.Variants.Count,
-                Primary = p.Variants.Where(v => v.IsPrimary).Select(v => new { v.Sku, v.Barcode }).FirstOrDefault()
-                          ?? p.Variants.Select(v => new { v.Sku, v.Barcode }).FirstOrDefault(),
-                Attrs = p.Variants.Where(v => v.IsPrimary).SelectMany(v => v.AttributeMap
+                // Deactivated variants are the "deleted" state, so they shouldn't be counted or shown.
+                VariantCount = p.Variants.Count(v => v.IsActive),
+                Primary = p.Variants.Where(v => v.IsPrimary && v.IsActive).Select(v => new { v.Sku, v.Barcode }).FirstOrDefault()
+                          ?? p.Variants.Where(v => v.IsActive).Select(v => new { v.Sku, v.Barcode }).FirstOrDefault(),
+                Attrs = p.Variants.Where(v => v.IsPrimary && v.IsActive).SelectMany(v => v.AttributeMap
                             .Select(m => new { Key = m.Value!.Attribute!.Key, m.Value!.ValueName }))
                         .ToList(),
-                Stock = p.Variants.SelectMany(v => v.Stocks).Sum(s => (int?)s.QuantityOnHand)
+                Stock = p.Variants.SelectMany(v => v.Stocks).Sum(s => (int?)s.QuantityOnHand),
+                ImageUrl = p.Media.Where(m => m.IsPrimary).Select(m => m.Url).FirstOrDefault()
             })
             .ToListAsync(ct);
 
@@ -77,7 +79,8 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
             AttributeValues = r.Attrs
                 .GroupBy(a => a.Key)
                 .ToDictionary(g => g.Key, g => g.First().ValueName),
-            Stock = r.Stock
+            Stock = r.Stock,
+            ImageUrl = r.ImageUrl
         }).ToList();
 
         return new PagedResult<ProductListItemDto>(items, page, pageSize, totalCount);

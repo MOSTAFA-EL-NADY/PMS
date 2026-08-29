@@ -21,11 +21,16 @@ public class GetProductByIdQueryHandler : IRequestHandler<GetProductByIdQuery, P
             {
                 p.Id, p.Name, p.Description, p.CategoryId,
                 Category = p.Category!.Name, p.BaseCost, p.BasePrice, p.Status,
-                Variants = p.Variants.Select(v => new
+                Variants = p.Variants
+                    .OrderByDescending(v => v.IsActive).ThenByDescending(v => v.IsPrimary).ThenBy(v => v.Sku)
+                    .Select(v => new
                 {
                     v.Id, v.Sku, v.Barcode, v.CostPrice, v.SellingPrice, v.IsPrimary, v.IsActive,
                     Attrs = v.AttributeMap.Select(m => new { m.Value!.Attribute!.Key, m.Value!.ValueName }).ToList()
-                }).ToList()
+                }).ToList(),
+                Media = p.Media
+                    .OrderByDescending(m => m.IsPrimary).ThenBy(m => m.CreatedAt)
+                    .Select(m => new { m.Id, m.Url, m.IsPrimary, m.MediaType }).ToList()
             })
             .FirstOrDefaultAsync(ct);
 
@@ -51,6 +56,14 @@ public class GetProductByIdQueryHandler : IRequestHandler<GetProductByIdQuery, P
                 IsPrimary = v.IsPrimary,
                 IsActive = v.IsActive,
                 AttributeValues = v.Attrs.GroupBy(a => a.Key).ToDictionary(g => g.Key, g => g.First().ValueName)
+            }).ToList(),
+            Media = row.Media.Select(m => new ProductMediaDto
+            {
+                Id = m.Id,
+                ProductId = row.Id,
+                Url = m.Url,
+                IsPrimary = m.IsPrimary,
+                MediaType = m.MediaType
             }).ToList()
         };
     }
