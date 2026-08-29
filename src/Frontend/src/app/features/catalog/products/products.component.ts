@@ -2,18 +2,39 @@ import { Component, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TitleCasePipe } from '@angular/common';
 import { ProductsApi, CategoriesApi } from '../../../core/api/catalog.api';
-import { CategoryDto, ProductListItem, SaveProductRequest } from '../../../core/models/catalog.models';
+import {
+  CategoryDto, ProductListItem, ProductMedia, SaveProductRequest, SaveVariantRequest,
+} from '../../../core/models/catalog.models';
+import { environment } from '../../../../environments/environment';
+
+/** One editable row in the variant table. */
+interface VariantForm {
+  id?: string;
+  sku: string;
+  barcode: string;
+  costPrice: number;
+  sellingPrice: number;
+  isPrimary: boolean;
+  isActive: boolean;
+  attributeValues: Record<string, string>;
+}
 
 interface ProductForm {
   id?: string;
   name: string;
-  sku: string;
-  barcode?: string;
   category: string;
   price: number;
   cost: number;
   status: 'active' | 'draft';
-  attributeValues: Record<string, string>;
+  variants: VariantForm[];
+}
+
+/** One axis of the generator, e.g. Size → [S, M, L]. */
+interface MatrixAxis {
+  key: string;
+  label: string;
+  /** Comma-separated values the user typed. */
+  raw: string;
 }
 
 @Component({
@@ -35,6 +56,15 @@ export class ProductsComponent implements OnInit {
   loading = signal(false);
   error = signal<string | null>(null);
   saving = signal(false);
+
+  media = signal<ProductMedia[]>([]);
+  mediaBusy = signal(false);
+  mediaError = signal<string | null>(null);
+
+  loadingDetail = signal(false);
+  matrixError = signal<string | null>(null);
+  showMatrix = false;
+  axes: MatrixAxis[] = [];
 
   constructor(private productsApi: ProductsApi, private categoriesApi: CategoriesApi) {}
 
@@ -94,60 +124,292 @@ export class ProductsComponent implements OnInit {
     return Object.entries(product.attributeValues).filter(([, value]) => !!value);
   }
 
-  ensureAttributeValues(): Record<string, string> {
-    if (!this.editingProduct) return {};
-    this.editingProduct.attributeValues ??= {};
-    return this.editingProduct.attributeValues;
-  }
-
   onCategoryChange(categoryName: string) {
     if (!this.editingProduct) return;
-    const nextValues: Record<string, string> = {};
-    for (const attribute of this.getCategoryAttributes(categoryName)) {
-      nextValues[attribute.key] = this.editingProduct.attributeValues?.[attribute.key] ?? '';
+    // Attribute axes are category-scoped, so a category switch invalidates the generator setup
+    // and any attribute values the variants carried.
+    this.buildAxes(categoryName);
+    for (const variant of this.editingProduct.variants) {
+      const next: Record<string, string> = {};
+      for (const attribute of this.getCategoryAttributes(categoryName)) {
+        next[attribute.key] = variant.attributeValues[attribute.key] ?? '';
+      }
+      variant.attributeValues = next;
     }
-    this.editingProduct.attributeValues = nextValues;
+  }
+
+  /** Stored media URLs are root-relative; resolve them against the API origin. */
+  mediaUrl(url: string): string {
+    return `${environment.mediaBaseUrl}${url}`;
   }
 
   openAdd() {
     const defaultCategory = this.selectableCategories[0] ?? '';
-    this.editingProduct = { name: '', sku: '', price: 0, cost: 0, status: 'active', category: defaultCategory, attributeValues: {} };
-    this.onCategoryChange(defaultCategory);
+    this.editingProduct = {
+      name: '', price: 0, cost: 0, status: 'active', category: defaultCategory,
+      variants: [this.blankVariant(defaultCategory, true)],
+    };
+    this.buildAxes(defaultCategory);
     this.error.set(null);
+    this.media.set([]);
+    this.mediaError.set(null);
     this.showModal = true;
   }
 
   openEdit(p: ProductListItem) {
-    this.editingProduct = {
-      id: p.id,
-      name: p.name,
-      sku: p.sku,
-      barcode: p.barcode,
-      category: p.category,
-      price: p.price,
-      cost: p.cost,
-      status: p.status,
-      attributeValues: { ...(p.attributeValues ?? {}) },
-    };
-    this.onCategoryChange(p.category);
+    // The grid row only carries the primary variant — load the full product for the matrix.
     this.error.set(null);
+    this.mediaError.set(null);
+    this.media.set([]);
+    this.loadingDetail.set(true);
     this.showModal = true;
+    this.editingProduct = {
+      id: p.id, name: p.name, category: p.category,
+      price: p.price, cost: p.cost, status: p.status, variants: [],
+    };
+
+    this.productsApi.get(p.id).subscribe({
+      next: detail => {
+        this.editingProduct = {
+          id: detail.id,
+          name: detail.name,
+          category: detail.category,
+          price: detail.basePrice,
+          cost: detail.baseCost,
+          status: detail.status,
+          variants: detail.variants.map(v => ({
+            id: v.id,
+            sku: v.sku,
+            barcode: v.barcode ?? '',
+            costPrice: v.costPrice,
+            sellingPrice: v.sellingPrice,
+            isPrimary: v.isPrimary,
+            isActive: v.isActive,
+            attributeValues: { ...(v.attributeValues ?? {}) },
+          })),
+        };
+        if (!this.editingProduct.variants.length) {
+          this.editingProduct.variants = [this.blankVariant(detail.category, true)];
+        }
+        this.buildAxes(detail.category);
+        this.loadingDetail.set(false);
+      },
+      error: e => {
+        this.loadingDetail.set(false);
+        this.error.set(e?.message ?? 'Failed to load product.');
+      },
+    });
+
+    this.loadMedia(p.id);
   }
 
-  closeModal() { this.showModal = false; this.editingProduct = null; }
+  // ---- Variants ----
+
+  private blankVariant(categoryName: string, isPrimary: boolean): VariantForm {
+    const attributeValues: Record<string, string> = {};
+    for (const attribute of this.getCategoryAttributes(categoryName)) attributeValues[attribute.key] = '';
+    return { sku: '', barcode: '', costPrice: 0, sellingPrice: 0, isPrimary, isActive: true, attributeValues };
+  }
+
+  addVariant() {
+    if (!this.editingProduct) return;
+    const first = this.editingProduct.variants.length === 0;
+    this.editingProduct.variants.push(this.blankVariant(this.editingProduct.category, first));
+  }
+
+  removeVariant(index: number) {
+    if (!this.editingProduct) return;
+    const [removed] = this.editingProduct.variants.splice(index, 1);
+    // Never leave the product without a primary.
+    if (removed?.isPrimary && this.editingProduct.variants.length) {
+      this.editingProduct.variants[0].isPrimary = true;
+    }
+  }
+
+  setPrimaryVariant(index: number) {
+    if (!this.editingProduct) return;
+    this.editingProduct.variants.forEach((v, i) => (v.isPrimary = i === index));
+  }
+
+  // ---- Matrix generator ----
+
+  buildAxes(categoryName: string) {
+    this.axes = this.getCategoryAttributes(categoryName).map(a => ({ key: a.key, label: a.label, raw: '' }));
+    this.matrixError.set(null);
+  }
+
+  private axisValues(axis: MatrixAxis): string[] {
+    return [...new Set(axis.raw.split(',').map(v => v.trim()).filter(Boolean))];
+  }
+
+  get matrixPreviewCount(): number {
+    const active = this.axes.map(a => this.axisValues(a)).filter(values => values.length > 0);
+    return active.length ? active.reduce((total, values) => total * values.length, 1) : 0;
+  }
+
+  /**
+   * Expands the filled-in axes into their cartesian product and appends one variant per
+   * combination. Combinations that already exist on the product are skipped, so regenerating
+   * after adding a value tops up the matrix instead of duplicating it.
+   */
+  generateMatrix() {
+    if (!this.editingProduct) return;
+    this.matrixError.set(null);
+
+    const axes = this.axes
+      .map(axis => ({ key: axis.key, values: this.axisValues(axis) }))
+      .filter(axis => axis.values.length > 0);
+
+    if (!axes.length) {
+      this.matrixError.set('Enter at least one value on one axis.');
+      return;
+    }
+
+    let combos: Record<string, string>[] = [{}];
+    for (const axis of axes) {
+      combos = combos.flatMap(combo => axis.values.map(value => ({ ...combo, [axis.key]: value })));
+    }
+
+    const signature = (values: Record<string, string>) =>
+      axes.map(a => `${a.key}=${(values[a.key] ?? '').toLowerCase()}`).join('|');
+    const existing = new Set(this.editingProduct.variants.map(v => signature(v.attributeValues)));
+
+    const baseSku = this.editingProduct.variants[0]?.sku?.trim() ?? '';
+    const added: VariantForm[] = [];
+
+    for (const combo of combos) {
+      if (existing.has(signature(combo))) continue;
+      const variant = this.blankVariant(this.editingProduct.category, false);
+      variant.attributeValues = { ...variant.attributeValues, ...combo };
+      variant.sku = this.suggestSku(baseSku, combo);
+      variant.costPrice = Number(this.editingProduct.cost) || 0;
+      variant.sellingPrice = Number(this.editingProduct.price) || 0;
+      added.push(variant);
+      existing.add(signature(combo));
+    }
+
+    if (!added.length) {
+      this.matrixError.set('Every combination already exists.');
+      return;
+    }
+
+    // Drop a single blank starter row rather than leaving an empty variant behind.
+    const variants = this.editingProduct.variants.filter(v => v.sku.trim() || v.id);
+    this.editingProduct.variants = [...variants, ...added];
+    if (!this.editingProduct.variants.some(v => v.isPrimary)) {
+      this.editingProduct.variants[0].isPrimary = true;
+    }
+  }
+
+  /** "TSH" + {size:M, color:Red} → "TSH-M-RED". Falls back to the combination alone. */
+  private suggestSku(baseSku: string, combo: Record<string, string>): string {
+    const suffix = Object.values(combo)
+      .map(v => v.toUpperCase().replace(/[^A-Z0-9]/g, ''))
+      .filter(Boolean)
+      .join('-');
+    const root = baseSku.replace(/\s+/g, '').toUpperCase();
+    return [root, suffix].filter(Boolean).join('-');
+  }
+
+  closeModal() {
+    this.showModal = false;
+    this.editingProduct = null;
+    this.media.set([]);
+    // Media edits change the grid thumbnail, so refresh even when the form itself wasn't saved.
+    if (this.mediaChanged) { this.mediaChanged = false; this.loadProducts(); }
+  }
+
+  // ---- Media ----
+  private mediaChanged = false;
+
+  loadMedia(productId: string) {
+    this.productsApi.media(productId).subscribe({
+      next: images => this.media.set(images),
+      error: () => this.media.set([]),
+    });
+  }
+
+  onFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    const productId = this.editingProduct?.id;
+    if (!file || !productId) return;
+
+    this.mediaBusy.set(true);
+    this.mediaError.set(null);
+    this.productsApi.uploadMedia(productId, file).subscribe({
+      next: () => {
+        this.mediaBusy.set(false);
+        this.mediaChanged = true;
+        input.value = '';           // let the same file be re-picked after a delete
+        this.loadMedia(productId);
+      },
+      error: e => {
+        this.mediaBusy.set(false);
+        input.value = '';
+        this.mediaError.set(e?.message ?? 'Upload failed.');
+      },
+    });
+  }
+
+  makePrimary(image: ProductMedia) {
+    if (image.isPrimary) return;
+    this.mediaBusy.set(true);
+    this.mediaError.set(null);
+    this.productsApi.setPrimaryMedia(image.id).subscribe({
+      next: () => { this.mediaBusy.set(false); this.mediaChanged = true; this.loadMedia(image.productId); },
+      error: e => { this.mediaBusy.set(false); this.mediaError.set(e?.message ?? 'Failed to set primary image.'); },
+    });
+  }
+
+  removeImage(image: ProductMedia) {
+    this.mediaBusy.set(true);
+    this.mediaError.set(null);
+    this.productsApi.removeMedia(image.id).subscribe({
+      next: () => { this.mediaBusy.set(false); this.mediaChanged = true; this.loadMedia(image.productId); },
+      error: e => { this.mediaBusy.set(false); this.mediaError.set(e?.message ?? 'Failed to delete image.'); },
+    });
+  }
 
   save() {
     if (!this.editingProduct) return;
     const form = this.editingProduct;
+
+    const variants = form.variants.filter(v => v.sku.trim());
+    if (!variants.length) {
+      this.error.set('Add at least one variant with a SKU.');
+      return;
+    }
+
+    const duplicate = variants
+      .map(v => v.sku.trim().toLowerCase())
+      .find((sku, i, all) => all.indexOf(sku) !== i);
+    if (duplicate) {
+      this.error.set(`SKU "${duplicate}" is used by more than one variant.`);
+      return;
+    }
+
+    if (!variants.some(v => v.isPrimary && v.isActive)) {
+      const fallback = variants.find(v => v.isActive) ?? variants[0];
+      fallback.isPrimary = true;
+    }
+
     const request: SaveProductRequest = {
       name: form.name,
       category: form.category,
-      sku: form.sku,
-      barcode: form.barcode,
       price: Number(form.price) || 0,
       cost: Number(form.cost) || 0,
       status: form.status,
-      attributeValues: form.attributeValues ?? {},
+      variants: variants.map<SaveVariantRequest>(v => ({
+        id: v.id,
+        sku: v.sku.trim(),
+        barcode: v.barcode.trim() || undefined,
+        costPrice: Number(v.costPrice) || 0,
+        sellingPrice: Number(v.sellingPrice) || 0,
+        isPrimary: v.isPrimary,
+        isActive: v.isActive,
+        attributeValues: v.attributeValues,
+      })),
     };
 
     this.saving.set(true);
