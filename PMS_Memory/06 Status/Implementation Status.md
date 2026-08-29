@@ -1,5 +1,7 @@
 ---
-tags: [status, living-doc]
+tags:
+  - status
+  - living-doc
 ---
 
 # Implementation Status
@@ -18,28 +20,29 @@ tags: [status, living-doc]
 ## Per-feature status
 | Feature | Backend | Frontend | Note |
 |---|---|---|---|
-| [[Product Catalog]] | 🟢 | 🟢 | core CRUD done; variant matrix/media/barcode still gaps |
+| [[Product Catalog]] | 🟢 | 🟢 | core CRUD + media + variant matrix done; barcode generator still a gap |
 | [[Multi-Tenancy]] (auth/register/login) | 🟢 | 🟢 | |
-| [[Inventory Management]] | 🟢 | 🟢 | reorder alerts, bulk import, transfer history still missing |
+| [[Inventory Management]] | 🟢 | 🟢 | reorder *alerts* and bulk import still missing; transfer history + reorder-point editing done |
 | [[POS & Checkout]] | 🔴 | 🟠 | `PosController` is an empty class |
 | [[Pricing, Discounts & Promotions]] | 🔴 | 🟠 | |
 | [[Returns & Refunds]] | 🔴 | 🟠 | |
 | [[CRM & Loyalty]] | 🔴 | 🟠 | |
 | [[Purchasing & Suppliers]] | 🔴 | 🟠 | both PO and Suppliers screens |
 | [[Reports & Analytics]] | 🔴 | 🟠 | dashboard + reports both mock |
-| [[Multi-Store & RBAC]] (user mgmt) | 🟡 | 🟠 | roles seeded, no CRUD/invite; stores read-only |
+| [[Multi-Store & RBAC]] — stores | 🟢 | 🟢 | list/create/edit/deactivate at `/stores` |
+| [[Multi-Store & RBAC]] — user mgmt | 🟡 | 🟠 | roles seeded, no CRUD/invite |
 | Permissions / granular RBAC | 🔴 | 🔴 | `[Authorize]` only, no permission checks |
 | Settings | 🔴 | 🟠 | |
 | NgRx (cart/session/store context) | — | 🔴 | currently plain signals/services, per [[Frontend Architecture]] |
 | [[Offline Sync]] | 🔴 | 🔴 | |
 
 ## Partial-implementation gaps within "done" modules
-- Product variants: single primary variant only, no size×color matrix, no per-variant SKU/pricing UI
-- Product media: entity exists, no upload endpoint/UI
-- Product edit: no Barcode field in the modal, no multi-store initial stock on create
-- Inventory: no transfer-history view, ReorderPoint not editable, `Reserved` always 0
-- Stores: read-only list, no create/edit UI
-- Schema hardening: composite tenant FKs described in the schema doc are **not enforced at the DB level yet** — isolation currently relies on EF Core query filters + per-tenant unique indexes only (see [[Multi-Tenancy]])
+- Product variants: done — full size×color matrix with per-variant SKU/barcode/pricing, generator UI, and deactivate-on-omit (see [[Product Catalog]])
+- Product media: done — upload/delete/set-primary via `IFileStorageService` (local disk today, blob later); images only attachable after the product is saved
+- Product edit: no multi-store initial stock on create (Barcode field is now in the modal, with per-tenant uniqueness validated in the Create/Update handlers)
+- Inventory: `Reserved` always 0 (waits on [[POS & Checkout]] to reserve stock) — transfer history and ReorderPoint editing are now done
+- Stores: done — list/create/edit/deactivate at `/stores`; no hard delete by design (deactivate instead)
+- Schema hardening: done — composite tenant FKs are **enforced at the DB level** as of migration `CompositeTenantForeignKeys` (17 FKs, verified by cross-tenant insert rejection; see [[Multi-Tenancy]])
 - `InventoryAuditLog` has Sale/Return/Receipt transaction types defined in the enum, but only Adjustment/Transfer entries are actually produced so far
 
 ## Cross-cutting / operational gaps
@@ -47,8 +50,11 @@ tags: [status, living-doc]
 - Receipt generation (print/email/SMS)
 - Refresh tokens, password reset / forgot-password
 - Secrets management — **DB password is currently plaintext in `appsettings.Development.json`** — flag this if touching config, don't commit real secrets alongside it
+- File storage is **local disk** (`LocalFileStorageService` → `wwwroot/uploads/`, gitignored) — deliberate offline-first choice; blob storage means a new `IFileStorageService` implementation and nothing else
 - CI/CD workflows — referenced in docs (`.github/workflows/`) but not present in the repo
 - Frontend unit tests (Karma) — none written yet
+- Backend tests: `dotnet test` runs 22 (8 unit + 14 integration). Integration tests use `CustomWebApplicationFactory` against a Testing env where the seeder does **not** run, so each test creates its own category/products
+- ⚠️ **Integration tests run on EF Core InMemory, which enforces no FKs and no unique indexes.** Anything whose correctness depends on a DB constraint (tenant FKs, unique SKU/barcode, unique attribute values) is *not* covered by `dotnet test` and must be asserted another way — either explicitly in the test, or via `DbScripts/VerifyTenantIsolation.sql` against real Postgres. A test that "passes" here is not evidence the constraint works.
 
 ## How to use this note
 Before telling the user or writing code that assumes a feature "already exists," check this table. If you implement or discover a change to any row here, **update this file** — it's the one note in the vault meant to be edited frequently rather than treated as a stable reference.
