@@ -114,6 +114,52 @@ public class ProductEndpointsTests : IClassFixture<CustomWebApplicationFactory>
         Assert.All(rows, r => Assert.Equal(3, r.VariantCount));
     }
 
+    /// <summary>
+    /// Regression: attribute values came back in whatever order the join produced, so sibling
+    /// variants rendered their badges differently ("size, type, color" on one row, "color, size,
+    /// type" on the next). Order must be the category's attribute order on every row.
+    /// </summary>
+    [Fact]
+    public async Task VariantAttributes_ComeBackInAStableOrder()
+    {
+        var (client, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+        await client.PostAsJsonAsync("/api/category", new { name = "Trousers" });
+
+        var category = (await client.GetFromJsonAsync<ApiResponse<List<CategoryDto>>>("/api/category"))!
+            .Data!.Single(c => c.Name == "Trousers");
+        await client.PostAsJsonAsync($"/api/category/{category.Id}/attributes", new { key = "size", label = "Size" });
+        await client.PostAsJsonAsync($"/api/category/{category.Id}/attributes", new { key = "type", label = "Type" });
+        await client.PostAsJsonAsync($"/api/category/{category.Id}/attributes", new { key = "color", label = "Color" });
+
+        // Each variant deliberately supplies its attributes in a DIFFERENT order.
+        SaveVariantRequest Variant(string sku, Dictionary<string, string> attrs, bool primary = false)
+            => new() { Sku = sku, SellingPrice = 50, CostPrice = 20, IsPrimary = primary, AttributeValues = attrs };
+
+        var create = await client.PostAsJsonAsync("/api/product", new SaveProductRequest
+        {
+            Name = "Genz pants", Category = "Trousers", Price = 50, Cost = 20, Status = "active",
+            Variants =
+            [
+                Variant("GENZ-1", new() { ["size"] = "35", ["type"] = "Genzy", ["color"] = "Blue" }, primary: true),
+                Variant("GENZ-2", new() { ["color"] = "Black", ["size"] = "35", ["type"] = "Genzy" }),
+                Variant("GENZ-3", new() { ["type"] = "Genzy", ["color"] = "White", ["size"] = "40" }),
+            ]
+        });
+        create.EnsureSuccessStatusCode();
+        var productId = (await create.Content.ReadFromJsonAsync<ApiResponse<Guid>>())!.Data;
+
+        // Category attributes are ordered by Label: Color, Size, Type.
+        var expected = new[] { "color", "size", "type" };
+
+        var list = await client.GetFromJsonAsync<ApiResponse<PagedResult<ProductListItemDto>>>("/api/product");
+        foreach (var row in list!.Data!.Items.Where(i => i.Name == "Genz pants"))
+            Assert.Equal(expected, row.AttributeValues.Keys);
+
+        var detail = await client.GetFromJsonAsync<ApiResponse<ProductDetailDto>>($"/api/product/{productId}");
+        foreach (var variant in detail!.Data!.Variants)
+            Assert.Equal(expected, variant.AttributeValues.Keys);
+    }
+
     [Fact]
     public async Task ProductList_ExcludesDeactivatedVariants()
     {

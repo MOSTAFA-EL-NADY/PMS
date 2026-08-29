@@ -70,7 +70,10 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
                 v.IsPrimary,
                 Status = v.Product!.Status,
                 VariantCount = v.Product!.Variants.Count(s => s.IsActive),
+                // Ordered by attribute Label, matching GetCategoriesQueryHandler — otherwise each
+                // variant's badges come back in whatever order the join happened to produce.
                 Attrs = v.AttributeMap
+                    .OrderBy(m => m.Value!.Attribute!.Label)
                     .Select(m => new { Key = m.Value!.Attribute!.Key, m.Value!.ValueName }).ToList(),
                 Stock = v.Stocks.Sum(s => (int?)s.QuantityOnHand),
                 ImageUrl = v.Product!.Media.Where(m => m.IsPrimary).Select(m => m.Url).FirstOrDefault()

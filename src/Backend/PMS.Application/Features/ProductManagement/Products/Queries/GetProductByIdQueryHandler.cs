@@ -26,7 +26,10 @@ public class GetProductByIdQueryHandler : IRequestHandler<GetProductByIdQuery, P
                     .Select(v => new
                 {
                     v.Id, v.Sku, v.Barcode, v.CostPrice, v.SellingPrice, v.IsPrimary, v.IsActive,
-                    Attrs = v.AttributeMap.Select(m => new { m.Value!.Attribute!.Key, m.Value!.ValueName }).ToList()
+                    // Ordered by attribute Label, matching GetCategoriesQueryHandler.
+                    Attrs = v.AttributeMap
+                        .OrderBy(m => m.Value!.Attribute!.Label)
+                        .Select(m => new { m.Value!.Attribute!.Key, m.Value!.ValueName }).ToList()
                 }).ToList(),
                 Media = p.Media
                     .OrderByDescending(m => m.IsPrimary).ThenBy(m => m.CreatedAt)

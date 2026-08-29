@@ -46,6 +46,20 @@ See [[Database Schema]] §2 for full detail. Key point: `Products.BaseCost`/`Bas
 - Seasonal/trend tagging — not started.
 - Barcode/QR SKU generator — described in architecture (`BarcodeGeneratorService`) but not confirmed wired to the catalog UI.
 
+## Attribute display order is by Label — everywhere
+
+`AttributeValues` is a `Dictionary<string,string>`, so **the order it is built in is the order it serializes and renders in**. Any projection that builds one must sort first, or sibling variants render their badges differently ("size, type, color" on one row, "color, size, type" on the next).
+
+The canonical order is the attribute's **Label**, matching `GetCategoriesQueryHandler` — which is also what orders the variant-table columns, so badges and columns agree. Applied in `GetProductsQueryHandler`, `GetProductByIdQueryHandler` and `GetInventoryQueryHandler`:
+
+```csharp
+Attrs = v.AttributeMap
+    .OrderBy(m => m.Value!.Attribute!.Label)
+    .Select(...)
+```
+
+`GroupBy` preserves first-occurrence order, so the sort survives into the dictionary. **If you add another query that projects attribute values, sort it the same way** — covered by `VariantAttributes_ComeBackInAStableOrder`.
+
 ## Business rules to enforce
 - A variant's `VariantAttributeMap` entries must reference `AttributeValues` whose parent `Attribute.CategoryID` matches the variant's product's `CategoryID`. PostgreSQL can't express this with a plain FK, so it's enforced in the application layer — `ProductVariantSynchronizer.ReplaceAttributeMapAsync` silently skips attribute keys not defined on the product's category. Keep that check if you rewrite variant logic.
 - **Variants are deactivated, never deleted.** Omitting a variant from a save payload sets `IsActive = false`; inventory, transfer and (eventually) sales lines reference variants with `DeleteBehavior.Restrict`. Queries that show variants to users filter on `IsActive`.
