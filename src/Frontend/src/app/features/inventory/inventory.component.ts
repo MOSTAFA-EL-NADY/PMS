@@ -3,7 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { InventoryApi } from '../../core/api/inventory.api';
 import { CategoriesApi } from '../../core/api/catalog.api';
-import { InventoryItem, StockableVariant, Store } from '../../core/models/inventory.models';
+import { StoresApi } from '../../core/api/organization.api';
+import { InventoryItem, StockableVariant, StockTransfer, Store } from '../../core/models/inventory.models';
 
 @Component({
   selector: 'app-inventory',
@@ -37,6 +38,19 @@ export class InventoryComponent implements OnInit {
   transferDestStoreId = '';
   transferNotes = '';
 
+  // Reorder-point modal
+  reorderOpen = signal(false);
+  reorderItemId = '';
+  reorderValue = 0;
+
+  // Transfer-history modal
+  historyOpen = signal(false);
+  historyStoreId = '';
+  history = signal<StockTransfer[]>([]);
+  historyLoading = signal(false);
+  historyError = signal<string | null>(null);
+  expandedTransferId = signal<string | null>(null);
+
   // Add-item-to-stock modal
   addOpen = signal(false);
   addStoreId = '';
@@ -48,11 +62,15 @@ export class InventoryComponent implements OnInit {
   saving = signal(false);
   modalError = signal<string | null>(null);
 
-  constructor(private inventoryApi: InventoryApi, private categoriesApi: CategoriesApi) {}
+  constructor(
+    private inventoryApi: InventoryApi,
+    private categoriesApi: CategoriesApi,
+    private storesApi: StoresApi,
+  ) {}
 
   ngOnInit(): void {
     this.load();
-    this.inventoryApi.stores().subscribe({ next: s => this.stores.set(s), error: () => this.stores.set([]) });
+    this.storesApi.list().subscribe({ next: s => this.stores.set(s), error: () => this.stores.set([]) });
     this.categoriesApi.list().subscribe({
       next: cats => this.categoryNames.set(cats.map(c => c.name)),
       error: () => this.categoryNames.set([]),
@@ -170,6 +188,65 @@ export class InventoryComponent implements OnInit {
       next: () => { this.saving.set(false); this.closeTransfer(); this.load(); },
       error: e => { this.saving.set(false); this.modalError.set(e?.error?.error ?? e?.message ?? 'Transfer failed.'); },
     });
+  }
+
+  // ---- Reorder point ----
+  openReorder(item: InventoryItem) {
+    this.reorderItemId = item.id;
+    this.reorderValue = item.reorderPoint;
+    this.modalError.set(null);
+    this.reorderOpen.set(true);
+  }
+
+  closeReorder() { this.reorderOpen.set(false); }
+
+  get reorderItem(): InventoryItem | undefined {
+    return this.items().find(i => i.id === this.reorderItemId);
+  }
+
+  submitReorder() {
+    const item = this.reorderItem;
+    if (!item) { this.modalError.set('Select an item.'); return; }
+    const value = Number(this.reorderValue);
+    if (!Number.isInteger(value) || value < 0) {
+      this.modalError.set('Reorder point must be zero or a positive whole number.');
+      return;
+    }
+
+    this.saving.set(true);
+    this.modalError.set(null);
+    this.inventoryApi.setReorderPoint({ variantId: item.variantId, storeId: item.storeId, reorderPoint: value })
+      .subscribe({
+        next: () => { this.saving.set(false); this.closeReorder(); this.load(); },
+        error: e => { this.saving.set(false); this.modalError.set(e?.error?.error ?? e?.message ?? 'Failed to update reorder point.'); },
+      });
+  }
+
+  // ---- Transfer history ----
+  openHistory() {
+    this.historyStoreId = '';
+    this.expandedTransferId.set(null);
+    this.historyOpen.set(true);
+    this.loadHistory();
+  }
+
+  closeHistory() { this.historyOpen.set(false); }
+
+  loadHistory() {
+    this.historyLoading.set(true);
+    this.historyError.set(null);
+    this.inventoryApi.transferHistory({ storeId: this.historyStoreId || undefined, pageSize: 100 }).subscribe({
+      next: result => { this.history.set(result.items); this.historyLoading.set(false); },
+      error: e => {
+        this.history.set([]);
+        this.historyError.set(e?.error?.error ?? e?.message ?? 'Failed to load transfer history.');
+        this.historyLoading.set(false);
+      },
+    });
+  }
+
+  toggleTransfer(id: string) {
+    this.expandedTransferId.update(current => (current === id ? null : id));
   }
 
   // ---- Add item to stock ----

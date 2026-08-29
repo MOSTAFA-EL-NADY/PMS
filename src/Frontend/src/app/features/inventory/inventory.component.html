@@ -6,6 +6,7 @@
     </div>
     <div class="page-header-actions">
       <button class="btn-secondary" (click)="openAdd()">Add Item</button>
+      <button class="btn-secondary" (click)="openHistory()">Transfer History</button>
       <button class="btn-secondary" (click)="openTransfer()" [disabled]="!items().length">Transfer Stock</button>
       <button class="btn-secondary" (click)="openAdjust()" [disabled]="!items().length">Adjust Stock</button>
       <button class="btn-primary">
@@ -80,7 +81,12 @@
             <td style="font-weight:600">{{item.onHand}}</td>
             <td class="td-muted">{{item.reserved}}</td>
             <td style="font-weight:500">{{item.available}}</td>
-            <td class="td-muted">{{item.reorderPoint}}</td>
+            <td>
+              <button class="btn-ghost" style="height:28px;padding:0 8px;font-weight:500"
+                      (click)="openReorder(item)" [title]="'Edit reorder point for ' + item.sku">
+                {{item.reorderPoint}}
+              </button>
+            </td>
             <td>
               <span class="badge" [class]="item.status==='in-stock'?'badge-success':item.status==='low'?'badge-warning':'badge-error'">
                 <span class="badge-dot"></span>
@@ -238,6 +244,107 @@
       <div class="modal-footer">
         <button class="btn-secondary" (click)="closeTransfer()">Cancel</button>
         <button class="btn-primary" (click)="submitTransfer()" [disabled]="saving()">{{ saving() ? 'Transferring…' : 'Transfer' }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Reorder Point Modal -->
+@if (reorderOpen()) {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&closeReorder()">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div class="modal-title">Set Reorder Point</div>
+        <button class="modal-close" (click)="closeReorder()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        @if (reorderItem; as item) {
+          <div class="td-muted" style="margin-bottom:16px">
+            <strong>{{item.productName}}</strong> — {{item.sku}} @ {{item.store}}<br>
+            Currently {{item.onHand}} on hand.
+          </div>
+        }
+        <div class="form-group">
+          <label class="form-label">Reorder Point</label>
+          <input class="form-input" type="number" min="0" step="1" [(ngModel)]="reorderValue">
+          <div class="td-muted" style="font-size:11px;margin-top:6px">
+            Items are flagged <em>Low Stock</em> once on-hand drops to this level or below. Set 0 to flag only when out of stock.
+          </div>
+        </div>
+        @if (modalError()) { <div class="error-msg" style="color:var(--color-error)">{{modalError()}}</div> }
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" (click)="closeReorder()">Cancel</button>
+        <button class="btn-primary" (click)="submitReorder()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Transfer History Modal -->
+@if (historyOpen()) {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&closeHistory()">
+    <div class="modal-panel" style="max-width:760px">
+      <div class="modal-header">
+        <div class="modal-title">Transfer History</div>
+        <button class="modal-close" (click)="closeHistory()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Store</label>
+          <select class="form-select" [(ngModel)]="historyStoreId" (ngModelChange)="loadHistory()">
+            <option value="">All stores</option>
+            @for (s of stores(); track s.id) { <option [value]="s.id">{{s.name}}</option> }
+          </select>
+        </div>
+
+        @if (historyLoading()) {
+          <div class="empty-state">Loading transfers…</div>
+        } @else if (historyError()) {
+          <div class="empty-state" style="color:var(--color-error)">{{historyError()}}</div>
+        } @else if (!history().length) {
+          <div class="empty-state">No stock transfers recorded yet.</div>
+        } @else {
+          <table class="data-table">
+            <thead>
+              <tr><th>Date</th><th>From</th><th>To</th><th>Qty</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+              @for (t of history(); track t.id) {
+                <tr>
+                  <td class="td-muted">{{t.transferDate | date:'medium'}}</td>
+                  <td>{{t.sourceStore}}</td>
+                  <td>{{t.destinationStore}}</td>
+                  <td style="font-weight:600">{{t.totalQuantity}}</td>
+                  <td><span class="badge badge-success">{{t.status}}</span></td>
+                  <td>
+                    <button class="btn-ghost" style="height:28px;padding:0 8px" (click)="toggleTransfer(t.id)">
+                      {{ expandedTransferId() === t.id ? 'Hide' : 'Items' }}
+                    </button>
+                  </td>
+                </tr>
+                @if (expandedTransferId() === t.id) {
+                  <tr>
+                    <td colspan="6" style="background:rgba(0,0,0,0.15)">
+                      @if (t.notes) {
+                        <div class="td-muted" style="margin-bottom:8px">Notes: {{t.notes}}</div>
+                      }
+                      @for (line of t.lines; track line.variantId) {
+                        <div style="display:flex;justify-content:space-between;padding:4px 0">
+                          <span>{{line.productName}} <span class="td-muted">— {{line.sku}}</span></span>
+                          <span style="font-weight:600">{{line.quantityReceived}}</span>
+                        </div>
+                      }
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" (click)="closeHistory()">Close</button>
       </div>
     </div>
   </div>
