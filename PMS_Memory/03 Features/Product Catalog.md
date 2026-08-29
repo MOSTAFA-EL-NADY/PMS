@@ -27,7 +27,17 @@ status: built-core
 ## Data model
 See [[Database Schema]] §2 for full detail. Key point: `Products.BaseCost`/`BasePrice` are **defaults** used only to seed new variants; `ProductVariants.CostPrice`/`SellingPrice` are **authoritative** — they are what actually sells.
 
-⚠️ **Never show `BasePrice` as a product's price.** The products grid did exactly that while taking its SKU and attribute badges from the *primary variant*, so a product whose default was 800 and whose primary variant sold at 500 displayed 800. `ProductListItemDto.Price` now comes from the primary variant, with `PriceFrom`/`PriceTo` giving the range across active variants (the grid shows a range plus a variant count when they differ). The per-attribute badges are suppressed for multi-variant products — they describe the primary variant only, so "size: 30 ML" read as if it were the whole product.
+⚠️ **Never show `BasePrice` as a product's price.** The products grid did exactly that while taking its SKU and attribute badges from the primary variant, so a product whose default was 800 and whose primary sold at 500 displayed 800.
+
+## The products grid lists VARIANTS, not products
+
+`GetProductsQuery` returns **one row per active variant** — a four-size product yields four rows, each with its own SKU, price, attributes and stock. This replaced an aggregated product-per-row view, because every aggregate on that row misrepresented something.
+
+- `ProductListItemDto.Id` is the parent **product** id (what Edit opens) and **repeats across rows**; `VariantId` is the row's unique key. The Angular `@for` must `track p.variantId` — tracking by product id throws on duplicate keys.
+- Paging and `totalCount` are over **variants**, so `pageSize` counts variants.
+- Deactivated variants never appear.
+- `VariantCount` and `IsPrimary` are carried so a repeated product name can be labelled ("Default of 4 variants" / "One of 4 variants").
+- Covered by `ProductList_ReturnsOneRowPerActiveVariant` and `ProductList_ExcludesDeactivatedVariants`.
 
 ## Gaps vs. the full spec
 - No multi-store initial stock assignment when creating a product.

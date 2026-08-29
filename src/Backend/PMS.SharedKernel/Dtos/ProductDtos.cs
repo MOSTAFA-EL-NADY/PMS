@@ -1,26 +1,34 @@
 namespace PMS.SharedKernel.Dtos;
 
-/// <summary>Row shape for the products grid (mirrors the legacy UI Product interface).</summary>
+/// <summary>
+/// One row of the products grid — a single ACTIVE VARIANT, not a product. A four-size product
+/// yields four rows, each with its own SKU, price, attributes and stock, so nothing on a row is
+/// an aggregate that hides what actually sells.
+/// <para>
+/// <see cref="Id"/> is the parent PRODUCT id (Edit opens the product); <see cref="VariantId"/>
+/// identifies the row itself and is the only unique key — product ids repeat across rows.
+/// </para>
+/// </summary>
 public class ProductListItemDto
 {
     public Guid Id { get; set; }
+    public Guid VariantId { get; set; }
     public string Name { get; set; } = string.Empty;
     public string Sku { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty;
-    /// <summary>
-    /// The primary variant's selling price — what a customer actually pays for the SKU on this
-    /// row. NOT Product.BasePrice, which is only a default used to seed new variants.
-    /// </summary>
+    /// <summary>This variant's selling price. NOT Product.BasePrice, which only seeds new variants.</summary>
     public decimal Price { get; set; }
     public decimal Cost { get; set; }
-    /// <summary>Lowest/highest selling price across active variants. Equal when they all match.</summary>
-    public decimal PriceFrom { get; set; }
-    public decimal PriceTo { get; set; }
+    /// <summary>True for the product's default variant.</summary>
+    public bool IsPrimary { get; set; }
+    /// <summary>How many active variants the parent product has — context for repeated names.</summary>
     public int VariantCount { get; set; }
     public string? Barcode { get; set; }
+    /// <summary>The parent product's status.</summary>
     public string Status { get; set; } = "active";
+    /// <summary>This variant's own attribute values, e.g. {"size":"30 ML"}.</summary>
     public Dictionary<string, string> AttributeValues { get; set; } = new();
-    /// <summary>Total on-hand across stores. Null until the Inventory slice is wired.</summary>
+    /// <summary>This variant's on-hand total across stores.</summary>
     public int? Stock { get; set; }
     /// <summary>Root-relative URL of the primary image, if one has been uploaded.</summary>
     public string? ImageUrl { get; set; }

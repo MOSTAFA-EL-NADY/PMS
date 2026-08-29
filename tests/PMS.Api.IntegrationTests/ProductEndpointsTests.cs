@@ -82,6 +82,72 @@ public class ProductEndpointsTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task ProductList_ReturnsOneRowPerActiveVariant()
+    {
+        var (client, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+        await client.PostAsJsonAsync("/api/category", new { name = "Scents" });
+
+        await client.PostAsJsonAsync("/api/product", new SaveProductRequest
+        {
+            Name = "Eau", Category = "Scents", Price = 800, Cost = 300, Status = "active",
+            Variants =
+            [
+                new SaveVariantRequest { Sku = "EAU-30", SellingPrice = 500, CostPrice = 196, IsPrimary = true },
+                new SaveVariantRequest { Sku = "EAU-100", SellingPrice = 600, CostPrice = 200 },
+                new SaveVariantRequest { Sku = "EAU-200", SellingPrice = 800, CostPrice = 300 },
+            ]
+        });
+
+        var list = await client.GetFromJsonAsync<ApiResponse<PagedResult<ProductListItemDto>>>("/api/product");
+        var rows = list!.Data!.Items.Where(i => i.Name == "Eau").ToList();
+
+        // One row per variant, each carrying its OWN price - not the product's 800 default.
+        Assert.Equal(3, rows.Count);
+        Assert.Equal(500, rows.Single(r => r.Sku == "EAU-30").Price);
+        Assert.Equal(600, rows.Single(r => r.Sku == "EAU-100").Price);
+        Assert.Equal(800, rows.Single(r => r.Sku == "EAU-200").Price);
+
+        // Same parent product on every row; variantId is what makes a row unique.
+        Assert.Single(rows.Select(r => r.Id).Distinct());
+        Assert.Equal(3, rows.Select(r => r.VariantId).Distinct().Count());
+        Assert.Single(rows, r => r.IsPrimary);
+        Assert.All(rows, r => Assert.Equal(3, r.VariantCount));
+    }
+
+    [Fact]
+    public async Task ProductList_ExcludesDeactivatedVariants()
+    {
+        var (client, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+        await client.PostAsJsonAsync("/api/category", new { name = "Candles" });
+
+        var create = await client.PostAsJsonAsync("/api/product", new SaveProductRequest
+        {
+            Name = "Wick", Category = "Candles", Price = 20, Cost = 8, Status = "active",
+            Variants =
+            [
+                new SaveVariantRequest { Sku = "WICK-S", SellingPrice = 20, IsPrimary = true },
+                new SaveVariantRequest { Sku = "WICK-L", SellingPrice = 30 },
+            ]
+        });
+        var productId = (await create.Content.ReadFromJsonAsync<ApiResponse<Guid>>())!.Data;
+
+        var before = await client.GetFromJsonAsync<ApiResponse<ProductDetailDto>>($"/api/product/{productId}");
+        var keep = before!.Data!.Variants.Single(v => v.Sku == "WICK-S");
+
+        await client.PutAsJsonAsync($"/api/product/{productId}", new SaveProductRequest
+        {
+            Name = "Wick", Category = "Candles", Price = 20, Cost = 8, Status = "active",
+            Variants = [new SaveVariantRequest { Id = keep.Id, Sku = "WICK-S", SellingPrice = 20, IsPrimary = true }]
+        });
+
+        var list = await client.GetFromJsonAsync<ApiResponse<PagedResult<ProductListItemDto>>>("/api/product");
+        var rows = list!.Data!.Items.Where(i => i.Name == "Wick").ToList();
+
+        Assert.Single(rows);
+        Assert.Equal("WICK-S", rows[0].Sku);
+    }
+
+    [Fact]
     public async Task UpdateWithFewerVariants_DeactivatesTheOmittedOnes()
     {
         var (client, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);

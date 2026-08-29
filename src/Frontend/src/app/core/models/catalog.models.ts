@@ -20,16 +20,22 @@ export interface ProductMedia {
   mediaType?: string;
 }
 
+/**
+ * One row of the products grid — a single active VARIANT, not a product. A four-size product
+ * yields four rows. `id` is the parent product (what Edit opens) and repeats across rows;
+ * `variantId` is the row's unique key.
+ */
 export interface ProductListItem {
   id: string;
+  variantId: string;
   name: string;
   sku: string;
   category: string;
-  /** The primary variant's selling price — not the product's default. */
+  /** This variant's selling price. */
   price: number;
   cost: number;
-  priceFrom: number;
-  priceTo: number;
+  isPrimary: boolean;
+  /** Active variants on the parent product — context for a repeated name. */
   variantCount: number;
   barcode?: string;
   status: 'active' | 'draft';
