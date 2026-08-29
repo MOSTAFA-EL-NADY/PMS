@@ -32,3 +32,4 @@ logs/
 
 # Uploaded media (local file storage) — user content, never committed
 src/Backend/PMS.Api/wwwroot/uploads/
+/PMS_Memory/.obsidian/plugins/terminal
