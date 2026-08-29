@@ -47,10 +47,10 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ParentCategoryId");
-
                     b.HasIndex("TenantID", "Name")
                         .IsUnique();
+
+                    b.HasIndex("TenantID", "ParentCategoryId");
 
                     b.ToTable("Categories", (string)null);
                 });
@@ -149,9 +149,7 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("StoreId");
-
-                    b.HasIndex("VariantId");
+                    b.HasIndex("TenantID", "StoreId");
 
                     b.HasIndex("TenantID", "VariantId", "StoreId")
                         .IsUnique();
@@ -202,8 +200,6 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CategoryId");
-
                     b.HasIndex("TenantID");
 
                     b.HasIndex("TenantID", "CategoryId");
@@ -241,8 +237,6 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CategoryId");
-
                     b.HasIndex("TenantID", "CategoryId", "Key")
                         .IsUnique();
 
@@ -276,8 +270,6 @@ namespace PMS.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("AttributeId");
 
                     b.HasIndex("TenantID", "AttributeId", "ValueName")
                         .IsUnique();
@@ -320,9 +312,9 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProductId");
+                    b.HasIndex("TenantID", "ProductId");
 
-                    b.HasIndex("VariantId");
+                    b.HasIndex("TenantID", "VariantId");
 
                     b.ToTable("ProductMedia", null, t =>
                         {
@@ -373,11 +365,11 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProductId");
-
                     b.HasIndex("TenantID", "Barcode")
                         .IsUnique()
                         .HasFilter("\"Barcode\" IS NOT NULL");
+
+                    b.HasIndex("TenantID", "ProductId");
 
                     b.HasIndex("TenantID", "Sku")
                         .IsUnique();
@@ -446,9 +438,9 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("DestinationStoreId");
+                    b.HasIndex("TenantID", "DestinationStoreId");
 
-                    b.HasIndex("SourceStoreId");
+                    b.HasIndex("TenantID", "SourceStoreId");
 
                     b.HasIndex("TenantID", "TransferDate");
 
@@ -484,9 +476,9 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TransferId");
+                    b.HasIndex("TenantID", "TransferId");
 
-                    b.HasIndex("VariantId");
+                    b.HasIndex("TenantID", "VariantId");
 
                     b.ToTable("StockTransferLines", (string)null);
                 });
@@ -617,12 +609,12 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Email");
 
-                    b.HasIndex("RoleId");
-
-                    b.HasIndex("StoreId");
-
                     b.HasIndex("TenantID", "Email")
                         .IsUnique();
+
+                    b.HasIndex("TenantID", "RoleId");
+
+                    b.HasIndex("TenantID", "StoreId");
 
                     b.ToTable("Users", (string)null);
                 });
@@ -640,7 +632,9 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.HasKey("VariantId", "ValueId");
 
-                    b.HasIndex("ValueId");
+                    b.HasIndex("TenantID", "ValueId");
+
+                    b.HasIndex("TenantID", "VariantId");
 
                     b.ToTable("VariantAttributeMap", (string)null);
                 });
@@ -649,7 +643,8 @@ namespace PMS.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("PMS.Domain.Entities.Category", "ParentCategory")
                         .WithMany()
-                        .HasForeignKey("ParentCategoryId")
+                        .HasForeignKey("TenantID", "ParentCategoryId")
+                        .HasPrincipalKey("TenantID", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("ParentCategory");
@@ -659,13 +654,15 @@ namespace PMS.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("PMS.Domain.Entities.Store", "Store")
                         .WithMany()
-                        .HasForeignKey("StoreId")
+                        .HasForeignKey("TenantID", "StoreId")
+                        .HasPrincipalKey("TenantID", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("PMS.Domain.Entities.ProductVariant", "Variant")
                         .WithMany("Stocks")
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantID", "VariantId")
+                        .HasPrincipalKey("TenantID", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -678,7 +675,8 @@ namespace PMS.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("PMS.Domain.Entities.Category", "Category")
                         .WithMany("Products")
-                        .HasForeignKey("CategoryId")
+                        .HasForeignKey("TenantID", "CategoryId")
+                        .HasPrincipalKey("TenantID", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -689,7 +687,8 @@ namespace PMS.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("PMS.Domain.Entities.Category", "Category")
                         .WithMany("Attributes")
-                        .HasForeignKey("CategoryId")
+                        .HasForeignKey("TenantID", "CategoryId")
+                        .HasPrincipalKey("TenantID", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -700,7 +699,8 @@ namespace PMS.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("PMS.Domain.Entities.ProductAttribute", "Attribute")
                         .WithMany("Values")
-                        .HasForeignKey("AttributeId")
+                        .HasForeignKey("TenantID", "AttributeId")
+                        .HasPrincipalKey("TenantID", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -711,12 +711,14 @@ namespace PMS.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("PMS.Domain.Entities.Product", null)
                         .WithMany("Media")
-                        .HasForeignKey("ProductId")
+                        .HasForeignKey("TenantID", "ProductId")
+                        .HasPrincipalKey("TenantID", "Id")
                         .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("PMS.Domain.Entities.ProductVariant", null)
                         .WithMany()
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantID", "VariantId")
+                        .HasPrincipalKey("TenantID", "Id")
                         .OnDelete(DeleteBehavior.Cascade);
                 });
 
@@ -724,7 +726,8 @@ namespace PMS.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("PMS.Domain.Entities.Product", "Product")
                         .WithMany("Variants")
-                        .HasForeignKey("ProductId")
+                        .HasForeignKey("TenantID", "ProductId")
+                        .HasPrincipalKey("TenantID", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -735,13 +738,15 @@ namespace PMS.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("PMS.Domain.Entities.Store", "DestinationStore")
                         .WithMany()
-                        .HasForeignKey("DestinationStoreId")
+                        .HasForeignKey("TenantID", "DestinationStoreId")
+                        .HasPrincipalKey("TenantID", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("PMS.Domain.Entities.Store", "SourceStore")
                         .WithMany()
-                        .HasForeignKey("SourceStoreId")
+                        .HasForeignKey("TenantID", "SourceStoreId")
+                        .HasPrincipalKey("TenantID", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -754,13 +759,15 @@ namespace PMS.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("PMS.Domain.Entities.StockTransfer", "Transfer")
                         .WithMany("Lines")
-                        .HasForeignKey("TransferId")
+                        .HasForeignKey("TenantID", "TransferId")
+                        .HasPrincipalKey("TenantID", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("PMS.Domain.Entities.ProductVariant", "Variant")
                         .WithMany()
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantID", "VariantId")
+                        .HasPrincipalKey("TenantID", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -782,22 +789,24 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("PMS.Domain.Entities.User", b =>
                 {
-                    b.HasOne("PMS.Domain.Entities.Role", "Role")
-                        .WithMany("Users")
-                        .HasForeignKey("RoleId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("PMS.Domain.Entities.Store", "Store")
-                        .WithMany()
-                        .HasForeignKey("StoreId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
                     b.HasOne("PMS.Domain.Entities.Tenant", "Tenant")
                         .WithMany()
                         .HasForeignKey("TenantID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("PMS.Domain.Entities.Role", "Role")
+                        .WithMany("Users")
+                        .HasForeignKey("TenantID", "RoleId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PMS.Domain.Entities.Store", "Store")
+                        .WithMany()
+                        .HasForeignKey("TenantID", "StoreId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Role");
 
@@ -810,13 +819,15 @@ namespace PMS.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("PMS.Domain.Entities.ProductAttributeValue", "Value")
                         .WithMany()
-                        .HasForeignKey("ValueId")
+                        .HasForeignKey("TenantID", "ValueId")
+                        .HasPrincipalKey("TenantID", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("PMS.Domain.Entities.ProductVariant", "Variant")
                         .WithMany("AttributeMap")
-                        .HasForeignKey("VariantId")
+                        .HasForeignKey("TenantID", "VariantId")
+                        .HasPrincipalKey("TenantID", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 

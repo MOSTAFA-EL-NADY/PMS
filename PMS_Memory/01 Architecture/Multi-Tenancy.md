@@ -9,7 +9,10 @@ This is the **single most important architectural constraint** in PMS — every 
 ## The rules
 
 1. **Every tenant-scoped table has a direct `TenantID` FK** — including child tables (`ProductVariants`, `InventoryStock`, and, once built, `SalesOrders`/`SalesOrderLines`/`Payments`). There is deliberately **no "inherited-only" scope** where a child table relies on a join through its parent to determine tenant ownership.
-2. **Composite FKs include TenantID** — a FK between two tenant-scoped tables is `(TenantID, ForeignId)`, not just `ForeignId`. This makes the database itself reject a row that references another tenant's data, as a second line of defense beyond query filters.
+2. **Composite FKs include TenantID** — ✅ **enforced at the DB level** since migration `CompositeTenantForeignKeys` (2026-08-29). A FK between two tenant-scoped tables is `(TenantID, ForeignId)` referencing `(TenantID, Id)`, not just `ForeignId`. 17 such FKs, backed by 8 `(TenantID, Id)` unique constraints on the principal tables. PostgreSQL itself now rejects a row referencing another tenant's data — raw SQL, `IgnoreQueryFilters()`, and jobs running without tenant context all hit it.
+   - **When adding a tenant-scoped relationship, make it composite the same way** — `HasForeignKey(x => new { x.TenantID, x.FkId }).HasPrincipalKey(p => new { p.TenantID, p.Id })`. See the header comment in `CatalogConfigurations.cs`.
+   - `DeleteBehavior.SetNull` is **not usable** on these FKs: `ON DELETE SET NULL` nulls every column in the FK, and `TenantID` is non-nullable. `User.Store` was changed from `SetNull` to `Restrict` for this reason (stores are deactivated, not deleted, so nothing depended on the old behaviour).
+   - `InventoryAuditLog` is deliberately **excluded** — it has no FKs at all, by design: it's append-only history that should outlive whatever it references. That means its `VariantId`/`StoreId` are *not* tenant-guarded by the database. Nothing reads it yet; revisit when an audit-log query is built.
 3. **EF Core global query filters** — `HasQueryFilter(e => e.TenantID == currentTenantId)` applied to every tenant-scoped entity. Because `TenantID` is direct (not inherited), no joins are needed to filter.
 4. **Auto TenantID on insert** — a `SaveChanges` interceptor (`PMS.Infrastructure/Persistence/Interceptors/TenantSaveChangesInterceptor.cs`) sets `TenantID` automatically from the current tenant context, so application code can't forget it or get it wrong.
 5. **Tenant resolution from JWT** — `TenantID` is embedded in the JWT at login; every authenticated request resolves the current tenant from that claim (`HttpTenantContext` in `PMS.Api/Services/`). Local dev has a `DevTenantContext` shortcut in `PMS.Infrastructure/Services/`.
@@ -31,3 +34,14 @@ If you ever see a table proposed without its own `TenantID`, that's a regression
 
 ## Security layering
 Global query filters + composite tenant FKs are **layered defenses**, not either/or — a bug in one shouldn't be able to leak data past the other. Admin-level platform operations (e.g. managing tenants themselves) are restricted to a separate system-admin role, distinct from a tenant's own admin.
+
+## Verifying isolation
+
+⚠️ **The test suite cannot cover any of this.** `CustomWebApplicationFactory` swaps PostgreSQL for **EF Core InMemory**, which enforces neither foreign keys nor unique indexes — an isolation test written there would pass vacuously whether or not the constraints exist.
+
+Verify against a real database with `PMS.Infrastructure/DbScripts/VerifyTenantIsolation.sql`:
+1. lists the composite FKs (expect 17),
+2. counts existing cross-tenant rows (expect 0 everywhere),
+3. attempts a cross-tenant insert — **the foreign-key violation is the pass.**
+
+Run it after any migration that touches relationships. Last run 2026-08-29: 17 FKs, 0 violations, insert rejected by `FK_ProductVariants_Products_TenantID_ProductId`.
