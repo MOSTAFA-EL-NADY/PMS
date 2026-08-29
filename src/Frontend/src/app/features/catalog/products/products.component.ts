@@ -65,6 +65,8 @@ export class ProductsComponent implements OnInit {
   matrixError = signal<string | null>(null);
   showMatrix = false;
   axes: MatrixAxis[] = [];
+  /** Root that generated SKUs are prefixed with. Editable — see deriveSkuPrefix(). */
+  skuPrefix = '';
 
   constructor(private productsApi: ProductsApi, private categoriesApi: CategoriesApi) {}
 
@@ -235,7 +237,40 @@ export class ProductsComponent implements OnInit {
 
   buildAxes(categoryName: string) {
     this.axes = this.getCategoryAttributes(categoryName).map(a => ({ key: a.key, label: a.label, raw: '' }));
+    this.skuPrefix = this.deriveSkuPrefix();
     this.matrixError.set(null);
+  }
+
+  private static token(value: string): string {
+    return value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+
+  /**
+   * Works out the stable part of an existing SKU by removing the tokens that come from the
+   * variant's OWN attribute values.
+   *
+   * "ERPAPORA-EURAPOSTER-30ML" on a variant whose attributes are Erpapora / Eura Poster / 30 ML
+   * is entirely made of its combination, so the prefix is empty and generated SKUs follow the
+   * same pattern. Previously the whole SKU was used as the root, which appended a second
+   * combination onto one that was already there.
+   */
+  private deriveSkuPrefix(): string {
+    const first = this.editingProduct?.variants?.[0];
+    if (!first?.sku?.trim()) {
+      return ProductsComponent.token(this.editingProduct?.name ?? '').slice(0, 12);
+    }
+
+    const ownTokens = new Set(
+      Object.values(first.attributeValues ?? {})
+        .map(v => ProductsComponent.token(v))
+        .filter(Boolean),
+    );
+
+    return first.sku
+      .split('-')
+      .map(part => ProductsComponent.token(part))
+      .filter(part => part && !ownTokens.has(part))
+      .join('-');
   }
 
   private axisValues(axis: MatrixAxis): string[] {
@@ -274,14 +309,26 @@ export class ProductsComponent implements OnInit {
       axes.map(a => `${a.key}=${(values[a.key] ?? '').toLowerCase()}`).join('|');
     const existing = new Set(this.editingProduct.variants.map(v => signature(v.attributeValues)));
 
-    const baseSku = this.editingProduct.variants[0]?.sku?.trim() ?? '';
     const added: VariantForm[] = [];
+    const takenSkus = new Set(
+      this.editingProduct.variants.map(v => v.sku.trim().toUpperCase()).filter(Boolean),
+    );
 
     for (const combo of combos) {
       if (existing.has(signature(combo))) continue;
       const variant = this.blankVariant(this.editingProduct.category, false);
       variant.attributeValues = { ...variant.attributeValues, ...combo };
-      variant.sku = this.suggestSku(baseSku, combo);
+
+      // Never emit an SKU the product already uses — the backend rejects duplicates, and a
+      // silently colliding row would only surface as an error on save.
+      let sku = this.suggestSku(this.skuPrefix, combo);
+      if (takenSkus.has(sku.toUpperCase())) {
+        let n = 2;
+        while (takenSkus.has(`${sku}-${n}`.toUpperCase())) n++;
+        sku = `${sku}-${n}`;
+      }
+      takenSkus.add(sku.toUpperCase());
+      variant.sku = sku;
       variant.costPrice = Number(this.editingProduct.cost) || 0;
       variant.sellingPrice = Number(this.editingProduct.price) || 0;
       added.push(variant);
@@ -301,14 +348,25 @@ export class ProductsComponent implements OnInit {
     }
   }
 
-  /** "TSH" + {size:M, color:Red} → "TSH-M-RED". Falls back to the combination alone. */
-  private suggestSku(baseSku: string, combo: Record<string, string>): string {
+  /** "TSH" + {size:M, color:Red} -> "TSH-M-RED". An empty prefix yields the combination alone. */
+  private suggestSku(prefix: string, combo: Record<string, string>): string {
     const suffix = Object.values(combo)
-      .map(v => v.toUpperCase().replace(/[^A-Z0-9]/g, ''))
+      .map(v => ProductsComponent.token(v))
       .filter(Boolean)
       .join('-');
-    const root = baseSku.replace(/\s+/g, '').toUpperCase();
+    // Tokenize per segment so a hyphenated prefix ("TSH-CLS-001") keeps its shape.
+    const root = prefix.split('-').map(p => ProductsComponent.token(p)).filter(Boolean).join('-');
     return [root, suffix].filter(Boolean).join('-');
+  }
+
+  /** Live example so the prefix's effect is visible before generating. */
+  get skuPreview(): string {
+    const sample: Record<string, string> = {};
+    for (const axis of this.axes) {
+      const [first] = this.axisValues(axis);
+      if (first) sample[axis.key] = first;
+    }
+    return Object.keys(sample).length ? this.suggestSku(this.skuPrefix, sample) : '';
   }
 
   closeModal() {

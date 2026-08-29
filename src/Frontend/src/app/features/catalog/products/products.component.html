@@ -59,7 +59,13 @@
             <td class="td-muted">{{p.sku}}</td>
             <td>
               <div>{{p.category}}</div>
-              @if (attributePairs(p).length) {
+              @if (p.variantCount > 1) {
+                <!-- The badges below describe the DEFAULT variant only, so showing them for a
+                     multi-variant product read as if the whole product were e.g. "size: 30 ML". -->
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+                  <span class="badge badge-primary" style="font-size:10px;padding:2px 8px">{{p.variantCount}} variants</span>
+                </div>
+              } @else if (attributePairs(p).length) {
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
                   @for (entry of attributePairs(p); track entry[0]) {
                     <span class="badge badge-primary" style="font-size:10px;padding:2px 8px">{{entry[0]}}: {{entry[1]}}</span>
@@ -67,7 +73,14 @@
                 </div>
               }
             </td>
-            <td>${{p.price.toFixed(2)}}</td>
+            <td>
+              @if (p.priceTo > p.priceFrom) {
+                <span>${{p.priceFrom.toFixed(2)}} – ${{p.priceTo.toFixed(2)}}</span>
+                <div style="font-size:11px;color:var(--text-muted)">across {{p.variantCount}} variants</div>
+              } @else {
+                ${{p.price.toFixed(2)}}
+              }
+            </td>
             <td>
               @if (p.stock === null || p.stock === undefined) {
                 <span class="td-muted" title="Available once the Inventory module is connected">—</span>
@@ -144,6 +157,15 @@
               <div class="td-muted" style="font-size:11px;margin-bottom:10px">
                 Enter comma-separated values per axis. Every combination becomes a variant; existing ones are skipped.
               </div>
+              <div class="matrix-axis">
+                <label class="form-label" style="margin:0">SKU prefix</label>
+                <input class="form-input" [(ngModel)]="skuPrefix" placeholder="Leave blank to use the values alone">
+              </div>
+              @if (skuPreview) {
+                <div class="td-muted" style="font-size:11px;margin:-2px 0 10px 130px">
+                  Example SKU: <strong>{{skuPreview}}</strong>
+                </div>
+              }
               @for (axis of axes; track axis.key) {
                 <div class="matrix-axis">
                   <label class="form-label" style="margin:0">{{axis.label}}</label>
@@ -169,7 +191,7 @@
               <table class="variant-table">
                 <thead>
                   <tr>
-                    <th style="width:34px" title="Primary variant">★</th>
+                    <th style="width:58px" title="The variant shown on the products list and used at checkout by default">Default</th>
                     <th>SKU</th>
                     <th>Barcode</th>
                     @for (attribute of getCategoryAttributes(editingProduct.category); track attribute.key) {
@@ -177,8 +199,8 @@
                     }
                     <th style="width:82px">Cost</th>
                     <th style="width:82px">Price</th>
-                    <th style="width:48px" title="Active">On</th>
-                    <th style="width:34px"></th>
+                    <th style="width:56px" title="Inactive variants stop being sellable but keep their stock and history">Sellable</th>
+                    <th style="width:44px" title="Remove from this product"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -186,7 +208,8 @@
                     <tr [class.variant-inactive]="!variant.isActive">
                       <td>
                         <input type="radio" name="primaryVariant" [checked]="variant.isPrimary"
-                               (change)="setPrimaryVariant($index)" title="Use as the product's default SKU">
+                               (change)="setPrimaryVariant($index)"
+                               [title]="'Make ' + (variant.sku || 'this variant') + ' the default for this product'">
                       </td>
                       <td><input class="form-input variant-input" [(ngModel)]="variant.sku" [ngModelOptions]="{standalone:true}" placeholder="SKU"></td>
                       <td><input class="form-input variant-input" [(ngModel)]="variant.barcode" [ngModelOptions]="{standalone:true}" placeholder="—"></td>
@@ -199,7 +222,8 @@
                       <td><input class="form-input variant-input" type="number" [(ngModel)]="variant.costPrice" [ngModelOptions]="{standalone:true}"></td>
                       <td><input class="form-input variant-input" type="number" [(ngModel)]="variant.sellingPrice" [ngModelOptions]="{standalone:true}"></td>
                       <td style="text-align:center">
-                        <input type="checkbox" [(ngModel)]="variant.isActive" [ngModelOptions]="{standalone:true}" title="Active">
+                        <input type="checkbox" [(ngModel)]="variant.isActive" [ngModelOptions]="{standalone:true}"
+                               title="Uncheck to stop selling this variant without losing its stock or history">
                       </td>
                       <td>
                         <button type="button" class="btn-ghost" style="height:26px;padding:0 7px" (click)="removeVariant($index)" title="Remove variant">✕</button>
@@ -210,7 +234,9 @@
               </table>
             </div>
             <div class="td-muted" style="font-size:11px;margin-top:6px">
-              Removing a saved variant deactivates it — stock and sales history are kept.
+              <strong>Default</strong> is the variant shown on the products list.
+              <strong>Sellable</strong> off keeps a variant's stock and history but stops it being sold.
+              Removing a saved variant deactivates it rather than deleting it.
             </div>
           }
         </div>

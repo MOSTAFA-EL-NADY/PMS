@@ -25,8 +25,11 @@ export interface ProductListItem {
   name: string;
   sku: string;
   category: string;
+  /** The primary variant's selling price — not the product's default. */
   price: number;
   cost: number;
+  priceFrom: number;
+  priceTo: number;
   variantCount: number;
   barcode?: string;
   status: 'active' | 'draft';

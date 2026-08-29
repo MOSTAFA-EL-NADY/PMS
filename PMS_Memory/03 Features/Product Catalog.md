@@ -14,7 +14,9 @@ status: built-core
 - **Variant matrix**: a product carries many variants, each with its own SKU, barcode, cost and price.
   - `SaveProductRequest.Variants` (a `List<SaveVariantRequest>`) is the authoritative shape. The legacy scalar `Sku`/`Barcode`/`AttributeValues` fields still work when `Variants` is empty — `ProductVariantSynchronizer.NormalizeAsync` collapses both into one list, stamping the existing primary variant's id so a scalar-only update still edits rather than duplicates.
   - **All matrix rules live in `ProductVariantSynchronizer`** (`Features/ProductManagement/Common/`), shared by the create and update handlers. If you touch variant logic, touch it there.
-  - UI: the product modal has a variant table (per-row SKU/barcode/attributes/cost/price/active, radio for primary) plus a **matrix generator** — type comma-separated values per category attribute axis and it expands the cartesian product, skipping combinations that already exist.
+  - UI: the product modal has a variant table plus a **matrix generator** — type comma-separated values per category attribute axis and it expands the cartesian product, skipping combinations that already exist.
+  - **Variant table columns**: `Default` (radio) = the primary variant, the one the products list shows and checkout uses by default. `Sellable` (checkbox) = `IsActive`; unchecking stops it being sold while keeping its stock and history. The `✕` removes it from the payload, which the backend turns into a deactivation. These were originally rendered as `★` and `On`, which nobody could interpret.
+  - **SKU prefix**: the generator has an editable prefix with a live example SKU. It defaults to the first variant's SKU *with that variant's own attribute values stripped out* — for `ERPAPORA-EURAPOSTER-30ML` whose attributes are Erpapora / Eura Poster / 30 ML, the prefix is empty and generated SKUs are `ERPAPORA-EURAPOSTER-100ML`. Using the whole SKU as the root (the original behaviour) appended a second combination onto one already there, producing `ERPAPORA-EURAPOSTER-30ML-ERPAPORA-EURAPOSTER-100ML`. Generated SKUs are also de-duplicated against SKUs the product already uses.
 - **Product media** (images):
   - `GET /api/product/{id}/media`, `POST /api/product/{id}/media` (multipart `file`), `PUT /api/product/media/{mediaId}/primary`, `DELETE /api/product/media/{mediaId}`
   - Storage goes through `IFileStorageService`; `LocalFileStorageService` (offline/dev path) writes to `wwwroot/uploads/products/{tenantId}/{guid}.ext` — **swap this implementation for blob storage, don't change callers**
@@ -23,7 +25,9 @@ status: built-core
   - Limits live in `FileStorageSettings` (5 MB, jpeg/png/webp/gif), enforced by `UploadProductMediaCommandValidator`
 
 ## Data model
-See [[Database Schema]] §2 for full detail. Key point: `Products.BaseCost`/`BasePrice` are **defaults**; `ProductVariants.CostPrice`/`SellingPrice` are **authoritative** once a variant sets its own value.
+See [[Database Schema]] §2 for full detail. Key point: `Products.BaseCost`/`BasePrice` are **defaults** used only to seed new variants; `ProductVariants.CostPrice`/`SellingPrice` are **authoritative** — they are what actually sells.
+
+⚠️ **Never show `BasePrice` as a product's price.** The products grid did exactly that while taking its SKU and attribute badges from the *primary variant*, so a product whose default was 800 and whose primary variant sold at 500 displayed 800. `ProductListItemDto.Price` now comes from the primary variant, with `PriceFrom`/`PriceTo` giving the range across active variants (the grid shows a range plus a variant count when they differ). The per-attribute badges are suppressed for multi-variant products — they describe the primary variant only, so "size: 30 ML" read as if it were the whole product.
 
 ## Gaps vs. the full spec
 - No multi-store initial stock assignment when creating a product.

@@ -55,8 +55,12 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
                 p.Status,
                 // Deactivated variants are the "deleted" state, so they shouldn't be counted or shown.
                 VariantCount = p.Variants.Count(v => v.IsActive),
-                Primary = p.Variants.Where(v => v.IsPrimary && v.IsActive).Select(v => new { v.Sku, v.Barcode }).FirstOrDefault()
-                          ?? p.Variants.Where(v => v.IsActive).Select(v => new { v.Sku, v.Barcode }).FirstOrDefault(),
+                Primary = p.Variants.Where(v => v.IsPrimary && v.IsActive)
+                              .Select(v => new { v.Sku, v.Barcode, v.SellingPrice, v.CostPrice }).FirstOrDefault()
+                          ?? p.Variants.Where(v => v.IsActive)
+                              .Select(v => new { v.Sku, v.Barcode, v.SellingPrice, v.CostPrice }).FirstOrDefault(),
+                PriceFrom = p.Variants.Where(v => v.IsActive).Min(v => (decimal?)v.SellingPrice),
+                PriceTo = p.Variants.Where(v => v.IsActive).Max(v => (decimal?)v.SellingPrice),
                 Attrs = p.Variants.Where(v => v.IsPrimary && v.IsActive).SelectMany(v => v.AttributeMap
                             .Select(m => new { Key = m.Value!.Attribute!.Key, m.Value!.ValueName }))
                         .ToList(),
@@ -70,8 +74,12 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
             Id = r.Id,
             Name = r.Name,
             Category = r.Category,
-            Price = r.BasePrice,
-            Cost = r.BaseCost,
+            // Variant pricing is authoritative; BasePrice is only a default for seeding new
+            // variants, so showing it here reported a price nothing actually sells at.
+            Price = r.Primary?.SellingPrice ?? r.BasePrice,
+            Cost = r.Primary?.CostPrice ?? r.BaseCost,
+            PriceFrom = r.PriceFrom ?? r.BasePrice,
+            PriceTo = r.PriceTo ?? r.BasePrice,
             Status = r.Status == ProductStatus.Active ? "active" : "draft",
             VariantCount = r.VariantCount,
             Sku = r.Primary?.Sku ?? string.Empty,

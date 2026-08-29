@@ -7,8 +7,15 @@ public class ProductListItemDto
     public string Name { get; set; } = string.Empty;
     public string Sku { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty;
+    /// <summary>
+    /// The primary variant's selling price — what a customer actually pays for the SKU on this
+    /// row. NOT Product.BasePrice, which is only a default used to seed new variants.
+    /// </summary>
     public decimal Price { get; set; }
     public decimal Cost { get; set; }
+    /// <summary>Lowest/highest selling price across active variants. Equal when they all match.</summary>
+    public decimal PriceFrom { get; set; }
+    public decimal PriceTo { get; set; }
     public int VariantCount { get; set; }
     public string? Barcode { get; set; }
     public string Status { get; set; } = "active";
