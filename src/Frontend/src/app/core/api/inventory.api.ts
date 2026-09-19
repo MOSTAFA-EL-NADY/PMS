@@ -2,7 +2,10 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
 import { PagedResult } from '../models/catalog.models';
-import { AdjustStockRequest, CreateTransferRequest, InventoryItem, StockableVariant, Store } from '../models/inventory.models';
+import {
+  AdjustStockRequest, CreateTransferRequest, InventoryItem, SetReorderPointRequest,
+  StockableVariant, StockTransfer,
+} from '../models/inventory.models';
 
 @Injectable({ providedIn: 'root' })
 export class InventoryApi {
@@ -27,8 +30,17 @@ export class InventoryApi {
     return this.api.post<string>('inventory/transfer', request);
   }
 
-  stores(): Observable<Store[]> {
-    return this.api.get<Store[]>('store');
+  transferHistory(opts: { storeId?: string; page?: number; pageSize?: number } = {})
+    : Observable<PagedResult<StockTransfer>> {
+    return this.api.get<PagedResult<StockTransfer>>('inventory/transfers', {
+      storeId: opts.storeId,
+      page: opts.page ?? 1,
+      pageSize: opts.pageSize ?? 50,
+    });
+  }
+
+  setReorderPoint(request: SetReorderPointRequest): Observable<number> {
+    return this.api.put<number>('inventory/reorder-point', request);
   }
 
   stockableVariants(storeId: string): Observable<StockableVariant[]> {

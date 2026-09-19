@@ -11,20 +11,61 @@ status: built-core
 - **Products**: full CRUD — `GetProductsQuery` (paged, search/category/status filters), `GetProductByIdQuery`, `CreateProductCommand`, `UpdateProductCommand`, `DeleteProductCommand`, each with a FluentValidation validator
 - **Categories**: `GetCategoriesQuery`, `CreateCategoryCommand`, `DeleteCategoryCommand`, plus **category-scoped attributes**: `AddAttributeCommand` / `RemoveAttributeCommand`
 - The **category-scoped attribute model is the key design idea** of this module: each `Category` defines its own `ProductAttribute` types (e.g. Shoes → Size/Color/Brand; Electronics → Type/Voltage) rather than one global attribute list
+- **Variant matrix**: a product carries many variants, each with its own SKU, barcode, cost and price.
+  - `SaveProductRequest.Variants` (a `List<SaveVariantRequest>`) is the authoritative shape. The legacy scalar `Sku`/`Barcode`/`AttributeValues` fields still work when `Variants` is empty — `ProductVariantSynchronizer.NormalizeAsync` collapses both into one list, stamping the existing primary variant's id so a scalar-only update still edits rather than duplicates.
+  - **All matrix rules live in `ProductVariantSynchronizer`** (`Features/ProductManagement/Common/`), shared by the create and update handlers. If you touch variant logic, touch it there.
+  - UI: the product modal has a variant table plus a **matrix generator** — type comma-separated values per category attribute axis and it expands the cartesian product, skipping combinations that already exist.
+  - **Variant table columns**: `Default` (radio) = the primary variant, the one the products list shows and checkout uses by default. `Sellable` (checkbox) = `IsActive`; unchecking stops it being sold while keeping its stock and history. The `✕` removes it from the payload, which the backend turns into a deactivation. These were originally rendered as `★` and `On`, which nobody could interpret.
+  - **SKU prefix**: the generator has an editable prefix with a live example SKU. It defaults to the first variant's SKU *with that variant's own attribute values stripped out* — for `ERPAPORA-EURAPOSTER-30ML` whose attributes are Erpapora / Eura Poster / 30 ML, the prefix is empty and generated SKUs are `ERPAPORA-EURAPOSTER-100ML`. Using the whole SKU as the root (the original behaviour) appended a second combination onto one already there, producing `ERPAPORA-EURAPOSTER-30ML-ERPAPORA-EURAPOSTER-100ML`. Generated SKUs are also de-duplicated against SKUs the product already uses.
+- **Product media** (images):
+  - `GET /api/product/{id}/media`, `POST /api/product/{id}/media` (multipart `file`), `PUT /api/product/media/{mediaId}/primary`, `DELETE /api/product/media/{mediaId}`
+  - Storage goes through `IFileStorageService`; `LocalFileStorageService` (offline/dev path) writes to `wwwroot/uploads/products/{tenantId}/{guid}.ext` — **swap this implementation for blob storage, don't change callers**
+  - `ProductMedia.Url` is stored **root-relative**; the Angular side prefixes `environment.mediaBaseUrl`. Never store absolute URLs — they break on a host change.
+  - First image uploaded becomes `IsPrimary`; deleting the primary promotes the next-oldest; `ProductListItemDto.ImageUrl` carries the primary image so the grid shows a real thumbnail
+  - Limits live in `FileStorageSettings` (5 MB, jpeg/png/webp/gif), enforced by `UploadProductMediaCommandValidator`
 
 ## Data model
-See [[Database Schema]] §2 for full detail. Key point: `Products.BaseCost`/`BasePrice` are **defaults**; `ProductVariants.CostPrice`/`SellingPrice` are **authoritative** once a variant sets its own value.
+See [[Database Schema]] §2 for full detail. Key point: `Products.BaseCost`/`BasePrice` are **defaults** used only to seed new variants; `ProductVariants.CostPrice`/`SellingPrice` are **authoritative** — they are what actually sells.
+
+⚠️ **Never show `BasePrice` as a product's price.** The products grid did exactly that while taking its SKU and attribute badges from the primary variant, so a product whose default was 800 and whose primary sold at 500 displayed 800.
+
+## The products grid lists VARIANTS, not products
+
+`GetProductsQuery` returns **one row per active variant** — a four-size product yields four rows, each with its own SKU, price, attributes and stock. This replaced an aggregated product-per-row view, because every aggregate on that row misrepresented something.
+
+- `ProductListItemDto.Id` is the parent **product** id (what Edit opens) and **repeats across rows**; `VariantId` is the row's unique key. The Angular `@for` must `track p.variantId` — tracking by product id throws on duplicate keys.
+- Paging and `totalCount` are over **variants**, so `pageSize` counts variants.
+- Deactivated variants never appear.
+- `VariantCount` and `IsPrimary` are carried so a repeated product name can be labelled ("Default of 4 variants" / "One of 4 variants").
+- Covered by `ProductList_ReturnsOneRowPerActiveVariant` and `ProductList_ExcludesDeactivatedVariants`.
 
 ## Gaps vs. the full spec
-- **Variant matrix**: only a single primary variant per product exists in the UI today. The size×color combinatorial matrix (`VariantAttributeMap`) that the schema supports isn't exposed yet — no way to generate/edit multiple SKUs per product from the UI.
-- **Product media**: `ProductMedia` entity exists in the schema, but there's no upload endpoint or UI.
-- **Barcode field** missing from the add/edit product modal (SKU is handled, Barcode is not surfaced yet).
 - No multi-store initial stock assignment when creating a product.
+- Images can only be added to a **saved** product — the create modal has no upload step (needs a product id first).
+- Uploaded files are served as **unauthenticated static files** — random GUID names, but anyone with the URL can fetch one. Fine for catalog photos; revisit before storing anything sensitive.
 - Seasonal/trend tagging — not started.
 - Barcode/QR SKU generator — described in architecture (`BarcodeGeneratorService`) but not confirmed wired to the catalog UI.
 
-## Business rule to enforce
-A variant's `VariantAttributeMap` entries must reference `AttributeValues` whose parent `Attribute.CategoryID` matches the variant's product's `CategoryID`. PostgreSQL can't express this with a plain FK, so it's enforced in the application layer via FluentValidation — if you touch variant-creation logic, keep this check.
+## Attribute display order is by Label — everywhere
+
+`AttributeValues` is a `Dictionary<string,string>`, so **the order it is built in is the order it serializes and renders in**. Any projection that builds one must sort first, or sibling variants render their badges differently ("size, type, color" on one row, "color, size, type" on the next).
+
+The canonical order is the attribute's **Label**, matching `GetCategoriesQueryHandler` — which is also what orders the variant-table columns, so badges and columns agree. Applied in `GetProductsQueryHandler`, `GetProductByIdQueryHandler` and `GetInventoryQueryHandler`:
+
+```csharp
+Attrs = v.AttributeMap
+    .OrderBy(m => m.Value!.Attribute!.Label)
+    .Select(...)
+```
+
+`GroupBy` preserves first-occurrence order, so the sort survives into the dictionary. **If you add another query that projects attribute values, sort it the same way** — covered by `VariantAttributes_ComeBackInAStableOrder`.
+
+## Business rules to enforce
+- A variant's `VariantAttributeMap` entries must reference `AttributeValues` whose parent `Attribute.CategoryID` matches the variant's product's `CategoryID`. PostgreSQL can't express this with a plain FK, so it's enforced in the application layer — `ProductVariantSynchronizer.ReplaceAttributeMapAsync` silently skips attribute keys not defined on the product's category. Keep that check if you rewrite variant logic.
+- **Variants are deactivated, never deleted.** Omitting a variant from a save payload sets `IsActive = false`; inventory, transfer and (eventually) sales lines reference variants with `DeleteBehavior.Restrict`. Queries that show variants to users filter on `IsActive`.
+- A product always has **exactly one primary variant** — the synchronizer picks the first active line if the payload marks none.
+- SKUs and barcodes are checked for duplicates both *within* the payload and against other products in the tenant, so a clash returns a message naming the value instead of a unique-index 500.
+- ⚠️ **Attribute values must be resolved through the synchronizer's cache, not a fresh DB query per variant.** A matrix shares values across variants ("S" appears in every colour), and a query can't see a `ProductAttributeValue` added moments earlier but not yet saved — resolving per-variant inserts duplicates and violates `IX_AttributeValues_TenantID_AttributeId_ValueName`. This shipped as a live 500. Covered by `VariantsSharingAttributeValues_DoNotDuplicateThem` — note that test has to assert the `ProductAttributeValues` **row count** directly, because EF InMemory doesn't enforce the unique index and the round-tripped DTO looks correct either way (the first version of the test passed with the bug present).
 
 ## Related
 [[Database Schema]] · [[Backend Architecture]] · [[Inventory Management]] · [[Implementation Status]]

@@ -42,13 +42,33 @@
         </tr>
       </thead>
       <tbody>
-        @for (p of filtered; track p.id) {
+        <!-- Rows are variants, so product ids repeat — variantId is the only unique track key. -->
+        @for (p of filtered; track p.variantId) {
           <tr>
-            <td><div class="product-cell"><div class="product-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div><span>{{p.name}}</span></div></td>
+            <td>
+              <div class="product-cell">
+                <div class="product-thumb">
+                  @if (p.imageUrl) {
+                    <img [src]="mediaUrl(p.imageUrl)" [alt]="p.name" class="thumb-img">
+                  } @else {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                  }
+                </div>
+                <div>
+                  <div>{{p.name}}</div>
+                  @if (p.variantCount > 1) {
+                    <div style="font-size:11px;color:var(--text-muted);margin-top:2px">
+                      {{ p.isPrimary ? 'Default of ' : 'One of ' }}{{p.variantCount}} variants
+                    </div>
+                  }
+                </div>
+              </div>
+            </td>
             <td class="td-muted">{{p.sku}}</td>
             <td>
               <div>{{p.category}}</div>
               @if (attributePairs(p).length) {
+                <!-- Each row is one variant, so these describe exactly this row. -->
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
                   @for (entry of attributePairs(p); track entry[0]) {
                     <span class="badge badge-primary" style="font-size:10px;padding:2px 8px">{{entry[0]}}: {{entry[1]}}</span>
@@ -89,7 +109,7 @@
 <!-- Add/Edit Modal -->
 @if (showModal && editingProduct) {
   <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&closeModal()">
-    <div class="modal-panel">
+    <div class="modal-panel" style="max-width:880px">
       <div class="modal-header">
         <div class="modal-title">{{editingProduct.id ? 'Edit' : 'Add'}} Product</div>
         <button class="modal-close" (click)="closeModal()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
@@ -97,29 +117,157 @@
       <div class="modal-body">
         <div class="form-group"><label class="form-label">Product Name</label><input class="form-input" [(ngModel)]="editingProduct.name" placeholder="e.g. Classic T-Shirt"></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-          <div class="form-group"><label class="form-label">SKU</label><input class="form-input" [(ngModel)]="editingProduct.sku" placeholder="TSH-CLS-001"></div>
           <div class="form-group"><label class="form-label">Category</label>
             <select class="form-select" [(ngModel)]="editingProduct.category" (ngModelChange)="onCategoryChange($event)">
               @for (c of selectableCategories; track c) { <option>{{c}}</option> }
             </select>
           </div>
-          <div class="form-group"><label class="form-label">Price ($)</label><input class="form-input" type="number" [(ngModel)]="editingProduct.price" placeholder="0.00"></div>
-          <div class="form-group"><label class="form-label">Cost ($)</label><input class="form-input" type="number" [(ngModel)]="editingProduct.cost" placeholder="0.00"></div>
-        </div>
-        @if (editingProduct?.category) {
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-            @for (attribute of getCategoryAttributes(editingProduct.category); track attribute.key) {
-              <div class="form-group">
-                <label class="form-label">{{attribute.label}}</label>
-                <input class="form-input" [(ngModel)]="ensureAttributeValues()[attribute.key]" [placeholder]="'Enter ' + attribute.label.toLowerCase()">
-              </div>
-            }
+          <div class="form-group"><label class="form-label">Status</label>
+            <select class="form-select" [(ngModel)]="editingProduct.status">
+              <option value="active">Active</option><option value="draft">Draft</option>
+            </select>
           </div>
-        }
-        <div class="form-group"><label class="form-label">Status</label>
-          <select class="form-select" [(ngModel)]="editingProduct.status">
-            <option value="active">Active</option><option value="draft">Draft</option>
-          </select>
+          <div class="form-group"><label class="form-label">Default Price ($)</label><input class="form-input" type="number" [(ngModel)]="editingProduct.price" placeholder="0.00"></div>
+          <div class="form-group"><label class="form-label">Default Cost ($)</label><input class="form-input" type="number" [(ngModel)]="editingProduct.cost" placeholder="0.00"></div>
+        </div>
+        <div class="td-muted" style="font-size:11px;margin:-8px 0 16px">
+          Defaults seed new variants. Each variant's own price and cost are what actually sell.
+        </div>
+
+        <!-- Variants -->
+        <div class="form-group">
+          <div class="variants-head">
+            <label class="form-label" style="margin:0">Variants ({{editingProduct.variants.length}})</label>
+            <div style="display:flex;gap:6px">
+              @if (axes.length) {
+                <button type="button" class="btn-ghost" style="height:28px;padding:0 10px" (click)="showMatrix = !showMatrix">
+                  {{ showMatrix ? 'Hide generator' : 'Generate matrix' }}
+                </button>
+              }
+              <button type="button" class="btn-ghost" style="height:28px;padding:0 10px" (click)="addVariant()">+ Add variant</button>
+            </div>
+          </div>
+
+          @if (showMatrix && axes.length) {
+            <div class="matrix-panel">
+              <div class="td-muted" style="font-size:11px;margin-bottom:10px">
+                Enter comma-separated values per axis. Every combination becomes a variant; existing ones are skipped.
+              </div>
+              <div class="matrix-axis">
+                <label class="form-label" style="margin:0">SKU prefix</label>
+                <input class="form-input" [(ngModel)]="skuPrefix" placeholder="Leave blank to use the values alone">
+              </div>
+              @if (skuPreview) {
+                <div class="td-muted" style="font-size:11px;margin:-2px 0 10px 130px">
+                  Example SKU: <strong>{{skuPreview}}</strong>
+                </div>
+              }
+              @for (axis of axes; track axis.key) {
+                <div class="matrix-axis">
+                  <label class="form-label" style="margin:0">{{axis.label}}</label>
+                  <input class="form-input" [(ngModel)]="axis.raw" [placeholder]="'e.g. S, M, L'">
+                </div>
+              }
+              <div class="matrix-foot">
+                <span class="td-muted" style="font-size:11px">
+                  {{ matrixPreviewCount ? matrixPreviewCount + ' combination(s)' : 'No values entered' }}
+                </span>
+                <button type="button" class="btn-secondary" style="height:30px;padding:0 12px" (click)="generateMatrix()" [disabled]="!matrixPreviewCount">
+                  Generate
+                </button>
+              </div>
+              @if (matrixError()) { <div style="color:var(--color-error);font-size:12px;margin-top:8px">{{matrixError()}}</div> }
+            </div>
+          }
+
+          @if (loadingDetail()) {
+            <div class="td-muted" style="font-size:12px;padding:12px 0">Loading variants…</div>
+          } @else {
+            <div class="variant-scroll">
+              <table class="variant-table">
+                <thead>
+                  <tr>
+                    <th style="width:58px" title="The variant shown on the products list and used at checkout by default">Default</th>
+                    <th>SKU</th>
+                    <th>Barcode</th>
+                    @for (attribute of getCategoryAttributes(editingProduct.category); track attribute.key) {
+                      <th>{{attribute.label}}</th>
+                    }
+                    <th style="width:82px">Cost</th>
+                    <th style="width:82px">Price</th>
+                    <th style="width:56px" title="Inactive variants stop being sellable but keep their stock and history">Sellable</th>
+                    <th style="width:44px" title="Remove from this product"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (variant of editingProduct.variants; track $index) {
+                    <tr [class.variant-inactive]="!variant.isActive">
+                      <td>
+                        <input type="radio" name="primaryVariant" [checked]="variant.isPrimary"
+                               (change)="setPrimaryVariant($index)"
+                               [title]="'Make ' + (variant.sku || 'this variant') + ' the default for this product'">
+                      </td>
+                      <td><input class="form-input variant-input" [(ngModel)]="variant.sku" [ngModelOptions]="{standalone:true}" placeholder="SKU"></td>
+                      <td><input class="form-input variant-input" [(ngModel)]="variant.barcode" [ngModelOptions]="{standalone:true}" placeholder="—"></td>
+                      @for (attribute of getCategoryAttributes(editingProduct.category); track attribute.key) {
+                        <td>
+                          <input class="form-input variant-input" [(ngModel)]="variant.attributeValues[attribute.key]"
+                                 [ngModelOptions]="{standalone:true}" [placeholder]="attribute.label">
+                        </td>
+                      }
+                      <td><input class="form-input variant-input" type="number" [(ngModel)]="variant.costPrice" [ngModelOptions]="{standalone:true}"></td>
+                      <td><input class="form-input variant-input" type="number" [(ngModel)]="variant.sellingPrice" [ngModelOptions]="{standalone:true}"></td>
+                      <td style="text-align:center">
+                        <input type="checkbox" [(ngModel)]="variant.isActive" [ngModelOptions]="{standalone:true}"
+                               title="Uncheck to stop selling this variant without losing its stock or history">
+                      </td>
+                      <td>
+                        <button type="button" class="btn-ghost" style="height:26px;padding:0 7px" (click)="removeVariant($index)" title="Remove variant">✕</button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <div class="td-muted" style="font-size:11px;margin-top:6px">
+              <strong>Default</strong> is the variant shown on the products list.
+              <strong>Sellable</strong> off keeps a variant's stock and history but stops it being sold.
+              Removing a saved variant deactivates it rather than deleting it.
+            </div>
+          }
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Images</label>
+          @if (!editingProduct.id) {
+            <div class="td-muted" style="font-size:12px">Save the product first, then reopen it to add images.</div>
+          } @else {
+            @if (media().length) {
+              <div class="media-grid">
+                @for (image of media(); track image.id) {
+                  <div class="media-tile" [class.is-primary]="image.isPrimary">
+                    <img [src]="mediaUrl(image.url)" [alt]="editingProduct.name">
+                    @if (image.isPrimary) { <span class="media-badge">Primary</span> }
+                    <div class="media-actions">
+                      @if (!image.isPrimary) {
+                        <button type="button" class="btn-ghost" (click)="makePrimary(image)" [disabled]="mediaBusy()" title="Use as thumbnail">★</button>
+                      }
+                      <button type="button" class="btn-ghost" (click)="removeImage(image)" [disabled]="mediaBusy()" title="Delete image">✕</button>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="td-muted" style="font-size:12px;margin-bottom:8px">No images yet.</div>
+            }
+
+            <label class="media-upload">
+              <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" (change)="onFileSelected($event)" [disabled]="mediaBusy()" hidden>
+              <span>{{ mediaBusy() ? 'Uploading…' : '+ Upload image' }}</span>
+            </label>
+            <div class="td-muted" style="font-size:11px;margin-top:6px">JPG, PNG, WebP or GIF · up to 5 MB. The first image becomes the thumbnail.</div>
+            @if (mediaError()) { <div class="error-msg" style="color:var(--color-error);margin-top:8px">{{mediaError()}}</div> }
+          }
         </div>
       </div>
       @if (error()) {

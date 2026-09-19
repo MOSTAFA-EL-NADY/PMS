@@ -11,30 +11,88 @@ export interface CategoryDto {
   attributes: AttributeDto[];
 }
 
+export interface ProductMedia {
+  id: string;
+  productId: string;
+  /** Root-relative — resolve against environment.mediaBaseUrl before use in a src attribute. */
+  url: string;
+  isPrimary: boolean;
+  mediaType?: string;
+}
+
+/**
+ * One row of the products grid — a single active VARIANT, not a product. A four-size product
+ * yields four rows. `id` is the parent product (what Edit opens) and repeats across rows;
+ * `variantId` is the row's unique key.
+ */
 export interface ProductListItem {
   id: string;
+  variantId: string;
   name: string;
   sku: string;
   category: string;
+  /** This variant's selling price. */
   price: number;
   cost: number;
+  isPrimary: boolean;
+  /** Active variants on the parent product — context for a repeated name. */
   variantCount: number;
   barcode?: string;
   status: 'active' | 'draft';
   attributeValues: Record<string, string>;
   stock: number | null;
+  imageUrl?: string;
+}
+
+export interface ProductVariant {
+  id: string;
+  sku: string;
+  barcode?: string;
+  costPrice: number;
+  sellingPrice: number;
+  isPrimary: boolean;
+  isActive: boolean;
+  attributeValues: Record<string, string>;
+}
+
+export interface ProductDetail {
+  id: string;
+  name: string;
+  description?: string;
+  categoryId: string;
+  category: string;
+  baseCost: number;
+  basePrice: number;
+  status: 'active' | 'draft';
+  variants: ProductVariant[];
+  media: ProductMedia[];
+}
+
+/** A variant in a save payload. `id` is omitted for a newly generated row. */
+export interface SaveVariantRequest {
+  id?: string;
+  sku: string;
+  barcode?: string;
+  costPrice: number;
+  sellingPrice: number;
+  isPrimary: boolean;
+  isActive: boolean;
+  attributeValues: Record<string, string>;
 }
 
 export interface SaveProductRequest {
   name: string;
   description?: string;
   category: string;
-  sku: string;
-  barcode?: string;
   price: number;
   cost: number;
   status: string;
-  attributeValues: Record<string, string>;
+  /** Authoritative variant set. Variants omitted from this list are deactivated server-side. */
+  variants: SaveVariantRequest[];
+  /** Legacy single-variant fallback, used only when `variants` is empty. */
+  sku?: string;
+  barcode?: string;
+  attributeValues?: Record<string, string>;
 }
 
 export interface PagedResult<T> {

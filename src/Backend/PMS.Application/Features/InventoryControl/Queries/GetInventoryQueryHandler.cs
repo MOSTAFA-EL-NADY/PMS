@@ -51,7 +51,9 @@ public class GetInventoryQueryHandler : IRequestHandler<GetInventoryQuery, Paged
                 Store = s.Store!.Name,
                 s.UpdatedAt,
                 s.CreatedAt,
+                // Ordered by attribute Label, matching GetCategoriesQueryHandler.
                 Attrs = s.Variant!.AttributeMap
+                    .OrderBy(m => m.Value!.Attribute!.Label)
                     .Select(m => new { Key = m.Value!.Attribute!.Key, m.Value!.ValueName }).ToList()
             })
             .ToListAsync(ct);

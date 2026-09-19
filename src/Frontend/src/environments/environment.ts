@@ -2,4 +2,6 @@
 export const environment = {
   production: true,
   apiBaseUrl: '/api',
+  // Same origin in production — stored media URLs are already root-relative.
+  mediaBaseUrl: '',
 };

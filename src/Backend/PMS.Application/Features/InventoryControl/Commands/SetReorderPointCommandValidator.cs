@@ -1,0 +1,14 @@
+using FluentValidation;
+
+namespace PMS.Application.Features.InventoryControl.Commands;
+
+public class SetReorderPointCommandValidator : AbstractValidator<SetReorderPointCommand>
+{
+    public SetReorderPointCommandValidator()
+    {
+        RuleFor(x => x.Request.VariantId).NotEmpty();
+        RuleFor(x => x.Request.StoreId).NotEmpty();
+        RuleFor(x => x.Request.ReorderPoint)
+            .GreaterThanOrEqualTo(0).WithMessage("Reorder point cannot be negative.");
+    }
+}

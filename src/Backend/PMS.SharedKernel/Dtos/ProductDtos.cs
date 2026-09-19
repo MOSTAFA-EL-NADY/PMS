@@ -1,20 +1,37 @@
 namespace PMS.SharedKernel.Dtos;
 
-/// <summary>Row shape for the products grid (mirrors the legacy UI Product interface).</summary>
+/// <summary>
+/// One row of the products grid — a single ACTIVE VARIANT, not a product. A four-size product
+/// yields four rows, each with its own SKU, price, attributes and stock, so nothing on a row is
+/// an aggregate that hides what actually sells.
+/// <para>
+/// <see cref="Id"/> is the parent PRODUCT id (Edit opens the product); <see cref="VariantId"/>
+/// identifies the row itself and is the only unique key — product ids repeat across rows.
+/// </para>
+/// </summary>
 public class ProductListItemDto
 {
     public Guid Id { get; set; }
+    public Guid VariantId { get; set; }
     public string Name { get; set; } = string.Empty;
     public string Sku { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty;
+    /// <summary>This variant's selling price. NOT Product.BasePrice, which only seeds new variants.</summary>
     public decimal Price { get; set; }
     public decimal Cost { get; set; }
+    /// <summary>True for the product's default variant.</summary>
+    public bool IsPrimary { get; set; }
+    /// <summary>How many active variants the parent product has — context for repeated names.</summary>
     public int VariantCount { get; set; }
     public string? Barcode { get; set; }
+    /// <summary>The parent product's status.</summary>
     public string Status { get; set; } = "active";
+    /// <summary>This variant's own attribute values, e.g. {"size":"30 ML"}.</summary>
     public Dictionary<string, string> AttributeValues { get; set; } = new();
-    /// <summary>Total on-hand across stores. Null until the Inventory slice is wired.</summary>
+    /// <summary>This variant's on-hand total across stores.</summary>
     public int? Stock { get; set; }
+    /// <summary>Root-relative URL of the primary image, if one has been uploaded.</summary>
+    public string? ImageUrl { get; set; }
 }
 
 public class ProductDetailDto
@@ -28,6 +45,17 @@ public class ProductDetailDto
     public decimal BasePrice { get; set; }
     public string Status { get; set; } = "active";
     public List<ProductVariantDto> Variants { get; set; } = new();
+    public List<ProductMediaDto> Media { get; set; } = new();
+}
+
+/// <summary>An uploaded image. <see cref="Url"/> is root-relative — the client prefixes the API origin.</summary>
+public class ProductMediaDto
+{
+    public Guid Id { get; set; }
+    public Guid ProductId { get; set; }
+    public string Url { get; set; } = string.Empty;
+    public bool IsPrimary { get; set; }
+    public string? MediaType { get; set; }
 }
 
 /// <summary>Create/update payload from the products screen.</summary>
@@ -36,10 +64,32 @@ public class SaveProductRequest
     public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }
     public string Category { get; set; } = string.Empty;
-    public string Sku { get; set; } = string.Empty;
-    public string? Barcode { get; set; }
     public decimal Price { get; set; }
     public decimal Cost { get; set; }
     public string Status { get; set; } = "active";
+
+    /// <summary>
+    /// The product's full variant set — the authoritative shape. When empty, the legacy
+    /// single-variant fields below are used instead so a simple product can still be saved
+    /// with one SKU; handlers normalize both into one list before doing any work.
+    /// </summary>
+    public List<SaveVariantRequest> Variants { get; set; } = new();
+
+    public string Sku { get; set; } = string.Empty;
+    public string? Barcode { get; set; }
+    public Dictionary<string, string> AttributeValues { get; set; } = new();
+}
+
+/// <summary>One sellable SKU within a product. <see cref="Id"/> is null for a new variant.</summary>
+public class SaveVariantRequest
+{
+    public Guid? Id { get; set; }
+    public string Sku { get; set; } = string.Empty;
+    public string? Barcode { get; set; }
+    public decimal CostPrice { get; set; }
+    public decimal SellingPrice { get; set; }
+    public bool IsPrimary { get; set; }
+    public bool IsActive { get; set; } = true;
+    /// <summary>Attribute key → value, e.g. {"size":"M","color":"Red"}. Keys not defined on the category are ignored.</summary>
     public Dictionary<string, string> AttributeValues { get; set; } = new();
 }

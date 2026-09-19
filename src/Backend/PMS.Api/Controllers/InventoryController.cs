@@ -43,4 +43,21 @@ public class InventoryController : ControllerBase
         var transferId = await _sender.Send(new CreateStockTransferCommand(request), ct);
         return Ok(ApiResponse<Guid>.Ok(transferId));
     }
+
+    [HttpGet("transfers")]
+    public async Task<ActionResult<ApiResponse<PagedResult<StockTransferDto>>>> Transfers(
+        [FromQuery] Guid? storeId, [FromQuery] int page = 1, [FromQuery] int pageSize = 50,
+        CancellationToken ct = default)
+    {
+        var result = await _sender.Send(new GetStockTransfersQuery(storeId, page, pageSize), ct);
+        return Ok(ApiResponse<PagedResult<StockTransferDto>>.Ok(result));
+    }
+
+    [HttpPut("reorder-point")]
+    public async Task<ActionResult<ApiResponse<int>>> SetReorderPoint(
+        [FromBody] SetReorderPointRequest request, CancellationToken ct)
+    {
+        var reorderPoint = await _sender.Send(new SetReorderPointCommand(request), ct);
+        return Ok(ApiResponse<int>.Ok(reorderPoint));
+    }
 }

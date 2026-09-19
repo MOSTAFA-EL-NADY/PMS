@@ -4,7 +4,9 @@ import { ApiService } from './api.service';
 import {
   CategoryDto,
   PagedResult,
+  ProductDetail,
   ProductListItem,
+  ProductMedia,
   SaveProductRequest,
 } from '../models/catalog.models';
 
@@ -23,6 +25,10 @@ export class ProductsApi {
     });
   }
 
+  get(id: string): Observable<ProductDetail> {
+    return this.api.get<ProductDetail>(`product/${id}`);
+  }
+
   create(request: SaveProductRequest): Observable<string> {
     return this.api.post<string>('product', request);
   }
@@ -33,6 +39,24 @@ export class ProductsApi {
 
   remove(id: string): Observable<boolean> {
     return this.api.delete<boolean>(`product/${id}`);
+  }
+
+  media(productId: string): Observable<ProductMedia[]> {
+    return this.api.get<ProductMedia[]>(`product/${productId}/media`);
+  }
+
+  uploadMedia(productId: string, file: File): Observable<ProductMedia> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.api.post<ProductMedia>(`product/${productId}/media`, form);
+  }
+
+  setPrimaryMedia(mediaId: string): Observable<boolean> {
+    return this.api.put<boolean>(`product/media/${mediaId}/primary`, {});
+  }
+
+  removeMedia(mediaId: string): Observable<boolean> {
+    return this.api.delete<boolean>(`product/media/${mediaId}`);
   }
 }
 

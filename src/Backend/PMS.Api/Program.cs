@@ -7,6 +7,7 @@ using PMS.Application;
 using PMS.Application.Common.Interfaces;
 using PMS.Infrastructure;
 using PMS.Infrastructure.Persistence;
+using PMS.Infrastructure.Services;
 using PMS.SharedKernel.Settings;
 using System.Text;
 
@@ -20,6 +21,22 @@ builder.ConfigureSerilog();
 builder.Services.AddCorsPolicy(FrontendCors);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, jwtSettings);
+
+// Uploaded media is written under the web root and served as static files.
+var fileStorageSettings = builder.Configuration.GetSection("FileStorage").Get<FileStorageSettings>()
+    ?? new FileStorageSettings();
+
+// The web root must exist and be set BEFORE Build() — the static-file provider is resolved
+// from it at host construction, so creating the directory later leaves uploads unservable.
+var webRootPath = builder.Environment.WebRootPath is { Length: > 0 } existing
+    ? existing
+    : Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
+Directory.CreateDirectory(webRootPath);
+builder.Environment.WebRootPath = webRootPath;
+
+fileStorageSettings.RootPath = webRootPath;
+builder.Services.AddSingleton(fileStorageSettings);
+builder.Services.AddScoped<IFileStorageService, LocalFileStorageService>();
 
 // Tenant context resolved from the JWT (replaces the Phase-0 dev tenant context).
 builder.Services.AddHttpContextAccessor();
@@ -61,6 +78,12 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Serve uploaded product media. NOTE: static files are served WITHOUT authentication —
+// filenames are random GUIDs, but anyone holding a URL can fetch it. Move to signed
+// blob URLs before this handles anything more sensitive than catalog photos.
+app.UseStaticFiles();
+
 app.UseCors(FrontendCors);
 app.UseAuthentication();
 app.UseAuthorization();

@@ -25,8 +25,19 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         b.Property(x => x.Email).IsRequired().HasMaxLength(256);
         b.Property(x => x.PasswordHash).IsRequired().HasMaxLength(512);
 
-        b.HasOne(x => x.Role).WithMany(r => r.Users).HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.Restrict);
-        b.HasOne(x => x.Store).WithMany().HasForeignKey(x => x.StoreId).OnDelete(DeleteBehavior.SetNull);
+        b.HasOne(x => x.Role).WithMany(r => r.Users)
+            .HasForeignKey(x => new { x.TenantID, x.RoleId })
+            .HasPrincipalKey(r => new { r.TenantID, r.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Restrict, not SetNull: the FK now includes the non-nullable TenantID, and ON DELETE SET
+        // NULL would try to null every column in it. Stores are deactivated rather than deleted
+        // (see UpdateStoreCommandHandler), so nothing relies on the old null-out behaviour.
+        b.HasOne(x => x.Store).WithMany()
+            .HasForeignKey(x => new { x.TenantID, x.StoreId })
+            .HasPrincipalKey(s => new { s.TenantID, s.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+
         b.HasOne(x => x.Tenant).WithMany().HasForeignKey(x => x.TenantID).OnDelete(DeleteBehavior.Cascade);
 
         b.HasIndex(x => new { x.TenantID, x.Email }).IsUnique();

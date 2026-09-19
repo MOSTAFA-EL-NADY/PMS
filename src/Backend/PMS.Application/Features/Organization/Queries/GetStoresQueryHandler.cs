@@ -14,10 +14,21 @@ public class GetStoresQueryHandler : IRequestHandler<GetStoresQuery, List<StoreD
 
     public async Task<List<StoreDto>> Handle(GetStoresQuery request, CancellationToken ct)
     {
-        return await _stores.Query()
-            .Where(s => s.IsActive)
+        var query = _stores.Query();
+
+        if (!request.IncludeInactive)
+            query = query.Where(s => s.IsActive);
+
+        return await query
             .OrderBy(s => s.Name)
-            .Select(s => new StoreDto { Id = s.Id, Name = s.Name, IsWarehouse = s.IsWarehouse })
+            .Select(s => new StoreDto
+            {
+                Id = s.Id,
+                Name = s.Name,
+                Address = s.Address,
+                IsWarehouse = s.IsWarehouse,
+                IsActive = s.IsActive
+            })
             .ToListAsync(ct);
     }
 }
