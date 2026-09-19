@@ -1,0 +1,96 @@
+D:\Work\Product management\.github\workflows\ci.yml
+D:\Work\Product management\CLAUDE.md
+D:\Work\Product management\PMS_Memory\00 Overview\Project Overview.md
+D:\Work\Product management\PMS_Memory\00 Overview\Tech Stack.md
+D:\Work\Product management\PMS_Memory\01 Architecture\Backend Architecture.md
+D:\Work\Product management\PMS_Memory\01 Architecture\Frontend Architecture.md
+D:\Work\Product management\PMS_Memory\01 Architecture\Multi-Tenancy.md
+D:\Work\Product management\PMS_Memory\02 Database\Database Schema.md
+D:\Work\Product management\PMS_Memory\03 Features\CRM & Loyalty.md
+D:\Work\Product management\PMS_Memory\03 Features\Inventory Management.md
+D:\Work\Product management\PMS_Memory\03 Features\Multi-Store & RBAC.md
+D:\Work\Product management\PMS_Memory\03 Features\Offline Sync.md
+D:\Work\Product management\PMS_Memory\03 Features\POS & Checkout.md
+D:\Work\Product management\PMS_Memory\03 Features\Pricing, Discounts & Promotions.md
+D:\Work\Product management\PMS_Memory\03 Features\Product Catalog.md
+D:\Work\Product management\PMS_Memory\03 Features\Purchasing & Suppliers.md
+D:\Work\Product management\PMS_Memory\03 Features\Reports & Analytics.md
+D:\Work\Product management\PMS_Memory\03 Features\Returns & Refunds.md
+D:\Work\Product management\PMS_Memory\04 User Flows\Core User Flows.md
+D:\Work\Product management\PMS_Memory\05 Design System\Dark Theme Design System.md
+D:\Work\Product management\PMS_Memory\06 Status\Implementation Status.md
+D:\Work\Product management\PMS_Memory\07 Conventions\Coding Rules & Conventions.md
+D:\Work\Product management\PMS_Memory\Home.md
+D:\Work\Product management\TEMPLATE-REFERENCE.md
+D:\Work\Product management\docs\PMS Rules.md
+D:\Work\Product management\docs\PMS-UI-UX-Design-Specification.md
+D:\Work\Product management\docs\PMS_Unimplemented_Features.md
+D:\Work\Product management\docs\Product_Management_Complete_Documentation.md
+D:\Work\Product management\docs\product_management_all_documentation.md
+D:\Work\Product management\docs\product_management_schema.md
+D:\Work\Product management\docs\product_management_structure.md
+D:\Work\Product management\docs\product_management_styling.md
+D:\Work\Product management\docs\product_management_tech_stack.md
+D:\Work\Product management\docs\product_management_user_flow.md
+D:\Work\Product management\figma-assets\README.md
+D:\Work\Product management\pms-ui\audit.html
+D:\Work\Product management\pms-ui\customers.html
+D:\Work\Product management\pms-ui\dashboard.html
+D:\Work\Product management\pms-ui\expenses.html
+D:\Work\Product management\pms-ui\integrations.html
+D:\Work\Product management\pms-ui\inventory.html
+D:\Work\Product management\pms-ui\login.html
+D:\Work\Product management\pms-ui\pos.html
+D:\Work\Product management\pms-ui\pricing.html
+D:\Work\Product management\pms-ui\products.html
+D:\Work\Product management\pms-ui\purchases.html
+D:\Work\Product management\pms-ui\reports.html
+D:\Work\Product management\pms-ui\returns.html
+D:\Work\Product management\pms-ui\settings.html
+D:\Work\Product management\pms-ui\suppliers.html
+D:\Work\Product management\pms-ui\users.html
+D:\Work\Product management\src\Backend\PMS.Application\Common\_placeholder.txt
+D:\Work\Product management\src\Backend\PMS.Application\Features\InventoryControl\Commands\_placeholder.txt
+D:\Work\Product management\src\Backend\PMS.Application\Features\InventoryControl\Handlers\_placeholder.txt
+D:\Work\Product management\src\Backend\PMS.Application\Features\InventoryControl\Queries\_placeholder.txt
+D:\Work\Product management\src\Backend\PMS.Application\Features\SalesAndPos\Commands\_placeholder.txt
+D:\Work\Product management\src\Backend\PMS.Application\Features\SalesAndPos\Handlers\_placeholder.txt
+D:\Work\Product management\src\Backend\PMS.Application\Features\SalesAndPos\Queries\_placeholder.txt
+D:\Work\Product management\src\Backend\PMS.Infrastructure\Configurations\_placeholder.txt
+D:\Work\Product management\src\Backend\PMS.Infrastructure\DbScripts\_placeholder.txt
+D:\Work\Product management\src\Backend\PMS.Infrastructure\Persistence\_placeholder.txt
+D:\Work\Product management\src\Backend\PMS.Infrastructure\Repositories\_placeholder.txt
+D:\Work\Product management\src\Backend\PMS.Infrastructure\Services\_placeholder.txt
+D:\Work\Product management\src\Frontend\README.md
+D:\Work\Product management\src\Frontend\src\app\app.component.html
+D:\Work\Product management\src\Frontend\src\app\core\_placeholder.txt
+D:\Work\Product management\src\Frontend\src\app\features\auth\login\login.component.html
+D:\Work\Product management\src\Frontend\src\app\features\auth\register\register.component.html
+D:\Work\Product management\src\Frontend\src\app\features\catalog\_placeholder.txt
+D:\Work\Product management\src\Frontend\src\app\features\catalog\products\products.component.html
+D:\Work\Product management\src\Frontend\src\app\features\customers\customers.component.html
+D:\Work\Product management\src\Frontend\src\app\features\dashboard\dashboard.component.html
+D:\Work\Product management\src\Frontend\src\app\features\inventory\_placeholder.txt
+D:\Work\Product management\src\Frontend\src\app\features\inventory\inventory.component.html
+D:\Work\Product management\src\Frontend\src\app\features\management\_placeholder.txt
+D:\Work\Product management\src\Frontend\src\app\features\management\categories\categories.component.html
+D:\Work\Product management\src\Frontend\src\app\features\management\settings\settings.component.html
+D:\Work\Product management\src\Frontend\src\app\features\management\stores\stores.component.html
+D:\Work\Product management\src\Frontend\src\app\features\management\users\users.component.html
+D:\Work\Product management\src\Frontend\src\app\features\pos\_placeholder.txt
+D:\Work\Product management\src\Frontend\src\app\features\pos\pos.component.html
+D:\Work\Product management\src\Frontend\src\app\features\pricing\pricing.component.html
+D:\Work\Product management\src\Frontend\src\app\features\purchases\purchases.component.html
+D:\Work\Product management\src\Frontend\src\app\features\reports\_placeholder.txt
+D:\Work\Product management\src\Frontend\src\app\features\reports\reports.component.html
+D:\Work\Product management\src\Frontend\src\app\features\returns\returns.component.html
+D:\Work\Product management\src\Frontend\src\app\features\suppliers\suppliers.component.html
+D:\Work\Product management\src\Frontend\src\app\shared\_placeholder.txt
+D:\Work\Product management\src\Frontend\src\app\shared\components\sidebar\sidebar.component.html
+D:\Work\Product management\src\Frontend\src\app\shared\components\topbar\topbar.component.html
+D:\Work\Product management\src\Frontend\src\index.html
+D:\Work\Product management\figma-assets\ExamAI-App-Layout.svg
+D:\Work\Product management\figma-assets\ExamAI-Button-Outline.svg
+D:\Work\Product management\figma-assets\ExamAI-Button-Primary.svg
+D:\Work\Product management\figma-assets\ExamAI-Card.svg
+D:\Work\Product management\figma-assets\ExamAI-Sidebar.svg
