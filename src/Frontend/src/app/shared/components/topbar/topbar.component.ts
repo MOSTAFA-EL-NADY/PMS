@@ -1,12 +1,13 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { TranslocoDirective } from '@jsverse/transloco';
 import { AuthService } from '../../../core/auth/auth.service';
 import { LanguageSwitcherComponent } from '../language-switcher/language-switcher.component';
 
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [LanguageSwitcherComponent],
+  imports: [LanguageSwitcherComponent, TranslocoDirective],
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.scss'
 })

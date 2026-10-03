@@ -1,5 +1,6 @@
 import { Component, signal, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { FormsModule } from '@angular/forms';
 import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher.component';
 import { ParticleCanvasComponent } from '../../../shared/components/particle-canvas/particle-canvas.component';
@@ -9,12 +10,13 @@ import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, RouterLink, ParticleCanvasComponent, LanguageSwitcherComponent],
+  imports: [FormsModule, RouterLink, ParticleCanvasComponent, LanguageSwitcherComponent, TranslocoDirective],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss'
 })
 export class LoginComponent {
   private errors = inject(ErrorMessageService);
+  private transloco = inject(TranslocoService);
 
   email = '';
   password = '';
@@ -28,7 +30,7 @@ export class LoginComponent {
 
   login() {
     if (!this.email || !this.password) {
-      this.error.set('Email and password are required.');
+      this.error.set(this.transloco.translate('auth.login.missingFields'));
       return;
     }
     this.loading.set(true);

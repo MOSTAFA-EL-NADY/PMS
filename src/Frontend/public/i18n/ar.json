@@ -108,5 +108,275 @@
       "NAME_TAKEN": "يوجد فرع باسم \"{{ name }}\" بالفعل.",
       "LAST_ACTIVE_STORE": "لا يمكنك إيقاف الفرع النشط الوحيد."
     }
+  },
+  "auth": {
+    "email": "البريد الإلكتروني",
+    "password": "كلمة المرور",
+    "togglePassword": "إظهار أو إخفاء كلمة المرور",
+    "login": {
+      "title": "مرحبًا بعودتك",
+      "subtitle": "سجّل الدخول إلى حسابك",
+      "passwordPlaceholder": "أدخل كلمة المرور",
+      "rememberMe": "تذكرني",
+      "forgotPassword": "نسيت كلمة المرور؟",
+      "submit": "تسجيل الدخول",
+      "submitting": "جارٍ تسجيل الدخول…",
+      "orContinueWith": "أو المتابعة باستخدام",
+      "microsoft": "تسجيل الدخول باستخدام Microsoft 365",
+      "newHere": "جديد هنا؟",
+      "createOrganization": "أنشئ منشأة",
+      "missingFields": "البريد الإلكتروني وكلمة المرور مطلوبان."
+    },
+    "register": {
+      "title": "أنشئ منشأتك",
+      "subtitle": "أعدّ منشأتك وحساب المدير وأول فرع",
+      "organizationName": "اسم المنشأة",
+      "organizationPlaceholder": "متجر النخبة",
+      "fullName": "اسمك",
+      "fullNamePlaceholder": "أحمد محمد",
+      "passwordPlaceholder": "8 أحرف على الأقل",
+      "storeName": "اسم أول فرع",
+      "storePlaceholder": "الفرع الرئيسي",
+      "submit": "إنشاء الحساب",
+      "submitting": "جارٍ الإنشاء…",
+      "haveAccount": "لديك حساب بالفعل؟",
+      "signIn": "تسجيل الدخول",
+      "missingFields": "اسم المنشأة والبريد الإلكتروني وكلمة المرور مطلوبة.",
+      "passwordTooShort": "يجب ألا تقل كلمة المرور عن 8 أحرف."
+    }
+  },
+  "nav": {
+    "dashboard": "لوحة التحكم",
+    "pos": "نقطة البيع",
+    "products": "المنتجات",
+    "inventory": "المخزون",
+    "customers": "العملاء",
+    "reports": "التقارير",
+    "purchases": "المشتريات",
+    "suppliers": "الموردون",
+    "pricing": "الأسعار والعروض",
+    "returns": "المرتجعات",
+    "users": "المستخدمون",
+    "categories": "الفئات",
+    "stores": "الفروع",
+    "settings": "الإعدادات",
+    "logout": "تسجيل الخروج",
+    "groups": {
+      "operations": "العمليات",
+      "commerce": "التجارة"
+    }
+  },
+  "topbar": {
+    "menu": "القائمة",
+    "searchPlaceholder": "ابحث عن منتجات أو طلبات…",
+    "notifications": "الإشعارات"
+  },
+  "common": {
+    "management": "الإدارة",
+    "catalog": "الكتالوج",
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "total": "الإجمالي",
+    "name": "الاسم",
+    "type": "النوع",
+    "status": "الحالة",
+    "actions": "الإجراءات",
+    "edit": "تعديل",
+    "remove": "إزالة",
+    "delete": "حذف",
+    "cancel": "إلغاء",
+    "close": "إغلاق",
+    "create": "إنشاء",
+    "save": "حفظ",
+    "saving": "جارٍ الحفظ…",
+    "optional": "اختياري",
+    "loading": "جارٍ التحميل…",
+    "all": "الكل",
+    "search": "بحث",
+    "export": "تصدير",
+    "import": "استيراد"
+  },
+  "stores": {
+    "add": "إضافة فرع",
+    "addTitle": "إضافة فرع",
+    "editTitle": "تعديل الفرع",
+    "warehouses": "المستودعات",
+    "warehouse": "مستودع",
+    "retail": "بيع بالتجزئة",
+    "retailStore": "فرع بيع بالتجزئة",
+    "address": "العنوان",
+    "name": "اسم الفرع",
+    "namePlaceholder": "مثال: فرع وسط البلد",
+    "loading": "جارٍ تحميل الفروع…",
+    "empty": "لا توجد فروع بعد. أضف فرعًا لبدء تتبع المخزون.",
+    "inactiveHint": "تحتفظ الفروع غير النشطة بمخزونها وسجلها، لكنها لا تظهر في قوائم التحويل واختيار المخزون.",
+    "save": "حفظ الفرع",
+    "nameRequired": "اسم الفرع مطلوب."
+  },
+  "categories": {
+    "breadcrumb": "الفئات والخصائص",
+    "title": "فئات المنتجات",
+    "add": "إضافة فئة",
+    "attributeCount": "عدد الخصائص: {{ count }}",
+    "empty": "لا توجد فئات بعد.",
+    "attributesHint": "حدد الخصائص التي ستستخدمها المنتجات داخل هذه الفئة.",
+    "addAttribute": "إضافة خاصية",
+    "attributeKey": "مفتاح الخاصية",
+    "attributeKeyPlaceholder": "مثال: size, color, voltage",
+    "attributeKeyHint": "يُستخدم كاسم للحقل (حروف إنجليزية/أرقام/_/-).",
+    "attributeLabel": "اسم الخاصية المعروض",
+    "attributeLabelPlaceholder": "مثال: المقاس، اللون، الجهد",
+    "key": "المفتاح",
+    "label": "الاسم المعروض",
+    "noAttributes": "لا توجد خصائص معرّفة لهذه الفئة.",
+    "selectPrompt": "اختر فئة لتحديد خصائصها.",
+    "name": "اسم الفئة",
+    "namePlaceholder": "مثال: أحذية، إلكترونيات",
+    "nameRequired": "اسم الفئة مطلوب."
+  },
+  "inventory": {
+    "addItem": "إضافة صنف",
+    "transferHistory": "سجل التحويلات",
+    "transferStock": "تحويل مخزون",
+    "adjustStock": "تعديل المخزون",
+    "adjust": "تعديل",
+    "transfer": "تحويل",
+    "totalSkus": "إجمالي الأصناف",
+    "searchPlaceholder": "ابحث بالمنتج أو رمز المنتج…",
+    "allCategories": "كل الفئات",
+    "loading": "جارٍ تحميل المخزون…",
+    "noMatches": "لا توجد أصناف مطابقة لعوامل التصفية.",
+    "item": "الصنف",
+    "reason": "السبب",
+    "from": "من",
+    "to": "إلى",
+    "notes": "ملاحظات",
+    "status": {
+      "in-stock": "متوفر",
+      "low": "مخزون منخفض",
+      "out": "نفد المخزون"
+    },
+    "transferStatus": {
+      "Pending": "قيد الانتظار",
+      "InTransit": "قيد النقل",
+      "Completed": "مكتمل",
+      "Cancelled": "ملغي"
+    },
+    "columns": {
+      "product": "المنتج",
+      "onHand": "الكمية الحالية",
+      "reserved": "محجوز",
+      "available": "المتاح",
+      "reorderPoint": "حد إعادة الطلب",
+      "lastUpdated": "آخر تحديث"
+    },
+    "add": {
+      "title": "إضافة صنف إلى المخزون",
+      "allStocked": "كل المنتجات مضافة بالفعل في هذا الفرع. أنشئ منتجًا أولًا أو استخدم التعديل.",
+      "initialQuantity": "الكمية الافتتاحية",
+      "defaultReason": "مخزون افتتاحي",
+      "submit": "إضافة إلى المخزون",
+      "submitting": "جارٍ الإضافة…"
+    },
+    "adjustForm": {
+      "currentOnHand": "الكمية الحالية:",
+      "direction": "نوع التعديل",
+      "add": "إضافة (+)",
+      "remove": "خصم (−)",
+      "reasonPlaceholder": "مثال: تصحيح جرد، تالف",
+      "submit": "تطبيق التعديل"
+    },
+    "transferForm": {
+      "max": "الحد الأقصى {{ max }}",
+      "submitting": "جارٍ التحويل…"
+    },
+    "reorder": {
+      "title": "تحديد حد إعادة الطلب",
+      "editFor": "تعديل حد إعادة الطلب لـ {{ sku }}",
+      "currently": "الكمية الحالية: {{ count }}.",
+      "hint": "يُعلَّم الصنف كمخزون منخفض عندما تصل الكمية الحالية إلى هذا الحد أو أقل. اختر 0 للتنبيه عند نفاد المخزون فقط."
+    },
+    "history": {
+      "allStores": "كل الفروع",
+      "loading": "جارٍ تحميل التحويلات…",
+      "empty": "لا توجد تحويلات مخزون مسجلة بعد.",
+      "date": "التاريخ",
+      "qty": "الكمية",
+      "items": "الأصناف",
+      "hide": "إخفاء"
+    },
+    "validation": {
+      "selectItem": "اختر صنفًا.",
+      "selectStore": "اختر فرعًا.",
+      "selectProduct": "اختر منتجًا.",
+      "selectDestination": "اختر الفرع المستلم.",
+      "quantityPositive": "يجب أن تكون الكمية أكبر من صفر.",
+      "reorderWholeNumber": "يجب أن يكون حد إعادة الطلب صفرًا أو رقمًا صحيحًا موجبًا."
+    }
+  },
+  "products": {
+    "title": "المنتجات والكتالوج",
+    "add": "إضافة منتج",
+    "addTitle": "إضافة منتج",
+    "editTitle": "تعديل المنتج",
+    "stock": "المخزون",
+    "stockUnavailable": "يظهر بعد ربط وحدة المخزون",
+    "defaultOfVariants": "الافتراضي من بين {{ count }} أنواع",
+    "oneOfVariants": "واحد من {{ count }} أنواع",
+    "loading": "جارٍ تحميل المنتجات…",
+    "noMatches": "لا توجد منتجات مطابقة لعوامل التصفية.",
+    "name": "اسم المنتج",
+    "namePlaceholder": "مثال: تيشيرت كلاسيك",
+    "defaultPrice": "السعر الافتراضي",
+    "defaultCost": "التكلفة الافتراضية",
+    "defaultsHint": "تُستخدم القيم الافتراضية للأنواع الجديدة فقط. سعر وتكلفة كل نوع هما ما يُطبَّق فعليًا عند البيع.",
+    "variantsCount": "الأنواع ({{ count }})",
+    "addVariant": "إضافة نوع",
+    "loadingVariants": "جارٍ تحميل الأنواع…",
+    "save": "حفظ المنتج",
+    "status": {
+      "active": "نشط",
+      "draft": "مسودة"
+    },
+    "matrix": {
+      "show": "توليد الأنواع",
+      "hide": "إخفاء المولّد",
+      "hint": "أدخل القيم مفصولة بفواصل لكل خاصية. كل تركيبة تصبح نوعًا، ويتم تخطي الموجود منها.",
+      "skuPrefix": "بادئة رمز المنتج",
+      "skuPrefixPlaceholder": "اتركها فارغة لاستخدام القيم وحدها",
+      "exampleSku": "مثال لرمز المنتج:",
+      "valuesPlaceholder": "مثال: S, M, L",
+      "combinations": "عدد التركيبات: {{ count }}",
+      "noValues": "لم يتم إدخال قيم",
+      "generate": "توليد",
+      "needValues": "أدخل قيمة واحدة على الأقل لخاصية واحدة.",
+      "allExist": "كل التركيبات موجودة بالفعل."
+    },
+    "variant": {
+      "default": "افتراضي",
+      "defaultHint": "النوع الذي يظهر في قائمة المنتجات ويُستخدم افتراضيًا عند البيع",
+      "sellable": "قابل للبيع",
+      "sellableHint": "الأنواع غير النشطة لا تُباع لكنها تحتفظ بمخزونها وسجلها",
+      "sellableToggleHint": "ألغِ التحديد لإيقاف بيع هذا النوع دون فقدان مخزونه أو سجله",
+      "removeHint": "إزالة من هذا المنتج",
+      "remove": "إزالة النوع",
+      "makeDefault": "اجعل {{ sku }} النوع الافتراضي لهذا المنتج",
+      "thisVariant": "هذا النوع",
+      "footnote": "الافتراضي هو النوع الذي يظهر في قائمة المنتجات. إيقاف «قابل للبيع» يحتفظ بمخزون النوع وسجله لكنه يوقف بيعه. إزالة نوع محفوظ تعطّله بدلًا من حذفه."
+    },
+    "media": {
+      "title": "الصور",
+      "saveFirst": "احفظ المنتج أولًا، ثم افتحه مرة أخرى لإضافة الصور.",
+      "primary": "الرئيسية",
+      "makePrimary": "استخدامها كصورة مصغرة",
+      "delete": "حذف الصورة",
+      "empty": "لا توجد صور بعد.",
+      "upload": "رفع صورة",
+      "uploading": "جارٍ الرفع…",
+      "hint": "JPG أو PNG أو WebP أو GIF · حتى 5 ميجابايت. أول صورة تصبح الصورة المصغرة."
+    },
+    "validation": {
+      "variantRequired": "أضف نوعًا واحدًا على الأقل له رمز منتج."
+    }
   }
 }

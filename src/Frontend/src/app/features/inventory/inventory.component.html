@@ -1,17 +1,18 @@
+<ng-container *transloco="let t">
 <div class="main-panel">
   <div class="page-header">
     <div>
-      <div class="breadcrumb"><span>Operations</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>Inventory</span></div>
-      <h1 class="page-title">Inventory</h1>
+      <div class="breadcrumb"><span>{{ t('nav.groups.operations') }}</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>{{ t('nav.inventory') }}</span></div>
+      <h1 class="page-title">{{ t('nav.inventory') }}</h1>
     </div>
     <div class="page-header-actions">
-      <button class="btn-secondary" (click)="openAdd()">Add Item</button>
-      <button class="btn-secondary" (click)="openHistory()">Transfer History</button>
-      <button class="btn-secondary" (click)="openTransfer()" [disabled]="!items().length">Transfer Stock</button>
-      <button class="btn-secondary" (click)="openAdjust()" [disabled]="!items().length">Adjust Stock</button>
+      <button class="btn-secondary" (click)="openAdd()">{{ t('inventory.addItem') }}</button>
+      <button class="btn-secondary" (click)="openHistory()">{{ t('inventory.transferHistory') }}</button>
+      <button class="btn-secondary" (click)="openTransfer()" [disabled]="!items().length">{{ t('inventory.transferStock') }}</button>
+      <button class="btn-secondary" (click)="openAdjust()" [disabled]="!items().length">{{ t('inventory.adjustStock') }}</button>
       <button class="btn-primary">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        Export
+        {{ t('common.export') }}
       </button>
     </div>
   </div>
@@ -20,19 +21,19 @@
   <div class="inv-summary">
     <div class="summary-card success">
       <div class="summary-value">{{inStockCount()}}</div>
-      <div class="summary-label">In Stock</div>
+      <div class="summary-label">{{ t('inventory.status.in-stock') }}</div>
     </div>
     <div class="summary-card warning">
       <div class="summary-value">{{lowStockCount()}}</div>
-      <div class="summary-label">Low Stock</div>
+      <div class="summary-label">{{ t('inventory.status.low') }}</div>
     </div>
     <div class="summary-card error">
       <div class="summary-value">{{outOfStockCount()}}</div>
-      <div class="summary-label">Out of Stock</div>
+      <div class="summary-label">{{ t('inventory.status.out') }}</div>
     </div>
     <div class="summary-card info">
       <div class="summary-value">{{totalCount()}}</div>
-      <div class="summary-label">Total SKUs</div>
+      <div class="summary-label">{{ t('inventory.totalSkus') }}</div>
     </div>
   </div>
 
@@ -40,17 +41,17 @@
   <div class="filters-bar" style="margin-bottom:24px">
     <div class="search-bar" style="flex:1;max-width:320px;height:40px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-      <input [(ngModel)]="searchQuery" placeholder="Search products, SKU…">
+      <input [(ngModel)]="searchQuery" [placeholder]="t('inventory.searchPlaceholder')">
     </div>
     <select class="form-select" [(ngModel)]="categoryFilter" style="width:180px">
       @for (category of categories; track category) {
-        <option>{{category}}</option>
+        <option [value]="category">{{ category === 'All' ? t('inventory.allCategories') : category }}</option>
       }
     </select>
     <div class="status-tabs">
       @for (s of ['All','in-stock','low','out']; track s) {
         <button class="status-tab" [class.active]="statusFilter===s" (click)="statusFilter=s">
-          {{s==='in-stock'?'In Stock':s==='low'?'Low Stock':s==='out'?'Out of Stock':'All'}}
+          {{ s === 'All' ? t('common.all') : t('inventory.status.' + s) }}
         </button>
       }
     </div>
@@ -60,7 +61,11 @@
   <div class="card">
     <table class="data-table">
       <thead>
-        <tr><th>Product</th><th>SKU</th><th>Store</th><th>On Hand</th><th>Reserved</th><th>Available</th><th>Reorder Pt.</th><th>Status</th><th>Last Updated</th><th>Actions</th></tr>
+        <tr>
+          <th>{{ t('inventory.columns.product') }}</th><th>{{ t('fields.sku') }}</th><th>{{ t('fields.storeId') }}</th>
+          <th>{{ t('inventory.columns.onHand') }}</th><th>{{ t('inventory.columns.reserved') }}</th><th>{{ t('inventory.columns.available') }}</th>
+          <th>{{ t('inventory.columns.reorderPoint') }}</th><th>{{ t('common.status') }}</th><th>{{ t('inventory.columns.lastUpdated') }}</th><th>{{ t('common.actions') }}</th>
+        </tr>
       </thead>
       <tbody>
         @for (item of filtered; track item.id) {
@@ -83,21 +88,21 @@
             <td style="font-weight:500">{{item.available}}</td>
             <td>
               <button class="btn-ghost" style="height:28px;padding:0 8px;font-weight:500"
-                      (click)="openReorder(item)" [title]="'Edit reorder point for ' + item.sku">
+                      (click)="openReorder(item)" [title]="t('inventory.reorder.editFor', { sku: item.sku })">
                 {{item.reorderPoint}}
               </button>
             </td>
             <td>
               <span class="badge" [class]="item.status==='in-stock'?'badge-success':item.status==='low'?'badge-warning':'badge-error'">
                 <span class="badge-dot"></span>
-                {{item.status==='in-stock'?'In Stock':item.status==='low'?'Low Stock':'Out of Stock'}}
+                {{ t('inventory.status.' + item.status) }}
               </span>
             </td>
             <td class="td-muted">{{item.lastUpdated | date:'mediumDate'}}</td>
             <td>
               <div class="action-btns">
-                <button class="btn-ghost" style="height:32px;padding:0 10px" (click)="openAdjust(item)">Adjust</button>
-                <button class="btn-ghost" style="height:32px;padding:0 10px" (click)="openTransfer(item)">Transfer</button>
+                <button class="btn-ghost" style="height:32px;padding:0 10px" (click)="openAdjust(item)">{{ t('inventory.adjust') }}</button>
+                <button class="btn-ghost" style="height:32px;padding:0 10px" (click)="openTransfer(item)">{{ t('inventory.transfer') }}</button>
               </div>
             </td>
           </tr>
@@ -105,11 +110,11 @@
       </tbody>
     </table>
     @if (loading()) {
-      <div class="empty-state">Loading inventory…</div>
+      <div class="empty-state">{{ t('inventory.loading') }}</div>
     } @else if (error()) {
       <div class="empty-state" style="color:var(--color-error)">{{error()}}</div>
     } @else if (filtered.length === 0) {
-      <div class="empty-state">No inventory items match your filters.</div>
+      <div class="empty-state">{{ t('inventory.noMatches') }}</div>
     }
   </div>
 </div>
@@ -119,41 +124,41 @@
   <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&closeAdd()">
     <div class="modal-panel">
       <div class="modal-header">
-        <div class="modal-title">Add Item to Stock</div>
-        <button class="modal-close" (click)="closeAdd()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        <div class="modal-title">{{ t('inventory.add.title') }}</div>
+        <button class="modal-close" (click)="closeAdd()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label class="form-label">Store</label>
+          <label class="form-label">{{ t('fields.storeId') }}</label>
           <select class="form-select" [(ngModel)]="addStoreId" (ngModelChange)="loadStockable()">
             @for (s of stores(); track s.id) { <option [value]="s.id">{{s.name}}</option> }
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Product</label>
+          <label class="form-label">{{ t('fields.productId') }}</label>
           @if (stockable().length) {
             <select class="form-select" [(ngModel)]="addVariantId">
               @for (v of stockable(); track v.variantId) { <option [value]="v.variantId">{{v.productName}} — {{v.sku}}</option> }
             </select>
           } @else {
-            <div class="td-muted">All products are already stocked at this store. Create a product first, or use Adjust.</div>
+            <div class="td-muted">{{ t('inventory.add.allStocked') }}</div>
           }
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
           <div class="form-group">
-            <label class="form-label">Initial Quantity</label>
+            <label class="form-label">{{ t('inventory.add.initialQuantity') }}</label>
             <input class="form-input" type="number" min="1" [(ngModel)]="addQuantity">
           </div>
           <div class="form-group">
-            <label class="form-label">Reason</label>
-            <input class="form-input" [(ngModel)]="addReason" placeholder="Initial stock">
+            <label class="form-label">{{ t('inventory.reason') }}</label>
+            <input class="form-input" [(ngModel)]="addReason" [placeholder]="t('inventory.add.defaultReason')">
           </div>
         </div>
         @if (modalError()) { <div class="error-msg" style="color:var(--color-error)">{{modalError()}}</div> }
       </div>
       <div class="modal-footer">
-        <button class="btn-secondary" (click)="closeAdd()">Cancel</button>
-        <button class="btn-primary" (click)="submitAdd()" [disabled]="saving() || !stockable().length">{{ saving() ? 'Adding…' : 'Add to Stock' }}</button>
+        <button class="btn-secondary" (click)="closeAdd()">{{ t('common.cancel') }}</button>
+        <button class="btn-primary" (click)="submitAdd()" [disabled]="saving() || !stockable().length">{{ saving() ? t('inventory.add.submitting') : t('inventory.add.submit') }}</button>
       </div>
     </div>
   </div>
@@ -164,41 +169,41 @@
   <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&closeAdjust()">
     <div class="modal-panel">
       <div class="modal-header">
-        <div class="modal-title">Adjust Stock</div>
-        <button class="modal-close" (click)="closeAdjust()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        <div class="modal-title">{{ t('inventory.adjustStock') }}</div>
+        <button class="modal-close" (click)="closeAdjust()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label class="form-label">Item</label>
+          <label class="form-label">{{ t('inventory.item') }}</label>
           <select class="form-select" [(ngModel)]="adjustItemId">
             @for (i of items(); track i.id) { <option [value]="i.id">{{i.productName}} — {{i.sku}} ({{i.store}})</option> }
           </select>
         </div>
         @if (adjustItem) {
-          <div class="td-muted" style="margin:-6px 0 12px">Current on hand: <strong>{{adjustItem.onHand}}</strong> @ {{adjustItem.store}}</div>
+          <div class="td-muted" style="margin:-6px 0 12px">{{ t('inventory.adjustForm.currentOnHand') }} <strong>{{adjustItem.onHand}}</strong> @ {{adjustItem.store}}</div>
         }
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
           <div class="form-group">
-            <label class="form-label">Direction</label>
+            <label class="form-label">{{ t('inventory.adjustForm.direction') }}</label>
             <select class="form-select" [(ngModel)]="adjustDirection">
-              <option value="add">Add (+)</option>
-              <option value="remove">Remove (−)</option>
+              <option value="add">{{ t('inventory.adjustForm.add') }}</option>
+              <option value="remove">{{ t('inventory.adjustForm.remove') }}</option>
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Quantity</label>
+            <label class="form-label">{{ t('fields.quantity') }}</label>
             <input class="form-input" type="number" min="1" [(ngModel)]="adjustQuantity">
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Reason</label>
-          <input class="form-input" [(ngModel)]="adjustReason" placeholder="e.g. Stock count correction, damage">
+          <label class="form-label">{{ t('inventory.reason') }}</label>
+          <input class="form-input" [(ngModel)]="adjustReason" [placeholder]="t('inventory.adjustForm.reasonPlaceholder')">
         </div>
         @if (modalError()) { <div class="error-msg" style="color:var(--color-error)">{{modalError()}}</div> }
       </div>
       <div class="modal-footer">
-        <button class="btn-secondary" (click)="closeAdjust()">Cancel</button>
-        <button class="btn-primary" (click)="submitAdjust()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Apply Adjustment' }}</button>
+        <button class="btn-secondary" (click)="closeAdjust()">{{ t('common.cancel') }}</button>
+        <button class="btn-primary" (click)="submitAdjust()" [disabled]="saving()">{{ saving() ? t('common.saving') : t('inventory.adjustForm.submit') }}</button>
       </div>
     </div>
   </div>
@@ -209,41 +214,41 @@
   <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&closeTransfer()">
     <div class="modal-panel">
       <div class="modal-header">
-        <div class="modal-title">Transfer Stock</div>
-        <button class="modal-close" (click)="closeTransfer()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        <div class="modal-title">{{ t('inventory.transferStock') }}</div>
+        <button class="modal-close" (click)="closeTransfer()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label class="form-label">Item</label>
+          <label class="form-label">{{ t('inventory.item') }}</label>
           <select class="form-select" [(ngModel)]="transferItemId" (ngModelChange)="onTransferItemChange()">
             @for (i of items(); track i.id) { <option [value]="i.id">{{i.productName}} — {{i.sku}} ({{i.store}})</option> }
           </select>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
           <div class="form-group">
-            <label class="form-label">From</label>
+            <label class="form-label">{{ t('inventory.from') }}</label>
             <input class="form-input" [value]="transferItem?.store || ''" disabled>
           </div>
           <div class="form-group">
-            <label class="form-label">To</label>
+            <label class="form-label">{{ t('inventory.to') }}</label>
             <select class="form-select" [(ngModel)]="transferDestStoreId">
               @for (s of destStores; track s.id) { <option [value]="s.id">{{s.name}}</option> }
             </select>
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Quantity @if (transferItem) { <span class="td-muted">(max {{transferItem.onHand}})</span> }</label>
+          <label class="form-label">{{ t('fields.quantity') }} @if (transferItem) { <span class="td-muted">({{ t('inventory.transferForm.max', { max: transferItem.onHand }) }})</span> }</label>
           <input class="form-input" type="number" min="1" [max]="transferItem?.onHand ?? null" [(ngModel)]="transferQuantity">
         </div>
         <div class="form-group">
-          <label class="form-label">Notes</label>
-          <input class="form-input" [(ngModel)]="transferNotes" placeholder="Optional">
+          <label class="form-label">{{ t('inventory.notes') }}</label>
+          <input class="form-input" [(ngModel)]="transferNotes" [placeholder]="t('common.optional')">
         </div>
         @if (modalError()) { <div class="error-msg" style="color:var(--color-error)">{{modalError()}}</div> }
       </div>
       <div class="modal-footer">
-        <button class="btn-secondary" (click)="closeTransfer()">Cancel</button>
-        <button class="btn-primary" (click)="submitTransfer()" [disabled]="saving()">{{ saving() ? 'Transferring…' : 'Transfer' }}</button>
+        <button class="btn-secondary" (click)="closeTransfer()">{{ t('common.cancel') }}</button>
+        <button class="btn-primary" (click)="submitTransfer()" [disabled]="saving()">{{ saving() ? t('inventory.transferForm.submitting') : t('inventory.transfer') }}</button>
       </div>
     </div>
   </div>
@@ -254,28 +259,28 @@
   <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&closeReorder()">
     <div class="modal-panel">
       <div class="modal-header">
-        <div class="modal-title">Set Reorder Point</div>
-        <button class="modal-close" (click)="closeReorder()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        <div class="modal-title">{{ t('inventory.reorder.title') }}</div>
+        <button class="modal-close" (click)="closeReorder()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <div class="modal-body">
         @if (reorderItem; as item) {
           <div class="td-muted" style="margin-bottom:16px">
             <strong>{{item.productName}}</strong> — {{item.sku}} @ {{item.store}}<br>
-            Currently {{item.onHand}} on hand.
+            {{ t('inventory.reorder.currently', { count: item.onHand }) }}
           </div>
         }
         <div class="form-group">
-          <label class="form-label">Reorder Point</label>
+          <label class="form-label">{{ t('fields.reorderPoint') }}</label>
           <input class="form-input" type="number" min="0" step="1" [(ngModel)]="reorderValue">
           <div class="td-muted" style="font-size:11px;margin-top:6px">
-            Items are flagged <em>Low Stock</em> once on-hand drops to this level or below. Set 0 to flag only when out of stock.
+            {{ t('inventory.reorder.hint') }}
           </div>
         </div>
         @if (modalError()) { <div class="error-msg" style="color:var(--color-error)">{{modalError()}}</div> }
       </div>
       <div class="modal-footer">
-        <button class="btn-secondary" (click)="closeReorder()">Cancel</button>
-        <button class="btn-primary" (click)="submitReorder()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+        <button class="btn-secondary" (click)="closeReorder()">{{ t('common.cancel') }}</button>
+        <button class="btn-primary" (click)="submitReorder()" [disabled]="saving()">{{ saving() ? t('common.saving') : t('common.save') }}</button>
       </div>
     </div>
   </div>
@@ -286,50 +291,51 @@
   <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&closeHistory()">
     <div class="modal-panel" style="max-width:760px">
       <div class="modal-header">
-        <div class="modal-title">Transfer History</div>
-        <button class="modal-close" (click)="closeHistory()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        <div class="modal-title">{{ t('inventory.transferHistory') }}</div>
+        <button class="modal-close" (click)="closeHistory()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label class="form-label">Store</label>
+          <label class="form-label">{{ t('fields.storeId') }}</label>
           <select class="form-select" [(ngModel)]="historyStoreId" (ngModelChange)="loadHistory()">
-            <option value="">All stores</option>
+            <option value="">{{ t('inventory.history.allStores') }}</option>
             @for (s of stores(); track s.id) { <option [value]="s.id">{{s.name}}</option> }
           </select>
         </div>
 
         @if (historyLoading()) {
-          <div class="empty-state">Loading transfers…</div>
+          <div class="empty-state">{{ t('inventory.history.loading') }}</div>
         } @else if (historyError()) {
           <div class="empty-state" style="color:var(--color-error)">{{historyError()}}</div>
         } @else if (!history().length) {
-          <div class="empty-state">No stock transfers recorded yet.</div>
+          <div class="empty-state">{{ t('inventory.history.empty') }}</div>
         } @else {
           <table class="data-table">
             <thead>
-              <tr><th>Date</th><th>From</th><th>To</th><th>Qty</th><th>Status</th><th></th></tr>
+              <tr><th>{{ t('inventory.history.date') }}</th><th>{{ t('inventory.from') }}</th><th>{{ t('inventory.to') }}</th><th>{{ t('inventory.history.qty') }}</th><th>{{ t('common.status') }}</th><th></th></tr>
             </thead>
             <tbody>
-              @for (t of history(); track t.id) {
+              <!-- Loop variable is `tr`, not `t`: `t` is the translate function in this template. -->
+              @for (tr of history(); track tr.id) {
                 <tr>
-                  <td class="td-muted">{{t.transferDate | date:'medium'}}</td>
-                  <td>{{t.sourceStore}}</td>
-                  <td>{{t.destinationStore}}</td>
-                  <td style="font-weight:600">{{t.totalQuantity}}</td>
-                  <td><span class="badge badge-success">{{t.status}}</span></td>
+                  <td class="td-muted">{{tr.transferDate | date:'medium'}}</td>
+                  <td>{{tr.sourceStore}}</td>
+                  <td>{{tr.destinationStore}}</td>
+                  <td style="font-weight:600">{{tr.totalQuantity}}</td>
+                  <td><span class="badge badge-success">{{ t('inventory.transferStatus.' + tr.status) }}</span></td>
                   <td>
-                    <button class="btn-ghost" style="height:28px;padding:0 8px" (click)="toggleTransfer(t.id)">
-                      {{ expandedTransferId() === t.id ? 'Hide' : 'Items' }}
+                    <button class="btn-ghost" style="height:28px;padding:0 8px" (click)="toggleTransfer(tr.id)">
+                      {{ t(expandedTransferId() === tr.id ? 'inventory.history.hide' : 'inventory.history.items') }}
                     </button>
                   </td>
                 </tr>
-                @if (expandedTransferId() === t.id) {
+                @if (expandedTransferId() === tr.id) {
                   <tr>
                     <td colspan="6" style="background:rgba(0,0,0,0.15)">
-                      @if (t.notes) {
-                        <div class="td-muted" style="margin-bottom:8px">Notes: {{t.notes}}</div>
+                      @if (tr.notes) {
+                        <div class="td-muted" style="margin-bottom:8px">{{ t('inventory.notes') }}: {{tr.notes}}</div>
                       }
-                      @for (line of t.lines; track line.variantId) {
+                      @for (line of tr.lines; track line.variantId) {
                         <div style="display:flex;justify-content:space-between;padding:4px 0">
                           <span>{{line.productName}} <span class="td-muted">— {{line.sku}}</span></span>
                           <span style="font-weight:600">{{line.quantityReceived}}</span>
@@ -344,8 +350,9 @@
         }
       </div>
       <div class="modal-footer">
-        <button class="btn-secondary" (click)="closeHistory()">Close</button>
+        <button class="btn-secondary" (click)="closeHistory()">{{ t('common.close') }}</button>
       </div>
     </div>
   </div>
 }
+</ng-container>

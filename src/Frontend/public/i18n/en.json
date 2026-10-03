@@ -108,5 +108,275 @@
       "NAME_TAKEN": "A store named \"{{ name }}\" already exists.",
       "LAST_ACTIVE_STORE": "You can't deactivate your only active store."
     }
+  },
+  "auth": {
+    "email": "Email address",
+    "password": "Password",
+    "togglePassword": "Show or hide password",
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Sign in to your account",
+      "passwordPlaceholder": "Enter your password",
+      "rememberMe": "Remember me",
+      "forgotPassword": "Forgot password?",
+      "submit": "Sign In",
+      "submitting": "Signing in…",
+      "orContinueWith": "or continue with",
+      "microsoft": "Sign in with Microsoft 365",
+      "newHere": "New here?",
+      "createOrganization": "Create an organization",
+      "missingFields": "Email and password are required."
+    },
+    "register": {
+      "title": "Create your organization",
+      "subtitle": "Set up your tenant, admin account, and first store",
+      "organizationName": "Organization name",
+      "organizationPlaceholder": "Acme Retail",
+      "fullName": "Your name",
+      "fullNamePlaceholder": "Jane Doe",
+      "passwordPlaceholder": "At least 8 characters",
+      "storeName": "First store name",
+      "storePlaceholder": "Main Store",
+      "submit": "Create Account",
+      "submitting": "Creating…",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "missingFields": "Organization, email and password are required.",
+      "passwordTooShort": "Password must be at least 8 characters."
+    }
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "pos": "POS",
+    "products": "Products",
+    "inventory": "Inventory",
+    "customers": "Customers",
+    "reports": "Reports",
+    "purchases": "Purchases",
+    "suppliers": "Suppliers",
+    "pricing": "Pricing & Promos",
+    "returns": "Returns",
+    "users": "Users",
+    "categories": "Categories",
+    "stores": "Stores",
+    "settings": "Settings",
+    "logout": "Sign out",
+    "groups": {
+      "operations": "Operations",
+      "commerce": "Commerce"
+    }
+  },
+  "topbar": {
+    "menu": "Menu",
+    "searchPlaceholder": "Search products, orders…",
+    "notifications": "Notifications"
+  },
+  "common": {
+    "management": "Management",
+    "catalog": "Catalog",
+    "active": "Active",
+    "inactive": "Inactive",
+    "total": "Total",
+    "name": "Name",
+    "type": "Type",
+    "status": "Status",
+    "actions": "Actions",
+    "edit": "Edit",
+    "remove": "Remove",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "close": "Close",
+    "create": "Create",
+    "save": "Save",
+    "saving": "Saving…",
+    "optional": "Optional",
+    "loading": "Loading…",
+    "all": "All",
+    "search": "Search",
+    "export": "Export",
+    "import": "Import"
+  },
+  "stores": {
+    "add": "Add Store",
+    "addTitle": "Add Store",
+    "editTitle": "Edit Store",
+    "warehouses": "Warehouses",
+    "warehouse": "Warehouse",
+    "retail": "Retail",
+    "retailStore": "Retail store",
+    "address": "Address",
+    "name": "Store Name",
+    "namePlaceholder": "e.g. Downtown Store",
+    "loading": "Loading stores…",
+    "empty": "No stores yet. Add one to start tracking stock.",
+    "inactiveHint": "Inactive stores keep their stock and history but stop appearing in transfer and stock pickers.",
+    "save": "Save Store",
+    "nameRequired": "Store name is required."
+  },
+  "categories": {
+    "breadcrumb": "Categories & Attributes",
+    "title": "Product Categories",
+    "add": "Add Category",
+    "attributeCount": "{{ count }} attributes",
+    "empty": "No categories yet.",
+    "attributesHint": "Define the attributes that products inside this category will use.",
+    "addAttribute": "Add Attribute",
+    "attributeKey": "Attribute Key",
+    "attributeKeyPlaceholder": "e.g. size, color, voltage",
+    "attributeKeyHint": "Used as the field name (letters/numbers/_/-).",
+    "attributeLabel": "Attribute Label",
+    "attributeLabelPlaceholder": "e.g. Size, Color, Voltage",
+    "key": "Key",
+    "label": "Label",
+    "noAttributes": "No attributes defined for this category.",
+    "selectPrompt": "Select a category to define its attributes.",
+    "name": "Category Name",
+    "namePlaceholder": "e.g. Shoes, Electronics",
+    "nameRequired": "Category name is required."
+  },
+  "inventory": {
+    "addItem": "Add Item",
+    "transferHistory": "Transfer History",
+    "transferStock": "Transfer Stock",
+    "adjustStock": "Adjust Stock",
+    "adjust": "Adjust",
+    "transfer": "Transfer",
+    "totalSkus": "Total SKUs",
+    "searchPlaceholder": "Search products, SKU…",
+    "allCategories": "All categories",
+    "loading": "Loading inventory…",
+    "noMatches": "No inventory items match your filters.",
+    "item": "Item",
+    "reason": "Reason",
+    "from": "From",
+    "to": "To",
+    "notes": "Notes",
+    "status": {
+      "in-stock": "In Stock",
+      "low": "Low Stock",
+      "out": "Out of Stock"
+    },
+    "transferStatus": {
+      "Pending": "Pending",
+      "InTransit": "In transit",
+      "Completed": "Completed",
+      "Cancelled": "Cancelled"
+    },
+    "columns": {
+      "product": "Product",
+      "onHand": "On Hand",
+      "reserved": "Reserved",
+      "available": "Available",
+      "reorderPoint": "Reorder Pt.",
+      "lastUpdated": "Last Updated"
+    },
+    "add": {
+      "title": "Add Item to Stock",
+      "allStocked": "All products are already stocked at this store. Create a product first, or use Adjust.",
+      "initialQuantity": "Initial Quantity",
+      "defaultReason": "Initial stock",
+      "submit": "Add to Stock",
+      "submitting": "Adding…"
+    },
+    "adjustForm": {
+      "currentOnHand": "Current on hand:",
+      "direction": "Direction",
+      "add": "Add (+)",
+      "remove": "Remove (−)",
+      "reasonPlaceholder": "e.g. Stock count correction, damage",
+      "submit": "Apply Adjustment"
+    },
+    "transferForm": {
+      "max": "max {{ max }}",
+      "submitting": "Transferring…"
+    },
+    "reorder": {
+      "title": "Set Reorder Point",
+      "editFor": "Edit reorder point for {{ sku }}",
+      "currently": "Currently {{ count }} on hand.",
+      "hint": "Items are flagged Low Stock once on-hand drops to this level or below. Set 0 to flag only when out of stock."
+    },
+    "history": {
+      "allStores": "All stores",
+      "loading": "Loading transfers…",
+      "empty": "No stock transfers recorded yet.",
+      "date": "Date",
+      "qty": "Qty",
+      "items": "Items",
+      "hide": "Hide"
+    },
+    "validation": {
+      "selectItem": "Select an item.",
+      "selectStore": "Select a store.",
+      "selectProduct": "Select a product.",
+      "selectDestination": "Select a destination store.",
+      "quantityPositive": "Quantity must be greater than zero.",
+      "reorderWholeNumber": "Reorder point must be zero or a positive whole number."
+    }
+  },
+  "products": {
+    "title": "Products & Catalog",
+    "add": "Add Product",
+    "addTitle": "Add Product",
+    "editTitle": "Edit Product",
+    "stock": "Stock",
+    "stockUnavailable": "Available once the Inventory module is connected",
+    "defaultOfVariants": "Default of {{ count }} variants",
+    "oneOfVariants": "One of {{ count }} variants",
+    "loading": "Loading products…",
+    "noMatches": "No products match your filters.",
+    "name": "Product Name",
+    "namePlaceholder": "e.g. Classic T-Shirt",
+    "defaultPrice": "Default Price",
+    "defaultCost": "Default Cost",
+    "defaultsHint": "Defaults seed new variants. Each variant's own price and cost are what actually sell.",
+    "variantsCount": "Variants ({{ count }})",
+    "addVariant": "Add variant",
+    "loadingVariants": "Loading variants…",
+    "save": "Save Product",
+    "status": {
+      "active": "Active",
+      "draft": "Draft"
+    },
+    "matrix": {
+      "show": "Generate matrix",
+      "hide": "Hide generator",
+      "hint": "Enter comma-separated values per axis. Every combination becomes a variant; existing ones are skipped.",
+      "skuPrefix": "SKU prefix",
+      "skuPrefixPlaceholder": "Leave blank to use the values alone",
+      "exampleSku": "Example SKU:",
+      "valuesPlaceholder": "e.g. S, M, L",
+      "combinations": "{{ count }} combination(s)",
+      "noValues": "No values entered",
+      "generate": "Generate",
+      "needValues": "Enter at least one value on one axis.",
+      "allExist": "Every combination already exists."
+    },
+    "variant": {
+      "default": "Default",
+      "defaultHint": "The variant shown on the products list and used at checkout by default",
+      "sellable": "Sellable",
+      "sellableHint": "Inactive variants stop being sellable but keep their stock and history",
+      "sellableToggleHint": "Uncheck to stop selling this variant without losing its stock or history",
+      "removeHint": "Remove from this product",
+      "remove": "Remove variant",
+      "makeDefault": "Make {{ sku }} the default for this product",
+      "thisVariant": "this variant",
+      "footnote": "Default is the variant shown on the products list. Turning Sellable off keeps a variant's stock and history but stops it being sold. Removing a saved variant deactivates it rather than deleting it."
+    },
+    "media": {
+      "title": "Images",
+      "saveFirst": "Save the product first, then reopen it to add images.",
+      "primary": "Primary",
+      "makePrimary": "Use as thumbnail",
+      "delete": "Delete image",
+      "empty": "No images yet.",
+      "upload": "Upload image",
+      "uploading": "Uploading…",
+      "hint": "JPG, PNG, WebP or GIF · up to 5 MB. The first image becomes the thumbnail."
+    },
+    "validation": {
+      "variantRequired": "Add at least one variant with a SKU."
+    }
   }
 }

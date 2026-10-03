@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { InventoryApi } from '../../core/api/inventory.api';
 import { CategoriesApi } from '../../core/api/catalog.api';
 import { StoresApi } from '../../core/api/organization.api';
@@ -10,12 +11,13 @@ import { ErrorMessageService } from '../../core/i18n/error-message.service';
 @Component({
   selector: 'app-inventory',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, TranslocoDirective],
   templateUrl: './inventory.component.html',
   styleUrl: './inventory.component.scss'
 })
 export class InventoryComponent implements OnInit {
   private errors = inject(ErrorMessageService);
+  private transloco = inject(TranslocoService);
 
   searchQuery = '';
   statusFilter = 'All';
@@ -59,7 +61,7 @@ export class InventoryComponent implements OnInit {
   addStoreId = '';
   addVariantId = '';
   addQuantity = 1;
-  addReason = 'Initial stock';
+  addReason = '';
   stockable = signal<StockableVariant[]>([]);
 
   saving = signal(false);
@@ -129,9 +131,9 @@ export class InventoryComponent implements OnInit {
 
   submitAdjust() {
     const item = this.adjustItem;
-    if (!item) { this.modalError.set('Select an item.'); return; }
+    if (!item) { this.modalError.set(this.transloco.translate('inventory.validation.selectItem')); return; }
     const qty = Number(this.adjustQuantity);
-    if (!qty || qty <= 0) { this.modalError.set('Quantity must be greater than zero.'); return; }
+    if (!qty || qty <= 0) { this.modalError.set(this.transloco.translate('inventory.validation.quantityPositive')); return; }
 
     const change = this.adjustDirection === 'add' ? qty : -qty;
     this.saving.set(true);
@@ -174,10 +176,10 @@ export class InventoryComponent implements OnInit {
 
   submitTransfer() {
     const item = this.transferItem;
-    if (!item) { this.modalError.set('Select an item.'); return; }
-    if (!this.transferDestStoreId) { this.modalError.set('Select a destination store.'); return; }
+    if (!item) { this.modalError.set(this.transloco.translate('inventory.validation.selectItem')); return; }
+    if (!this.transferDestStoreId) { this.modalError.set(this.transloco.translate('inventory.validation.selectDestination')); return; }
     const qty = Number(this.transferQuantity);
-    if (!qty || qty <= 0) { this.modalError.set('Quantity must be greater than zero.'); return; }
+    if (!qty || qty <= 0) { this.modalError.set(this.transloco.translate('inventory.validation.quantityPositive')); return; }
     if (qty > item.onHand) { this.modalError.set(`Only ${item.onHand} on hand at source.`); return; }
 
     this.saving.set(true);
@@ -209,10 +211,10 @@ export class InventoryComponent implements OnInit {
 
   submitReorder() {
     const item = this.reorderItem;
-    if (!item) { this.modalError.set('Select an item.'); return; }
+    if (!item) { this.modalError.set(this.transloco.translate('inventory.validation.selectItem')); return; }
     const value = Number(this.reorderValue);
     if (!Number.isInteger(value) || value < 0) {
-      this.modalError.set('Reorder point must be zero or a positive whole number.');
+      this.modalError.set(this.transloco.translate('inventory.validation.reorderWholeNumber'));
       return;
     }
 
@@ -257,7 +259,7 @@ export class InventoryComponent implements OnInit {
     this.addStoreId = this.stores()[0]?.id ?? '';
     this.addVariantId = '';
     this.addQuantity = 1;
-    this.addReason = 'Initial stock';
+    this.addReason = this.transloco.translate('inventory.add.defaultReason');
     this.modalError.set(null);
     this.stockable.set([]);
     this.addOpen.set(true);
@@ -278,10 +280,10 @@ export class InventoryComponent implements OnInit {
   }
 
   submitAdd() {
-    if (!this.addStoreId) { this.modalError.set('Select a store.'); return; }
-    if (!this.addVariantId) { this.modalError.set('Select a product.'); return; }
+    if (!this.addStoreId) { this.modalError.set(this.transloco.translate('inventory.validation.selectStore')); return; }
+    if (!this.addVariantId) { this.modalError.set(this.transloco.translate('inventory.validation.selectProduct')); return; }
     const qty = Number(this.addQuantity);
-    if (!qty || qty <= 0) { this.modalError.set('Quantity must be greater than zero.'); return; }
+    if (!qty || qty <= 0) { this.modalError.set(this.transloco.translate('inventory.validation.quantityPositive')); return; }
 
     this.saving.set(true);
     this.modalError.set(null);

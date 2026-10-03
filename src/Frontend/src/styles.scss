@@ -363,8 +363,9 @@ button, input, select, textarea {
 /* Icons that point "forward"/"back" (chevrons, arrows, sign-out) mirror in Arabic.
    Layout itself mirrors via logical properties (inline-start/end) — avoid left/right. */
 [dir='rtl'] .flip-rtl { transform: scaleX(-1); }
-/* Emails, passwords, URLs and phone numbers are always written left-to-right. */
-[dir='rtl'] input:is([type='email'], [type='password'], [type='url'], [type='tel']) { direction: ltr; }
+/* Emails, passwords, URLs and phone numbers are typed left-to-right; while empty, the (translated)
+   placeholder keeps the page direction so Arabic hints read correctly. */
+[dir='rtl'] input:is([type='email'], [type='password'], [type='url'], [type='tel']):not(:placeholder-shown) { direction: ltr; }
 
 /* ── Responsive ── */
 @media (max-width: 1280px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }

@@ -1,8 +1,10 @@
 import { Component, Input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { TranslocoDirective } from '@jsverse/transloco';
 
 export interface NavItem {
+  /** Translation key. */
   label: string;
   route: string;
   badge?: { value: string | number; type: 'primary' | 'error' };
@@ -10,6 +12,7 @@ export interface NavItem {
 }
 
 export interface NavGroup {
+  /** Translation key. */
   label?: string;
   items: NavItem[];
 }
@@ -17,7 +20,7 @@ export interface NavGroup {
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, TranslocoDirective],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.scss'
 })
@@ -53,34 +56,34 @@ export class SidebarComponent {
   navGroups: NavGroup[] = [
     {
       items: [
-        { label: 'Dashboard', route: '/dashboard', icon: 'dashboard' },
-        { label: 'POS',       route: '/pos',       icon: 'pos',       badge: { value: 3, type: 'primary' } },
-        { label: 'Products',  route: '/products',  icon: 'products' },
-        { label: 'Inventory', route: '/inventory', icon: 'inventory', badge: { value: 5, type: 'error' } },
-        { label: 'Customers', route: '/customers', icon: 'customers' },
-        { label: 'Reports',   route: '/reports',   icon: 'reports' },
+        { label: 'nav.dashboard', route: '/dashboard', icon: 'dashboard' },
+        { label: 'nav.pos', route: '/pos',       icon: 'pos',       badge: { value: 3, type: 'primary' } },
+        { label: 'nav.products', route: '/products',  icon: 'products' },
+        { label: 'nav.inventory', route: '/inventory', icon: 'inventory', badge: { value: 5, type: 'error' } },
+        { label: 'nav.customers', route: '/customers', icon: 'customers' },
+        { label: 'nav.reports', route: '/reports',   icon: 'reports' },
       ]
     },
     {
-      label: 'Operations',
+      label: 'nav.groups.operations',
       items: [
-        { label: 'Purchases',  route: '/purchases',  icon: 'purchases' },
-        { label: 'Suppliers',  route: '/suppliers',  icon: 'suppliers' },
+        { label: 'nav.purchases', route: '/purchases',  icon: 'purchases' },
+        { label: 'nav.suppliers', route: '/suppliers',  icon: 'suppliers' },
       ]
     },
     {
-      label: 'Commerce',
+      label: 'nav.groups.commerce',
       items: [
-        { label: 'Pricing & Promos', route: '/pricing',  icon: 'pricing' },
-        { label: 'Returns',          route: '/returns',  icon: 'returns' },
+        { label: 'nav.pricing', route: '/pricing',  icon: 'pricing' },
+        { label: 'nav.returns', route: '/returns',  icon: 'returns' },
       ]
     },
     {
       items: [
-        { label: 'Users',    route: '/users',    icon: 'users' },
-        { label: 'Categories', route: '/categories', icon: 'categories' },
-        { label: 'Stores',   route: '/stores',   icon: 'stores' },
-        { label: 'Settings', route: '/settings', icon: 'settings' },
+        { label: 'nav.users', route: '/users',    icon: 'users' },
+        { label: 'nav.categories', route: '/categories', icon: 'categories' },
+        { label: 'nav.stores', route: '/stores',   icon: 'stores' },
+        { label: 'nav.settings', route: '/settings', icon: 'settings' },
       ]
     }
   ];

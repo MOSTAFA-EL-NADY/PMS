@@ -54,7 +54,8 @@ This is flatter than the docs describe (`docs/product_management_structure.md` e
 - `shared/components/language-switcher` — in the topbar and on login/register
 - **RTL:** styles use logical properties (`margin-inline-start`, `inset-inline-end`, `text-align: start`…) — **don't write left/right**. Direction-specific icons get `class="flip-rtl"`. Font stack adds IBM Plex Sans Arabic after Inter
 - `npm run i18n:check` fails if en/ar keys differ or a backend `ErrorCodes` constant has no translation
-- **Still to do:** static template text (labels, headings, buttons, client-side validation messages) is still hard-coded English; date/number/currency formatting is not locale-aware yet
+- Templates wrap their content in `<ng-container *transloco="let t">` and use `t('key')`; **never name a loop variable `t`** (it shadows the translate function). Client-side messages use `TranslocoService.translate()`. Keys are namespaced by feature (`auth.*`, `nav.*`, `products.*`, `inventory.*`, `stores.*`, `categories.*`) plus shared `common.*`, `fields.*`, `errors.*` — one file per language for now (Transloco scopes not used yet)
+- **Translated:** login, register, shell (sidebar/topbar), products, inventory, stores, categories. **Still English:** the mock screens (dashboard, POS, reports, customers, purchases, suppliers, pricing, returns, users, settings) and the sidebar footer's hard-coded mock user. Date/number/currency formatting is not locale-aware yet (`date` pipe still uses en-US, prices print `$`)
 
 ## Routing & guards
 - `app.routes.ts` defines the route tree; `auth.guard.ts` protects authenticated routes; `auth.interceptor.ts` attaches the JWT to outgoing requests.

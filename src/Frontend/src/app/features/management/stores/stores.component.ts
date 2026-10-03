@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { StoresApi } from '../../../core/api/organization.api';
 import { SaveStoreRequest, Store } from '../../../core/models/inventory.models';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
@@ -15,12 +16,13 @@ interface StoreForm {
 @Component({
   selector: 'app-stores',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, TranslocoDirective],
   templateUrl: './stores.component.html',
   styleUrl: './stores.component.scss'
 })
 export class StoresComponent implements OnInit {
   private errors = inject(ErrorMessageService);
+  private transloco = inject(TranslocoService);
 
   stores = signal<Store[]>([]);
   loading = signal(false);
@@ -72,7 +74,7 @@ export class StoresComponent implements OnInit {
   save() {
     if (!this.editing) return;
     const form = this.editing;
-    if (!form.name.trim()) { this.modalError.set('Store name is required.'); return; }
+    if (!form.name.trim()) { this.modalError.set(this.transloco.translate('stores.nameRequired')); return; }
 
     const request: SaveStoreRequest = {
       name: form.name.trim(),

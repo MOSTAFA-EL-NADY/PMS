@@ -1,6 +1,6 @@
 import { Component, OnInit, signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TitleCasePipe } from '@angular/common';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { ProductsApi, CategoriesApi } from '../../../core/api/catalog.api';
 import {
   CategoryDto, ProductListItem, ProductMedia, SaveProductRequest, SaveVariantRequest,
@@ -41,12 +41,13 @@ interface MatrixAxis {
 @Component({
   selector: 'app-products',
   standalone: true,
-  imports: [FormsModule, TitleCasePipe],
+  imports: [FormsModule, TranslocoDirective],
   templateUrl: './products.component.html',
   styleUrl: './products.component.scss'
 })
 export class ProductsComponent implements OnInit {
   private errors = inject(ErrorMessageService);
+  private transloco = inject(TranslocoService);
 
   searchQuery = '';
   categoryFilter = 'All';
@@ -299,7 +300,7 @@ export class ProductsComponent implements OnInit {
       .filter(axis => axis.values.length > 0);
 
     if (!axes.length) {
-      this.matrixError.set('Enter at least one value on one axis.');
+      this.matrixError.set(this.transloco.translate('products.matrix.needValues'));
       return;
     }
 
@@ -339,7 +340,7 @@ export class ProductsComponent implements OnInit {
     }
 
     if (!added.length) {
-      this.matrixError.set('Every combination already exists.');
+      this.matrixError.set(this.transloco.translate('products.matrix.allExist'));
       return;
     }
 
@@ -438,7 +439,7 @@ export class ProductsComponent implements OnInit {
 
     const variants = form.variants.filter(v => v.sku.trim());
     if (!variants.length) {
-      this.error.set('Add at least one variant with a SKU.');
+      this.error.set(this.transloco.translate('products.validation.variantRequired'));
       return;
     }
 
@@ -446,7 +447,7 @@ export class ProductsComponent implements OnInit {
       .map(v => v.sku.trim().toLowerCase())
       .find((sku, i, all) => all.indexOf(sku) !== i);
     if (duplicate) {
-      this.error.set(`SKU "${duplicate}" is used by more than one variant.`);
+      this.error.set(this.transloco.translate('errors.PRODUCT.SKU_DUPLICATE_IN_REQUEST', { sku: duplicate }));
       return;
     }
 

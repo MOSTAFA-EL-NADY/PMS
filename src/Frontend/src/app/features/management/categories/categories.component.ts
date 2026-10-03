@@ -1,5 +1,6 @@
 import { Component, Input, OnInit, signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { CategoriesApi } from '../../../core/api/catalog.api';
 import { CategoryDto } from '../../../core/models/catalog.models';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
@@ -7,12 +8,13 @@ import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 @Component({
   selector: 'app-categories',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, TranslocoDirective],
   templateUrl: './categories.component.html',
   styleUrl: './categories.component.scss'
 })
 export class CategoriesComponent implements OnInit {
   private errors = inject(ErrorMessageService);
+  private transloco = inject(TranslocoService);
 
   @Input() embedded = false;
   @Input() showHeader = true;
@@ -71,7 +73,7 @@ export class CategoriesComponent implements OnInit {
   addCategory() {
     this.categoryError = '';
     const name = this.newCategoryName.trim();
-    if (!name) { this.categoryError = 'Category name is required.'; return; }
+    if (!name) { this.categoryError = this.transloco.translate('categories.nameRequired'); return; }
     this.api.create(name).subscribe({
       next: () => { this.reload(name); this.closeAddCategory(); },
       error: e => this.categoryError = this.errors.message(e),
