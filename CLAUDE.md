@@ -74,7 +74,7 @@ public/i18n/{en,ar}.json     Translations · e2e/ Playwright suite · scripts/ch
 
 Routing is in `app.routes.ts`. All authenticated routes are children of `ShellComponent` (sidebar + topbar layout). Routes use `loadComponent()` for lazy loading. Default route → `/dashboard`.
 
-**Current state:** Auth, products/categories, inventory and stores use the real API; POS, dashboard, reports, customers, purchases, suppliers, pricing, returns, users and settings still read `StaticDataService` mock data. The **whole UI is localized (English + Arabic RTL)** — see below.
+**Current state:** Auth, products/categories, inventory, stores, the **POS** (scan, NgRx cart, checkout) and Settings → Taxes use the real API; dashboard, reports, customers, purchases, suppliers, pricing, returns, users and the rest of settings still read `StaticDataService` mock data. The **whole UI is localized (English + Arabic RTL)** — see below.
 
 ---
 
@@ -186,5 +186,46 @@ Each backend module should include a README covering: endpoints, database tables
 | Changed routing, added a real NgRx store, restructured `features/` | `01 Architecture/Frontend Architecture.md` |
 | Added error codes, translation namespaces, locale/RTL conventions, or changed language behavior | `01 Architecture/Localization.md` (and the feature's **Localization** section in `03 Features/<Feature>.md`) |
 | Any of the above | Always check off / correct the row in `06 Status/Implementation Status.md` — it's the single source of truth for "is this actually done" |
+| **Any of the above** | **Also update `PMS-Project-Status.xlsx` — edit `ROWS` in `scripts/build-project-status.py`, then run `python scripts/build-project-status.py`. See the section below; this is not optional.** |
 
 Keep edits small and factual (status flips, new endpoints/tables, corrected gaps) — don't rewrite a note's structure unless it's actually stale. If a change doesn't fit any existing note, it's fine to leave the vault alone rather than force a new file for something minor.
+
+---
+
+## Project Status Workbook — CRITICAL, update on every change
+
+`PMS-Project-Status.xlsx` (repo root) is the **stakeholder-facing source of truth for project progress**. It is the artifact that gets looked at to answer "where are we?", so a stale workbook is worse than no workbook.
+
+**Any task that changes what is implemented MUST update it before the task is considered finished.** This is not optional and does not wait to be asked — it sits alongside the vault update above, in the same definition of done.
+
+### How to update it
+
+**Never edit the .xlsx by hand** — it is generated, and the next run overwrites your edits.
+
+1. Edit the `ROWS` list in `scripts/build-project-status.py`. That list is the source of truth for per-feature status; each row is
+   `(Module, Feature, Backend, Frontend, Localized, Priority, Blocked By, Notes)`.
+2. Regenerate:
+
+```bash
+python scripts/build-project-status.py
+```
+
+3. Sanity-check the printed row count, and confirm the feature you just changed moved as expected.
+
+`Backend` and `Frontend` accept only: `Done`, `Partial`, `Mock UI`, `Not started`, `N/A`. Everything else in the workbook — percentages, counts, the module chart, the whole Dashboard — is derived by Excel formulas from those two columns, so they are the only thing to maintain.
+
+### What counts as a change worth recording
+
+- A feature moved from not-started to working, or from mock UI to a real API → flip `Frontend` and/or `Backend`.
+- A feature finished its backend but not its UI → flip only the layer that actually changed. Do not mark a row `Done` on both layers because the backend landed.
+- A gap was closed, a blocker cleared, or a new gap discovered → update `Notes` and `Blocked By`.
+- A new feature or sub-feature appeared in scope → add a row rather than widening an existing one.
+- A new risk or caveat surfaced → add it to the `RISKS` list in the same script.
+
+**A feature is not `Done` until it is localized** — same definition of done as everywhere else in this file (coded errors from the API, keys in both `en.json` and `ar.json`, locale pipes, RTL-safe CSS, e2e coverage). If it works but isn't translated, it is `Partial`, not `Done`.
+
+### Relationship to the vault
+
+`PMS_Memory/06 Status/Implementation Status.md` stays the **narrative** authority — the detail, the caveats, the reasoning. The workbook is the **granular roll-up** for reporting. Update both; if they ever disagree, fix the vault note first and regenerate the workbook from it.
+
+Requires `openpyxl` (`pip install openpyxl`).
