@@ -180,7 +180,11 @@ export class InventoryComponent implements OnInit {
     if (!this.transferDestStoreId) { this.modalError.set(this.transloco.translate('inventory.validation.selectDestination')); return; }
     const qty = Number(this.transferQuantity);
     if (!qty || qty <= 0) { this.modalError.set(this.transloco.translate('inventory.validation.quantityPositive')); return; }
-    if (qty > item.onHand) { this.modalError.set(`Only ${item.onHand} on hand at source.`); return; }
+    if (qty > item.onHand) {
+      // Same message the API returns for this rule, so the wording doesn't depend on which side caught it.
+      this.modalError.set(this.transloco.translate('errors.INVENTORY.INSUFFICIENT_STOCK', { available: item.onHand, requested: qty }));
+      return;
+    }
 
     this.saving.set(true);
     this.modalError.set(null);

@@ -1,7 +1,9 @@
-import { Component, Input } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, computed, inject } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { AuthService } from '../../../core/auth/auth.service';
+import { initialsOf } from '../../utils/initials';
 
 export interface NavItem {
   /** Translation key. */
@@ -27,10 +29,19 @@ export interface NavGroup {
 export class SidebarComponent {
   constructor(private sanitizer: DomSanitizer) {}
 
-  @Input() storeName = 'Downtown Store';
-  @Input() userName  = 'John Doe';
-  @Input() userRole  = 'Manager';
-  @Input() userInitials = 'JD';
+  private auth = inject(AuthService);
+  private router = inject(Router);
+
+  // The signed-in user, not placeholders. Role is a code translated via `roles.*`.
+  readonly storeName = computed(() => this.auth.user()?.tenantName ?? '');
+  readonly userName  = computed(() => this.auth.user()?.username ?? '');
+  readonly userRole  = computed(() => this.auth.user()?.role ?? '');
+  readonly userInitials = computed(() => initialsOf(this.userName()));
+
+  logout(): void {
+    this.auth.logout();
+    this.router.navigate(['/login']);
+  }
 
   private iconPaths: Record<string, string> = {
     dashboard: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',

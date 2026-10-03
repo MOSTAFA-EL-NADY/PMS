@@ -65,6 +65,7 @@ The API never returns translated text. Each failure is `{ code, devMessage, fiel
 - Handlers throw `BusinessRuleException` (400) / `NotFoundException` (404) from `PMS.Application/Common/Exceptions`, with a code and optional `(key, value)` params. **Do not throw `InvalidOperationException` for business rules** — the middleware now treats it as 500 `COMMON.UNEXPECTED`
 - FluentValidation: custom rules use `.WithErrorCode(ErrorCodes.X)` (+ `.WithState(_ => new Dictionary<string, object?>{...})` for extra params); built-in validators are mapped to `VALIDATION.*` by `Api/Middleware/ValidationErrorMapper.cs`. FV messages are pinned to English
 - `DbUpdateConcurrencyException` → 409 `COMMON.CONCURRENCY_CONFLICT`; malformed JSON → 400 `COMMON.MALFORMED_REQUEST`
+- **User data is any-language:** attribute keys (`AttributeKey.Normalize`) and tenant slugs keep Unicode letters/marks/digits (`\p{L}\p{M}\p{N}`), never `a-z0-9` only — covered by `AttributeKeyTests` and `MultilingualDataTests`
 - Status/enum fields in DTOs are already code-like strings (`active`, `in-stock`, `Completed`) — the UI translates them too
 
 ## Key rules (see [[Coding Rules & Conventions]] for the full list)

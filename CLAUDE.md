@@ -22,6 +22,8 @@ npm start            # Dev server (ng serve, default http://localhost:4200)
 npm run build        # Production build
 npm test             # Unit tests (Karma)
 npm run watch        # Build in watch mode
+npm run i18n:check   # Fails if en/ar keys differ or a backend ErrorCodes value has no translation
+npm run e2e          # Playwright: localization audit of every screen (en+ar) + feature tests; needs Postgres
 ```
 
 ### Backend

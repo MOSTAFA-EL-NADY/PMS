@@ -1,39 +1,41 @@
+<ng-container *transloco="let t">
 <div class="main-panel">
   <div class="page-header">
     <div>
-      <div class="breadcrumb"><span>Home</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>Customers</span></div>
-      <h1 class="page-title">Customers</h1>
+      <div class="breadcrumb"><span>{{ t('common.home') }}</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>{{ t('nav.customers') }}</span></div>
+      <h1 class="page-title">{{ t('nav.customers') }}</h1>
     </div>
     <button class="btn-primary">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      Add Customer
+      {{ t('customers.add') }}
     </button>
   </div>
 
   <!-- KPI row -->
   <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:24px">
-    <div class="kpi-card accent-teal"><div class="kpi-label">Total Customers</div><div class="kpi-value">{{totalCustomers}}</div></div>
-    <div class="kpi-card accent-pink"><div class="kpi-label">Platinum Members</div><div class="kpi-value">{{platinumCount}}</div></div>
-    <div class="kpi-card accent-orange"><div class="kpi-label">Avg. Lifetime Spend</div><div class="kpi-value">${{avgSpend}}</div></div>
-    <div class="kpi-card accent-blue"><div class="kpi-label">Total Loyalty Pts</div><div class="kpi-value">{{totalPoints}}</div></div>
+    <div class="kpi-card accent-teal"><div class="kpi-label">{{ t('customers.kpi.total') }}</div><div class="kpi-value">{{ totalCustomers | appNumber }}</div></div>
+    <div class="kpi-card accent-pink"><div class="kpi-label">{{ t('customers.kpi.platinum') }}</div><div class="kpi-value">{{ platinumCount | appNumber }}</div></div>
+    <div class="kpi-card accent-orange"><div class="kpi-label">{{ t('customers.kpi.avgSpend') }}</div><div class="kpi-value">{{ avgSpend | money }}</div></div>
+    <div class="kpi-card accent-blue"><div class="kpi-label">{{ t('customers.kpi.points') }}</div><div class="kpi-value">{{ totalPoints | appNumber }}</div></div>
   </div>
 
   <!-- Filters -->
   <div class="filters-bar" style="margin-bottom:24px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
     <div class="search-bar" style="flex:1;max-width:320px;height:40px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-      <input [(ngModel)]="searchQuery" placeholder="Search by name or email…">
+      <input [(ngModel)]="searchQuery" [placeholder]="t('customers.searchPlaceholder')">
     </div>
     <div class="tier-pills">
-      @for (t of tiers; track t) {
-        <button class="filter-pill" [class.active]="tierFilter===t" (click)="tierFilter=t">{{t}}</button>
+      <!-- Loop variable is `tier`, not `t`: `t` is the translate function in this template. -->
+      @for (tier of tiers; track tier) {
+        <button class="filter-pill" [class.active]="tierFilter===tier" (click)="tierFilter=tier">{{ tier === 'All' ? t('common.all') : t('customers.tier.' + tier) }}</button>
       }
     </div>
   </div>
 
   <div class="card">
     <table class="data-table">
-      <thead><tr><th>Customer</th><th>Phone</th><th>Orders</th><th>Spent</th><th>Loyalty Pts</th><th>Tier</th><th>Last Purchase</th></tr></thead>
+      <thead><tr><th>{{ t('sales.customer') }}</th><th>{{ t('customers.phone') }}</th><th>{{ t('customers.orders') }}</th><th>{{ t('customers.spent') }}</th><th>{{ t('customers.points') }}</th><th>{{ t('customers.tierLabel') }}</th><th>{{ t('customers.lastPurchase') }}</th></tr></thead>
       <tbody>
         @for (c of filtered; track c.id) {
           <tr>
@@ -43,15 +45,16 @@
                 <div><div style="font-weight:500">{{c.name}}</div><div style="font-size:11px;color:var(--text-muted)">{{c.email}}</div></div>
               </div>
             </td>
-            <td class="td-muted">{{c.phone}}</td>
-            <td style="font-weight:500">{{c.totalOrders}}</td>
-            <td style="font-weight:600">${{c.totalSpent.toLocaleString()}}</td>
-            <td>{{c.loyaltyPoints.toLocaleString()}}</td>
-            <td><span class="badge" [class]="tierBadgeClass(c.tier)">{{c.tier}}</span></td>
-            <td class="td-muted">{{c.lastPurchase}}</td>
+            <td class="td-muted" dir="ltr">{{c.phone}}</td>
+            <td style="font-weight:500">{{ c.totalOrders | appNumber }}</td>
+            <td style="font-weight:600">{{ c.totalSpent | money }}</td>
+            <td>{{ c.loyaltyPoints | appNumber }}</td>
+            <td><span class="badge" [class]="tierBadgeClass(c.tier)">{{ t('customers.tier.' + c.tier) }}</span></td>
+            <td class="td-muted">{{ c.lastPurchase | appDate }}</td>
           </tr>
         }
       </tbody>
     </table>
   </div>
 </div>
+</ng-container>

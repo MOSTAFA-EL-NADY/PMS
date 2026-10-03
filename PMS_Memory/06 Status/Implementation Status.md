@@ -35,7 +35,7 @@ tags:
 | Settings | 🔴 | 🟠 | |
 | NgRx (cart/session/store context) | — | 🔴 | currently plain signals/services, per [[Frontend Architecture]] |
 | [[Offline Sync]] | 🔴 | 🔴 | |
-| Localization (AR/EN) | 🟢 | 🟡 | backend done (coded error contract, `Users.PreferredLanguage`, `PUT /api/auth/me/preferences`). Frontend: Transloco + language switcher + translated API errors + RTL layout done; all real-API screens (auth, shell, products, inventory, stores, categories) fully translated. Locale-aware date/number/money formatting done (tenant currency). Mock screens still English |
+| Localization (AR/EN) | 🟢 | 🟡 | backend done (coded error contract, `Users.PreferredLanguage`, `PUT /api/auth/me/preferences`). Frontend: **every screen** (real-API and mock) fully translated, RTL, locale-aware date/number/money/percent formatting. User data may be in any language (Unicode attribute keys, tenant slugs, variant SKUs; Arabic comma accepted in the variant generator). Verified by the Playwright suite (`npm run e2e`) |
 
 ## Partial-implementation gaps within "done" modules
 - Product variants: done — full size×color matrix with per-variant SKU/barcode/pricing, generator UI, and deactivate-on-omit (see [[Product Catalog]])
@@ -54,7 +54,8 @@ tags:
 - File storage is **local disk** (`LocalFileStorageService` → `wwwroot/uploads/`, gitignored) — deliberate offline-first choice; blob storage means a new `IFileStorageService` implementation and nothing else
 - CI/CD workflows — referenced in docs (`.github/workflows/`) but not present in the repo
 - Frontend unit tests (Karma) — none written yet
-- Backend tests: `dotnet test` runs 35 (8 unit + 27 integration). Integration tests use `CustomWebApplicationFactory` against a Testing env where the seeder does **not** run, so each test creates its own category/products
+- **E2E (Playwright, `src/Frontend/e2e`)**: 13 tests — a localization audit that renders every route + dialog in en and ar and fails on untranslated text or raw keys (data allow-listed), a scanner self-test, and an Arabic-data walkthrough of every implemented feature (register, categories/attributes, product variant matrix, stores, inventory add/adjust/transfer/history/reorder, translated server+client errors, per-user language across reload and re-login). Runs against the real API + Postgres; creates throwaway `e2e-*@example.test` tenants in the dev DB
+- Backend tests: `dotnet test` runs 52 (20 unit + 32 integration, incl. multilingual-data round-trips). Integration tests use `CustomWebApplicationFactory` against a Testing env where the seeder does **not** run, so each test creates its own category/products
 - ⚠️ **Integration tests run on EF Core InMemory, which enforces no FKs and no unique indexes.** Anything whose correctness depends on a DB constraint (tenant FKs, unique SKU/barcode, unique attribute values) is *not* covered by `dotnet test` and must be asserted another way — either explicitly in the test, or via `DbScripts/VerifyTenantIsolation.sql` against real Postgres. A test that "passes" here is not evidence the constraint works.
 
 ## How to use this note

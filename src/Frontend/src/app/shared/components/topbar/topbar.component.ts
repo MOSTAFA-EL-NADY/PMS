@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { AuthService } from '../../../core/auth/auth.service';
+import { initialsOf } from '../../utils/initials';
 import { LanguageSwitcherComponent } from '../language-switcher/language-switcher.component';
 
 @Component({
@@ -16,12 +17,9 @@ export class TopbarComponent {
   private router = inject(Router);
 
   readonly user = this.auth.user;
-  readonly userName = computed(() => this.user()?.username ?? 'User');
-  readonly tenantName = computed(() => this.user()?.tenantName ?? 'Store');
-  readonly initials = computed(() => {
-    const name = this.user()?.username ?? 'U';
-    return name.split(' ').filter(Boolean).map(p => p[0]).join('').slice(0, 2).toUpperCase() || 'U';
-  });
+  readonly userName = computed(() => this.user()?.username ?? '');
+  readonly tenantName = computed(() => this.user()?.tenantName ?? '');
+  readonly initials = computed(() => initialsOf(this.user()?.username));
 
   logout() {
     this.auth.logout();

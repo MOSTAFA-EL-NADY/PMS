@@ -99,7 +99,8 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
 
     private async Task<string> GenerateUniqueSlugAsync(string name, CancellationToken ct)
     {
-        var baseSlug = Regex.Replace(name.Trim().ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
+        // Keep letters in any script: an Arabic organization name gets an Arabic slug, not "tenant".
+        var baseSlug = Regex.Replace(name.Trim().ToLowerInvariant(), @"[^\p{L}\p{M}\p{N}]+", "-").Trim('-');
         if (string.IsNullOrEmpty(baseSlug)) baseSlug = "tenant";
         var slug = baseSlug;
         var i = 1;

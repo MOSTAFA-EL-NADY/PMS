@@ -1,18 +1,19 @@
+<ng-container *transloco="let t">
 <div class="main-panel">
   <div class="page-header">
     <div>
-      <div class="breadcrumb"><span>Management</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>Settings</span></div>
-      <h1 class="page-title">Settings</h1>
+      <div class="breadcrumb"><span>{{ t('common.management') }}</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>{{ t('nav.settings') }}</span></div>
+      <h1 class="page-title">{{ t('nav.settings') }}</h1>
     </div>
-    <button class="btn-primary">Save Changes</button>
+    <button class="btn-primary">{{ t('settings.saveChanges') }}</button>
   </div>
 
   <div class="settings-layout">
     <!-- Left nav -->
     <div class="settings-nav">
-      @for (s of sections; track s.id) {
-        <button class="settings-nav-item" [class.active]="activeSection===s.id" (click)="activeSection=s.id">
-          {{s.label}}
+      @for (s of sections; track s) {
+        <button class="settings-nav-item" [class.active]="activeSection===s" (click)="activeSection=s">
+          {{ t('settings.sections.' + s) }}
         </button>
       }
     </div>
@@ -21,22 +22,25 @@
     <div class="settings-content">
       @if (activeSection === 'general') {
         <div class="settings-section">
-          <h2 class="section-title">General Settings</h2>
+          <h2 class="section-title">{{ t('settings.general.title') }}</h2>
           <div class="settings-group">
-            <div class="form-group"><label class="form-label">Store Name</label><input class="form-input" [(ngModel)]="storeName"></div>
-            <div class="form-group"><label class="form-label">Currency</label>
+            <div class="form-group"><label class="form-label">{{ t('stores.name') }}</label><input class="form-input" [(ngModel)]="storeName"></div>
+            <div class="form-group"><label class="form-label">{{ t('fields.currencyCode') }}</label>
               <select class="form-select" [(ngModel)]="currency">
-                <option value="USD">USD — US Dollar</option>
-                <option value="EUR">EUR — Euro</option>
-                <option value="GBP">GBP — British Pound</option>
+                <!-- Currency names come from Intl, so they follow the UI language. -->
+                @for (code of currencies; track code) { <option [value]="code">{{ code }} — {{ currencyName(code) }}</option> }
               </select>
             </div>
-            <div class="form-group"><label class="form-label">Timezone</label>
-              <select class="form-select" [(ngModel)]="timezone">
+            <div class="form-group"><label class="form-label">{{ t('settings.general.timezone') }}</label>
+              <!-- IANA time zone ids are technical identifiers, shown as-is in every language. -->
+              <select class="form-select" [(ngModel)]="timezone" dir="ltr">
                 <option>America/New_York</option>
                 <option>America/Chicago</option>
                 <option>America/Los_Angeles</option>
                 <option>Europe/London</option>
+                <option>Africa/Cairo</option>
+                <option>Asia/Riyadh</option>
+                <option>Asia/Dubai</option>
               </select>
             </div>
           </div>
@@ -45,16 +49,16 @@
 
       @if (activeSection === 'taxes') {
         <div class="settings-section">
-          <h2 class="section-title">Tax Settings</h2>
+          <h2 class="section-title">{{ t('settings.sections.taxes') }}</h2>
           <div class="settings-group">
-            <div class="form-group"><label class="form-label">Default Tax Rate (%)</label><input class="form-input" type="number" [(ngModel)]="taxRate" min="0" max="100"></div>
+            <div class="form-group"><label class="form-label">{{ t('settings.taxes.defaultRate') }}</label><input class="form-input" type="number" [(ngModel)]="taxRate" min="0" max="100"></div>
             <div class="toggle-row">
-              <div><div style="font-weight:500">Include tax in price display</div><div style="font-size:12px;color:var(--text-muted)">Show prices inclusive of tax on receipts</div></div>
-              <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+              <div><div style="font-weight:500">{{ t('settings.taxes.inclusive') }}</div><div style="font-size:12px;color:var(--text-muted)">{{ t('settings.taxes.inclusiveHint') }}</div></div>
+              <label class="toggle" [attr.aria-label]="t('settings.taxes.inclusive')"><input type="checkbox"><span class="toggle-slider"></span></label>
             </div>
             <div class="toggle-row">
-              <div><div style="font-weight:500">Auto-calculate tax at checkout</div><div style="font-size:12px;color:var(--text-muted)">Automatically apply tax to all transactions</div></div>
-              <label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+              <div><div style="font-weight:500">{{ t('settings.taxes.auto') }}</div><div style="font-size:12px;color:var(--text-muted)">{{ t('settings.taxes.autoHint') }}</div></div>
+              <label class="toggle" [attr.aria-label]="t('settings.taxes.auto')"><input type="checkbox" checked><span class="toggle-slider"></span></label>
             </div>
           </div>
         </div>
@@ -62,12 +66,12 @@
 
       @if (activeSection === 'payments') {
         <div class="settings-section">
-          <h2 class="section-title">Payment Methods</h2>
+          <h2 class="section-title">{{ t('settings.sections.payments') }}</h2>
           <div class="pm-list">
-            @for (pm of [['Cash','Enabled'],['Credit/Debit Card','Enabled'],['Digital Wallet','Enabled'],['Bank Transfer','Disabled']]; track pm[0]) {
+            @for (pm of paymentMethods; track pm.code) {
               <div class="pm-item">
-                <div><div style="font-weight:500">{{pm[0]}}</div></div>
-                <span class="badge" [class]="pm[1]==='Enabled'?'badge-success':'badge-error'">{{pm[1]}}</span>
+                <div><div style="font-weight:500">{{ t('settings.payments.' + pm.code) }}</div></div>
+                <span class="badge" [class]="pm.enabled?'badge-success':'badge-error'">{{ t(pm.enabled ? 'settings.payments.enabled' : 'settings.payments.disabled') }}</span>
               </div>
             }
           </div>
@@ -76,20 +80,21 @@
 
       @if (activeSection === 'categories') {
         <div class="settings-section">
-          <h2 class="section-title">Categories & Attributes</h2>
+          <h2 class="section-title">{{ t('categories.breadcrumb') }}</h2>
           <app-categories [embedded]="true" [showHeader]="false"></app-categories>
         </div>
       }
 
       @if (activeSection !== 'general' && activeSection !== 'taxes' && activeSection !== 'payments' && activeSection !== 'categories') {
         <div class="settings-section">
-          <h2 class="section-title">{{getActiveSectionLabel()}}</h2>
+          <h2 class="section-title">{{ t('settings.sections.' + activeSection) }}</h2>
           <div class="placeholder-msg">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="48" height="48"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-            <p>{{getActiveSectionLabel()}} settings are coming soon.</p>
+            <p>{{ t('settings.comingSoon', { section: t('settings.sections.' + activeSection) }) }}</p>
           </div>
         </div>
       }
     </div>
   </div>
 </div>
+</ng-container>

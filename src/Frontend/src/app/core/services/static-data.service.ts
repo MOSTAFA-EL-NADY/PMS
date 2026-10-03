@@ -30,9 +30,12 @@ export interface Customer {
   tier: 'Bronze' | 'Silver' | 'Gold' | 'Platinum'; joinDate: string; lastPurchase: string;
 }
 
+export type PaymentMethod = 'cash' | 'card' | 'wallet';
+
 export interface SalesOrder {
-  id: string; time: string; customer: string; items: number;
-  total: number; status: 'Completed' | 'Pending' | 'Returned'; paymentMethod: string;
+  /** ISO timestamp; formatted per language. `customer: null` = walk-in. */
+  id: string; at: string; customer: string | null; items: number;
+  total: number; status: 'Completed' | 'Pending' | 'Returned'; paymentMethod: PaymentMethod;
 }
 
 export interface PurchaseOrder {
@@ -46,20 +49,24 @@ export interface Supplier {
 }
 
 export interface Promotion {
-  id: number; name: string; type: 'Percentage' | 'Fixed' | 'Buy X Get Y' | 'Bundle';
+  id: number; name: string; type: 'percentage' | 'fixed' | 'buyXGetY' | 'bundle';
   value: number; startDate: string; endDate: string;
   status: 'Active' | 'Scheduled' | 'Expired'; usageCount: number;
 }
 
 export interface Return {
-  id: string; orderId: string; customer: string; date: string;
-  items: number; refundAmount: number; reason: string;
-  status: 'Pending' | 'Approved' | 'Rejected' | 'Completed'; condition: string;
+  /** `customer: null` = walk-in. */
+  id: string; orderId: string; customer: string | null; date: string;
+  items: number; refundAmount: number;
+  reason: 'wrongSize' | 'defective' | 'changedMind' | 'wrongItem' | 'notAsDescribed';
+  status: 'Pending' | 'Approved' | 'Rejected' | 'Completed';
+  condition: 'good' | 'likeNew' | 'damaged' | 'poor';
 }
 
 export interface User {
-  id: number; name: string; email: string; role: string;
-  store: string; status: 'Active' | 'Inactive'; lastLogin: string; initials: string;
+  /** `role` matches the seeded role names; `store: null` = all stores. */
+  id: number; name: string; email: string; role: 'Admin' | 'Manager' | 'Cashier';
+  store: string | null; status: 'Active' | 'Inactive'; lastLogin: string; initials: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -85,7 +92,7 @@ export class StaticDataService {
     return key
       .trim()
       .toLowerCase()
-      .replace(/[^a-z0-9_-]/g, '')
+      .replace(/[^\p{L}\p{M}\p{N}_-]/gu, '')
       .replace(/_+/g, '_')
       .replace(/-+/g, '-');
   }
@@ -171,14 +178,14 @@ export class StaticDataService {
   ];
 
   readonly recentSales: SalesOrder[] = [
-    { id:'#POS-0421', time:'2:32 PM', customer:'Sarah Johnson', items:3, total:145.80, status:'Completed', paymentMethod:'Card' },
-    { id:'#POS-0420', time:'2:18 PM', customer:'Walk-in',       items:1, total:89.99,  status:'Completed', paymentMethod:'Cash' },
-    { id:'#POS-0419', time:'2:05 PM', customer:'Emma Williams', items:5, total:312.50, status:'Completed', paymentMethod:'Card' },
-    { id:'#POS-0418', time:'1:47 PM', customer:'Walk-in',       items:2, total:67.20,  status:'Pending',   paymentMethod:'Wallet' },
-    { id:'#POS-0417', time:'1:30 PM', customer:'Noah Anderson', items:4, total:228.00, status:'Completed', paymentMethod:'Card' },
-    { id:'#POS-0416', time:'1:12 PM', customer:'Walk-in',       items:1, total:45.00,  status:'Completed', paymentMethod:'Cash' },
-    { id:'#POS-0415', time:'12:55 PM',customer:'Ava Martinez',  items:2, total:175.00, status:'Completed', paymentMethod:'Card' },
-    { id:'#POS-0414', time:'12:30 PM',customer:'Walk-in',       items:3, total:98.50,  status:'Returned',  paymentMethod:'Cash' },
+    { id:'#POS-0421', at:'2026-03-01T14:32:00', customer:'Sarah Johnson', items:3, total:145.80, status:'Completed', paymentMethod:'card' },
+    { id:'#POS-0420', at:'2026-03-01T14:18:00', customer:null,            items:1, total:89.99,  status:'Completed', paymentMethod:'cash' },
+    { id:'#POS-0419', at:'2026-03-01T14:05:00', customer:'Emma Williams', items:5, total:312.50, status:'Completed', paymentMethod:'card' },
+    { id:'#POS-0418', at:'2026-03-01T13:47:00', customer:null,            items:2, total:67.20,  status:'Pending',   paymentMethod:'wallet' },
+    { id:'#POS-0417', at:'2026-03-01T13:30:00', customer:'Noah Anderson', items:4, total:228.00, status:'Completed', paymentMethod:'card' },
+    { id:'#POS-0416', at:'2026-03-01T13:12:00', customer:null,            items:1, total:45.00,  status:'Completed', paymentMethod:'cash' },
+    { id:'#POS-0415', at:'2026-03-01T12:55:00', customer:'Ava Martinez',  items:2, total:175.00, status:'Completed', paymentMethod:'card' },
+    { id:'#POS-0414', at:'2026-03-01T12:30:00', customer:null,            items:3, total:98.50,  status:'Returned',  paymentMethod:'cash' },
   ];
 
   readonly purchaseOrders: PurchaseOrder[] = [
@@ -200,21 +207,21 @@ export class StaticDataService {
   ];
 
   readonly promotions: Promotion[] = [
-    { id:1, name:'Spring Sale 2026',       type:'Percentage',  value:20, startDate:'2026-03-01', endDate:'2026-03-31', status:'Scheduled', usageCount:0     },
-    { id:2, name:'Clearance Discount',     type:'Percentage',  value:30, startDate:'2026-02-15', endDate:'2026-03-15', status:'Active',    usageCount:142   },
-    { id:3, name:'Buy 2 Get 1 Free',       type:'Buy X Get Y', value:0,  startDate:'2026-02-01', endDate:'2026-02-28', status:'Expired',   usageCount:89    },
-    { id:4, name:'Loyalty Member Discount',type:'Percentage',  value:10, startDate:'2026-01-01', endDate:'2026-12-31', status:'Active',    usageCount:534   },
-    { id:5, name:'New Collection Bundle',  type:'Bundle',      value:15, startDate:'2026-03-10', endDate:'2026-04-10', status:'Scheduled', usageCount:0     },
-    { id:6, name:'Flash Sale Friday',      type:'Fixed',       value:5,  startDate:'2026-02-28', endDate:'2026-02-28', status:'Expired',   usageCount:67    },
+    { id:1, name:'Spring Sale 2026',       type:'percentage', value:20, startDate:'2026-03-01', endDate:'2026-03-31', status:'Scheduled', usageCount:0     },
+    { id:2, name:'Clearance Discount',     type:'percentage', value:30, startDate:'2026-02-15', endDate:'2026-03-15', status:'Active',    usageCount:142   },
+    { id:3, name:'Buy 2 Get 1 Free',       type:'buyXGetY',   value:0,  startDate:'2026-02-01', endDate:'2026-02-28', status:'Expired',   usageCount:89    },
+    { id:4, name:'Loyalty Member Discount',type:'percentage', value:10, startDate:'2026-01-01', endDate:'2026-12-31', status:'Active',    usageCount:534   },
+    { id:5, name:'New Collection Bundle',  type:'bundle',     value:15, startDate:'2026-03-10', endDate:'2026-04-10', status:'Scheduled', usageCount:0     },
+    { id:6, name:'Flash Sale Friday',      type:'fixed',      value:5,  startDate:'2026-02-28', endDate:'2026-02-28', status:'Expired',   usageCount:67    },
   ];
 
   readonly returns: Return[] = [
-    { id:'RET-001', orderId:'#POS-0380', customer:'Sarah Johnson', date:'2026-02-27', items:1, refundAmount:45.00, reason:'Wrong Size',       status:'Completed', condition:'Good'     },
-    { id:'RET-002', orderId:'#POS-0365', customer:'Michael Chen',  date:'2026-02-26', items:2, refundAmount:120.50,reason:'Defective Item',    status:'Approved',  condition:'Damaged'  },
-    { id:'RET-003', orderId:'#POS-0341', customer:'Walk-in',       date:'2026-02-25', items:1, refundAmount:75.00, reason:'Changed Mind',      status:'Pending',   condition:'Good'     },
-    { id:'RET-004', orderId:'#POS-0312', customer:'Emma Williams', date:'2026-02-24', items:3, refundAmount:285.00,reason:'Wrong Item Shipped', status:'Completed', condition:'Like New' },
-    { id:'RET-005', orderId:'#POS-0298', customer:'James Brown',   date:'2026-02-23', items:1, refundAmount:30.00, reason:'Not as Described',  status:'Rejected',  condition:'Poor'     },
-    { id:'RET-006', orderId:'#POS-0275', customer:'Olivia Davis',  date:'2026-02-22', items:2, refundAmount:160.00,reason:'Defective Item',    status:'Pending',   condition:'Damaged'  },
+    { id:'RET-001', orderId:'#POS-0380', customer:'Sarah Johnson', date:'2026-02-27', items:1, refundAmount:45.00,  reason:'wrongSize',      status:'Completed', condition:'good'    },
+    { id:'RET-002', orderId:'#POS-0365', customer:'Michael Chen',  date:'2026-02-26', items:2, refundAmount:120.50, reason:'defective',      status:'Approved',  condition:'damaged' },
+    { id:'RET-003', orderId:'#POS-0341', customer:null,            date:'2026-02-25', items:1, refundAmount:75.00,  reason:'changedMind',    status:'Pending',   condition:'good'    },
+    { id:'RET-004', orderId:'#POS-0312', customer:'Emma Williams', date:'2026-02-24', items:3, refundAmount:285.00, reason:'wrongItem',      status:'Completed', condition:'likeNew' },
+    { id:'RET-005', orderId:'#POS-0298', customer:'James Brown',   date:'2026-02-23', items:1, refundAmount:30.00,  reason:'notAsDescribed', status:'Rejected',  condition:'poor'    },
+    { id:'RET-006', orderId:'#POS-0275', customer:'Olivia Davis',  date:'2026-02-22', items:2, refundAmount:160.00, reason:'defective',      status:'Pending',   condition:'damaged' },
   ];
 
   readonly users: User[] = [
@@ -223,31 +230,45 @@ export class StaticDataService {
     { id:3, name:'Mark Rivera',   email:'mark.r@pms.com',        role:'Cashier',  store:'Uptown Store',    status:'Active',   lastLogin:'2026-02-28', initials:'MR' },
     { id:4, name:'Lisa Patel',    email:'lisa.p@pms.com',        role:'Manager',  store:'Uptown Store',    status:'Active',   lastLogin:'2026-02-27', initials:'LP' },
     { id:5, name:'Tom Wilson',    email:'tom.w@pms.com',         role:'Cashier',  store:'Downtown Store',  status:'Inactive', lastLogin:'2026-02-10', initials:'TW' },
-    { id:6, name:'Admin User',    email:'admin@pms.com',         role:'Admin',    store:'All Stores',      status:'Active',   lastLogin:'2026-03-01', initials:'AU' },
+    { id:6, name:'Admin User',    email:'admin@pms.com',         role:'Admin',    store:null,              status:'Active',   lastLogin:'2026-03-01', initials:'AU' },
   ];
 
   readonly salesChartData = [35,48,42,65,72,88,55,40,58,50,78,92,100,60];
-  readonly salesChartLabels = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun','Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  /** Weekday codes → `common.weekdays.*`. */
+  readonly salesChartLabels = ['mon','tue','wed','thu','fri','sat','sun','mon','tue','wed','thu','fri','sat','sun'];
 
+  /** Raw numbers; screens format them per language/currency. Trends are percentages. */
   readonly kpiData = {
-    revenue:      { value: '$24,580', trend: '+12%', trendUp: true, compare: 'vs $21,200 last period' },
-    transactions: { value: '156',     trend: '+5%',  trendUp: true, compare: 'vs 148 last period' },
-    avgOrder:     { value: '$157.56', trend: '+2.8%',trendUp: true, compare: 'vs $153.20 last period' },
-    returns:      { value: '8',       trend: '-3%',  trendUp: false,compare: 'vs 12 last period' },
+    revenue:      { value: 24580,  previous: 21200,  trend: 12 },
+    transactions: { value: 156,    previous: 148,    trend: 5 },
+    avgOrder:     { value: 157.56, previous: 153.20, trend: 2.8 },
+    returns:      { value: 8,      previous: 12,     trend: -3 },
   };
 
-  readonly paymentMix = [
-    { label:'Cash',   pct: 44, color: 'var(--color-success)' },
-    { label:'Card',   pct: 34, color: 'var(--accent-blue)' },
-    { label:'Wallet', pct: 22, color: 'var(--accent-orange)' },
+  readonly reportKpis = {
+    revenue:      { value: 284320, previous: 253850, trend: 12 },
+    orders:       { value: 1847,   previous: 1726,   trend: 7 },
+    newCustomers: { value: 142,    previous: 138,    trend: 3.2 },
+    grossMargin:  { value: 58.4,   previous: 53.8,   trend: 8.5 },
+  };
+
+  /** Category names are data; shares are percentages. */
+  readonly salesByCategory: [string, number][] = [
+    ['Tops', 32], ['Bottoms', 24], ['Shoes', 18], ['Accessories', 14], ['Dresses', 8], ['Outerwear', 4],
+  ];
+
+  readonly paymentMix: { method: PaymentMethod; pct: number; color: string }[] = [
+    { method:'cash',   pct: 44, color: 'var(--color-success)' },
+    { method:'card',   pct: 34, color: 'var(--accent-blue)' },
+    { method:'wallet', pct: 22, color: 'var(--accent-orange)' },
   ];
 
   readonly topProducts = [
-    { name:'Classic T-Shirt',  sku:'TSH-CLS-001', qtySold:48, revenue:'$2,160', margin:65 },
-    { name:'Slim Fit Jeans',   sku:'JNS-SLM-004', qtySold:35, revenue:'$2,100', margin:52 },
-    { name:'Leather Belt',     sku:'BLT-LTH-012', qtySold:28, revenue:'$700',   margin:78 },
-    { name:'Summer Dress',     sku:'DRS-SMR-008', qtySold:22, revenue:'$1,760', margin:45 },
-    { name:'Canvas Sneakers',  sku:'SNK-CVS-015', qtySold:19, revenue:'$1,330', margin:58 },
+    { name:'Classic T-Shirt',  sku:'TSH-CLS-001', qtySold:48, revenue:2160, margin:65 },
+    { name:'Slim Fit Jeans',   sku:'JNS-SLM-004', qtySold:35, revenue:2100, margin:52 },
+    { name:'Leather Belt',     sku:'BLT-LTH-012', qtySold:28, revenue:700,  margin:78 },
+    { name:'Summer Dress',     sku:'DRS-SMR-008', qtySold:22, revenue:1760, margin:45 },
+    { name:'Canvas Sneakers',  sku:'SNK-CVS-015', qtySold:19, revenue:1330, margin:58 },
   ];
 
   readonly posCategories = ['All','Tops','Bottoms','Shoes','Accessories','Dresses','Outerwear','Activewear'];

@@ -17,7 +17,8 @@
     <h1 class="heading">{{ t('auth.register.title') }}</h1>
     <p class="subheading">{{ t('auth.register.subtitle') }}</p>
 
-    <form (ngSubmit)="register()" autocomplete="off">
+    <!-- novalidate: the browser's own "required" bubbles are in the browser's language, not the app's. -->
+    <form (ngSubmit)="register()" autocomplete="off" novalidate>
       <div class="form-group">
         <label class="form-label" for="org">{{ t('auth.register.organizationName') }}</label>
         <input class="form-input" id="org" [(ngModel)]="organizationName" name="org" [placeholder]="t('auth.register.organizationPlaceholder')" required>

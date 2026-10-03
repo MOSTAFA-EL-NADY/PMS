@@ -1,18 +1,30 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TitleCasePipe } from '@angular/common';
+import { TranslocoDirective } from '@jsverse/transloco';
 import { StaticDataService } from '../../core/services/static-data.service';
+import { AuthService } from '../../core/auth/auth.service';
+import { LocaleFormatService } from '../../core/i18n/locale-format.service';
+import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
+import { initialsOf } from '../../shared/utils/initials';
 
 interface CartItem { id: number; name: string; price: number; category: string; qty: number; sku: string; }
 
 @Component({
   selector: 'app-pos',
   standalone: true,
-  imports: [FormsModule, TitleCasePipe],
+  imports: [FormsModule, TranslocoDirective, ...LOCALE_PIPES],
   templateUrl: './pos.component.html',
   styleUrl: './pos.component.scss'
 })
 export class PosComponent implements OnInit {
+  private auth = inject(AuthService);
+  private format = inject(LocaleFormatService);
+
+  /** Signed-in cashier's initials. */
+  readonly initials = computed(() => initialsOf(this.auth.user()?.username ?? ''));
+
+  get currencySymbol(): string { return this.format.currencySymbol; }
+
   categories: string[] = [];
   activeCategory = 'All';
   products: any[] = [];

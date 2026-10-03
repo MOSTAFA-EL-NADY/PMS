@@ -1,17 +1,20 @@
 import { Component } from '@angular/core';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 import { FormsModule } from '@angular/forms';
 import { StaticDataService } from '../../core/services/static-data.service';
 
 @Component({
   selector: 'app-customers',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, TranslocoDirective, ...LOCALE_PIPES],
   templateUrl: './customers.component.html',
   styleUrl: './customers.component.scss'
 })
 export class CustomersComponent {
   searchQuery = '';
   tierFilter  = 'All';
+  /** Tier codes → `customers.tier.*` (`All` → `common.all`). */
   tiers = ['All','Bronze','Silver','Gold','Platinum'];
 
   constructor(public data: StaticDataService) {}
@@ -30,8 +33,8 @@ export class CustomersComponent {
 
   get totalCustomers()  { return this.data.customers.length; }
   get platinumCount()   { return this.data.customers.filter(c => c.tier === 'Platinum').length; }
-  get avgSpend()        { return (this.data.customers.reduce((s,c)=>s+c.totalSpent,0)/this.data.customers.length).toFixed(0); }
-  get totalPoints()     { return this.data.customers.reduce((s,c)=>s+c.loyaltyPoints,0).toLocaleString(); }
+  get avgSpend()        { return Math.round(this.data.customers.reduce((s,c)=>s+c.totalSpent,0)/this.data.customers.length); }
+  get totalPoints()     { return this.data.customers.reduce((s,c)=>s+c.loyaltyPoints,0); }
 
   getInitials(name: string): string {
     return name.split(' ').map(n => n[0]).join('');

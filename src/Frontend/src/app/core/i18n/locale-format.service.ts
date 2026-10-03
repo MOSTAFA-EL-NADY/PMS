@@ -13,13 +13,14 @@ const INTL_LOCALES: Record<AppLanguage, string> = {
   ar: 'ar-EG-u-nu-latn',
 };
 
-export type DateStyle = 'date' | 'dateTime';
+export type DateStyle = 'date' | 'dateTime' | 'time';
 
 // Explicit fields rather than `dateStyle: 'medium'`: in ar-EG that style is all-numeric
 // (03/10/2026), which reads ambiguously as day/month vs month/day. A month name never does.
 const DATE_OPTIONS: Record<DateStyle, Intl.DateTimeFormatOptions> = {
   date: { day: 'numeric', month: 'short', year: 'numeric' },
   dateTime: { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' },
+  time: { hour: 'numeric', minute: '2-digit' },
 };
 
 /**
@@ -55,6 +56,31 @@ export class LocaleFormatService {
       ? {}
       : { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits };
     return this.numberFormatter(options).format(value);
+  }
+
+  /** `value` is already a percentage (44 → "44%"). `signed` adds +/− for trends. */
+  percent(value: number | null | undefined, signed = false, fractionDigits = 0): string {
+    if (value === null || value === undefined || isNaN(value)) return '';
+    return this.numberFormatter({
+      style: 'percent',
+      maximumFractionDigits: fractionDigits,
+      ...(signed ? { signDisplay: 'exceptZero' as const } : {}),
+    }).format(value / 100);
+  }
+
+  /** The tenant currency's symbol in the active language, for input adornments. */
+  get currencySymbol(): string {
+    return this.numberFormatter({ style: 'currency', currency: this.currency })
+      .formatToParts(0).find(p => p.type === 'currency')?.value ?? this.currency;
+  }
+
+  /** Localized currency name, e.g. "US Dollar" / "دولار أمريكي". */
+  currencyName(code: string): string {
+    try {
+      return new Intl.DisplayNames(this.locale, { type: 'currency' }).of(code) ?? code;
+    } catch {
+      return code;
+    }
   }
 
   money(value: number | null | undefined, currency = this.currency): string {

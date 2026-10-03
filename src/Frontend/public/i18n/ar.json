@@ -194,7 +194,25 @@
     "all": "الكل",
     "search": "بحث",
     "export": "تصدير",
-    "import": "استيراد"
+    "import": "استيراد",
+    "home": "الرئيسية",
+    "viewAll": "عرض الكل",
+    "vsLastPeriod": "مقابل {{ value }} في الفترة السابقة",
+    "periods": {
+      "today": "اليوم",
+      "thisWeek": "هذا الأسبوع",
+      "thisMonth": "هذا الشهر",
+      "thisYear": "هذا العام"
+    },
+    "weekdays": {
+      "mon": "الإثنين",
+      "tue": "الثلاثاء",
+      "wed": "الأربعاء",
+      "thu": "الخميس",
+      "fri": "الجمعة",
+      "sat": "السبت",
+      "sun": "الأحد"
+    }
   },
   "stores": {
     "add": "إضافة فرع",
@@ -222,8 +240,8 @@
     "attributesHint": "حدد الخصائص التي ستستخدمها المنتجات داخل هذه الفئة.",
     "addAttribute": "إضافة خاصية",
     "attributeKey": "مفتاح الخاصية",
-    "attributeKeyPlaceholder": "مثال: size, color, voltage",
-    "attributeKeyHint": "يُستخدم كاسم للحقل (حروف إنجليزية/أرقام/_/-).",
+    "attributeKeyPlaceholder": "مثال: مقاس، لون، جهد",
+    "attributeKeyHint": "يُستخدم كاسم للحقل: حروف بأي لغة وأرقام و _ و -.",
     "attributeLabel": "اسم الخاصية المعروض",
     "attributeLabelPlaceholder": "مثال: المقاس، اللون، الجهد",
     "key": "المفتاح",
@@ -341,11 +359,11 @@
     "matrix": {
       "show": "توليد الأنواع",
       "hide": "إخفاء المولّد",
-      "hint": "أدخل القيم مفصولة بفواصل لكل خاصية. كل تركيبة تصبح نوعًا، ويتم تخطي الموجود منها.",
+      "hint": "أدخل قيم كل خاصية مفصولة بفواصل (، أو ,). كل تركيبة تصبح نوعًا، ويتم تخطي الموجود منها.",
       "skuPrefix": "بادئة رمز المنتج",
       "skuPrefixPlaceholder": "اتركها فارغة لاستخدام القيم وحدها",
       "exampleSku": "مثال لرمز المنتج:",
-      "valuesPlaceholder": "مثال: S, M, L",
+      "valuesPlaceholder": "مثال: صغير، وسط، كبير",
       "combinations": "عدد التركيبات: {{ count }}",
       "noValues": "لم يتم إدخال قيم",
       "generate": "توليد",
@@ -378,5 +396,244 @@
     "validation": {
       "variantRequired": "أضف نوعًا واحدًا على الأقل له رمز منتج."
     }
+  },
+  "roles": {
+    "Admin": "مدير النظام",
+    "Manager": "مدير",
+    "Cashier": "كاشير"
+  },
+  "dashboard": {
+    "kpi": {
+      "revenue": "إيرادات اليوم",
+      "transactions": "المعاملات",
+      "avgOrder": "متوسط قيمة الطلب",
+      "returns": "مرتجعات اليوم"
+    },
+    "salesTrend": "اتجاه المبيعات",
+    "comparedToPrevious": "مقارنة بالفترة السابقة",
+    "lowStockAlerts": "تنبيهات انخفاض المخزون",
+    "recentSales": "أحدث المبيعات",
+    "viewAllSales": "عرض كل المبيعات",
+    "paymentMix": "توزيع طرق الدفع",
+    "topProducts": "الأكثر مبيعًا",
+    "viewAllProducts": "عرض كل المنتجات"
+  },
+  "sales": {
+    "time": "الوقت",
+    "orderId": "رقم الطلب",
+    "customer": "العميل",
+    "walkIn": "عميل عابر",
+    "itemsCount": "عدد القطع: {{ count }}",
+    "paymentMethod": "طريقة الدفع",
+    "qtySold": "الكمية المباعة",
+    "revenue": "الإيرادات",
+    "margin": "هامش الربح",
+    "status": {
+      "Completed": "مكتمل",
+      "Pending": "قيد الانتظار",
+      "Returned": "مرتجع"
+    },
+    "payment": {
+      "cash": "نقدي",
+      "card": "بطاقة",
+      "wallet": "محفظة إلكترونية"
+    }
+  },
+  "reports": {
+    "title": "التقارير والتحليلات",
+    "tabs": {
+      "sales": "المبيعات",
+      "inventory": "المخزون",
+      "customers": "العملاء",
+      "profitability": "الربحية"
+    },
+    "kpi": {
+      "revenue": "إجمالي الإيرادات",
+      "orders": "إجمالي الطلبات",
+      "newCustomers": "عملاء جدد",
+      "grossMargin": "إجمالي هامش الربح"
+    },
+    "revenueTrend": "اتجاه الإيرادات",
+    "salesByCategory": "المبيعات حسب الفئة",
+    "allTransactions": "كل المعاملات"
+  },
+  "customers": {
+    "add": "إضافة عميل",
+    "kpi": {
+      "total": "إجمالي العملاء",
+      "platinum": "أعضاء البلاتيني",
+      "avgSpend": "متوسط إنفاق العميل",
+      "points": "إجمالي نقاط الولاء"
+    },
+    "searchPlaceholder": "ابحث بالاسم أو البريد الإلكتروني…",
+    "tier": {
+      "Bronze": "برونزي",
+      "Silver": "فضي",
+      "Gold": "ذهبي",
+      "Platinum": "بلاتيني"
+    },
+    "phone": "الهاتف",
+    "orders": "الطلبات",
+    "spent": "الإنفاق",
+    "points": "نقاط الولاء",
+    "tierLabel": "الفئة",
+    "lastPurchase": "آخر شراء"
+  },
+  "purchases": {
+    "title": "أوامر الشراء",
+    "new": "أمر شراء جديد",
+    "status": {
+      "Pending": "قيد الانتظار",
+      "Ordered": "تم الطلب",
+      "Partial": "استلام جزئي",
+      "Received": "تم الاستلام"
+    },
+    "searchPlaceholder": "ابحث برقم أمر الشراء أو المورد…",
+    "poNumber": "رقم أمر الشراء",
+    "supplier": "المورد",
+    "orderDate": "تاريخ الطلب",
+    "expected": "التاريخ المتوقع"
+  },
+  "suppliers": {
+    "add": "إضافة مورد",
+    "searchPlaceholder": "ابحث عن الموردين…",
+    "contact": "جهة الاتصال",
+    "totalSpent": "إجمالي المدفوع",
+    "rating": "التقييم",
+    "ratingOf": "التقييم {{ rating }} من 5"
+  },
+  "pricing": {
+    "breadcrumb": "الأسعار",
+    "title": "الأسعار والعروض",
+    "new": "عرض جديد",
+    "status": {
+      "Active": "نشط",
+      "Scheduled": "مجدول",
+      "Expired": "منتهي"
+    },
+    "type": {
+      "percentage": "نسبة مئوية",
+      "fixed": "مبلغ ثابت",
+      "buyXGetY": "اشترِ X واحصل على Y",
+      "bundle": "باقة"
+    },
+    "amountOff": "خصم {{ value }}",
+    "buyXGetY": "اشترِ {{ buy }} واحصل على {{ free }} مجانًا",
+    "usedTimes": "عدد مرات الاستخدام: {{ count }}",
+    "name": "اسم العرض",
+    "namePlaceholder": "مثال: تخفيضات الربيع 2026",
+    "startDate": "تاريخ البدء",
+    "endDate": "تاريخ الانتهاء",
+    "create": "إنشاء العرض"
+  },
+  "returns": {
+    "title": "المرتجعات والاستبدال",
+    "new": "مرتجع جديد",
+    "kpi": {
+      "total": "إجمالي المرتجعات",
+      "refunded": "إجمالي المبالغ المستردة"
+    },
+    "status": {
+      "Pending": "قيد الانتظار",
+      "Approved": "مقبول",
+      "Rejected": "مرفوض",
+      "Completed": "مكتمل"
+    },
+    "searchPlaceholder": "ابحث برقم المرتجع أو الطلب…",
+    "returnId": "رقم المرتجع",
+    "condition": "حالة المنتج",
+    "refund": "المبلغ المسترد",
+    "reasons": {
+      "wrongSize": "مقاس غير مناسب",
+      "defective": "منتج معيب",
+      "changedMind": "غيّر رأيه",
+      "wrongItem": "تم شحن منتج خاطئ",
+      "notAsDescribed": "غير مطابق للوصف"
+    },
+    "conditions": {
+      "good": "جيدة",
+      "likeNew": "كالجديد",
+      "damaged": "تالف",
+      "poor": "سيئة"
+    }
+  },
+  "users": {
+    "title": "المستخدمون والأدوار",
+    "add": "إضافة مستخدم",
+    "addTitle": "إضافة مستخدم جديد",
+    "searchPlaceholder": "ابحث عن المستخدمين…",
+    "user": "المستخدم",
+    "role": "الدور",
+    "lastLogin": "آخر تسجيل دخول",
+    "allStores": "كل الفروع",
+    "fullName": "الاسم الكامل",
+    "create": "إنشاء المستخدم"
+  },
+  "settings": {
+    "saveChanges": "حفظ التغييرات",
+    "sections": {
+      "general": "عام",
+      "stores": "الفروع",
+      "payments": "طرق الدفع",
+      "taxes": "إعدادات الضرائب",
+      "categories": "الفئات والخصائص",
+      "receipts": "الإيصالات",
+      "integrations": "التكاملات",
+      "security": "الأمان"
+    },
+    "general": {
+      "title": "الإعدادات العامة",
+      "timezone": "المنطقة الزمنية"
+    },
+    "taxes": {
+      "defaultRate": "نسبة الضريبة الافتراضية (%)",
+      "inclusive": "عرض الأسعار شاملة الضريبة",
+      "inclusiveHint": "إظهار الأسعار شاملة الضريبة في الإيصالات",
+      "auto": "حساب الضريبة تلقائيًا عند الدفع",
+      "autoHint": "تطبيق الضريبة تلقائيًا على كل المعاملات"
+    },
+    "payments": {
+      "cash": "نقدي",
+      "card": "بطاقة ائتمان/خصم",
+      "wallet": "محفظة إلكترونية",
+      "bankTransfer": "تحويل بنكي",
+      "enabled": "مفعّل",
+      "disabled": "معطّل"
+    },
+    "comingSoon": "إعدادات {{ section }} قادمة قريبًا."
+  },
+  "pos": {
+    "scanPlaceholder": "امسح الباركود أو ابحث عن منتج…",
+    "payShortcut": "F4 للدفع",
+    "variantsCount": "عدد الأنواع: {{ count }}",
+    "cart": "السلة",
+    "emptyCart": "امسح المنتجات أو اضغط عليها للبدء",
+    "decrease": "تقليل الكمية",
+    "increase": "زيادة الكمية",
+    "promoPlaceholder": "كود الخصم…",
+    "apply": "تطبيق",
+    "noDiscount": "بدون",
+    "subtotal": "المجموع الفرعي",
+    "discount": "الخصم ({{ pct }})",
+    "tax": "الضريبة ({{ pct }})",
+    "total": "الإجمالي",
+    "pay": "ادفع {{ amount }}",
+    "hold": "تعليق",
+    "void": "إلغاء",
+    "payment": "الدفع",
+    "totalDue": "المبلغ المستحق",
+    "amountTendered": "المبلغ المدفوع",
+    "exact": "المبلغ بالضبط",
+    "changeDue": "الباقي",
+    "completeSale": "إتمام البيع",
+    "success": "تم الدفع بنجاح!",
+    "orderNumber": "طلب رقم {{ id }}",
+    "receipt": {
+      "email": "بريد إلكتروني",
+      "sms": "رسالة نصية",
+      "print": "طباعة",
+      "skip": "تخطي"
+    },
+    "newTransaction": "عملية جديدة"
   }
 }

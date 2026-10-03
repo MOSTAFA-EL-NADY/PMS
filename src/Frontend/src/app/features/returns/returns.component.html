@@ -1,54 +1,56 @@
+<ng-container *transloco="let t">
 <div class="main-panel">
   <div class="page-header">
     <div>
-      <div class="breadcrumb"><span>Commerce</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>Returns</span></div>
-      <h1 class="page-title">Returns & Exchanges</h1>
+      <div class="breadcrumb"><span>{{ t('nav.groups.commerce') }}</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>{{ t('nav.returns') }}</span></div>
+      <h1 class="page-title">{{ t('returns.title') }}</h1>
     </div>
     <button class="btn-primary">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      New Return
+      {{ t('returns.new') }}
     </button>
   </div>
 
   <!-- Summary -->
   <div class="ret-summary">
-    <div class="ret-kpi"><div class="ret-val">{{data.returns.length}}</div><div class="ret-lbl">Total Returns</div></div>
-    <div class="ret-kpi"><div class="ret-val pending">{{pendingCount}}</div><div class="ret-lbl">Pending</div></div>
-    <div class="ret-kpi"><div class="ret-val success">{{completedCount}}</div><div class="ret-lbl">Completed</div></div>
-    <div class="ret-kpi"><div class="ret-val error">${{totalRefunds}}</div><div class="ret-lbl">Total Refunded</div></div>
+    <div class="ret-kpi"><div class="ret-val">{{ data.returns.length | appNumber }}</div><div class="ret-lbl">{{ t('returns.kpi.total') }}</div></div>
+    <div class="ret-kpi"><div class="ret-val pending">{{ pendingCount | appNumber }}</div><div class="ret-lbl">{{ t('returns.status.Pending') }}</div></div>
+    <div class="ret-kpi"><div class="ret-val success">{{ completedCount | appNumber }}</div><div class="ret-lbl">{{ t('returns.status.Completed') }}</div></div>
+    <div class="ret-kpi"><div class="ret-val error">{{ totalRefunds | money }}</div><div class="ret-lbl">{{ t('returns.kpi.refunded') }}</div></div>
   </div>
 
   <!-- Filters -->
   <div style="display:flex;gap:12px;align-items:center;margin-bottom:24px;flex-wrap:wrap">
     <div class="search-bar" style="flex:1;max-width:320px;height:40px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-      <input [(ngModel)]="searchQuery" placeholder="Search by return ID or order…">
+      <input [(ngModel)]="searchQuery" [placeholder]="t('returns.searchPlaceholder')">
     </div>
     <div class="status-tabs">
       @for (s of statuses; track s) {
-        <button class="status-tab" [class.active]="statusFilter===s" (click)="statusFilter=s">{{s}}</button>
+        <button class="status-tab" [class.active]="statusFilter===s" (click)="statusFilter=s">{{ s === 'All' ? t('common.all') : t('returns.status.' + s) }}</button>
       }
     </div>
   </div>
 
   <div class="card">
     <table class="data-table">
-      <thead><tr><th>Return ID</th><th>Order ID</th><th>Customer</th><th>Date</th><th>Items</th><th>Reason</th><th>Condition</th><th>Refund</th><th>Status</th></tr></thead>
+      <thead><tr><th>{{ t('returns.returnId') }}</th><th>{{ t('sales.orderId') }}</th><th>{{ t('sales.customer') }}</th><th>{{ t('inventory.history.date') }}</th><th>{{ t('fields.items') }}</th><th>{{ t('inventory.reason') }}</th><th>{{ t('returns.condition') }}</th><th>{{ t('returns.refund') }}</th><th>{{ t('common.status') }}</th></tr></thead>
       <tbody>
         @for (r of filtered; track r.id) {
           <tr>
             <td style="font-weight:600">{{r.id}}</td>
             <td>{{r.orderId}}</td>
-            <td>{{r.customer}}</td>
-            <td class="td-muted">{{r.date}}</td>
-            <td>{{r.items}}</td>
-            <td class="td-muted">{{r.reason}}</td>
-            <td>{{r.condition}}</td>
-            <td style="font-weight:600;color:var(--color-error)">-${{r.refundAmount.toFixed(2)}}</td>
-            <td><span class="badge" [class]="statusClass(r.status)"><span class="badge-dot"></span>{{r.status}}</span></td>
+            <td>{{ r.customer ?? t('sales.walkIn') }}</td>
+            <td class="td-muted">{{ r.date | appDate }}</td>
+            <td>{{ r.items | appNumber }}</td>
+            <td class="td-muted">{{ t('returns.reasons.' + r.reason) }}</td>
+            <td>{{ t('returns.conditions.' + r.condition) }}</td>
+            <td style="font-weight:600;color:var(--color-error)">{{ -r.refundAmount | money }}</td>
+            <td><span class="badge" [class]="statusClass(r.status)"><span class="badge-dot"></span>{{ t('returns.status.' + r.status) }}</span></td>
           </tr>
         }
       </tbody>
     </table>
   </div>
 </div>
+</ng-container>

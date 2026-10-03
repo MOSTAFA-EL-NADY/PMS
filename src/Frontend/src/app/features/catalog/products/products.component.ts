@@ -252,7 +252,9 @@ export class ProductsComponent implements OnInit {
   }
 
   private static token(value: string): string {
-    return value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    // Letters in any script survive ("أحمر" stays), so non-Latin attribute values still make
+    // distinct SKU parts instead of collapsing to empty strings.
+    return value.toLocaleUpperCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
   }
 
   /**
@@ -284,7 +286,9 @@ export class ProductsComponent implements OnInit {
   }
 
   private axisValues(axis: MatrixAxis): string[] {
-    return [...new Set(axis.raw.split(',').map(v => v.trim()).filter(Boolean))];
+    // Accept the Arabic comma "،" (and the full-width "，") as well: it's what an Arabic or CJK
+    // keyboard types, and the user shouldn't have to switch layouts to separate values.
+    return [...new Set(axis.raw.split(/[,،，]/).map(v => v.trim()).filter(Boolean))];
   }
 
   get matrixPreviewCount(): number {

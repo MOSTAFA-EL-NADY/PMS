@@ -17,7 +17,8 @@
     <h1 class="heading">{{ t('auth.login.title') }}</h1>
     <p class="subheading">{{ t('auth.login.subtitle') }}</p>
 
-    <form (ngSubmit)="login()" autocomplete="off">
+    <!-- novalidate: the browser's own "required" bubbles are in the browser's language, not the app's. -->
+    <form (ngSubmit)="login()" autocomplete="off" novalidate>
       <div class="form-group">
         <label class="form-label" for="email">{{ t('auth.email') }}</label>
         <input class="form-input" type="email" id="email" [(ngModel)]="email" name="email" placeholder="you@company.com" required>

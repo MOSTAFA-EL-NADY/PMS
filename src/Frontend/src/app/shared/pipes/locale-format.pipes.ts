@@ -31,3 +31,15 @@ export class MoneyPipe implements PipeTransform {
     return this.format.money(value, currency);
   }
 }
+
+/** `{{ 44 | appPercent }}` → 44%; `{{ 12 | appPercent:true }}` → +12% (trends). */
+@Pipe({ name: 'appPercent', standalone: true, pure: false })
+export class AppPercentPipe implements PipeTransform {
+  private format = inject(LocaleFormatService);
+  transform(value: number | null | undefined, signed = false, fractionDigits = 0): string {
+    return this.format.percent(value, signed, fractionDigits);
+  }
+}
+
+/** Every locale-aware pipe, for a component's `imports`. */
+export const LOCALE_PIPES = [AppDatePipe, AppNumberPipe, MoneyPipe, AppPercentPipe] as const;

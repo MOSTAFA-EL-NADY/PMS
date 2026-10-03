@@ -194,7 +194,25 @@
     "all": "All",
     "search": "Search",
     "export": "Export",
-    "import": "Import"
+    "import": "Import",
+    "home": "Home",
+    "viewAll": "View All",
+    "vsLastPeriod": "vs {{ value }} last period",
+    "periods": {
+      "today": "Today",
+      "thisWeek": "This Week",
+      "thisMonth": "This Month",
+      "thisYear": "This Year"
+    },
+    "weekdays": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
+    }
   },
   "stores": {
     "add": "Add Store",
@@ -223,7 +241,7 @@
     "addAttribute": "Add Attribute",
     "attributeKey": "Attribute Key",
     "attributeKeyPlaceholder": "e.g. size, color, voltage",
-    "attributeKeyHint": "Used as the field name (letters/numbers/_/-).",
+    "attributeKeyHint": "Used as the field name: letters in any language, numbers, _ and -.",
     "attributeLabel": "Attribute Label",
     "attributeLabelPlaceholder": "e.g. Size, Color, Voltage",
     "key": "Key",
@@ -341,7 +359,7 @@
     "matrix": {
       "show": "Generate matrix",
       "hide": "Hide generator",
-      "hint": "Enter comma-separated values per axis. Every combination becomes a variant; existing ones are skipped.",
+      "hint": "Enter values per axis, separated by commas. Every combination becomes a variant; existing ones are skipped.",
       "skuPrefix": "SKU prefix",
       "skuPrefixPlaceholder": "Leave blank to use the values alone",
       "exampleSku": "Example SKU:",
@@ -378,5 +396,244 @@
     "validation": {
       "variantRequired": "Add at least one variant with a SKU."
     }
+  },
+  "roles": {
+    "Admin": "Admin",
+    "Manager": "Manager",
+    "Cashier": "Cashier"
+  },
+  "dashboard": {
+    "kpi": {
+      "revenue": "Today's Revenue",
+      "transactions": "Transactions",
+      "avgOrder": "Avg. Order Value",
+      "returns": "Returns Today"
+    },
+    "salesTrend": "Sales Trend",
+    "comparedToPrevious": "Compared to previous period",
+    "lowStockAlerts": "Low Stock Alerts",
+    "recentSales": "Recent Sales",
+    "viewAllSales": "View All Sales",
+    "paymentMix": "Payment Mix",
+    "topProducts": "Top Products",
+    "viewAllProducts": "View All Products"
+  },
+  "sales": {
+    "time": "Time",
+    "orderId": "Order ID",
+    "customer": "Customer",
+    "walkIn": "Walk-in",
+    "itemsCount": "{{ count }} item(s)",
+    "paymentMethod": "Payment",
+    "qtySold": "Qty Sold",
+    "revenue": "Revenue",
+    "margin": "Margin",
+    "status": {
+      "Completed": "Completed",
+      "Pending": "Pending",
+      "Returned": "Returned"
+    },
+    "payment": {
+      "cash": "Cash",
+      "card": "Card",
+      "wallet": "Wallet"
+    }
+  },
+  "reports": {
+    "title": "Reports & Analytics",
+    "tabs": {
+      "sales": "Sales",
+      "inventory": "Inventory",
+      "customers": "Customers",
+      "profitability": "Profitability"
+    },
+    "kpi": {
+      "revenue": "Total Revenue",
+      "orders": "Total Orders",
+      "newCustomers": "New Customers",
+      "grossMargin": "Gross Margin"
+    },
+    "revenueTrend": "Revenue Trend",
+    "salesByCategory": "Sales by Category",
+    "allTransactions": "All Transactions"
+  },
+  "customers": {
+    "add": "Add Customer",
+    "kpi": {
+      "total": "Total Customers",
+      "platinum": "Platinum Members",
+      "avgSpend": "Avg. Lifetime Spend",
+      "points": "Total Loyalty Pts"
+    },
+    "searchPlaceholder": "Search by name or email…",
+    "tier": {
+      "Bronze": "Bronze",
+      "Silver": "Silver",
+      "Gold": "Gold",
+      "Platinum": "Platinum"
+    },
+    "phone": "Phone",
+    "orders": "Orders",
+    "spent": "Spent",
+    "points": "Loyalty Pts",
+    "tierLabel": "Tier",
+    "lastPurchase": "Last Purchase"
+  },
+  "purchases": {
+    "title": "Purchase Orders",
+    "new": "New PO",
+    "status": {
+      "Pending": "Pending",
+      "Ordered": "Ordered",
+      "Partial": "Partial",
+      "Received": "Received"
+    },
+    "searchPlaceholder": "Search PO or supplier…",
+    "poNumber": "PO Number",
+    "supplier": "Supplier",
+    "orderDate": "Order Date",
+    "expected": "Expected"
+  },
+  "suppliers": {
+    "add": "Add Supplier",
+    "searchPlaceholder": "Search suppliers…",
+    "contact": "Contact",
+    "totalSpent": "Total Spent",
+    "rating": "Rating",
+    "ratingOf": "Rated {{ rating }} out of 5"
+  },
+  "pricing": {
+    "breadcrumb": "Pricing",
+    "title": "Pricing & Promotions",
+    "new": "New Promotion",
+    "status": {
+      "Active": "Active",
+      "Scheduled": "Scheduled",
+      "Expired": "Expired"
+    },
+    "type": {
+      "percentage": "Percentage",
+      "fixed": "Fixed amount",
+      "buyXGetY": "Buy X Get Y",
+      "bundle": "Bundle"
+    },
+    "amountOff": "{{ value }} off",
+    "buyXGetY": "Buy {{ buy }} Get {{ free }} Free",
+    "usedTimes": "Used {{ count }} times",
+    "name": "Promotion Name",
+    "namePlaceholder": "e.g. Spring Sale 2026",
+    "startDate": "Start Date",
+    "endDate": "End Date",
+    "create": "Create Promotion"
+  },
+  "returns": {
+    "title": "Returns & Exchanges",
+    "new": "New Return",
+    "kpi": {
+      "total": "Total Returns",
+      "refunded": "Total Refunded"
+    },
+    "status": {
+      "Pending": "Pending",
+      "Approved": "Approved",
+      "Rejected": "Rejected",
+      "Completed": "Completed"
+    },
+    "searchPlaceholder": "Search by return ID or order…",
+    "returnId": "Return ID",
+    "condition": "Condition",
+    "refund": "Refund",
+    "reasons": {
+      "wrongSize": "Wrong size",
+      "defective": "Defective item",
+      "changedMind": "Changed mind",
+      "wrongItem": "Wrong item shipped",
+      "notAsDescribed": "Not as described"
+    },
+    "conditions": {
+      "good": "Good",
+      "likeNew": "Like new",
+      "damaged": "Damaged",
+      "poor": "Poor"
+    }
+  },
+  "users": {
+    "title": "Users & Roles",
+    "add": "Add User",
+    "addTitle": "Add New User",
+    "searchPlaceholder": "Search users…",
+    "user": "User",
+    "role": "Role",
+    "lastLogin": "Last Login",
+    "allStores": "All Stores",
+    "fullName": "Full Name",
+    "create": "Create User"
+  },
+  "settings": {
+    "saveChanges": "Save Changes",
+    "sections": {
+      "general": "General",
+      "stores": "Stores",
+      "payments": "Payment Methods",
+      "taxes": "Tax Settings",
+      "categories": "Categories & Attributes",
+      "receipts": "Receipts",
+      "integrations": "Integrations",
+      "security": "Security"
+    },
+    "general": {
+      "title": "General Settings",
+      "timezone": "Timezone"
+    },
+    "taxes": {
+      "defaultRate": "Default Tax Rate (%)",
+      "inclusive": "Include tax in price display",
+      "inclusiveHint": "Show prices inclusive of tax on receipts",
+      "auto": "Auto-calculate tax at checkout",
+      "autoHint": "Automatically apply tax to all transactions"
+    },
+    "payments": {
+      "cash": "Cash",
+      "card": "Credit/Debit Card",
+      "wallet": "Digital Wallet",
+      "bankTransfer": "Bank Transfer",
+      "enabled": "Enabled",
+      "disabled": "Disabled"
+    },
+    "comingSoon": "{{ section }} settings are coming soon."
+  },
+  "pos": {
+    "scanPlaceholder": "Scan barcode or search products…",
+    "payShortcut": "F4 Pay",
+    "variantsCount": "{{ count }} variants",
+    "cart": "Cart",
+    "emptyCart": "Scan or tap products to start",
+    "decrease": "Decrease quantity",
+    "increase": "Increase quantity",
+    "promoPlaceholder": "Promo code…",
+    "apply": "Apply",
+    "noDiscount": "None",
+    "subtotal": "Subtotal",
+    "discount": "Discount ({{ pct }})",
+    "tax": "Tax ({{ pct }})",
+    "total": "TOTAL",
+    "pay": "PAY {{ amount }}",
+    "hold": "Hold",
+    "void": "Void",
+    "payment": "Payment",
+    "totalDue": "Total Due",
+    "amountTendered": "Amount Tendered",
+    "exact": "Exact",
+    "changeDue": "Change Due",
+    "completeSale": "Complete Sale",
+    "success": "Payment Successful!",
+    "orderNumber": "Order #{{ id }}",
+    "receipt": {
+      "email": "Email",
+      "sms": "SMS",
+      "print": "Print",
+      "skip": "Skip"
+    },
+    "newTransaction": "New Transaction"
   }
 }

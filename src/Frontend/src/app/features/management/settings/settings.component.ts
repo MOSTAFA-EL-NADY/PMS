@@ -1,26 +1,33 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TranslocoDirective } from '@jsverse/transloco';
 import { CategoriesComponent } from '../categories/categories.component';
+import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
 
-@Component({ selector:'app-settings', standalone:true, imports:[FormsModule, CategoriesComponent], templateUrl:'./settings.component.html', styleUrl:'./settings.component.scss' })
+@Component({ selector:'app-settings', standalone:true, imports:[FormsModule, CategoriesComponent, TranslocoDirective], templateUrl:'./settings.component.html', styleUrl:'./settings.component.scss' })
 export class SettingsComponent {
+  private format = inject(LocaleFormatService);
+
+  /** Section codes → `settings.sections.*`. */
   activeSection = 'general';
-  sections = [
-    { id:'general',      label:'General',          icon:'settings' },
-    { id:'stores',       label:'Stores',            icon:'store' },
-    { id:'payments',     label:'Payment Methods',   icon:'card' },
-    { id:'taxes',        label:'Tax Settings',      icon:'tax' },
-    { id:'categories',  label:'Categories & Attributes', icon:'categories' },
-    { id:'receipts',     label:'Receipts',          icon:'receipt' },
-    { id:'integrations', label:'Integrations',      icon:'connect' },
-    { id:'security',     label:'Security',          icon:'lock' },
+  sections = ['general', 'stores', 'payments', 'taxes', 'categories', 'receipts', 'integrations', 'security'];
+
+  /** Payment method codes → `settings.payments.*`. */
+  readonly paymentMethods = [
+    { code: 'cash', enabled: true },
+    { code: 'card', enabled: true },
+    { code: 'wallet', enabled: true },
+    { code: 'bankTransfer', enabled: false },
   ];
+
+  readonly currencies = ['USD', 'EUR', 'GBP', 'EGP', 'SAR', 'AED'];
+
   storeName = 'Downtown Store';
   taxRate    = 8;
   currency   = 'USD';
   timezone   = 'America/New_York';
 
-  getActiveSectionLabel(): string {
-    return this.sections.find(s => s.id === this.activeSection)?.label ?? '';
+  currencyName(code: string): string {
+    return this.format.currencyName(code);
   }
 }

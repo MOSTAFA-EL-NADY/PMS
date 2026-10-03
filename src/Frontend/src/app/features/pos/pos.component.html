@@ -1,13 +1,14 @@
+<ng-container *transloco="let t">
 <div class="pos-layout">
   <!-- Top Bar POS -->
   <div class="pos-topbar">
     <div class="barcode-wrap">
       <svg class="scan-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 012-2h2"/><path d="M17 3h2a2 2 0 012 2v2"/><path d="M21 17v2a2 2 0 01-2 2h-2"/><path d="M7 21H5a2 2 0 01-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
-      <input type="text" class="barcode-input" [(ngModel)]="barcodeQuery" (keydown)="handleBarcode($event)" placeholder="Scan barcode or search products…" autocomplete="off">
+      <input type="text" class="barcode-input" [(ngModel)]="barcodeQuery" (keydown)="handleBarcode($event)" [placeholder]="t('pos.scanPlaceholder')" autocomplete="off">
     </div>
     <div class="pos-topbar-right">
-      <span class="kbd-hint">F4 Pay</span>
-      <div class="user-avatar">JD</div>
+      <span class="kbd-hint">{{ t('pos.payShortcut') }}</span>
+      <div class="user-avatar">{{ initials() }}</div>
     </div>
   </div>
 
@@ -17,7 +18,7 @@
     <section class="products-area">
       <div class="categories">
         @for (cat of categories; track cat) {
-          <button class="cat-pill" [class.active]="activeCategory===cat" (click)="setCategory(cat)">{{cat}}</button>
+          <button class="cat-pill" [class.active]="activeCategory===cat" (click)="setCategory(cat)">{{ cat === 'All' ? t('common.all') : cat }}</button>
         }
       </div>
       <div class="product-grid">
@@ -25,13 +26,13 @@
           <div class="product-tile" [class.out]="p.stock==='out'" (click)="addToCart(p)">
             <div class="tile-img" [style.background]="tileGradient(p.category)">
               <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.38 3.46L16 2 12 3.46 8 2 3.62 3.46a2 2 0 00-1.34 1.89v14.3a2 2 0 002.68 1.89L8 20.54l4 1.46 4-1.46 3.04 1.1a2 2 0 002.68-1.89V5.35a2 2 0 00-1.34-1.89z"/></svg>
-              <span class="stock-badge" [class]="p.stock">{{p.stock==='in-stock'?'In Stock':p.stock==='low'?'Low Stock':'Out'}}</span>
+              <span class="stock-badge" [class]="p.stock">{{ t('inventory.status.' + p.stock) }}</span>
             </div>
             <div class="tile-info">
               <div class="tile-name">{{p.name}}</div>
               <div class="tile-meta">
-                <span class="tile-price">${{p.price.toFixed(2)}}</span>
-                <span class="tile-variants">{{p.variants}} variants</span>
+                <span class="tile-price">{{ p.price | money }}</span>
+                <span class="tile-variants">{{ t('pos.variantsCount', { count: p.variants }) }}</span>
               </div>
             </div>
           </div>
@@ -42,15 +43,15 @@
     <!-- Cart Panel -->
     <aside class="cart-panel">
       <div class="cart-header">
-        <span class="cart-title">Cart</span>
-        <span class="cart-count">{{cartCount}}</span>
+        <span class="cart-title">{{ t('pos.cart') }}</span>
+        <span class="cart-count">{{ cartCount | appNumber }}</span>
       </div>
 
       <div class="cart-items">
         @if (cart.length === 0) {
           <div class="cart-empty">
             <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
-            <span>Scan or tap products to start</span>
+            <span>{{ t('pos.emptyCart') }}</span>
           </div>
         }
         @for (item of cart; track item.id) {
@@ -63,12 +64,12 @@
               <div class="cart-item-sku">{{item.sku}}</div>
             </div>
             <div class="qty-controls">
-              <button class="qty-btn" (click)="changeQty(item.id,-1)">−</button>
-              <span class="qty-value">{{item.qty}}</span>
-              <button class="qty-btn" (click)="changeQty(item.id,1)">+</button>
+              <button class="qty-btn" (click)="changeQty(item.id,-1)" [attr.aria-label]="t('pos.decrease')">−</button>
+              <span class="qty-value">{{ item.qty | appNumber }}</span>
+              <button class="qty-btn" (click)="changeQty(item.id,1)" [attr.aria-label]="t('pos.increase')">+</button>
             </div>
-            <span class="cart-item-price">${{(item.price*item.qty).toFixed(2)}}</span>
-            <button class="cart-item-remove" (click)="removeFromCart(item.id)">
+            <span class="cart-item-price">{{ item.price * item.qty | money }}</span>
+            <button class="cart-item-remove" (click)="removeFromCart(item.id)" [attr.aria-label]="t('common.remove')">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
           </div>
@@ -78,34 +79,34 @@
       @if (cart.length > 0) {
         <div class="cart-promo">
           <div class="promo-row">
-            <input type="text" class="promo-input" placeholder="Promo code…">
-            <button class="promo-apply">Apply</button>
+            <input type="text" class="promo-input" [placeholder]="t('pos.promoPlaceholder')">
+            <button class="promo-apply">{{ t('pos.apply') }}</button>
           </div>
           <div class="discount-pills">
             @for (d of [5,10,15,0]; track d) {
-              <button class="disc-pill" [class.active]="discountPct===d" (click)="setDiscount(d)">{{d===0?'None':d+'%'}}</button>
+              <button class="disc-pill" [class.active]="discountPct===d" (click)="setDiscount(d)">{{ d === 0 ? t('pos.noDiscount') : (d | appPercent) }}</button>
             }
           </div>
         </div>
 
         <div class="cart-totals">
-          <div class="total-row"><span class="total-label">Subtotal</span><span class="total-value">${{subtotal.toFixed(2)}}</span></div>
+          <div class="total-row"><span class="total-label">{{ t('pos.subtotal') }}</span><span class="total-value">{{ subtotal | money }}</span></div>
           @if (discountPct > 0) {
-            <div class="total-row discount-row"><span class="total-label">Discount ({{discountPct}}%)</span><span class="total-value">-${{discount.toFixed(2)}}</span></div>
+            <div class="total-row discount-row"><span class="total-label">{{ t('pos.discount', { pct: (discountPct | appPercent) }) }}</span><span class="total-value">{{ -discount | money }}</span></div>
           }
-          <div class="total-row"><span class="total-label">Tax (8%)</span><span class="total-value">${{tax.toFixed(2)}}</span></div>
+          <div class="total-row"><span class="total-label">{{ t('pos.tax', { pct: (TAX_RATE * 100 | appPercent) }) }}</span><span class="total-value">{{ tax | money }}</span></div>
           <hr class="total-divider">
-          <div class="total-row grand"><span class="total-label">TOTAL</span><span class="total-value">${{total.toFixed(2)}}</span></div>
+          <div class="total-row grand"><span class="total-label">{{ t('pos.total') }}</span><span class="total-value">{{ total | money }}</span></div>
         </div>
 
         <div class="cart-actions">
           <button class="pay-btn" (click)="openPayment()">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-            PAY ${{total.toFixed(2)}}
+            {{ t('pos.pay', { amount: (total | money) }) }}
           </button>
           <div class="secondary-actions">
-            <button class="hold-btn">Hold</button>
-            <button class="void-btn" (click)="voidCart()">Void</button>
+            <button class="hold-btn">{{ t('pos.hold') }}</button>
+            <button class="void-btn" (click)="voidCart()">{{ t('pos.void') }}</button>
           </div>
         </div>
       }
@@ -120,45 +121,45 @@
       @if (!showSuccess) {
         <div class="modal-header">
           <div>
-            <div class="modal-title">Payment</div>
-            <div style="font-size:13px;color:var(--text-muted)">Total Due</div>
-            <div style="font-size:24px;font-weight:700">${{total.toFixed(2)}}</div>
+            <div class="modal-title">{{ t('pos.payment') }}</div>
+            <div style="font-size:13px;color:var(--text-muted)">{{ t('pos.totalDue') }}</div>
+            <div style="font-size:24px;font-weight:700">{{ total | money }}</div>
           </div>
-          <button class="modal-close" (click)="closePayment()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          <button class="modal-close" (click)="closePayment()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </div>
         <div class="modal-body">
           <div class="payment-methods">
             @for (m of ['cash','card','wallet']; track m) {
               <button class="pm-btn" [class.selected]="selectedPayment===m" (click)="selectedPayment=m">
-                {{m | titlecase}}
+                {{ t('sales.payment.' + m) }}
               </button>
             }
           </div>
           @if (selectedPayment==='cash') {
             <div class="cash-flow">
-              <div class="cash-label">Amount Tendered</div>
+              <div class="cash-label">{{ t('pos.amountTendered') }}</div>
               <div class="cash-input-wrap">
-                <span class="currency-sign">$</span>
+                <span class="currency-sign">{{ currencySymbol }}</span>
                 <input type="number" class="cash-input" [(ngModel)]="cashInput" min="0" placeholder="0.00">
               </div>
               <div class="quick-amounts">
                 @for (amt of quickAmounts(); track amt) {
-                  <button class="quick-amt" (click)="cashInput=amt">${{amt}}</button>
+                  <button class="quick-amt" (click)="cashInput=amt">{{ amt | money }}</button>
                 }
-                <button class="quick-amt" (click)="cashInput=total">Exact</button>
+                <button class="quick-amt" (click)="cashInput=total">{{ t('pos.exact') }}</button>
               </div>
               <div class="change-due">
-                <span>Change Due</span>
-                <span class="change-value">${{change.toFixed(2)}}</span>
+                <span>{{ t('pos.changeDue') }}</span>
+                <span class="change-value">{{ change | money }}</span>
               </div>
             </div>
           }
         </div>
         <div class="modal-footer">
-          <button class="modal-cancel" (click)="closePayment()">Cancel</button>
+          <button class="modal-cancel" (click)="closePayment()">{{ t('common.cancel') }}</button>
           <button class="modal-complete" (click)="completePayment()" [disabled]="selectedPayment==='cash'&&cashInput<total">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-            Complete Sale
+            {{ t('pos.completeSale') }}
           </button>
         </div>
       } @else {
@@ -166,20 +167,21 @@
           <div class="success-check">
             <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
           </div>
-          <div class="success-title">Payment Successful!</div>
-          <div class="success-order">Order #{{lastOrderId}}</div>
+          <div class="success-title">{{ t('pos.success') }}</div>
+          <div class="success-order">{{ t('pos.orderNumber', { id: lastOrderId }) }}</div>
           <div class="receipt-options">
-            <button class="receipt-btn">Email</button>
-            <button class="receipt-btn">SMS</button>
-            <button class="receipt-btn">Print</button>
-            <button class="receipt-btn">Skip</button>
+            <button class="receipt-btn">{{ t('pos.receipt.email') }}</button>
+            <button class="receipt-btn">{{ t('pos.receipt.sms') }}</button>
+            <button class="receipt-btn">{{ t('pos.receipt.print') }}</button>
+            <button class="receipt-btn">{{ t('pos.receipt.skip') }}</button>
           </div>
           <button class="new-txn-btn" (click)="newTransaction()">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            New Transaction
+            {{ t('pos.newTransaction') }}
           </button>
         </div>
       }
     </div>
   </div>
 }
+</ng-container>
