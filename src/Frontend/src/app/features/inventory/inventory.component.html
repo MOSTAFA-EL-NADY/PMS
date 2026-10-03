@@ -98,7 +98,7 @@
                 {{ t('inventory.status.' + item.status) }}
               </span>
             </td>
-            <td class="td-muted">{{item.lastUpdated | date:'mediumDate'}}</td>
+            <td class="td-muted">{{ item.lastUpdated | appDate }}</td>
             <td>
               <div class="action-btns">
                 <button class="btn-ghost" style="height:32px;padding:0 10px" (click)="openAdjust(item)">{{ t('inventory.adjust') }}</button>
@@ -318,7 +318,7 @@
               <!-- Loop variable is `tr`, not `t`: `t` is the translate function in this template. -->
               @for (tr of history(); track tr.id) {
                 <tr>
-                  <td class="td-muted">{{tr.transferDate | date:'medium'}}</td>
+                  <td class="td-muted">{{ tr.transferDate | appDate:'dateTime' }}</td>
                   <td>{{tr.sourceStore}}</td>
                   <td>{{tr.destinationStore}}</td>
                   <td style="font-weight:600">{{tr.totalQuantity}}</td>

@@ -25,6 +25,7 @@ public class AuthEndpointsTests : IClassFixture<CustomWebApplicationFactory>
         Assert.True(me!.Success);
         Assert.Equal(auth.User.Email, me.Data!.Email);
         Assert.Equal("Admin", me.Data.Role);
+        Assert.Equal("USD", me.Data.CurrencyCode);
     }
 
     [Fact]
@@ -47,7 +48,9 @@ public class AuthEndpointsTests : IClassFixture<CustomWebApplicationFactory>
             CurrencyCode = "EGP", PreferredLanguage = "AR"
         });
         reg.EnsureSuccessStatusCode();
-        Assert.Equal("ar", (await reg.Content.ReadFromJsonAsync<ApiResponse<AuthResultDto>>())!.Data!.User.PreferredLanguage);
+        var registered = (await reg.Content.ReadFromJsonAsync<ApiResponse<AuthResultDto>>())!.Data!.User;
+        Assert.Equal("ar", registered.PreferredLanguage);
+        Assert.Equal("EGP", registered.CurrencyCode);
 
         var login = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest { Email = email, Password = "Password1!" });
         login.EnsureSuccessStatusCode();

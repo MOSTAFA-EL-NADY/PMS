@@ -1,6 +1,8 @@
 import { Component, OnInit, signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { MoneyPipe } from '../../../shared/pipes/locale-format.pipes';
+import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
 import { ProductsApi, CategoriesApi } from '../../../core/api/catalog.api';
 import {
   CategoryDto, ProductListItem, ProductMedia, SaveProductRequest, SaveVariantRequest,
@@ -41,13 +43,17 @@ interface MatrixAxis {
 @Component({
   selector: 'app-products',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective],
+  imports: [FormsModule, TranslocoDirective, MoneyPipe],
   templateUrl: './products.component.html',
   styleUrl: './products.component.scss'
 })
 export class ProductsComponent implements OnInit {
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
+  private format = inject(LocaleFormatService);
+
+  /** Tenant currency code shown next to price inputs. */
+  get currency(): string { return this.format.currency; }
 
   searchQuery = '';
   categoryFilter = 'All';

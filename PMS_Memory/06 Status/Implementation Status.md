@@ -35,7 +35,7 @@ tags:
 | Settings | 🔴 | 🟠 | |
 | NgRx (cart/session/store context) | — | 🔴 | currently plain signals/services, per [[Frontend Architecture]] |
 | [[Offline Sync]] | 🔴 | 🔴 | |
-| Localization (AR/EN) | 🟢 | 🟡 | backend done (coded error contract, `Users.PreferredLanguage`, `PUT /api/auth/me/preferences`). Frontend: Transloco + language switcher + translated API errors + RTL layout done; all real-API screens (auth, shell, products, inventory, stores, categories) fully translated. Mock screens still English; locale-aware number/date/currency formatting not done |
+| Localization (AR/EN) | 🟢 | 🟡 | backend done (coded error contract, `Users.PreferredLanguage`, `PUT /api/auth/me/preferences`). Frontend: Transloco + language switcher + translated API errors + RTL layout done; all real-API screens (auth, shell, products, inventory, stores, categories) fully translated. Locale-aware date/number/money formatting done (tenant currency). Mock screens still English |
 
 ## Partial-implementation gaps within "done" modules
 - Product variants: done — full size×color matrix with per-variant SKU/barcode/pricing, generator UI, and deactivate-on-omit (see [[Product Catalog]])

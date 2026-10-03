@@ -10,6 +10,8 @@ export interface AuthUser {
   tenantName: string;
   storeId?: string | null;
   preferredLanguage: AppLanguage;
+  /** Tenant currency (ISO 4217). Missing on sessions cached before it was added. */
+  currencyCode?: string;
 }
 
 export interface AuthResult {

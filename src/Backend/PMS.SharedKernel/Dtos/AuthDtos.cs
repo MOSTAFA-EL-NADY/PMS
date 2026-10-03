@@ -31,6 +31,8 @@ public class UserDto
     public string TenantName { get; set; } = string.Empty;
     public Guid? StoreId { get; set; }
     public string PreferredLanguage { get; set; } = "en";
+    /// <summary>The tenant's single currency (ISO 4217); the UI formats every amount with it.</summary>
+    public string CurrencyCode { get; set; } = "USD";
 }
 
 public class UpdatePreferencesRequest

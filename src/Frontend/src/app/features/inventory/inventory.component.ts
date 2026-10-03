@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DatePipe } from '@angular/common';
+import { AppDatePipe } from '../../shared/pipes/locale-format.pipes';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { InventoryApi } from '../../core/api/inventory.api';
 import { CategoriesApi } from '../../core/api/catalog.api';
@@ -11,7 +11,7 @@ import { ErrorMessageService } from '../../core/i18n/error-message.service';
 @Component({
   selector: 'app-inventory',
   standalone: true,
-  imports: [FormsModule, DatePipe, TranslocoDirective],
+  imports: [FormsModule, AppDatePipe, TranslocoDirective],
   templateUrl: './inventory.component.html',
   styleUrl: './inventory.component.scss'
 })

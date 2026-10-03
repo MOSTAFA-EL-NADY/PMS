@@ -50,7 +50,8 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResultDto>
             {
                 Id = user.Id, Username = user.Username, Email = user.Email, Role = roleName,
                 TenantId = user.TenantID, TenantName = user.Tenant?.Name ?? string.Empty, StoreId = user.StoreId,
-                PreferredLanguage = user.PreferredLanguage
+                PreferredLanguage = user.PreferredLanguage,
+                CurrencyCode = user.Tenant?.CurrencyCode ?? "USD"
             }
         };
     }

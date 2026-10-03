@@ -91,7 +91,8 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
             {
                 Id = user.Id, Username = user.Username, Email = user.Email, Role = adminRole.Name,
                 TenantId = tenant.Id, TenantName = tenant.Name, StoreId = store.Id,
-                PreferredLanguage = user.PreferredLanguage
+                PreferredLanguage = user.PreferredLanguage,
+                CurrencyCode = tenant.CurrencyCode
             }
         };
     }
