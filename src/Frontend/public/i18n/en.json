@@ -620,16 +620,15 @@
   },
   "pos": {
     "scanPlaceholder": "Scan barcode or search products…",
-    "payShortcut": "F4 Pay",
     "cart": "Cart",
-    "emptyCart": "Scan or tap products to start",
+    "emptyCart": "No items yet. Scan a barcode or tap a product to add it.",
     "decrease": "Decrease quantity",
     "increase": "Increase quantity",
     "subtotal": "Subtotal",
     "tax": "Tax ({{ pct }})",
-    "total": "TOTAL",
-    "pay": "PAY {{ amount }}",
-    "void": "Void",
+    "total": "Total",
+    "pay": "Pay {{ amount }}",
+    "void": "Clear sale",
     "payment": "Payment",
     "totalDue": "Total Due",
     "amountTendered": "Amount Tendered",
@@ -648,10 +647,13 @@
     "store": "Store",
     "noStore": "There is no active store to sell from. Add one under Stores.",
     "noItems": "No products match.",
-    "onHand": "{{ count }} in stock",
     "notEnoughStock": "Only {{ onHand }} of \"{{ sku }}\" in stock at this store.",
     "reference": "Reference",
     "referencePlaceholder": "Terminal / transaction reference (optional)",
-    "completing": "Completing…"
+    "completing": "Completing…",
+    "currentSale": "Current sale",
+    "itemsInSale": "{{ count }} items",
+    "inCart": "{{ count }} in this sale",
+    "viewSale": "View current sale"
   }
 }

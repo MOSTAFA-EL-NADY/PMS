@@ -65,6 +65,14 @@ Offline: if connectivity drops mid-transaction, POS stays functional, sale is fl
 - Mock `posProducts`/`posCategories` deleted from `StaticDataService`.
 - e2e: `features.spec.ts` now sets the tax in Settings and rings up a real Arabic-data sale (unknown code + out-of-stock errors, lower-case SKU scan, grid add, 300 + 14% = 342, cash 400 → change 58, stock 35 → 33). The localization audit's POS dialogs now perform real checkouts.
 
+## POS layout (redesign, 2026-10-03)
+- Two zones that always fit the viewport: **catalog** (`minmax(0,1fr)`, so long content can never push the sale off-screen) + **current sale** column (`clamp(340px, 30vw, 400px)`). The POS is full-bleed (`.main:has(app-pos) { padding: 0 }`).
+- **Below 1100px** the sale becomes a drawer (inline-end) and a sticky bottom bar shows item count, total, "View current sale" and Pay — the sale is never out of reach.
+- Category pills scroll inside their own track (faded edge). Compact tiles: name (2 lines), attributes or SKU, price, stock dot + count (status as tooltip/aria-label), thumbnail only when an image exists, `×N` marker for items already in the sale.
+- Sale lines: big ± (− at 1 removes), line total, a one-off highlight on the line that just received an item (motion only in response to the cashier; respects reduced motion). Large tabular total, Pay button with the F4 key shown, "Clear sale".
+- Data text uses `unicode-bidi: plaintext` + page-direction alignment so English names read correctly inside Arabic tiles (and vice versa).
+- Root cause of the old "cart not visible" bug: the flex catalog column had no `min-width: 0`, so the non-wrapping row of 13 category pills widened it past the viewport.
+
 ## Next steps
 4. Receipt (English-only print view) and void.
 5. Tests: backend + Playwright POS flow with Arabic data.

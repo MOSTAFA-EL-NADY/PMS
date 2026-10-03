@@ -13,7 +13,6 @@ import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import { Store } from '../../core/models/inventory.models';
 import { CheckoutRequest, PaymentMethodCode, PosItem, SalesOrder } from '../../core/models/pos.models';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
-import { initialsOf } from '../../shared/utils/initials';
 import { environment } from '../../../environments/environment';
 import { CartStore } from './state/cart.store';
 
@@ -40,7 +39,6 @@ export class PosComponent implements OnInit, AfterViewInit {
 
   @ViewChild('scanInput') private scanInput?: ElementRef<HTMLInputElement>;
 
-  readonly initials = computed(() => initialsOf(this.auth.user()?.username));
   readonly paymentMethods: PaymentMethodCode[] = ['cash', 'card', 'wallet'];
 
   stores = signal<Store[]>([]);
@@ -51,6 +49,14 @@ export class PosComponent implements OnInit, AfterViewInit {
   itemsError = signal<string | null>(null);
   /** Transient message under the scan bar (scan misses, stock caps). */
   notice = signal<string | null>(null);
+  /** Narrow screens: the sale is a drawer. */
+  saleOpen = signal(false);
+  /** The line that just received an item — flashes once so a scan visibly lands. */
+  justAdded = signal<string | null>(null);
+  private justAddedTimer?: ReturnType<typeof setTimeout>;
+
+  /** Quantity of each variant already in the sale, for the tile markers. */
+  private cartQuantities = computed(() => new Map(this.cart.lines().map(l => [l.variantId, l.quantity])));
 
   query = '';
   private search$ = new Subject<void>();
@@ -154,12 +160,19 @@ export class PosComponent implements OnInit, AfterViewInit {
       this.flash(this.transloco.translate('pos.notEnoughStock', { sku: item.sku, onHand: item.onHand }));
       return false;
     }
+    this.markAdded(item.variantId);
     this.focusScan();
     return true;
   }
 
+  inCart(variantId: string): number {
+    return this.cartQuantities().get(variantId) ?? 0;
+  }
+
   changeQuantity(variantId: string, delta: number): void {
-    if (!this.cart.changeQuantity(variantId, delta)) {
+    if (this.cart.changeQuantity(variantId, delta)) {
+      if (delta > 0) this.markAdded(variantId);
+    } else {
       const line = this.cart.lines().find(l => l.variantId === variantId);
       if (line) this.flash(this.transloco.translate('pos.notEnoughStock', { sku: line.sku, onHand: line.onHand }));
     }
@@ -173,11 +186,15 @@ export class PosComponent implements OnInit, AfterViewInit {
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
     if (event.key === 'F4') { event.preventDefault(); this.openPayment(); }
-    if (event.key === 'Escape' && this.showPayment() && !this.completing()) this.closePayment();
+    if (event.key === 'Escape') {
+      if (this.showPayment() && !this.completing()) this.closePayment();
+      else if (this.saleOpen()) this.saleOpen.set(false);
+    }
   }
 
   openPayment(): void {
     if (this.cart.isEmpty() || this.showPayment()) return;
+    this.saleOpen.set(false);
     this.method.set('cash');
     this.tendered = null;
     this.reference = '';
@@ -249,7 +266,13 @@ export class PosComponent implements OnInit, AfterViewInit {
   }
 
   attributeText(values: Record<string, string>): string {
-    return Object.values(values).join(' · ');
+    return Object.values(values).join(' / ');
+  }
+
+  private markAdded(variantId: string): void {
+    this.justAdded.set(variantId);
+    clearTimeout(this.justAddedTimer);
+    this.justAddedTimer = setTimeout(() => this.justAdded.set(null), 600);
   }
 
   private refreshItems(): void {

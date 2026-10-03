@@ -285,7 +285,7 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
 
     await scanBar.fill('تيشيرت');
     const tile = page.locator('.product-tile:not(.out)', { hasText: product }).first();
-    await expect(tile).toContainText(ar('pos.onHand', { count: 35 }));
+    await expect(tile.locator('.tile-stock')).toHaveText('35');
     await tile.click();
     await expect(page.locator('.qty-value')).toHaveText('2');
 
@@ -312,7 +312,7 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
 
     // Stock went down at the store: the grid now shows 33.
     await scanBar.fill('تيشيرت');
-    await expect(page.locator('.product-tile:not(.out)', { hasText: product }).first()).toContainText(ar('pos.onHand', { count: 33 }));
+    await expect(page.locator('.product-tile:not(.out)', { hasText: product }).first().locator('.tile-stock')).toHaveText('33');
   });
 
   test('switching to English is saved per user; data stays as entered', async () => {

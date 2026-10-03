@@ -216,6 +216,9 @@ button, input, select, textarea {
   padding: 32px;
   min-height: calc(100vh - var(--topbar-height));
 }
+/* Full-bleed screens (the POS) manage their own spacing and fill the viewport. */
+.main:has(app-pos) { padding: 0; }
+
 .main-panel {
   background: var(--bg-panel);
   border: 1px solid var(--border-default);
