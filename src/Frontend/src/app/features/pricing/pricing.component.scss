@@ -1,5 +1,5 @@
 .promo-summary { display: flex; gap: 16px; margin-bottom: 24px; }
-.promo-kpi { background: var(--bg-card); border: 1px solid var(--border-default); border-left: 3px solid transparent; border-radius: var(--radius-md); padding: 20px 28px; min-width: 140px; }
+.promo-kpi { background: var(--bg-card); border: 1px solid var(--border-default); border-inline-start: 3px solid transparent; border-radius: var(--radius-md); padding: 20px 28px; min-width: 140px; }
 .promo-kpi-value { font-size: 28px; font-weight: 700; }
 .promo-kpi-label { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
 .filter-pill { padding: 6px 14px; background: rgba(255,255,255,0.04); border: 1px solid var(--border-default); border-radius: 100px; color: var(--text-muted); font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.15s; &:hover { background: rgba(255,255,255,0.08); } &.active { background: var(--color-primary-subtle); border-color: var(--color-primary); color: var(--color-primary-light); } }

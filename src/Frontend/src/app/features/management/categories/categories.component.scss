@@ -5,7 +5,7 @@
 .cats-list { display: flex; flex-direction: column; gap: 8px; }
 .cats-item {
   width: 100%;
-  text-align: left;
+  text-align: start;
   border: 1px solid var(--border-default);
   background: rgba(255,255,255,0.02);
   border-radius: 10px;

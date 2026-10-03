@@ -1,0 +1,112 @@
+{
+  "language": {
+    "label": "اللغة",
+    "en": "English",
+    "ar": "العربية",
+    "switchTo": "التبديل إلى {{ name }}"
+  },
+  "fields": {
+    "_default": "هذا الحقل",
+    "address": "العنوان",
+    "barcode": "الباركود",
+    "category": "الفئة",
+    "categoryId": "الفئة",
+    "contentType": "نوع الملف",
+    "cost": "التكلفة",
+    "costPrice": "سعر التكلفة",
+    "currencyCode": "العملة",
+    "destinationStoreId": "الفرع المستلم",
+    "email": "البريد الإلكتروني",
+    "fileName": "اسم الملف",
+    "items": "الأصناف",
+    "key": "الخاصية",
+    "label": "التسمية",
+    "length": "حجم الملف",
+    "name": "الاسم",
+    "organizationName": "اسم المنشأة",
+    "password": "كلمة المرور",
+    "preferredLanguage": "اللغة",
+    "price": "السعر",
+    "productId": "المنتج",
+    "quantity": "الكمية",
+    "quantityChange": "تغيير الكمية",
+    "reorderPoint": "حد إعادة الطلب",
+    "sellingPrice": "سعر البيع",
+    "sku": "رمز المنتج (SKU)",
+    "sourceStoreId": "الفرع المرسل",
+    "storeId": "الفرع",
+    "variantId": "النوع",
+    "variants": "الأنواع"
+  },
+  "errors": {
+    "COMMON": {
+      "UNEXPECTED": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
+      "NETWORK": "تعذر الاتصال بالخادم. تحقق من اتصالك وحاول مرة أخرى.",
+      "CONCURRENCY_CONFLICT": "قام شخص آخر بتعديل هذا السجل. أعد التحميل وحاول مرة أخرى.",
+      "MALFORMED_REQUEST": "بعض البيانات المرسلة ليست بالصيغة المتوقعة."
+    },
+    "VALIDATION": {
+      "REQUIRED": "{{ field }} مطلوب.",
+      "MUST_BE_EMPTY": "{{ field }} يجب أن يكون فارغًا.",
+      "MAX_LENGTH": "{{ field }} يجب ألا يزيد عن {{ maxLength }} حرفًا.",
+      "MIN_LENGTH": "{{ field }} يجب ألا يقل عن {{ minLength }} أحرف.",
+      "EXACT_LENGTH": "{{ field }} يجب أن يكون {{ maxLength }} أحرف بالضبط.",
+      "LENGTH_RANGE": "{{ field }} يجب أن يكون بين {{ minLength }} و{{ maxLength }} حرفًا.",
+      "EMAIL": "أدخل بريدًا إلكترونيًا صحيحًا.",
+      "GREATER_THAN": "{{ field }} يجب أن يكون أكبر من {{ comparisonValue }}.",
+      "GREATER_THAN_OR_EQUAL": "{{ field }} يجب أن يكون {{ comparisonValue }} أو أكثر.",
+      "LESS_THAN": "{{ field }} يجب أن يكون أقل من {{ comparisonValue }}.",
+      "LESS_THAN_OR_EQUAL": "{{ field }} يجب أن يكون {{ comparisonValue }} أو أقل.",
+      "EQUAL": "{{ field }} ليس بالقيمة المتوقعة.",
+      "NOT_EQUAL": "{{ field }} يحتوي على قيمة غير صالحة.",
+      "BETWEEN": "{{ field }} يجب أن يكون بين {{ from }} و{{ to }}.",
+      "INVALID_OPTION": "{{ field }} يحتوي على قيمة غير مدعومة.",
+      "INVALID_FORMAT": "{{ field }} ليس بالصيغة الصحيحة.",
+      "PRECISION": "{{ field }} يحتوي على أرقام أكثر من المسموح.",
+      "INVALID": "{{ field }} غير صالح."
+    },
+    "AUTH": {
+      "INVALID_CREDENTIALS": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+      "EMAIL_TAKEN": "يوجد حساب مسجل بهذا البريد الإلكتروني بالفعل.",
+      "INVALID_TOKEN": "جلستك غير صالحة. يرجى تسجيل الدخول مرة أخرى.",
+      "USER_NOT_FOUND": "المستخدم غير موجود."
+    },
+    "USER": {
+      "UNSUPPORTED_LANGUAGE": "هذه اللغة غير مدعومة."
+    },
+    "CATEGORY": {
+      "NOT_FOUND": "الفئة غير موجودة.",
+      "ATTRIBUTE_NOT_FOUND": "الخاصية غير موجودة.",
+      "ATTRIBUTE_KEY_REQUIRED": "اسم الخاصية مطلوب."
+    },
+    "PRODUCT": {
+      "NOT_FOUND": "المنتج غير موجود.",
+      "VARIANT_REQUIRED": "يجب أن يحتوي المنتج على نوع واحد على الأقل.",
+      "SKU_DUPLICATE_IN_REQUEST": "رمز المنتج \"{{ sku }}\" مستخدم في أكثر من نوع.",
+      "BARCODE_DUPLICATE_IN_REQUEST": "الباركود \"{{ barcode }}\" مستخدم في أكثر من نوع.",
+      "SKU_TAKEN": "رمز المنتج \"{{ sku }}\" موجود بالفعل.",
+      "BARCODE_TAKEN": "الباركود \"{{ barcode }}\" موجود بالفعل."
+    },
+    "MEDIA": {
+      "NOT_FOUND": "الصورة غير موجودة.",
+      "FILE_MISSING": "لم يتم رفع أي ملف.",
+      "FILE_EMPTY": "الملف فارغ.",
+      "FILE_TOO_LARGE": "حجم الملف يتجاوز الحد المسموح ({{ maxMb }} ميجابايت).",
+      "UNSUPPORTED_TYPE": "نوع الملف غير مدعوم. الأنواع المسموحة: {{ allowed }}."
+    },
+    "INVENTORY": {
+      "QUANTITY_ZERO": "لا يمكن أن يكون تغيير الكمية صفرًا.",
+      "NEGATIVE_STOCK": "هذا التعديل سيجعل المخزون بالسالب.",
+      "NOT_STOCKED": "هذا المنتج غير متوفر في الفرع المحدد.",
+      "INSUFFICIENT_STOCK": "المخزون غير كافٍ للتحويل (المتاح {{ available }}، المطلوب {{ requested }}).",
+      "SAME_STORE_TRANSFER": "يجب أن يكون الفرع المرسل مختلفًا عن الفرع المستلم.",
+      "TRANSFER_ITEMS_REQUIRED": "أضف صنفًا واحدًا على الأقل للتحويل.",
+      "REORDER_POINT_NEGATIVE": "لا يمكن أن يكون حد إعادة الطلب سالبًا."
+    },
+    "STORE": {
+      "NOT_FOUND": "الفرع غير موجود.",
+      "NAME_TAKEN": "يوجد فرع باسم \"{{ name }}\" بالفعل.",
+      "LAST_ACTIVE_STORE": "لا يمكنك إيقاف الفرع النشط الوحيد."
+    }
+  }
+}

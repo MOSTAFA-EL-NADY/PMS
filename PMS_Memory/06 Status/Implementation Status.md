@@ -35,6 +35,7 @@ tags:
 | Settings | 🔴 | 🟠 | |
 | NgRx (cart/session/store context) | — | 🔴 | currently plain signals/services, per [[Frontend Architecture]] |
 | [[Offline Sync]] | 🔴 | 🔴 | |
+| Localization (AR/EN) | 🟢 | 🟡 | backend done (coded error contract, `Users.PreferredLanguage`, `PUT /api/auth/me/preferences`). Frontend: Transloco + language switcher + translated API errors + RTL layout done; **static template text not yet extracted**, locale-aware number/date formatting not done |
 
 ## Partial-implementation gaps within "done" modules
 - Product variants: done — full size×color matrix with per-variant SKU/barcode/pricing, generator UI, and deactivate-on-omit (see [[Product Catalog]])
@@ -53,7 +54,7 @@ tags:
 - File storage is **local disk** (`LocalFileStorageService` → `wwwroot/uploads/`, gitignored) — deliberate offline-first choice; blob storage means a new `IFileStorageService` implementation and nothing else
 - CI/CD workflows — referenced in docs (`.github/workflows/`) but not present in the repo
 - Frontend unit tests (Karma) — none written yet
-- Backend tests: `dotnet test` runs 22 (8 unit + 14 integration). Integration tests use `CustomWebApplicationFactory` against a Testing env where the seeder does **not** run, so each test creates its own category/products
+- Backend tests: `dotnet test` runs 35 (8 unit + 27 integration). Integration tests use `CustomWebApplicationFactory` against a Testing env where the seeder does **not** run, so each test creates its own category/products
 - ⚠️ **Integration tests run on EF Core InMemory, which enforces no FKs and no unique indexes.** Anything whose correctness depends on a DB constraint (tenant FKs, unique SKU/barcode, unique attribute values) is *not* covered by `dotnet test` and must be asserted another way — either explicitly in the test, or via `DbScripts/VerifyTenantIsolation.sql` against real Postgres. A test that "passes" here is not evidence the constraint works.
 
 ## How to use this note

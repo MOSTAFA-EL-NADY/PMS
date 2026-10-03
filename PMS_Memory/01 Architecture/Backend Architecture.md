@@ -52,10 +52,20 @@ Key entities (all inherit `AuditableEntity` + implement `ITenantScoped`, all use
 - `BarcodeGeneratorService`, `PaymentGatewayAdapter` — described in docs as planned; verify presence before relying on them
 
 ### PMS.SharedKernel — DTOs, no business logic
-- `Common/ApiResponse.cs` — the unified API response wrapper used by all controllers
+- `Common/ApiResponse.cs` — the unified API response wrapper used by all controllers. Failures carry `errors: ApiError[]`, never user-facing text (see **Error contract** below)
+- `Common/ApiError.cs`, `Common/ErrorCodes.cs` (catalogue of every code), `Common/SupportedLanguages.cs` (`en`, `ar`)
 - `Common/PagedResult.cs` — pagination envelope (all list queries must return this, per [[Coding Rules & Conventions]])
 - `Common/Settings/JwtSettings.cs`
 - `Dtos/` — `ProductDtos`, `ProductVariantDto`, `CategoryDto`, `AuthDtos`, `SaleTransactionDto` (DTO exists even though POS/sales isn't implemented yet — likely scaffolded ahead of the feature)
+
+## Error contract (localization)
+The API never returns translated text. Each failure is `{ code, devMessage, field?, params? }`:
+- `code` — an `ErrorCodes` constant such as `PRODUCT.SKU_TAKEN`, which the Angular app translates (Transloco JSON). `params` are camelCase interpolation values; `field` is the camelCase request path (`variants[0].sku`)
+- `devMessage` — English, for logs/Swagger only; never shown to users
+- Handlers throw `BusinessRuleException` (400) / `NotFoundException` (404) from `PMS.Application/Common/Exceptions`, with a code and optional `(key, value)` params. **Do not throw `InvalidOperationException` for business rules** — the middleware now treats it as 500 `COMMON.UNEXPECTED`
+- FluentValidation: custom rules use `.WithErrorCode(ErrorCodes.X)` (+ `.WithState(_ => new Dictionary<string, object?>{...})` for extra params); built-in validators are mapped to `VALIDATION.*` by `Api/Middleware/ValidationErrorMapper.cs`. FV messages are pinned to English
+- `DbUpdateConcurrencyException` → 409 `COMMON.CONCURRENCY_CONFLICT`; malformed JSON → 400 `COMMON.MALFORMED_REQUEST`
+- Status/enum fields in DTOs are already code-like strings (`active`, `in-stock`, `Completed`) — the UI translates them too
 
 ## Key rules (see [[Coding Rules & Conventions]] for the full list)
 - All APIs async

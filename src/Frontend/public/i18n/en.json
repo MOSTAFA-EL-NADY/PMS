@@ -1,0 +1,112 @@
+{
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "ar": "العربية",
+    "switchTo": "Switch to {{ name }}"
+  },
+  "fields": {
+    "_default": "This field",
+    "address": "Address",
+    "barcode": "Barcode",
+    "category": "Category",
+    "categoryId": "Category",
+    "contentType": "File type",
+    "cost": "Cost",
+    "costPrice": "Cost price",
+    "currencyCode": "Currency",
+    "destinationStoreId": "Destination store",
+    "email": "Email",
+    "fileName": "File name",
+    "items": "Items",
+    "key": "Attribute",
+    "label": "Label",
+    "length": "File size",
+    "name": "Name",
+    "organizationName": "Organization name",
+    "password": "Password",
+    "preferredLanguage": "Language",
+    "price": "Price",
+    "productId": "Product",
+    "quantity": "Quantity",
+    "quantityChange": "Quantity change",
+    "reorderPoint": "Reorder point",
+    "sellingPrice": "Selling price",
+    "sku": "SKU",
+    "sourceStoreId": "Source store",
+    "storeId": "Store",
+    "variantId": "Variant",
+    "variants": "Variants"
+  },
+  "errors": {
+    "COMMON": {
+      "UNEXPECTED": "Something went wrong. Please try again.",
+      "NETWORK": "Can't reach the server. Check your connection and try again.",
+      "CONCURRENCY_CONFLICT": "This record was changed by someone else. Reload and try again.",
+      "MALFORMED_REQUEST": "Some of the information sent was not in the expected format."
+    },
+    "VALIDATION": {
+      "REQUIRED": "{{ field }} is required.",
+      "MUST_BE_EMPTY": "{{ field }} must be empty.",
+      "MAX_LENGTH": "{{ field }} must be at most {{ maxLength }} characters.",
+      "MIN_LENGTH": "{{ field }} must be at least {{ minLength }} characters.",
+      "EXACT_LENGTH": "{{ field }} must be exactly {{ maxLength }} characters.",
+      "LENGTH_RANGE": "{{ field }} must be between {{ minLength }} and {{ maxLength }} characters.",
+      "EMAIL": "Enter a valid email address.",
+      "GREATER_THAN": "{{ field }} must be greater than {{ comparisonValue }}.",
+      "GREATER_THAN_OR_EQUAL": "{{ field }} must be {{ comparisonValue }} or more.",
+      "LESS_THAN": "{{ field }} must be less than {{ comparisonValue }}.",
+      "LESS_THAN_OR_EQUAL": "{{ field }} must be {{ comparisonValue }} or less.",
+      "EQUAL": "{{ field }} is not the expected value.",
+      "NOT_EQUAL": "{{ field }} has an invalid value.",
+      "BETWEEN": "{{ field }} must be between {{ from }} and {{ to }}.",
+      "INVALID_OPTION": "{{ field }} has an unsupported value.",
+      "INVALID_FORMAT": "{{ field }} is not in the correct format.",
+      "PRECISION": "{{ field }} has too many digits.",
+      "INVALID": "{{ field }} is invalid."
+    },
+    "AUTH": {
+      "INVALID_CREDENTIALS": "Invalid email or password.",
+      "EMAIL_TAKEN": "An account with this email already exists.",
+      "INVALID_TOKEN": "Your session is invalid. Please sign in again.",
+      "USER_NOT_FOUND": "User not found."
+    },
+    "USER": {
+      "UNSUPPORTED_LANGUAGE": "This language is not supported."
+    },
+    "CATEGORY": {
+      "NOT_FOUND": "Category not found.",
+      "ATTRIBUTE_NOT_FOUND": "Attribute not found.",
+      "ATTRIBUTE_KEY_REQUIRED": "Attribute name is required."
+    },
+    "PRODUCT": {
+      "NOT_FOUND": "Product not found.",
+      "VARIANT_REQUIRED": "A product needs at least one variant.",
+      "SKU_DUPLICATE_IN_REQUEST": "SKU \"{{ sku }}\" is used by more than one variant.",
+      "BARCODE_DUPLICATE_IN_REQUEST": "Barcode \"{{ barcode }}\" is used by more than one variant.",
+      "SKU_TAKEN": "SKU \"{{ sku }}\" already exists.",
+      "BARCODE_TAKEN": "Barcode \"{{ barcode }}\" already exists."
+    },
+    "MEDIA": {
+      "NOT_FOUND": "Image not found.",
+      "FILE_MISSING": "No file was uploaded.",
+      "FILE_EMPTY": "The file is empty.",
+      "FILE_TOO_LARGE": "The file exceeds the {{ maxMb }} MB limit.",
+      "UNSUPPORTED_TYPE": "Unsupported file type. Allowed: {{ allowed }}."
+    },
+    "INVENTORY": {
+      "QUANTITY_ZERO": "Quantity change cannot be zero.",
+      "NEGATIVE_STOCK": "This adjustment would make stock negative.",
+      "NOT_STOCKED": "This product is not stocked at the selected store.",
+      "INSUFFICIENT_STOCK": "Not enough stock to transfer (available {{ available }}, requested {{ requested }}).",
+      "SAME_STORE_TRANSFER": "Source and destination stores must be different.",
+      "TRANSFER_ITEMS_REQUIRED": "Add at least one item to transfer.",
+      "REORDER_POINT_NEGATIVE": "Reorder point cannot be negative."
+    },
+    "STORE": {
+      "NOT_FOUND": "Store not found.",
+      "NAME_TAKEN": "A store named \"{{ name }}\" already exists.",
+      "LAST_ACTIVE_STORE": "You can't deactivate your only active store."
+    }
+  }
+}

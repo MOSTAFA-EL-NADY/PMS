@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { ApiService } from '../api/api.service';
-import { AuthResult, AuthUser, LoginPayload, RegisterPayload } from '../models/auth.models';
+import { AppLanguage, AuthResult, AuthUser, LoginPayload, RegisterPayload } from '../models/auth.models';
 
 const TOKEN_KEY = 'pms_token';
 const USER_KEY = 'pms_user';
@@ -22,6 +22,16 @@ export class AuthService {
     return this.api.post<AuthResult>('auth/register', payload).pipe(tap(r => this.persist(r)));
   }
 
+  /** Saves the signed-in user's UI language on the server and in the cached user. */
+  updatePreferredLanguage(language: AppLanguage): Observable<boolean> {
+    return this.api.put<boolean>('auth/me/preferences', { preferredLanguage: language }).pipe(
+      tap(() => {
+        const user = this._user();
+        if (user) this.storeUser({ ...user, preferredLanguage: language });
+      })
+    );
+  }
+
   logout(): void {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
@@ -34,8 +44,12 @@ export class AuthService {
 
   private persist(result: AuthResult): void {
     localStorage.setItem(TOKEN_KEY, result.token);
-    localStorage.setItem(USER_KEY, JSON.stringify(result.user));
-    this._user.set(result.user);
+    this.storeUser(result.user);
+  }
+
+  private storeUser(user: AuthUser): void {
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+    this._user.set(user);
   }
 
   private readUser(): AuthUser | null {

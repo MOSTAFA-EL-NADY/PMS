@@ -1,7 +1,7 @@
 <div class="main-panel">
   <div class="page-header">
     <div>
-      <div class="breadcrumb"><span>Commerce</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>Pricing</span></div>
+      <div class="breadcrumb"><span>Commerce</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>Pricing</span></div>
       <h1 class="page-title">Pricing & Promotions</h1>
     </div>
     <button class="btn-primary" (click)="showModal=true">
@@ -13,7 +13,7 @@
   <!-- KPI row -->
   <div class="promo-summary">
     @for (item of [['Active','2','var(--color-success)'],['Scheduled','2','var(--color-info)'],['Expired','2','var(--text-muted)']]; track item[0]) {
-      <div class="promo-kpi" [style.border-left-color]="item[2]">
+      <div class="promo-kpi" [style.border-inline-start-color]="item[2]">
         <div class="promo-kpi-value">{{item[1]}}</div>
         <div class="promo-kpi-label">{{item[0]}}</div>
       </div>

@@ -1,10 +1,11 @@
-import { Component, OnInit, computed, signal } from '@angular/core';
+import { Component, OnInit, computed, signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { InventoryApi } from '../../core/api/inventory.api';
 import { CategoriesApi } from '../../core/api/catalog.api';
 import { StoresApi } from '../../core/api/organization.api';
 import { InventoryItem, StockableVariant, StockTransfer, Store } from '../../core/models/inventory.models';
+import { ErrorMessageService } from '../../core/i18n/error-message.service';
 
 @Component({
   selector: 'app-inventory',
@@ -14,6 +15,8 @@ import { InventoryItem, StockableVariant, StockTransfer, Store } from '../../cor
   styleUrl: './inventory.component.scss'
 })
 export class InventoryComponent implements OnInit {
+  private errors = inject(ErrorMessageService);
+
   searchQuery = '';
   statusFilter = 'All';
   categoryFilter = 'All';
@@ -82,7 +85,7 @@ export class InventoryComponent implements OnInit {
     this.error.set(null);
     this.inventoryApi.list({ pageSize: 200 }).subscribe({
       next: result => { this.items.set(result.items); this.loading.set(false); },
-      error: err => { this.error.set(err?.error?.error ?? err?.message ?? 'Failed to load inventory.'); this.loading.set(false); },
+      error: err => { this.error.set(this.errors.message(err)); this.loading.set(false); },
     });
   }
 
@@ -136,7 +139,7 @@ export class InventoryComponent implements OnInit {
     this.inventoryApi.adjust({ variantId: item.variantId, storeId: item.storeId, quantityChange: change, reason: this.adjustReason || undefined })
       .subscribe({
         next: () => { this.saving.set(false); this.closeAdjust(); this.load(); },
-        error: e => { this.saving.set(false); this.modalError.set(e?.error?.error ?? e?.message ?? 'Adjustment failed.'); },
+        error: e => { this.saving.set(false); this.modalError.set(this.errors.message(e)); },
       });
   }
 
@@ -186,7 +189,7 @@ export class InventoryComponent implements OnInit {
       items: [{ variantId: item.variantId, quantity: qty }],
     }).subscribe({
       next: () => { this.saving.set(false); this.closeTransfer(); this.load(); },
-      error: e => { this.saving.set(false); this.modalError.set(e?.error?.error ?? e?.message ?? 'Transfer failed.'); },
+      error: e => { this.saving.set(false); this.modalError.set(this.errors.message(e)); },
     });
   }
 
@@ -218,7 +221,7 @@ export class InventoryComponent implements OnInit {
     this.inventoryApi.setReorderPoint({ variantId: item.variantId, storeId: item.storeId, reorderPoint: value })
       .subscribe({
         next: () => { this.saving.set(false); this.closeReorder(); this.load(); },
-        error: e => { this.saving.set(false); this.modalError.set(e?.error?.error ?? e?.message ?? 'Failed to update reorder point.'); },
+        error: e => { this.saving.set(false); this.modalError.set(this.errors.message(e)); },
       });
   }
 
@@ -239,7 +242,7 @@ export class InventoryComponent implements OnInit {
       next: result => { this.history.set(result.items); this.historyLoading.set(false); },
       error: e => {
         this.history.set([]);
-        this.historyError.set(e?.error?.error ?? e?.message ?? 'Failed to load transfer history.');
+        this.historyError.set(this.errors.message(e));
         this.historyLoading.set(false);
       },
     });
@@ -285,7 +288,7 @@ export class InventoryComponent implements OnInit {
     this.inventoryApi.adjust({ variantId: this.addVariantId, storeId: this.addStoreId, quantityChange: qty, reason: this.addReason || undefined })
       .subscribe({
         next: () => { this.saving.set(false); this.closeAdd(); this.load(); },
-        error: e => { this.saving.set(false); this.modalError.set(e?.error?.error ?? e?.message ?? 'Failed to add stock.'); },
+        error: e => { this.saving.set(false); this.modalError.set(this.errors.message(e)); },
       });
   }
 }

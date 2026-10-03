@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TitleCasePipe } from '@angular/common';
 import { ProductsApi, CategoriesApi } from '../../../core/api/catalog.api';
@@ -6,6 +6,7 @@ import {
   CategoryDto, ProductListItem, ProductMedia, SaveProductRequest, SaveVariantRequest,
 } from '../../../core/models/catalog.models';
 import { environment } from '../../../../environments/environment';
+import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 
 /** One editable row in the variant table. */
 interface VariantForm {
@@ -45,6 +46,8 @@ interface MatrixAxis {
   styleUrl: './products.component.scss'
 })
 export class ProductsComponent implements OnInit {
+  private errors = inject(ErrorMessageService);
+
   searchQuery = '';
   categoryFilter = 'All';
   statusFilter = 'All';
@@ -80,7 +83,7 @@ export class ProductsComponent implements OnInit {
     this.error.set(null);
     this.productsApi.list({ pageSize: 200 }).subscribe({
       next: result => { this.products.set(result.items); this.loading.set(false); },
-      error: err => { this.error.set(err?.message ?? 'Failed to load products.'); this.loading.set(false); },
+      error: err => { this.error.set(this.errors.message(err)); this.loading.set(false); },
     });
   }
 
@@ -198,7 +201,7 @@ export class ProductsComponent implements OnInit {
       },
       error: e => {
         this.loadingDetail.set(false);
-        this.error.set(e?.message ?? 'Failed to load product.');
+        this.error.set(this.errors.message(e));
       },
     });
 
@@ -405,7 +408,7 @@ export class ProductsComponent implements OnInit {
       error: e => {
         this.mediaBusy.set(false);
         input.value = '';
-        this.mediaError.set(e?.message ?? 'Upload failed.');
+        this.mediaError.set(this.errors.message(e));
       },
     });
   }
@@ -416,7 +419,7 @@ export class ProductsComponent implements OnInit {
     this.mediaError.set(null);
     this.productsApi.setPrimaryMedia(image.id).subscribe({
       next: () => { this.mediaBusy.set(false); this.mediaChanged = true; this.loadMedia(image.productId); },
-      error: e => { this.mediaBusy.set(false); this.mediaError.set(e?.message ?? 'Failed to set primary image.'); },
+      error: e => { this.mediaBusy.set(false); this.mediaError.set(this.errors.message(e)); },
     });
   }
 
@@ -425,7 +428,7 @@ export class ProductsComponent implements OnInit {
     this.mediaError.set(null);
     this.productsApi.removeMedia(image.id).subscribe({
       next: () => { this.mediaBusy.set(false); this.mediaChanged = true; this.loadMedia(image.productId); },
-      error: e => { this.mediaBusy.set(false); this.mediaError.set(e?.message ?? 'Failed to delete image.'); },
+      error: e => { this.mediaBusy.set(false); this.mediaError.set(this.errors.message(e)); },
     });
   }
 
@@ -473,7 +476,7 @@ export class ProductsComponent implements OnInit {
     this.saving.set(true);
     this.error.set(null);
     const done = () => { this.saving.set(false); this.closeModal(); this.loadProducts(); };
-    const fail = (err: any) => { this.saving.set(false); this.error.set(err?.message ?? 'Failed to save product.'); };
+    const fail = (err: any) => { this.saving.set(false); this.error.set(this.errors.message(err)); };
 
     if (form.id) {
       this.productsApi.update(form.id, request).subscribe({ next: done, error: fail });

@@ -1,3 +1,6 @@
+/** UI languages; must match the backend's SupportedLanguages. */
+export type AppLanguage = 'en' | 'ar';
+
 export interface AuthUser {
   id: string;
   username: string;
@@ -6,6 +9,7 @@ export interface AuthUser {
   tenantId: string;
   tenantName: string;
   storeId?: string | null;
+  preferredLanguage: AppLanguage;
 }
 
 export interface AuthResult {
@@ -28,4 +32,5 @@ export interface RegisterPayload {
   storeName?: string;
   contactPhone?: string;
   currencyCode: string;
+  preferredLanguage?: AppLanguage;
 }

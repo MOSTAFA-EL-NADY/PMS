@@ -1,17 +1,21 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher.component';
 import { ParticleCanvasComponent } from '../../../shared/components/particle-canvas/particle-canvas.component';
 import { AuthService } from '../../../core/auth/auth.service';
+import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, RouterLink, ParticleCanvasComponent],
+  imports: [FormsModule, RouterLink, ParticleCanvasComponent, LanguageSwitcherComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss'
 })
 export class LoginComponent {
+  private errors = inject(ErrorMessageService);
+
   email = '';
   password = '';
   remember = false;
@@ -31,7 +35,7 @@ export class LoginComponent {
     this.error.set(null);
     this.auth.login({ email: this.email, password: this.password }).subscribe({
       next: () => { this.loading.set(false); this.router.navigate(['/dashboard']); },
-      error: e => { this.loading.set(false); this.error.set(e?.error?.error ?? e?.message ?? 'Login failed.'); },
+      error: e => { this.loading.set(false); this.error.set(this.errors.message(e)); },
     });
   }
 }

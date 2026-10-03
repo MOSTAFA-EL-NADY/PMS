@@ -1,7 +1,7 @@
 <div class="main-panel">
   <div class="page-header">
     <div>
-      <div class="breadcrumb"><span>Home</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>Reports</span></div>
+      <div class="breadcrumb"><span>Home</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>Reports</span></div>
       <h1 class="page-title">Reports & Analytics</h1>
     </div>
     <div class="page-header-actions">
@@ -98,7 +98,7 @@
     <div class="card-header"><div class="card-title">All Transactions</div></div>
     <div class="card-body" style="padding-bottom:0">
       <table class="data-table">
-        <thead><tr><th>Time</th><th>Order ID</th><th>Customer</th><th>Items</th><th>Payment</th><th>Status</th><th style="text-align:right">Total</th></tr></thead>
+        <thead><tr><th>Time</th><th>Order ID</th><th>Customer</th><th>Items</th><th>Payment</th><th>Status</th><th style="text-align:end">Total</th></tr></thead>
         <tbody>
           @for (s of data.recentSales; track s.id) {
             <tr>
@@ -108,7 +108,7 @@
               <td>{{s.items}}</td>
               <td>{{s.paymentMethod}}</td>
               <td><span class="badge" [class]="s.status==='Completed'?'badge-success':s.status==='Returned'?'badge-error':'badge-warning'"><span class="badge-dot"></span>{{s.status}}</span></td>
-              <td style="text-align:right;font-weight:600">${{s.total.toFixed(2)}}</td>
+              <td style="text-align:end;font-weight:600">${{s.total.toFixed(2)}}</td>
             </tr>
           }
         </tbody>

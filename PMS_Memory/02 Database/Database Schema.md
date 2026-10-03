@@ -18,7 +18,7 @@ Canonical source: `docs/product_management_schema.md`. This note restates it by 
 ## 1. Multi-tenancy & org — ✅ built
 - **Tenants** — TenantID PK, Name, Slug (unique), CurrencyCode, ContactEmail, ContactPhone, IsActive
 - **Stores** — StoreID PK, TenantID FK, Name, Address, IsActive, IsWarehouse
-- **Users** — UserID PK, TenantID FK, StoreID FK (nullable = tenant-wide admin), Username, Email, PasswordHash, RoleID FK, IsActive — `(TenantID, StoreID)` composite FK
+- **Users** — UserID PK, TenantID FK, StoreID FK (nullable = tenant-wide admin), Username, Email, PasswordHash, RoleID FK, IsActive, PreferredLanguage (`varchar(5)`, default `'en'`; UI language is **per user**, not per tenant — migration `AddUserPreferredLanguage`) — `(TenantID, StoreID)` composite FK
 - **Roles** — RoleID PK, TenantID FK (nullable for system roles), RoleName, IsSystemRole
 - **Permissions** — PermissionID PK, Key (unique), Description — system-wide, not tenant-scoped
 - **RolePermissions** — composite PK (RoleID, PermissionID) — **table/model described in docs; verify presence in code, RBAC enforcement is not wired into controllers yet (`[Authorize]` only, no permission checks)**

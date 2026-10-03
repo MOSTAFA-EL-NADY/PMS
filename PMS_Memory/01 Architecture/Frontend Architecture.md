@@ -47,6 +47,15 @@ This is flatter than the docs describe (`docs/product_management_structure.md` e
 - `core/services/static-data.service.ts` = mock/static data, still the source for **pos, reports, customers, purchases, suppliers, pricing, returns, users, settings**.
 - See [[Implementation Status]] for the authoritative per-feature breakdown.
 
+## Localization (AR/EN)
+- **Transloco** (`@jsverse/transloco`), configured in `app.config.ts`; translations in `public/i18n/{en,ar}.json` (served at `/i18n/*.json`)
+- `core/i18n/language.service.ts` — active language signal; sets `<html lang dir>`; loaded before first render via `provideAppInitializer`. Language is **per user**: signed in → `user.preferredLanguage` wins; signed out → last choice on device (`localStorage pms_lang`) → browser language. Switching while signed in calls `PUT /api/auth/me/preferences`
+- `core/i18n/error-message.service.ts` — `errors.message(e)` turns any API failure into translated text from its code (`errors.<CODE>`), with `fields.<name>` for `VALIDATION.*` messages. `ApiService` normalizes every failure to `ApiRequestError { errors: ApiError[], status }`; components must use `errors.message(e)`, never `e.message`
+- `shared/components/language-switcher` — in the topbar and on login/register
+- **RTL:** styles use logical properties (`margin-inline-start`, `inset-inline-end`, `text-align: start`…) — **don't write left/right**. Direction-specific icons get `class="flip-rtl"`. Font stack adds IBM Plex Sans Arabic after Inter
+- `npm run i18n:check` fails if en/ar keys differ or a backend `ErrorCodes` constant has no translation
+- **Still to do:** static template text (labels, headings, buttons, client-side validation messages) is still hard-coded English; date/number/currency formatting is not locale-aware yet
+
 ## Routing & guards
 - `app.routes.ts` defines the route tree; `auth.guard.ts` protects authenticated routes; `auth.interceptor.ts` attaches the JWT to outgoing requests.
 - `ShellComponent` wraps authenticated routes with `SidebarComponent` + `TopbarComponent`.

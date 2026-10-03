@@ -19,11 +19,11 @@
   &:hover .media-actions { opacity: 1; }
 }
 .media-badge {
-  position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: 100px;
+  position: absolute; inset-inline-start: 4px; bottom: 4px; padding: 1px 6px; border-radius: 100px;
   background: var(--color-primary); color: #fff; font-size: 9px; font-weight: 600; letter-spacing: 0.02em;
 }
 .media-actions {
-  position: absolute; top: 4px; right: 4px; display: flex; gap: 2px;
+  position: absolute; top: 4px; inset-inline-end: 4px; display: flex; gap: 2px;
   opacity: 0; transition: opacity 0.15s;
   .btn-ghost {
     height: 22px; min-width: 22px; padding: 0 5px; font-size: 11px; line-height: 1;
@@ -50,7 +50,7 @@
 .variant-table {
   width: 100%; border-collapse: collapse; font-size: 12px;
   th {
-    text-align: left; padding: 8px 6px; font-size: 10px; font-weight: 600; letter-spacing: 0.04em;
+    text-align: start; padding: 8px 6px; font-size: 10px; font-weight: 600; letter-spacing: 0.04em;
     text-transform: uppercase; color: var(--text-muted); white-space: nowrap;
     border-bottom: 1px solid var(--border-default);
   }
