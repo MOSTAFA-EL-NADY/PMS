@@ -81,6 +81,7 @@ This layer implements the Business Logic, Domain Models, and Data Access, adheri
 │ └── InitialSchema_v1.sql
 │
 ├── src/Backend/PMS.SharedKernel/ (Shared Models between layers, DTOs)
+├── Common/ (ApiResponse, ApiError, ErrorCodes — the translatable error-code catalogue, SupportedLanguages)
 └── DTOs/
 ├── ProductVariantDTO.cs
 └── SaleTransactionDTO.cs
@@ -92,7 +93,8 @@ Focuses on UX principles: Minimalist, Large Touch Targets, Fast Scanning Workflo
 │ ├── core/
 │ │ ├── services/ (Global services, Auth service, State Management)
 │ │ ├── guards/ (Route access control)
-│ │ └── interceptors/ (API request handling)
+│ │ ├── interceptors/ (API request handling)
+│ │ └── i18n/ (LanguageService, ErrorMessageService, LocaleFormatService, Transloco loader)
 │ │
 │ ├── features/ (Modular organization based on primary user flows)
 │ │ ├── pos/ (Primary focus for Cashier/Fast Transactions)
@@ -115,11 +117,14 @@ Focuses on UX principles: Minimalist, Large Touch Targets, Fast Scanning Workflo
 │ │ └── management/ (Users, Stores, Global Settings)
 │ │
 │ ├── shared/ (Reusable UI components)
-│ │ ├── ui-components/ (BigButtons, TouchKeypad, ScannerFeedback)
-│ │ └── pipes-and-directives/
+│ │ ├── ui-components/ (BigButtons, TouchKeypad, ScannerFeedback, LanguageSwitcher)
+│ │ └── pipes-and-directives/ (locale pipes: appDate, appNumber, money, appPercent)
 │ │
 │ └── app.module.ts
 │
+├── src/Frontend/public/i18n/ (en.json, ar.json — every UI string, in both languages)
+├── src/Frontend/e2e/ (Playwright: localization audit + feature tests)
+├── src/Frontend/scripts/check-i18n.mjs (translation key parity check)
 ├── src/Frontend/src/environments/ (Config files)
 ├── src/Frontend/angular.json
 └── src/Frontend/tsconfig.json

@@ -16,6 +16,8 @@ tags:
 - **Phase 2 — Auth & multi-tenancy**: register, login, `/me`, JWT, route guard, tenant isolation — see [[Multi-Tenancy]]
 - **Phase 3 — Inventory**: stock list, KPIs, adjust, audit log, optimistic concurrency — see [[Inventory Management]]
 - **Phase 3.5 — Stock transfers**: Adjust / Transfer / Add-Item modals
+- **Stores** management (list/create/edit/deactivate)
+- **Localization (EN/AR)** — every screen bilingual + RTL, coded API errors, per-user language, locale formatting, any-language data, Playwright e2e — see [[Localization]]
 
 ## Per-feature status
 | Feature | Backend | Frontend | Note |
@@ -23,7 +25,7 @@ tags:
 | [[Product Catalog]] | 🟢 | 🟢 | core CRUD + media + variant matrix done; barcode generator still a gap |
 | [[Multi-Tenancy]] (auth/register/login) | 🟢 | 🟢 | |
 | [[Inventory Management]] | 🟢 | 🟢 | reorder *alerts* and bulk import still missing; transfer history + reorder-point editing done |
-| [[POS & Checkout]] | 🔴 | 🟠 | `PosController` is an empty class |
+| [[POS & Checkout]] | 🟢 | 🟢 | core sale flow done: item scan/search, NgRx cart, **checkout** (one transaction, server-side pricing + tenant default tax, split tender, idempotent, 409 + auto-retry), success screen, Settings → Taxes. Not built: receipt print view, void, discounts, offline |
 | [[Pricing, Discounts & Promotions]] | 🔴 | 🟠 | |
 | [[Returns & Refunds]] | 🔴 | 🟠 | |
 | [[CRM & Loyalty]] | 🔴 | 🟠 | |
@@ -32,9 +34,12 @@ tags:
 | [[Multi-Store & RBAC]] — stores | 🟢 | 🟢 | list/create/edit/deactivate at `/stores` |
 | [[Multi-Store & RBAC]] — user mgmt | 🟡 | 🟠 | roles seeded, no CRUD/invite |
 | Permissions / granular RBAC | 🔴 | 🔴 | `[Authorize]` only, no permission checks |
-| Settings | 🔴 | 🟠 | |
-| NgRx (cart/session/store context) | — | 🔴 | currently plain signals/services, per [[Frontend Architecture]] |
+| Settings | 🟡 | 🟡 | Taxes section is real (tenant default rate); other sections mock |
+| NgRx (cart/session/store context) | — | 🟡 | `@ngrx/signals` `CartStore` holds the POS cart + store context; session is still `AuthService` |
 | [[Offline Sync]] | 🔴 | 🔴 | |
+| [[Localization]] (AR/EN) | 🟢 | 🟢 | backend done (coded error contract, `Users.PreferredLanguage`, `PUT /api/auth/me/preferences`). Frontend: **every screen** (real-API and mock) fully translated, RTL, locale-aware date/number/money/percent formatting. User data may be in any language (Unicode attribute keys, tenant slugs, variant SKUs; Arabic comma accepted in the variant generator). Verified by the Playwright suite (`npm run e2e`) |
+
+> **Every 🔴/🟠/🟡 row above must pass the [[Localization]] checklist when it's built** — codes not text from the API, keys in both `en.json` and `ar.json`, locale pipes, RTL-safe CSS, any-language data, and e2e coverage. The mock screens are already translated; keep the existing keys when wiring them to the real API.
 
 ## Partial-implementation gaps within "done" modules
 - Product variants: done — full size×color matrix with per-variant SKU/barcode/pricing, generator UI, and deactivate-on-omit (see [[Product Catalog]])
@@ -53,8 +58,12 @@ tags:
 - File storage is **local disk** (`LocalFileStorageService` → `wwwroot/uploads/`, gitignored) — deliberate offline-first choice; blob storage means a new `IFileStorageService` implementation and nothing else
 - CI/CD workflows — referenced in docs (`.github/workflows/`) but not present in the repo
 - Frontend unit tests (Karma) — none written yet
-- Backend tests: `dotnet test` runs 22 (8 unit + 14 integration). Integration tests use `CustomWebApplicationFactory` against a Testing env where the seeder does **not** run, so each test creates its own category/products
+- **E2E (Playwright, `src/Frontend/e2e`)**: 15 tests (incl. Settings → Taxes and a real taxed POS sale with Arabic data) — a localization audit that renders every route + dialog in en and ar and fails on untranslated text or raw keys (data allow-listed), a scanner self-test, and an Arabic-data walkthrough of every implemented feature (register, categories/attributes, product variant matrix, stores, inventory add/adjust/transfer/history/reorder, translated server+client errors, per-user language across reload and re-login). Runs against the real API + Postgres; creates throwaway `e2e-*@example.test` tenants in the dev DB
+- Backend tests: `dotnet test` runs 69 (20 unit + 49 integration, incl. multilingual-data round-trips, POS lookup and checkout). Integration tests use `CustomWebApplicationFactory` against a Testing env where the seeder does **not** run, so each test creates its own category/products
 - ⚠️ **Integration tests run on EF Core InMemory, which enforces no FKs and no unique indexes.** Anything whose correctness depends on a DB constraint (tenant FKs, unique SKU/barcode, unique attribute values) is *not* covered by `dotnet test` and must be asserted another way — either explicitly in the test, or via `DbScripts/VerifyTenantIsolation.sql` against real Postgres. A test that "passes" here is not evidence the constraint works.
+
+## Excel roll-up
+`PMS-Project-Status.xlsx` (repo root) is a formatted roll-up of this note for stakeholders: a Dashboard with overall %, per-module progress and a chart; a Feature Status sheet with one row per feature (79 rows, Backend/Frontend dropdowns, formulas that recalculate); Risks & Caveats; and a Legend. **This note stays the authority** — the workbook is generated from it, so if they disagree, fix this note and regenerate.
 
 ## How to use this note
 Before telling the user or writing code that assumes a feature "already exists," check this table. If you implement or discover a change to any row here, **update this file** — it's the one note in the vault meant to be edited frequently rather than treated as a stable reference.

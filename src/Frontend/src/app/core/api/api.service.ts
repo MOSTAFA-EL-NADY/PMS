@@ -1,19 +1,43 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, OperatorFunction, catchError, map, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
+
+/**
+ * One backend failure. `code` is a translation key (e.g. `PRODUCT.SKU_TAKEN`) resolved in the UI
+ * with `params`; `devMessage` is English for debugging only and must not be shown to users.
+ */
+export interface ApiError {
+  code: string;
+  devMessage: string;
+  field?: string;
+  params?: Record<string, unknown>;
+}
 
 /** Unified API envelope returned by every backend endpoint. */
 export interface ApiResponse<T> {
   success: boolean;
   data: T;
-  error?: string;
-  errors?: string[];
+  errors?: ApiError[];
+}
+
+/** Client-side codes (no server response to carry one). Translated like server codes. */
+export const CLIENT_ERROR_CODES = { network: 'COMMON.NETWORK', unexpected: 'COMMON.UNEXPECTED' } as const;
+
+/**
+ * Every failed API call surfaces as this, whether the server answered with an error envelope or
+ * the request never reached it. Resolve `errors` to text with ErrorMessageService — never show `message`.
+ */
+export class ApiRequestError extends Error {
+  constructor(readonly errors: ApiError[], readonly status: number) {
+    super(errors.map(e => e.devMessage).join(', ') || 'Request failed');
+    this.name = 'ApiRequestError';
+  }
 }
 
 /**
- * Thin wrapper over HttpClient that prepends the API base URL and unwraps ApiResponse<T>,
- * surfacing the server-provided error message on failure.
+ * Thin wrapper over HttpClient that prepends the API base URL and unwraps ApiResponse<T>.
+ * Failures are normalized to ApiRequestError carrying the server's error codes.
  */
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -23,30 +47,47 @@ export class ApiService {
   get<T>(path: string, params?: Record<string, string | number | boolean | undefined>): Observable<T> {
     return this.http
       .get<ApiResponse<T>>(this.url(path), { params: this.toParams(params) })
-      .pipe(map(r => this.unwrap(r)));
+      .pipe(this.handle<T>());
   }
 
   post<T>(path: string, body: unknown): Observable<T> {
-    return this.http.post<ApiResponse<T>>(this.url(path), body).pipe(map(r => this.unwrap(r)));
+    return this.http.post<ApiResponse<T>>(this.url(path), body).pipe(this.handle<T>());
   }
 
   put<T>(path: string, body: unknown): Observable<T> {
-    return this.http.put<ApiResponse<T>>(this.url(path), body).pipe(map(r => this.unwrap(r)));
+    return this.http.put<ApiResponse<T>>(this.url(path), body).pipe(this.handle<T>());
   }
 
   delete<T>(path: string): Observable<T> {
-    return this.http.delete<ApiResponse<T>>(this.url(path)).pipe(map(r => this.unwrap(r)));
+    return this.http.delete<ApiResponse<T>>(this.url(path)).pipe(this.handle<T>());
   }
 
   private url(path: string): string {
     return `${this.base}/${path.replace(/^\//, '')}`;
   }
 
-  private unwrap<T>(response: ApiResponse<T>): T {
-    if (!response?.success) {
-      throw new Error(response?.error ?? (response?.errors?.join(', ')) ?? 'Request failed');
+  private handle<T>(): OperatorFunction<ApiResponse<T>, T> {
+    return source => source.pipe(
+      catchError((error: unknown) => throwError(() => this.toApiError(error))),
+      map(response => {
+        if (!response?.success) {
+          throw new ApiRequestError(response?.errors ?? [{ code: CLIENT_ERROR_CODES.unexpected, devMessage: 'Request failed' }], 200);
+        }
+        return response.data;
+      })
+    );
+  }
+
+  private toApiError(error: unknown): ApiRequestError {
+    if (!(error instanceof HttpErrorResponse)) {
+      return new ApiRequestError([{ code: CLIENT_ERROR_CODES.unexpected, devMessage: String(error) }], 0);
     }
-    return response.data;
+    const body = error.error as Partial<ApiResponse<unknown>> | null;
+    if (Array.isArray(body?.errors) && body.errors.length > 0) {
+      return new ApiRequestError(body.errors, error.status);
+    }
+    const code = error.status === 0 ? CLIENT_ERROR_CODES.network : CLIENT_ERROR_CODES.unexpected;
+    return new ApiRequestError([{ code, devMessage: error.message }], error.status);
   }
 
   private toParams(params?: Record<string, string | number | boolean | undefined>): HttpParams {

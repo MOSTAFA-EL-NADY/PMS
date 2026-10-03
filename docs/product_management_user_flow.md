@@ -123,6 +123,21 @@ This document details the primary user journeys for the Product Management Syste
 | 5. Submit Registration | Client clicks "Create Account." | **ACID Transaction:** System creates Tenant, admin User (with Admin role), and first Store in a single database transaction. JWT is generated with TenantID. | If any step fails, the entire operation is rolled back. |
 | 6. Access Dashboard | Client is redirected to the Dashboard. | System loads tenant-scoped data (empty initially). | Client can now add products, more stores, users, etc. |
 
+**Localization:** the language chosen on the registration screen becomes the admin's saved preference; names may be entered in any language (an Arabic organization name gets an Arabic slug); an empty first-store name defaults to "Main Store" in the chosen language.
+
+### 2.7. Flow 7: Any User - Choosing the Interface Language (🌐)
+
+**Goal:** Use the system in English or Arabic.
+
+**Primary User:** Any user (signed in or not)
+
+| Step | Action/Interaction | System Response/State Change | Notes |
+| :--- | :--- | :--- | :--- |
+| 1. Open the app | User opens the login page. | Page shows in the language last used on this device, or the browser's language. | Arabic renders right-to-left. |
+| 2. Switch language | User clicks the language switcher (login, register, or topbar). | All labels, messages, dates and numbers change instantly; layout mirrors for Arabic. | User data (names, SKUs) is never translated. |
+| 3. Save preference | (Signed in) the choice is saved to the user's profile. | `PUT /api/auth/me/preferences`. | Language is per user, not per tenant. |
+| 4. Sign in elsewhere | User signs in on another device. | The user's saved language is applied over the device's. | Errors (e.g. wrong password) appear in the active language. |
+
 ---
 
 ## 3. OFFLINE SYNC STRATEGY FLOW (POS)

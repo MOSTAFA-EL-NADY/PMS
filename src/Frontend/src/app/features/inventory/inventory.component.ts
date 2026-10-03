@@ -1,19 +1,24 @@
-import { Component, OnInit, computed, signal } from '@angular/core';
+import { Component, OnInit, computed, signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DatePipe } from '@angular/common';
+import { AppDatePipe } from '../../shared/pipes/locale-format.pipes';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { InventoryApi } from '../../core/api/inventory.api';
 import { CategoriesApi } from '../../core/api/catalog.api';
 import { StoresApi } from '../../core/api/organization.api';
 import { InventoryItem, StockableVariant, StockTransfer, Store } from '../../core/models/inventory.models';
+import { ErrorMessageService } from '../../core/i18n/error-message.service';
 
 @Component({
   selector: 'app-inventory',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, AppDatePipe, TranslocoDirective],
   templateUrl: './inventory.component.html',
   styleUrl: './inventory.component.scss'
 })
 export class InventoryComponent implements OnInit {
+  private errors = inject(ErrorMessageService);
+  private transloco = inject(TranslocoService);
+
   searchQuery = '';
   statusFilter = 'All';
   categoryFilter = 'All';
@@ -56,7 +61,7 @@ export class InventoryComponent implements OnInit {
   addStoreId = '';
   addVariantId = '';
   addQuantity = 1;
-  addReason = 'Initial stock';
+  addReason = '';
   stockable = signal<StockableVariant[]>([]);
 
   saving = signal(false);
@@ -82,7 +87,7 @@ export class InventoryComponent implements OnInit {
     this.error.set(null);
     this.inventoryApi.list({ pageSize: 200 }).subscribe({
       next: result => { this.items.set(result.items); this.loading.set(false); },
-      error: err => { this.error.set(err?.error?.error ?? err?.message ?? 'Failed to load inventory.'); this.loading.set(false); },
+      error: err => { this.error.set(this.errors.message(err)); this.loading.set(false); },
     });
   }
 
@@ -126,9 +131,9 @@ export class InventoryComponent implements OnInit {
 
   submitAdjust() {
     const item = this.adjustItem;
-    if (!item) { this.modalError.set('Select an item.'); return; }
+    if (!item) { this.modalError.set(this.transloco.translate('inventory.validation.selectItem')); return; }
     const qty = Number(this.adjustQuantity);
-    if (!qty || qty <= 0) { this.modalError.set('Quantity must be greater than zero.'); return; }
+    if (!qty || qty <= 0) { this.modalError.set(this.transloco.translate('inventory.validation.quantityPositive')); return; }
 
     const change = this.adjustDirection === 'add' ? qty : -qty;
     this.saving.set(true);
@@ -136,7 +141,7 @@ export class InventoryComponent implements OnInit {
     this.inventoryApi.adjust({ variantId: item.variantId, storeId: item.storeId, quantityChange: change, reason: this.adjustReason || undefined })
       .subscribe({
         next: () => { this.saving.set(false); this.closeAdjust(); this.load(); },
-        error: e => { this.saving.set(false); this.modalError.set(e?.error?.error ?? e?.message ?? 'Adjustment failed.'); },
+        error: e => { this.saving.set(false); this.modalError.set(this.errors.message(e)); },
       });
   }
 
@@ -171,11 +176,15 @@ export class InventoryComponent implements OnInit {
 
   submitTransfer() {
     const item = this.transferItem;
-    if (!item) { this.modalError.set('Select an item.'); return; }
-    if (!this.transferDestStoreId) { this.modalError.set('Select a destination store.'); return; }
+    if (!item) { this.modalError.set(this.transloco.translate('inventory.validation.selectItem')); return; }
+    if (!this.transferDestStoreId) { this.modalError.set(this.transloco.translate('inventory.validation.selectDestination')); return; }
     const qty = Number(this.transferQuantity);
-    if (!qty || qty <= 0) { this.modalError.set('Quantity must be greater than zero.'); return; }
-    if (qty > item.onHand) { this.modalError.set(`Only ${item.onHand} on hand at source.`); return; }
+    if (!qty || qty <= 0) { this.modalError.set(this.transloco.translate('inventory.validation.quantityPositive')); return; }
+    if (qty > item.onHand) {
+      // Same message the API returns for this rule, so the wording doesn't depend on which side caught it.
+      this.modalError.set(this.transloco.translate('errors.INVENTORY.INSUFFICIENT_STOCK', { available: item.onHand, requested: qty }));
+      return;
+    }
 
     this.saving.set(true);
     this.modalError.set(null);
@@ -186,7 +195,7 @@ export class InventoryComponent implements OnInit {
       items: [{ variantId: item.variantId, quantity: qty }],
     }).subscribe({
       next: () => { this.saving.set(false); this.closeTransfer(); this.load(); },
-      error: e => { this.saving.set(false); this.modalError.set(e?.error?.error ?? e?.message ?? 'Transfer failed.'); },
+      error: e => { this.saving.set(false); this.modalError.set(this.errors.message(e)); },
     });
   }
 
@@ -206,10 +215,10 @@ export class InventoryComponent implements OnInit {
 
   submitReorder() {
     const item = this.reorderItem;
-    if (!item) { this.modalError.set('Select an item.'); return; }
+    if (!item) { this.modalError.set(this.transloco.translate('inventory.validation.selectItem')); return; }
     const value = Number(this.reorderValue);
     if (!Number.isInteger(value) || value < 0) {
-      this.modalError.set('Reorder point must be zero or a positive whole number.');
+      this.modalError.set(this.transloco.translate('inventory.validation.reorderWholeNumber'));
       return;
     }
 
@@ -218,7 +227,7 @@ export class InventoryComponent implements OnInit {
     this.inventoryApi.setReorderPoint({ variantId: item.variantId, storeId: item.storeId, reorderPoint: value })
       .subscribe({
         next: () => { this.saving.set(false); this.closeReorder(); this.load(); },
-        error: e => { this.saving.set(false); this.modalError.set(e?.error?.error ?? e?.message ?? 'Failed to update reorder point.'); },
+        error: e => { this.saving.set(false); this.modalError.set(this.errors.message(e)); },
       });
   }
 
@@ -239,7 +248,7 @@ export class InventoryComponent implements OnInit {
       next: result => { this.history.set(result.items); this.historyLoading.set(false); },
       error: e => {
         this.history.set([]);
-        this.historyError.set(e?.error?.error ?? e?.message ?? 'Failed to load transfer history.');
+        this.historyError.set(this.errors.message(e));
         this.historyLoading.set(false);
       },
     });
@@ -254,7 +263,7 @@ export class InventoryComponent implements OnInit {
     this.addStoreId = this.stores()[0]?.id ?? '';
     this.addVariantId = '';
     this.addQuantity = 1;
-    this.addReason = 'Initial stock';
+    this.addReason = this.transloco.translate('inventory.add.defaultReason');
     this.modalError.set(null);
     this.stockable.set([]);
     this.addOpen.set(true);
@@ -275,17 +284,17 @@ export class InventoryComponent implements OnInit {
   }
 
   submitAdd() {
-    if (!this.addStoreId) { this.modalError.set('Select a store.'); return; }
-    if (!this.addVariantId) { this.modalError.set('Select a product.'); return; }
+    if (!this.addStoreId) { this.modalError.set(this.transloco.translate('inventory.validation.selectStore')); return; }
+    if (!this.addVariantId) { this.modalError.set(this.transloco.translate('inventory.validation.selectProduct')); return; }
     const qty = Number(this.addQuantity);
-    if (!qty || qty <= 0) { this.modalError.set('Quantity must be greater than zero.'); return; }
+    if (!qty || qty <= 0) { this.modalError.set(this.transloco.translate('inventory.validation.quantityPositive')); return; }
 
     this.saving.set(true);
     this.modalError.set(null);
     this.inventoryApi.adjust({ variantId: this.addVariantId, storeId: this.addStoreId, quantityChange: qty, reason: this.addReason || undefined })
       .subscribe({
         next: () => { this.saving.set(false); this.closeAdd(); this.load(); },
-        error: e => { this.saving.set(false); this.modalError.set(e?.error?.error ?? e?.message ?? 'Failed to add stock.'); },
+        error: e => { this.saving.set(false); this.modalError.set(this.errors.message(e)); },
       });
   }
 }

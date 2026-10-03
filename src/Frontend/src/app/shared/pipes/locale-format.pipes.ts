@@ -1,0 +1,45 @@
+import { Pipe, PipeTransform, inject } from '@angular/core';
+import { DateStyle, LocaleFormatService } from '../../core/i18n/locale-format.service';
+
+// These pipes are impure so they re-render when the user switches language; the service
+// caches Intl formatters, so each call is a cheap lookup + format.
+// Use them instead of Angular's date/number/currency pipes, whose locale is fixed at startup.
+
+/** `{{ value | appDate }}` or `{{ value | appDate:'dateTime' }}` */
+@Pipe({ name: 'appDate', standalone: true, pure: false })
+export class AppDatePipe implements PipeTransform {
+  private format = inject(LocaleFormatService);
+  transform(value: string | number | Date | null | undefined, style: DateStyle = 'date'): string {
+    return this.format.date(value, style);
+  }
+}
+
+/** `{{ value | appNumber }}` or `{{ value | appNumber:2 }}` for fixed decimals. */
+@Pipe({ name: 'appNumber', standalone: true, pure: false })
+export class AppNumberPipe implements PipeTransform {
+  private format = inject(LocaleFormatService);
+  transform(value: number | null | undefined, fractionDigits?: number): string {
+    return this.format.number(value, fractionDigits);
+  }
+}
+
+/** `{{ amount | money }}` in the tenant's currency. */
+@Pipe({ name: 'money', standalone: true, pure: false })
+export class MoneyPipe implements PipeTransform {
+  private format = inject(LocaleFormatService);
+  transform(value: number | null | undefined, currency?: string): string {
+    return this.format.money(value, currency);
+  }
+}
+
+/** `{{ 44 | appPercent }}` → 44%; `{{ 12 | appPercent:true }}` → +12% (trends). */
+@Pipe({ name: 'appPercent', standalone: true, pure: false })
+export class AppPercentPipe implements PipeTransform {
+  private format = inject(LocaleFormatService);
+  transform(value: number | null | undefined, signed = false, fractionDigits = 0): string {
+    return this.format.percent(value, signed, fractionDigits);
+  }
+}
+
+/** Every locale-aware pipe, for a component's `imports`. */
+export const LOCALE_PIPES = [AppDatePipe, AppNumberPipe, MoneyPipe, AppPercentPipe] as const;

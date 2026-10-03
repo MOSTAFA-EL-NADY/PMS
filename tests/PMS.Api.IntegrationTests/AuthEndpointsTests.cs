@@ -25,6 +25,70 @@ public class AuthEndpointsTests : IClassFixture<CustomWebApplicationFactory>
         Assert.True(me!.Success);
         Assert.Equal(auth.User.Email, me.Data!.Email);
         Assert.Equal("Admin", me.Data.Role);
+        Assert.Equal("USD", me.Data.CurrencyCode);
+    }
+
+    [Fact]
+    public async Task Register_DefaultsLanguageToEnglish()
+    {
+        var (_, auth) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+        Assert.Equal(SupportedLanguages.English, auth.User.PreferredLanguage);
+    }
+
+    [Fact]
+    public async Task Register_KeepsChosenLanguage_AndLoginReturnsIt()
+    {
+        var client = _factory.CreateClient();
+        var unique = Guid.NewGuid().ToString("N")[..8];
+        var email = $"ar-{unique}@test.com";
+
+        var reg = await client.PostAsJsonAsync("/api/auth/register", new RegisterRequest
+        {
+            OrganizationName = $"ArOrg {unique}", Email = email, Password = "Password1!",
+            CurrencyCode = "EGP", PreferredLanguage = "AR"
+        });
+        reg.EnsureSuccessStatusCode();
+        var registered = (await reg.Content.ReadFromJsonAsync<ApiResponse<AuthResultDto>>())!.Data!.User;
+        Assert.Equal("ar", registered.PreferredLanguage);
+        Assert.Equal("EGP", registered.CurrencyCode);
+
+        var login = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest { Email = email, Password = "Password1!" });
+        login.EnsureSuccessStatusCode();
+        Assert.Equal("ar", (await login.Content.ReadFromJsonAsync<ApiResponse<AuthResultDto>>())!.Data!.User.PreferredLanguage);
+    }
+
+    [Fact]
+    public async Task UpdatePreferences_ChangesLanguageReturnedByMe()
+    {
+        var (client, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+
+        var update = await client.PutAsJsonAsync("/api/auth/me/preferences", new UpdatePreferencesRequest { PreferredLanguage = "ar" });
+        update.EnsureSuccessStatusCode();
+
+        var me = await client.GetFromJsonAsync<ApiResponse<UserDto>>("/api/auth/me");
+        Assert.Equal("ar", me!.Data!.PreferredLanguage);
+    }
+
+    [Fact]
+    public async Task UpdatePreferences_RejectsUnsupportedLanguage()
+    {
+        var (client, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+
+        var update = await client.PutAsJsonAsync("/api/auth/me/preferences", new UpdatePreferencesRequest { PreferredLanguage = "fr" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, update.StatusCode);
+        var payload = await update.Content.ReadFromJsonAsync<ApiResponse<object>>();
+        var error = Assert.Single(payload!.Errors!);
+        Assert.Equal(ErrorCodes.User.UnsupportedLanguage, error.Code);
+        Assert.Equal("preferredLanguage", error.Field);
+    }
+
+    [Fact]
+    public async Task UpdatePreferences_WithoutAuth_Returns401()
+    {
+        var client = _factory.CreateClient();
+        var update = await client.PutAsJsonAsync("/api/auth/me/preferences", new UpdatePreferencesRequest { PreferredLanguage = "ar" });
+        Assert.Equal(HttpStatusCode.Unauthorized, update.StatusCode);
     }
 
     [Fact]

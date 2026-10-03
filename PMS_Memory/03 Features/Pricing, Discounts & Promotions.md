@@ -26,5 +26,11 @@ Note: an earlier schema draft had `Discounts.DiscountRuleID` pointing at a nonex
 - Coupon/discount validated against rule conditions before being subtracted from the subtotal (see [[Core User Flows]] Flow 1, step 4)
 - A manager-override threshold for cashier-applied discounts is flagged in the user-flow doc as a **future enhancement** — current spec is just "basic discount application," don't over-build permission checks here yet
 
+## Localization
+The mock screen is fully localized. When building it for real ([[Localization]] checklist):
+- Promotion **type** and **status** are codes (`percentage`/`fixed`/`buyXGetY`/`bundle`, `Active`/`Scheduled`/`Expired` → `pricing.type.*`, `pricing.status.*`); promotion names are data.
+- Offer text is composed from keys with formatted params (`pricing.amountOff` with `money`/`appPercent`), never concatenated English.
+- Coupon codes are technical (shown as-is); invalid/expired coupon → `ErrorCodes` + translation.
+
 ## Related
-[[POS & Checkout]] · [[Database Schema]] §4 · [[Implementation Status]]
+[[POS & Checkout]] · [[Database Schema]] §4 · [[Localization]] · [[Implementation Status]]

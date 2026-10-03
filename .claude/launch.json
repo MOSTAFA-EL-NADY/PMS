@@ -1,0 +1,18 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/Backend/PMS.Api", "--launch-profile", "https"],
+      "port": 5002,
+      "url": "https://localhost:5002"
+    },
+    {
+      "name": "frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "src/Frontend", "start"],
+      "port": 4200
+    }
+  ]
+}

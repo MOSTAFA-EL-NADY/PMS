@@ -1,10 +1,15 @@
 using System.Text.Json;
 using FluentValidation;
+using Microsoft.EntityFrameworkCore;
+using PMS.Application.Common.Exceptions;
 using PMS.SharedKernel.Common;
 
 namespace PMS.Api.Middleware;
 
-/// <summary>Centralized exception handling → unified ApiResponse, never leaks stack traces.</summary>
+/// <summary>
+/// Centralized exception handling → unified ApiResponse with translatable error codes.
+/// Never leaks stack traces or raw exception text: unknown failures become COMMON.UNEXPECTED.
+/// </summary>
 public class ExceptionHandlingMiddleware
 {
     private readonly RequestDelegate _next;
@@ -26,20 +31,34 @@ public class ExceptionHandlingMiddleware
         {
             _logger.LogWarning(ex, "Validation failed");
             await WriteAsync(context, StatusCodes.Status400BadRequest,
-                ApiResponse<object>.Fail("Validation failed", ex.Errors.Select(e => e.ErrorMessage).ToList()));
+                ApiResponse<object>.Fail(ValidationErrorMapper.Map(ex.Errors)));
         }
-        catch (InvalidOperationException ex)
+        catch (NotFoundException ex)
         {
-            _logger.LogWarning(ex, "Business rule violation");
-            await WriteAsync(context, StatusCodes.Status400BadRequest, ApiResponse<object>.Fail(ex.Message));
+            _logger.LogWarning(ex, "Resource not found: {Code}", ex.Code);
+            await WriteAsync(context, StatusCodes.Status404NotFound, ToResponse(ex));
+        }
+        catch (BusinessRuleException ex)
+        {
+            _logger.LogWarning(ex, "Business rule violation: {Code}", ex.Code);
+            await WriteAsync(context, StatusCodes.Status400BadRequest, ToResponse(ex));
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            _logger.LogWarning(ex, "Concurrency conflict");
+            await WriteAsync(context, StatusCodes.Status409Conflict, ApiResponse<object>.Fail(
+                ErrorCodes.Common.ConcurrencyConflict, "The record was changed by someone else. Reload and try again."));
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unhandled exception");
             await WriteAsync(context, StatusCodes.Status500InternalServerError,
-                ApiResponse<object>.Fail("An unexpected error occurred."));
+                ApiResponse<object>.Fail(ErrorCodes.Common.Unexpected, "An unexpected error occurred."));
         }
     }
+
+    private static ApiResponse<object> ToResponse(AppException ex)
+        => ApiResponse<object>.Fail(new[] { new ApiError { Code = ex.Code, DevMessage = ex.Message, Params = ex.Params } });
 
     private static async Task WriteAsync(HttpContext context, int statusCode, object body)
     {

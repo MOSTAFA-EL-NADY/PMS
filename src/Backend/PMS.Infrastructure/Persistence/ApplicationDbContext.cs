@@ -33,6 +33,10 @@ public class ApplicationDbContext : DbContext
     public DbSet<InventoryAuditLog> InventoryAuditLogs => Set<InventoryAuditLog>();
     public DbSet<StockTransfer> StockTransfers => Set<StockTransfer>();
     public DbSet<StockTransferLine> StockTransferLines => Set<StockTransferLine>();
+    public DbSet<TaxRate> TaxRates => Set<TaxRate>();
+    public DbSet<SalesOrder> SalesOrders => Set<SalesOrder>();
+    public DbSet<SalesOrderLine> SalesOrderLines => Set<SalesOrderLine>();
+    public DbSet<Payment> Payments => Set<Payment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -53,6 +57,10 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<ProductVariant>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
         modelBuilder.Entity<VariantAttributeMap>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
         modelBuilder.Entity<ProductMedia>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
+        modelBuilder.Entity<TaxRate>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
+        modelBuilder.Entity<SalesOrder>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
+        modelBuilder.Entity<SalesOrderLine>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
+        modelBuilder.Entity<Payment>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
 
         base.OnModelCreating(modelBuilder);
     }

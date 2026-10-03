@@ -1,0 +1,161 @@
+import { Page, expect, test } from '@playwright/test';
+import { registerTenant, seedCatalog, signInWithStorage } from './support/api';
+import { LANGS, Lang, tr } from './support/i18n';
+import { Finding, findUntranslated, watchConsole } from './support/scanner';
+
+/**
+ * Localization audit: every screen and dialog is rendered in each language and scanned for
+ * text that isn't in that language (or raw translation keys). Project data is exempt — the
+ * seeded data below is deliberately in the OTHER language to prove data passes through as-is.
+ */
+
+const AUTHED_ROUTES = [
+  '/dashboard', '/pos', '/products', '/inventory', '/customers', '/reports', '/purchases',
+  '/suppliers', '/pricing', '/returns', '/users', '/settings', '/categories', '/stores',
+];
+
+async function settle(page: Page) {
+  await page.waitForLoadState('networkidle').catch(() => undefined);
+  await page.waitForTimeout(250);
+}
+
+async function closeModal(page: Page) {
+  await page.locator('.modal-close').first().click();
+  await expect(page.locator('.modal-overlay')).toHaveCount(0);
+}
+
+function report(findings: Record<string, Finding[]>): string[] {
+  return Object.entries(findings).flatMap(([screen, list]) => list.map(f => `${screen} › ${f.where}: "${f.text}"`));
+}
+
+test('the scanner itself catches leaks (guards against a vacuous pass)', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pms_lang', 'ar'));
+  await page.goto('/login');
+  await settle(page);
+  await page.evaluate(() => {
+    for (const text of ['Save changes', 'products.title']) {
+      const el = document.createElement('div');
+      el.textContent = text;
+      document.body.appendChild(el);
+    }
+    document.querySelector('input')?.setAttribute('placeholder', 'Type here');
+  });
+  const arFindings = (await findUntranslated(page, 'ar')).map(f => f.text);
+  expect(arFindings).toEqual(expect.arrayContaining(['Save changes', 'products.title', 'Type here']));
+
+  await page.evaluate(() => {
+    const el = document.createElement('div');
+    el.textContent = 'حفظ التغييرات';
+    document.body.appendChild(el);
+  });
+  const enFindings = (await findUntranslated(page, 'en')).map(f => f.text);
+  expect(enFindings).toContain('حفظ التغييرات');
+});
+
+for (const lang of LANGS) {
+  const other: Lang = lang === 'ar' ? 'en' : 'ar';
+  const dir = lang === 'ar' ? 'rtl' : 'ltr';
+
+  test.describe(`localization audit (${lang})`, () => {
+    test(`login and register are fully ${lang}`, async ({ page }) => {
+      const problems = watchConsole(page);
+      await page.addInitScript(l => localStorage.setItem('pms_lang', l), lang);
+      const findings: Record<string, Finding[]> = {};
+
+      for (const route of ['/login', '/register']) {
+        await page.goto(route);
+        await settle(page);
+        await expect(page.locator('html')).toHaveAttribute('dir', dir);
+        await expect(page.locator('html')).toHaveAttribute('lang', lang);
+        findings[route] = await findUntranslated(page, lang);
+      }
+
+      // Client-side validation messages too.
+      await page.goto('/login');
+      await page.getByRole('button', { name: tr(lang, 'auth.login.submit'), exact: true }).click();
+      await expect(page.getByText(tr(lang, 'auth.login.missingFields'))).toBeVisible();
+
+      expect(report(findings)).toEqual([]);
+      expect(problems).toEqual([]);
+    });
+
+    test(`every screen and dialog is fully ${lang}`, async ({ page }) => {
+      test.setTimeout(240_000);
+      const problems = watchConsole(page);
+
+      // Data in the other language on purpose: it must show up untouched.
+      const data = other === 'ar'
+        ? { org: 'متجر الاختبار', name: 'سارة أحمد', store: 'الفرع الأول', category: 'ملابس رجالي', product: 'قميص كتان', sku: 'QMS-001' }
+        : { org: 'Audit Retail Co', name: 'Jane Auditor', store: 'Harbor Branch', category: 'Menswear', product: 'Linen Shirt', sku: 'LNS-001' };
+
+      const session = await registerTenant({ lang, organizationName: data.org, fullName: data.name, storeName: data.store });
+      await seedCatalog(session, { category: data.category, product: data.product, sku: data.sku });
+      await signInWithStorage(page, session);
+      const scan = (opts: { data?: string[] } = {}) => findUntranslated(page, lang, {
+        data: [data.org, data.name, data.store, data.category, `${data.category} 2`, data.product, data.sku, 'seed', ...(opts.data ?? [])],
+      });
+
+      const findings: Record<string, Finding[]> = {};
+
+      for (const route of AUTHED_ROUTES) {
+        await page.goto(route);
+        await settle(page);
+        await expect(page.locator('html')).toHaveAttribute('dir', dir);
+        findings[route] = await scan();
+      }
+
+      // ---- Dialogs ----
+      await page.goto('/products');
+      await settle(page);
+      await page.getByRole('button', { name: tr(lang, 'products.add') }).click();
+      findings['/products › add'] = await scan();
+      await closeModal(page);
+      await page.getByRole('button', { name: tr(lang, 'common.edit') }).first().click();
+      await settle(page);
+      findings['/products › edit'] = await scan();
+      await closeModal(page);
+
+      await page.goto('/inventory');
+      await settle(page);
+      for (const key of ['inventory.addItem', 'inventory.transferHistory', 'inventory.transferStock', 'inventory.adjustStock']) {
+        await page.getByRole('button', { name: tr(lang, key), exact: true }).click();
+        await settle(page);
+        findings[`/inventory › ${key}`] = await scan();
+        await closeModal(page);
+      }
+      await page.getByTitle(tr(lang, 'inventory.reorder.editFor', { sku: data.sku })).click();
+      findings['/inventory › reorder'] = await scan();
+      await closeModal(page);
+
+      for (const [route, key] of [['/stores', 'stores.add'], ['/categories', 'categories.add'], ['/pricing', 'pricing.new'], ['/users', 'users.add']] as const) {
+        await page.goto(route);
+        await settle(page);
+        await page.getByRole('button', { name: tr(lang, key) }).first().click();
+        findings[`${route} › ${key}`] = await scan();
+        await closeModal(page);
+      }
+
+      await page.goto('/settings');
+      await settle(page);
+      for (const section of ['general', 'stores', 'payments', 'taxes', 'categories', 'receipts', 'integrations', 'security']) {
+        await page.locator('.settings-nav-item', { hasText: tr(lang, `settings.sections.${section}`) }).click();
+        await settle(page);
+        findings[`/settings › ${section}`] = await scan();
+      }
+
+      // POS: cart, payment, cash change, success.
+      await page.goto('/pos');
+      await settle(page);
+      await page.locator('.product-tile:not(.out)').first().click();
+      findings['/pos › cart'] = await scan();
+      await page.locator('.pay-btn').click();
+      findings['/pos › payment'] = await scan();
+      await page.getByRole('button', { name: tr(lang, 'pos.exact') }).click();
+      await page.getByRole('button', { name: tr(lang, 'pos.completeSale') }).click();
+      findings['/pos › success'] = await scan();
+
+      expect(report(findings)).toEqual([]);
+      expect(problems).toEqual([]);
+    });
+  });
+}

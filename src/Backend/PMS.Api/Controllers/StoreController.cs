@@ -34,6 +34,6 @@ public class StoreController : ControllerBase
     public async Task<ActionResult<ApiResponse<bool>>> Update(Guid id, [FromBody] SaveStoreRequest request, CancellationToken ct)
     {
         var ok = await _sender.Send(new UpdateStoreCommand(id, request), ct);
-        return ok ? Ok(ApiResponse<bool>.Ok(true)) : NotFound(ApiResponse<bool>.Fail("Store not found."));
+        return ok ? Ok(ApiResponse<bool>.Ok(true)) : NotFound(ApiResponse<bool>.Fail(ErrorCodes.Store.NotFound, "Store not found."));
     }
 }

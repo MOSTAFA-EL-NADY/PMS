@@ -33,5 +33,12 @@ status: built
 - Concurrency conflict on `InventoryStock` update → reject and surface to the user rather than silently overwriting
 - Every stock movement should produce an `InventoryAuditLog` row — this is the reconciliation trail; don't mutate `InventoryStock.QuantityOnHand` directly without one
 
+## Localization
+🟢 Fully localized and covered by `e2e/features.spec.ts` (add → adjust → transfer → history → reorder point, in Arabic with Arabic data):
+- Stock statuses `in-stock` / `low` / `out` and transfer statuses (`Completed`, …) are codes → `inventory.status.*`, `inventory.transferStatus.*`.
+- Business-rule errors come back as `INVENTORY.*` codes (`NEGATIVE_STOCK`, `INSUFFICIENT_STOCK` with `available`/`requested`, `NOT_STOCKED`, …); the client-side over-transfer check uses the same `errors.INVENTORY.INSUFFICIENT_STOCK` text.
+- The "Add to stock" default reason is pre-filled in the user's language (it's stored as data).
+- Dates via `appDate`. For reorder alerts / bulk import (not built yet): alert text keys + import-error codes per row, and accept any-language product names in the file.
+
 ## Related
-[[Database Schema]] · [[Backend Architecture]] · [[Core User Flows]] (Flow 4 — Stock Receiving) · [[Purchasing & Suppliers]] · [[Implementation Status]]
+[[Database Schema]] · [[Backend Architecture]] · [[Core User Flows]] (Flow 4 — Stock Receiving) · [[Purchasing & Suppliers]] · [[Localization]] · [[Implementation Status]]

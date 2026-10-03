@@ -1,6 +1,8 @@
 <app-particle-canvas />
 
-<div class="page-wrapper">
+<div class="auth-lang"><app-language-switcher /></div>
+
+<div class="page-wrapper" *transloco="let t">
   <div class="login-card">
     <div class="logo-block">
       <div class="logo-icon">
@@ -12,44 +14,45 @@
       <span class="logo-text">PMS</span>
     </div>
 
-    <h1 class="heading">Create your organization</h1>
-    <p class="subheading">Set up your tenant, admin account, and first store</p>
+    <h1 class="heading">{{ t('auth.register.title') }}</h1>
+    <p class="subheading">{{ t('auth.register.subtitle') }}</p>
 
-    <form (ngSubmit)="register()" autocomplete="off">
+    <!-- novalidate: the browser's own "required" bubbles are in the browser's language, not the app's. -->
+    <form (ngSubmit)="register()" autocomplete="off" novalidate>
       <div class="form-group">
-        <label class="form-label" for="org">Organization name</label>
-        <input class="form-input" id="org" [(ngModel)]="organizationName" name="org" placeholder="Acme Retail" required>
+        <label class="form-label" for="org">{{ t('auth.register.organizationName') }}</label>
+        <input class="form-input" id="org" [(ngModel)]="organizationName" name="org" [placeholder]="t('auth.register.organizationPlaceholder')" required>
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="fullName">Your name</label>
-        <input class="form-input" id="fullName" [(ngModel)]="fullName" name="fullName" placeholder="Jane Doe">
+        <label class="form-label" for="fullName">{{ t('auth.register.fullName') }}</label>
+        <input class="form-input" id="fullName" [(ngModel)]="fullName" name="fullName" [placeholder]="t('auth.register.fullNamePlaceholder')">
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="email">Email address</label>
+        <label class="form-label" for="email">{{ t('auth.email') }}</label>
         <input class="form-input" type="email" id="email" [(ngModel)]="email" name="email" placeholder="you@company.com" required>
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="password">Password</label>
-        <input class="form-input" type="password" id="password" [(ngModel)]="password" name="password" placeholder="At least 8 characters" required>
+        <label class="form-label" for="password">{{ t('auth.password') }}</label>
+        <input class="form-input" type="password" id="password" [(ngModel)]="password" name="password" [placeholder]="t('auth.register.passwordPlaceholder')" required>
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="store">First store name</label>
-        <input class="form-input" id="store" [(ngModel)]="storeName" name="store" placeholder="Main Store">
+        <label class="form-label" for="store">{{ t('auth.register.storeName') }}</label>
+        <input class="form-input" id="store" [(ngModel)]="storeName" name="store" [placeholder]="t('auth.register.storePlaceholder')">
       </div>
 
       @if (error()) {
         <div class="error-msg" style="color:var(--color-error);margin-bottom:12px">{{ error() }}</div>
       }
 
-      <button type="submit" class="btn-sign-in" [disabled]="loading()">{{ loading() ? 'Creating…' : 'Create Account' }}</button>
+      <button type="submit" class="btn-sign-in" [disabled]="loading()">{{ loading() ? t('auth.register.submitting') : t('auth.register.submit') }}</button>
     </form>
 
     <p class="footer-note">
-      Already have an account? <a routerLink="/login" class="forgot-link">Sign in</a>
+      {{ t('auth.register.haveAccount') }} <a routerLink="/login" class="forgot-link">{{ t('auth.register.signIn') }}</a>
     </p>
   </div>
 </div>

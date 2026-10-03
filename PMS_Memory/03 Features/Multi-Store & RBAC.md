@@ -28,5 +28,11 @@ status: partial
 - Stock transfers between stores within a tenant already work via [[Inventory Management]], and store management is now done too — what's left of this note is the **RBAC** half: user CRUD/invite and granular permissions
 - Stores are **never hard-deleted** (inventory, transfers and sales reference them) — deactivation via `IsActive` is the delete path, and the update handler refuses to deactivate a tenant's only active store
 
+## Localization
+- Stores screen is fully localized; store names are data (any language — Arabic names covered by `MultilingualDataTests` and e2e). Duplicate names → `STORE.NAME_TAKEN` with `name` param; `STORE.LAST_ACTIVE_STORE`.
+- Roles are **codes** (`Admin` / `Manager` / `Cashier` → `roles.*`); never show the raw role name.
+- **Language is per user** (`Users.PreferredLanguage`) — when user CRUD/invites are built, let the inviter pick the invitee's initial language and expose it on the user edit form.
+- Permission-denied responses (RBAC, not built yet) must be an `ErrorCodes` code (e.g. `AUTH.FORBIDDEN`) with a translation.
+
 ## Related
-[[Multi-Tenancy]] · [[Database Schema]] §1 · [[Implementation Status]]
+[[Multi-Tenancy]] · [[Database Schema]] §1 · [[Localization]] · [[Implementation Status]]

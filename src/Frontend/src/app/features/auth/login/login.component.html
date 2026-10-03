@@ -1,6 +1,8 @@
 <app-particle-canvas />
 
-<div class="page-wrapper">
+<div class="auth-lang"><app-language-switcher /></div>
+
+<div class="page-wrapper" *transloco="let t">
   <div class="login-card">
     <div class="logo-block">
       <div class="logo-icon">
@@ -12,21 +14,22 @@
       <span class="logo-text">PMS</span>
     </div>
 
-    <h1 class="heading">Welcome back</h1>
-    <p class="subheading">Sign in to your account</p>
+    <h1 class="heading">{{ t('auth.login.title') }}</h1>
+    <p class="subheading">{{ t('auth.login.subtitle') }}</p>
 
-    <form (ngSubmit)="login()" autocomplete="off">
+    <!-- novalidate: the browser's own "required" bubbles are in the browser's language, not the app's. -->
+    <form (ngSubmit)="login()" autocomplete="off" novalidate>
       <div class="form-group">
-        <label class="form-label" for="email">Email address</label>
+        <label class="form-label" for="email">{{ t('auth.email') }}</label>
         <input class="form-input" type="email" id="email" [(ngModel)]="email" name="email" placeholder="you@company.com" required>
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="password">Password</label>
+        <label class="form-label" for="password">{{ t('auth.password') }}</label>
         <div class="input-wrapper">
           <input class="form-input" [type]="showPassword ? 'text' : 'password'"
-            id="password" [(ngModel)]="password" name="password" placeholder="Enter your password" required>
-          <button type="button" class="toggle-password" (click)="showPassword = !showPassword" aria-label="Toggle password">
+            id="password" [(ngModel)]="password" name="password" [placeholder]="t('auth.login.passwordPlaceholder')" required>
+          <button type="button" class="toggle-password" (click)="showPassword = !showPassword" [attr.aria-label]="t('auth.togglePassword')">
             @if (!showPassword) {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
@@ -47,19 +50,19 @@
       <div class="options-row">
         <label class="checkbox-label">
           <input type="checkbox" [(ngModel)]="remember" name="remember">
-          Remember me
+          {{ t('auth.login.rememberMe') }}
         </label>
-        <a href="#" class="forgot-link">Forgot password?</a>
+        <a href="#" class="forgot-link">{{ t('auth.login.forgotPassword') }}</a>
       </div>
 
       @if (error()) {
         <div class="error-msg" style="color:var(--color-error);margin-bottom:12px">{{ error() }}</div>
       }
 
-      <button type="submit" class="btn-sign-in" [disabled]="loading()">{{ loading() ? 'Signing in…' : 'Sign In' }}</button>
+      <button type="submit" class="btn-sign-in" [disabled]="loading()">{{ loading() ? t('auth.login.submitting') : t('auth.login.submit') }}</button>
     </form>
 
-    <div class="divider"><span>or continue with</span></div>
+    <div class="divider"><span>{{ t('auth.login.orContinueWith') }}</span></div>
 
     <button type="button" class="btn-sso">
       <svg viewBox="0 0 21 21" fill="none" width="18" height="18">
@@ -68,12 +71,12 @@
         <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
         <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
       </svg>
-      Sign in with Microsoft 365
+      {{ t('auth.login.microsoft') }}
     </button>
   </div>
 
   <p class="footer-note">
-    New here? <a routerLink="/register" class="forgot-link">Create an organization</a>
+    {{ t('auth.login.newHere') }} <a routerLink="/register" class="forgot-link">{{ t('auth.login.createOrganization') }}</a>
     &nbsp;|&nbsp; v1.0 &nbsp;|&nbsp; &copy; 2026 PMS
   </p>
 </div>

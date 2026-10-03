@@ -1,12 +1,13 @@
+<ng-container *transloco="let t">
 <div class="main-panel">
   <div class="page-header">
     <div>
-      <div class="breadcrumb"><span>Management</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>Users</span></div>
-      <h1 class="page-title">Users & Roles</h1>
+      <div class="breadcrumb"><span>{{ t('common.management') }}</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>{{ t('nav.users') }}</span></div>
+      <h1 class="page-title">{{ t('users.title') }}</h1>
     </div>
     <button class="btn-primary" (click)="showModal=true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      Add User
+      {{ t('users.add') }}
     </button>
   </div>
 
@@ -14,18 +15,18 @@
   <div style="display:flex;gap:12px;align-items:center;margin-bottom:24px;flex-wrap:wrap">
     <div class="search-bar" style="flex:1;max-width:320px;height:40px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-      <input [(ngModel)]="searchQuery" placeholder="Search users…">
+      <input [(ngModel)]="searchQuery" [placeholder]="t('users.searchPlaceholder')">
     </div>
     <div class="role-pills">
       @for (r of roles; track r) {
-        <button class="filter-pill" [class.active]="roleFilter===r" (click)="roleFilter=r">{{r}}</button>
+        <button class="filter-pill" [class.active]="roleFilter===r" (click)="roleFilter=r">{{ r === 'All' ? t('common.all') : t('roles.' + r) }}</button>
       }
     </div>
   </div>
 
   <div class="card">
     <table class="data-table">
-      <thead><tr><th>User</th><th>Role</th><th>Store</th><th>Status</th><th>Last Login</th><th>Actions</th></tr></thead>
+      <thead><tr><th>{{ t('users.user') }}</th><th>{{ t('users.role') }}</th><th>{{ t('fields.storeId') }}</th><th>{{ t('common.status') }}</th><th>{{ t('users.lastLogin') }}</th><th>{{ t('common.actions') }}</th></tr></thead>
       <tbody>
         @for (u of filtered; track u.id) {
           <tr>
@@ -35,13 +36,13 @@
                 <div><div style="font-weight:500">{{u.name}}</div><div style="font-size:11px;color:var(--text-muted)">{{u.email}}</div></div>
               </div>
             </td>
-            <td><span class="badge" [class]="roleBadgeClass(u.role)">{{u.role}}</span></td>
-            <td>{{u.store}}</td>
-            <td><span class="badge" [class]="u.status==='Active'?'badge-success':'badge-error'">{{u.status}}</span></td>
-            <td class="td-muted">{{u.lastLogin}}</td>
+            <td><span class="badge" [class]="roleBadgeClass(u.role)">{{ t('roles.' + u.role) }}</span></td>
+            <td>{{ u.store ?? t('users.allStores') }}</td>
+            <td><span class="badge" [class]="u.status==='Active'?'badge-success':'badge-error'">{{ t(u.status === 'Active' ? 'common.active' : 'common.inactive') }}</span></td>
+            <td class="td-muted">{{ u.lastLogin | appDate }}</td>
             <td>
               <div style="display:flex;gap:4px">
-                <button class="btn-ghost" style="height:32px;padding:0 10px">Edit</button>
+                <button class="btn-ghost" style="height:32px;padding:0 10px">{{ t('common.edit') }}</button>
               </div>
             </td>
           </tr>
@@ -54,27 +55,28 @@
 @if (showModal) {
   <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&(showModal=false)">
     <div class="modal-panel">
-      <div class="modal-header"><div class="modal-title">Add New User</div><button class="modal-close" (click)="showModal=false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+      <div class="modal-header"><div class="modal-title">{{ t('users.addTitle') }}</div><button class="modal-close" (click)="showModal=false" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
       <div class="modal-body">
-        <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" [(ngModel)]="newUser.name" placeholder="John Doe"></div>
-        <div class="form-group"><label class="form-label">Email</label><input class="form-input" type="email" [(ngModel)]="newUser.email" placeholder="john@company.com"></div>
+        <div class="form-group"><label class="form-label">{{ t('users.fullName') }}</label><input class="form-input" [(ngModel)]="newUser.name" [placeholder]="t('auth.register.fullNamePlaceholder')"></div>
+        <div class="form-group"><label class="form-label">{{ t('fields.email') }}</label><input class="form-input" type="email" [(ngModel)]="newUser.email" placeholder="you@company.com"></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-          <div class="form-group"><label class="form-label">Role</label>
+          <div class="form-group"><label class="form-label">{{ t('users.role') }}</label>
             <select class="form-select" [(ngModel)]="newUser.role">
-              <option>Admin</option><option>Manager</option><option>Cashier</option>
+              @for (r of assignableRoles; track r) { <option [value]="r">{{ t('roles.' + r) }}</option> }
             </select>
           </div>
-          <div class="form-group"><label class="form-label">Store</label>
+          <div class="form-group"><label class="form-label">{{ t('fields.storeId') }}</label>
             <select class="form-select" [(ngModel)]="newUser.store">
-              <option>Downtown Store</option><option>Uptown Store</option><option>All Stores</option>
+              <option value="Downtown Store">Downtown Store</option><option value="Uptown Store">Uptown Store</option><option [ngValue]="null">{{ t('users.allStores') }}</option>
             </select>
           </div>
         </div>
       </div>
       <div class="modal-footer">
-        <button class="btn-secondary" (click)="showModal=false">Cancel</button>
-        <button class="btn-primary" (click)="save()">Create User</button>
+        <button class="btn-secondary" (click)="showModal=false">{{ t('common.cancel') }}</button>
+        <button class="btn-primary" (click)="save()">{{ t('users.create') }}</button>
       </div>
     </div>
   </div>
 }
+</ng-container>

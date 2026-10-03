@@ -64,10 +64,11 @@
 
 ### 1.1.2 Typography Scale
 
-**Font Family:** Inter (Google Fonts: `Inter:wght@400;500;600;700`)
+**Font Family:** Inter (Google Fonts: `Inter:wght@400;500;600;700`), with **IBM Plex Sans Arabic** for Arabic glyphs (see §1.6)
 
 ```css
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
+--font: 'Inter', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
 ```
 
 | Token | Size | Weight | Line Height | Letter Spacing | Usage |
@@ -270,6 +271,39 @@ animation: scanFlash 600ms var(--ease-out);
 
 ---
 
+## 1.6 Bilingual Design (English & Arabic RTL)
+
+Every screen is designed for **both English (LTR) and Arabic (RTL)**. The user picks the language (per-user preference); the layout mirrors completely in Arabic. User data is never translated and may be in any script.
+
+### 1.6.1 Mirroring rules
+
+| Element | English (LTR) | Arabic (RTL) |
+|:--------|:--------------|:-------------|
+| Sidebar | Left edge | Right edge |
+| Card / nav accent border (3px) | Left | Right (`border-inline-start`) |
+| Text alignment | Start = left | Start = right |
+| Breadcrumb chevrons, "View all" arrows, sign-out icon | Point right | Flipped (`flip-rtl`) |
+| Select dropdown arrow | Right side | Left side |
+| Toggle switch "on" | Thumb moves right | Thumb moves left |
+| Icons without direction (search, bell, globe, trash) | — | Not flipped |
+| Emails, passwords, URLs, phone numbers | LTR | Still LTR (placeholder hints follow the page direction while empty) |
+
+Implementation: CSS logical properties only (`margin-inline-start`, `padding-inline-end`, `inset-inline-start`, `border-start-end-radius`, `text-align: start`) — never `left`/`right`.
+
+### 1.6.2 Typography & numbers
+- Arabic text renders in **IBM Plex Sans Arabic**; Latin text, SKUs and digits stay in Inter.
+- **Western digits in both languages** (`1,234.50`) so totals, prices and SKUs read identically on every screen.
+- Dates use month names (`Oct 3, 2026` / `3 أكتوبر 2026`) — never all-numeric dates, which are ambiguous.
+- Money uses the tenant currency in the user's language (`$1,234.50` / `1,234.50 US$`); percentages via the locale formatter (`+12%`).
+
+### 1.6.3 Copy & layout
+- Allow ~30% longer labels in either language; don't fix button/pill widths to English copy.
+- Every visible string, placeholder, tooltip and `aria-label` exists in both languages — no hard-coded English.
+- Errors and empty states are translated; interpolated values (SKU, store name, quantities) keep their original script.
+- Printed receipts are English-only; everything on screen follows the user's language.
+
+---
+
 # PART 2: SHARED COMPONENT LIBRARY
 
 ---
@@ -314,7 +348,7 @@ animation: scanFlash 600ms var(--ease-out);
 | Z-index | `--z-sticky` (200) |
 | Position | Fixed top, full width |
 
-**Children (left to right):**
+**Children (inline-start to inline-end — left to right in English, mirrored in Arabic):**
 
 | Element | Width | Details |
 |:--------|:------|:--------|
@@ -322,6 +356,7 @@ animation: scanFlash 600ms var(--ease-out);
 | Store Switcher | auto (min 180px) | Dropdown: store name + `ChevronDown` (16px). Font: 14px/500. |
 | Spacer | flex: 1 | Pushes right items to edge |
 | Global Search | 240px (expandable to 400px) | Input with `Search` icon (16px). h: 36px. r: 8px. |
+| Language Switcher | auto | Ghost/outlined button, `Globe` icon (16px) + the *other* language's native name ("العربية" / "English"). h: 36px. Also shown top-inline-end on Login/Register. |
 | Notification Bell | 40x40px | `Bell` icon (20px). Red dot badge (8x8px) if unread. |
 | User Menu | auto | Avatar (32x32px, `--radius-full`) + name (14px/500) + `ChevronDown` (16px). |
 

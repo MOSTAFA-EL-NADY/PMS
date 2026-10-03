@@ -1,3 +1,9 @@
+/* Language can be chosen before sign-in too. */
+.auth-lang {
+  position: fixed; z-index: 3;
+  top: 16px; inset-inline-end: 16px;
+}
+
 .page-wrapper {
   position: relative; z-index: 2;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -24,12 +30,12 @@
 .subheading { text-align: center; font-size: 14px; color: var(--text-muted); margin-bottom: 32px; }
 
 .input-wrapper { position: relative; }
-.input-wrapper .form-input { padding-right: 44px; }
+.input-wrapper .form-input { padding-inline-end: 44px; }
 .toggle-password {
-  position: absolute; right: 1px; top: 1px; bottom: 1px; width: 42px;
+  position: absolute; inset-inline-end: 1px; top: 1px; bottom: 1px; width: 42px;
   display: flex; align-items: center; justify-content: center;
   background: transparent; border: none; color: var(--text-disabled);
-  border-radius: 0 7px 7px 0; cursor: pointer; transition: color 0.15s;
+  border-start-start-radius: 0; border-end-start-radius: 0; border-start-end-radius: 7px; border-end-end-radius: 7px; cursor: pointer; transition: color 0.15s;
   svg { width: 18px; height: 18px; }
   &:hover { color: var(--text-secondary); }
 }
@@ -46,7 +52,7 @@
     transition: background 0.15s, border-color 0.15s;
     &:checked { background: var(--color-primary); border-color: var(--color-primary); }
     &:checked::after {
-      content: ''; position: absolute; left: 4.5px; top: 1.5px;
+      content: ''; position: absolute; inset-inline-start: 4.5px; top: 1.5px;
       width: 5px; height: 9px; border: solid #fff; border-width: 0 1.5px 1.5px 0;
       transform: rotate(45deg);
     }

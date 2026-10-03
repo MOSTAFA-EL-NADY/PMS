@@ -1,7 +1,9 @@
-import { Component, OnInit, computed, signal } from '@angular/core';
+import { Component, OnInit, computed, signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { StoresApi } from '../../../core/api/organization.api';
 import { SaveStoreRequest, Store } from '../../../core/models/inventory.models';
+import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 
 interface StoreForm {
   id?: string;
@@ -14,11 +16,14 @@ interface StoreForm {
 @Component({
   selector: 'app-stores',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, TranslocoDirective],
   templateUrl: './stores.component.html',
   styleUrl: './stores.component.scss'
 })
 export class StoresComponent implements OnInit {
+  private errors = inject(ErrorMessageService);
+  private transloco = inject(TranslocoService);
+
   stores = signal<Store[]>([]);
   loading = signal(false);
   error = signal<string | null>(null);
@@ -42,7 +47,7 @@ export class StoresComponent implements OnInit {
     this.error.set(null);
     this.api.list(true).subscribe({
       next: stores => { this.stores.set(stores); this.loading.set(false); },
-      error: e => { this.error.set(e?.message ?? 'Failed to load stores.'); this.loading.set(false); },
+      error: e => { this.error.set(this.errors.message(e)); this.loading.set(false); },
     });
   }
 
@@ -69,7 +74,7 @@ export class StoresComponent implements OnInit {
   save() {
     if (!this.editing) return;
     const form = this.editing;
-    if (!form.name.trim()) { this.modalError.set('Store name is required.'); return; }
+    if (!form.name.trim()) { this.modalError.set(this.transloco.translate('stores.nameRequired')); return; }
 
     const request: SaveStoreRequest = {
       name: form.name.trim(),
@@ -81,7 +86,7 @@ export class StoresComponent implements OnInit {
     this.saving.set(true);
     this.modalError.set(null);
     const done = () => { this.saving.set(false); this.closeModal(); this.load(); };
-    const fail = (e: any) => { this.saving.set(false); this.modalError.set(e?.message ?? 'Failed to save store.'); };
+    const fail = (e: any) => { this.saving.set(false); this.modalError.set(this.errors.message(e)); };
 
     if (form.id) {
       this.api.update(form.id, request).subscribe({ next: done, error: fail });

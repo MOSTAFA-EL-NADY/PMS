@@ -26,5 +26,11 @@ PO creation & tracking, vendor catalog sync (import products/vendors), receive g
 - Partial receiving is a first-class case, not an edge case — a PO can sit in `PartiallyReceived` indefinitely across multiple receiving sessions
 - Every receipt must produce an `InventoryAuditLog` row so stock changes are traceable back to the PO
 
+## Localization
+The mock screens are fully localized. When building them for real:
+- PO status is a code (`Pending`/`Ordered`/`Partial`/`Received` → `purchases.status.*`); supplier status uses `common.active`/`inactive`.
+- Supplier names, contacts and categories are data (any language); phone numbers render LTR (`dir="ltr"`).
+- Totals via `money`, dates via `appDate`; receiving errors (over-receipt, closed PO…) as `ErrorCodes`.
+
 ## Related
-[[Inventory Management]] · [[Product Catalog]] (cost/price resolution) · [[Database Schema]] §7 · [[Implementation Status]]
+[[Inventory Management]] · [[Product Catalog]] (cost/price resolution) · [[Database Schema]] §7 · [[Localization]] · [[Implementation Status]]

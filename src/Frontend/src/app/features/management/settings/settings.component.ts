@@ -1,26 +1,70 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { TranslocoDirective } from '@jsverse/transloco';
 import { CategoriesComponent } from '../categories/categories.component';
+import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
+import { ErrorMessageService } from '../../../core/i18n/error-message.service';
+import { TaxRateApi } from '../../../core/api/pos.api';
 
-@Component({ selector:'app-settings', standalone:true, imports:[FormsModule, CategoriesComponent], templateUrl:'./settings.component.html', styleUrl:'./settings.component.scss' })
-export class SettingsComponent {
+@Component({ selector:'app-settings', standalone:true, imports:[FormsModule, CategoriesComponent, TranslocoDirective], templateUrl:'./settings.component.html', styleUrl:'./settings.component.scss' })
+export class SettingsComponent implements OnInit {
+  private format = inject(LocaleFormatService);
+  private taxRateApi = inject(TaxRateApi);
+  private errors = inject(ErrorMessageService);
+
+  /** Section codes → `settings.sections.*`. */
   activeSection = 'general';
-  sections = [
-    { id:'general',      label:'General',          icon:'settings' },
-    { id:'stores',       label:'Stores',            icon:'store' },
-    { id:'payments',     label:'Payment Methods',   icon:'card' },
-    { id:'taxes',        label:'Tax Settings',      icon:'tax' },
-    { id:'categories',  label:'Categories & Attributes', icon:'categories' },
-    { id:'receipts',     label:'Receipts',          icon:'receipt' },
-    { id:'integrations', label:'Integrations',      icon:'connect' },
-    { id:'security',     label:'Security',          icon:'lock' },
+  sections = ['general', 'stores', 'payments', 'taxes', 'categories', 'receipts', 'integrations', 'security'];
+
+  /** Payment method codes → `settings.payments.*`. */
+  readonly paymentMethods = [
+    { code: 'cash', enabled: true },
+    { code: 'card', enabled: true },
+    { code: 'wallet', enabled: true },
+    { code: 'bankTransfer', enabled: false },
   ];
+
+  readonly currencies = ['USD', 'EUR', 'GBP', 'EGP', 'SAR', 'AED'];
+
   storeName = 'Downtown Store';
-  taxRate    = 8;
+  /** The tenant's default tax rate — real API; applied to every sale (prices are tax-exclusive). */
+  taxName    = '';
+  taxRate: number | null = null;
+  savingTax  = signal(false);
+  taxSaved   = signal(false);
+  taxError   = signal<string | null>(null);
   currency   = 'USD';
   timezone   = 'America/New_York';
 
-  getActiveSectionLabel(): string {
-    return this.sections.find(s => s.id === this.activeSection)?.label ?? '';
+  ngOnInit(): void {
+    this.taxRateApi.getDefault().subscribe({
+      next: rate => {
+        this.taxName = rate?.name ?? '';
+        this.taxRate = rate?.ratePercent ?? 0;
+      },
+      error: e => this.taxError.set(this.errors.message(e)),
+    });
+  }
+
+  saveTaxRate(): void {
+    this.savingTax.set(true);
+    this.taxSaved.set(false);
+    this.taxError.set(null);
+    this.taxRateApi.setDefault({ name: this.taxName.trim(), ratePercent: Number(this.taxRate) || 0 }).subscribe({
+      next: rate => {
+        this.savingTax.set(false);
+        this.taxName = rate.name;
+        this.taxRate = rate.ratePercent;
+        this.taxSaved.set(true);
+      },
+      error: e => {
+        this.savingTax.set(false);
+        this.taxError.set(this.errors.message(e));
+      },
+    });
+  }
+
+  currencyName(code: string): string {
+    return this.format.currencyName(code);
   }
 }

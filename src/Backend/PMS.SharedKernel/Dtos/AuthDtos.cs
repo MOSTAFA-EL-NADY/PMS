@@ -9,6 +9,8 @@ public class RegisterRequest
     public string? StoreName { get; set; }
     public string? ContactPhone { get; set; }
     public string CurrencyCode { get; set; } = "USD";
+    /// <summary>Language the admin picked on the register screen; defaults to English.</summary>
+    public string? PreferredLanguage { get; set; }
 }
 
 public class LoginRequest
@@ -28,6 +30,14 @@ public class UserDto
     public Guid TenantId { get; set; }
     public string TenantName { get; set; } = string.Empty;
     public Guid? StoreId { get; set; }
+    public string PreferredLanguage { get; set; } = "en";
+    /// <summary>The tenant's single currency (ISO 4217); the UI formats every amount with it.</summary>
+    public string CurrencyCode { get; set; } = "USD";
+}
+
+public class UpdatePreferencesRequest
+{
+    public string PreferredLanguage { get; set; } = string.Empty;
 }
 
 public class AuthResultDto

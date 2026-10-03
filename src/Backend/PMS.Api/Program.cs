@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using PMS.Api;
 using PMS.Api.Middleware;
@@ -8,6 +9,7 @@ using PMS.Application.Common.Interfaces;
 using PMS.Infrastructure;
 using PMS.Infrastructure.Persistence;
 using PMS.Infrastructure.Services;
+using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Settings;
 using System.Text;
 
@@ -58,7 +60,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 builder.Services.AddAuthorization();
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    // Malformed bodies are rejected before any validator runs; keep them in the same coded envelope.
+    .ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = context =>
+        new BadRequestObjectResult(ApiResponse<object>.Fail(ValidationErrorMapper.Map(context.ModelState))));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 

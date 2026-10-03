@@ -1,0 +1,659 @@
+{
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "ar": "العربية",
+    "switchTo": "Switch to {{ name }}"
+  },
+  "fields": {
+    "_default": "This field",
+    "address": "Address",
+    "barcode": "Barcode",
+    "category": "Category",
+    "categoryId": "Category",
+    "contentType": "File type",
+    "cost": "Cost",
+    "costPrice": "Cost price",
+    "currencyCode": "Currency",
+    "destinationStoreId": "Destination store",
+    "email": "Email",
+    "fileName": "File name",
+    "items": "Items",
+    "key": "Attribute",
+    "label": "Label",
+    "length": "File size",
+    "name": "Name",
+    "organizationName": "Organization name",
+    "password": "Password",
+    "preferredLanguage": "Language",
+    "price": "Price",
+    "productId": "Product",
+    "quantity": "Quantity",
+    "quantityChange": "Quantity change",
+    "reorderPoint": "Reorder point",
+    "sellingPrice": "Selling price",
+    "sku": "SKU",
+    "sourceStoreId": "Source store",
+    "storeId": "Store",
+    "variantId": "Variant",
+    "variants": "Variants"
+  },
+  "errors": {
+    "COMMON": {
+      "UNEXPECTED": "Something went wrong. Please try again.",
+      "NETWORK": "Can't reach the server. Check your connection and try again.",
+      "CONCURRENCY_CONFLICT": "This record was changed by someone else. Reload and try again.",
+      "MALFORMED_REQUEST": "Some of the information sent was not in the expected format."
+    },
+    "VALIDATION": {
+      "REQUIRED": "{{ field }} is required.",
+      "MUST_BE_EMPTY": "{{ field }} must be empty.",
+      "MAX_LENGTH": "{{ field }} must be at most {{ maxLength }} characters.",
+      "MIN_LENGTH": "{{ field }} must be at least {{ minLength }} characters.",
+      "EXACT_LENGTH": "{{ field }} must be exactly {{ maxLength }} characters.",
+      "LENGTH_RANGE": "{{ field }} must be between {{ minLength }} and {{ maxLength }} characters.",
+      "EMAIL": "Enter a valid email address.",
+      "GREATER_THAN": "{{ field }} must be greater than {{ comparisonValue }}.",
+      "GREATER_THAN_OR_EQUAL": "{{ field }} must be {{ comparisonValue }} or more.",
+      "LESS_THAN": "{{ field }} must be less than {{ comparisonValue }}.",
+      "LESS_THAN_OR_EQUAL": "{{ field }} must be {{ comparisonValue }} or less.",
+      "EQUAL": "{{ field }} is not the expected value.",
+      "NOT_EQUAL": "{{ field }} has an invalid value.",
+      "BETWEEN": "{{ field }} must be between {{ from }} and {{ to }}.",
+      "INVALID_OPTION": "{{ field }} has an unsupported value.",
+      "INVALID_FORMAT": "{{ field }} is not in the correct format.",
+      "PRECISION": "{{ field }} has too many digits.",
+      "INVALID": "{{ field }} is invalid."
+    },
+    "AUTH": {
+      "INVALID_CREDENTIALS": "Invalid email or password.",
+      "EMAIL_TAKEN": "An account with this email already exists.",
+      "INVALID_TOKEN": "Your session is invalid. Please sign in again.",
+      "USER_NOT_FOUND": "User not found."
+    },
+    "USER": {
+      "UNSUPPORTED_LANGUAGE": "This language is not supported."
+    },
+    "CATEGORY": {
+      "NOT_FOUND": "Category not found.",
+      "ATTRIBUTE_NOT_FOUND": "Attribute not found.",
+      "ATTRIBUTE_KEY_REQUIRED": "Attribute name is required."
+    },
+    "PRODUCT": {
+      "NOT_FOUND": "Product not found.",
+      "VARIANT_REQUIRED": "A product needs at least one variant.",
+      "SKU_DUPLICATE_IN_REQUEST": "SKU \"{{ sku }}\" is used by more than one variant.",
+      "BARCODE_DUPLICATE_IN_REQUEST": "Barcode \"{{ barcode }}\" is used by more than one variant.",
+      "SKU_TAKEN": "SKU \"{{ sku }}\" already exists.",
+      "BARCODE_TAKEN": "Barcode \"{{ barcode }}\" already exists."
+    },
+    "MEDIA": {
+      "NOT_FOUND": "Image not found.",
+      "FILE_MISSING": "No file was uploaded.",
+      "FILE_EMPTY": "The file is empty.",
+      "FILE_TOO_LARGE": "The file exceeds the {{ maxMb }} MB limit.",
+      "UNSUPPORTED_TYPE": "Unsupported file type. Allowed: {{ allowed }}."
+    },
+    "INVENTORY": {
+      "QUANTITY_ZERO": "Quantity change cannot be zero.",
+      "NEGATIVE_STOCK": "This adjustment would make stock negative.",
+      "NOT_STOCKED": "This product is not stocked at the selected store.",
+      "INSUFFICIENT_STOCK": "Not enough stock to transfer (available {{ available }}, requested {{ requested }}).",
+      "SAME_STORE_TRANSFER": "Source and destination stores must be different.",
+      "TRANSFER_ITEMS_REQUIRED": "Add at least one item to transfer.",
+      "REORDER_POINT_NEGATIVE": "Reorder point cannot be negative."
+    },
+    "STORE": {
+      "NOT_FOUND": "Store not found.",
+      "NAME_TAKEN": "A store named \"{{ name }}\" already exists.",
+      "LAST_ACTIVE_STORE": "You can't deactivate your only active store."
+    },
+    "POS": {
+      "ITEM_NOT_FOUND": "No product matches \"{{ code }}\"."
+    },
+    "SALE": {
+      "EMPTY_CART": "The cart is empty. Add at least one item.",
+      "ITEM_NOT_SELLABLE": "An item in the cart is no longer available for sale. Remove it and try again.",
+      "INSUFFICIENT_STOCK": "Not enough stock for \"{{ sku }}\" (available {{ available }}, requested {{ requested }}).",
+      "NOT_FOUND": "Sale not found."
+    },
+    "PAYMENT": {
+      "REQUIRED": "Add at least one payment.",
+      "INVALID_METHOD": "Unknown payment method \"{{ method }}\".",
+      "AMOUNT_MISMATCH": "Payments ({{ paid }}) must equal the total ({{ expected }}).",
+      "TENDER_TOO_LOW": "Cash received ({{ tendered }}) is less than the amount due ({{ amount }}).",
+      "TENDER_NOT_CASH": "Only cash payments can have an amount tendered."
+    }
+  },
+  "auth": {
+    "email": "Email address",
+    "password": "Password",
+    "togglePassword": "Show or hide password",
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Sign in to your account",
+      "passwordPlaceholder": "Enter your password",
+      "rememberMe": "Remember me",
+      "forgotPassword": "Forgot password?",
+      "submit": "Sign In",
+      "submitting": "Signing in…",
+      "orContinueWith": "or continue with",
+      "microsoft": "Sign in with Microsoft 365",
+      "newHere": "New here?",
+      "createOrganization": "Create an organization",
+      "missingFields": "Email and password are required."
+    },
+    "register": {
+      "title": "Create your organization",
+      "subtitle": "Set up your tenant, admin account, and first store",
+      "organizationName": "Organization name",
+      "organizationPlaceholder": "Acme Retail",
+      "fullName": "Your name",
+      "fullNamePlaceholder": "Jane Doe",
+      "passwordPlaceholder": "At least 8 characters",
+      "storeName": "First store name",
+      "storePlaceholder": "Main Store",
+      "submit": "Create Account",
+      "submitting": "Creating…",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "missingFields": "Organization, email and password are required.",
+      "passwordTooShort": "Password must be at least 8 characters."
+    }
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "pos": "POS",
+    "products": "Products",
+    "inventory": "Inventory",
+    "customers": "Customers",
+    "reports": "Reports",
+    "purchases": "Purchases",
+    "suppliers": "Suppliers",
+    "pricing": "Pricing & Promos",
+    "returns": "Returns",
+    "users": "Users",
+    "categories": "Categories",
+    "stores": "Stores",
+    "settings": "Settings",
+    "logout": "Sign out",
+    "groups": {
+      "operations": "Operations",
+      "commerce": "Commerce"
+    }
+  },
+  "topbar": {
+    "menu": "Menu",
+    "searchPlaceholder": "Search products, orders…",
+    "notifications": "Notifications"
+  },
+  "common": {
+    "management": "Management",
+    "catalog": "Catalog",
+    "active": "Active",
+    "inactive": "Inactive",
+    "total": "Total",
+    "name": "Name",
+    "type": "Type",
+    "status": "Status",
+    "actions": "Actions",
+    "edit": "Edit",
+    "remove": "Remove",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "close": "Close",
+    "create": "Create",
+    "save": "Save",
+    "saving": "Saving…",
+    "optional": "Optional",
+    "loading": "Loading…",
+    "all": "All",
+    "search": "Search",
+    "export": "Export",
+    "import": "Import",
+    "home": "Home",
+    "viewAll": "View All",
+    "vsLastPeriod": "vs {{ value }} last period",
+    "periods": {
+      "today": "Today",
+      "thisWeek": "This Week",
+      "thisMonth": "This Month",
+      "thisYear": "This Year"
+    },
+    "weekdays": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
+    }
+  },
+  "stores": {
+    "add": "Add Store",
+    "addTitle": "Add Store",
+    "editTitle": "Edit Store",
+    "warehouses": "Warehouses",
+    "warehouse": "Warehouse",
+    "retail": "Retail",
+    "retailStore": "Retail store",
+    "address": "Address",
+    "name": "Store Name",
+    "namePlaceholder": "e.g. Downtown Store",
+    "loading": "Loading stores…",
+    "empty": "No stores yet. Add one to start tracking stock.",
+    "inactiveHint": "Inactive stores keep their stock and history but stop appearing in transfer and stock pickers.",
+    "save": "Save Store",
+    "nameRequired": "Store name is required."
+  },
+  "categories": {
+    "breadcrumb": "Categories & Attributes",
+    "title": "Product Categories",
+    "add": "Add Category",
+    "attributeCount": "{{ count }} attributes",
+    "empty": "No categories yet.",
+    "attributesHint": "Define the attributes that products inside this category will use.",
+    "addAttribute": "Add Attribute",
+    "attributeKey": "Attribute Key",
+    "attributeKeyPlaceholder": "e.g. size, color, voltage",
+    "attributeKeyHint": "Used as the field name: letters in any language, numbers, _ and -.",
+    "attributeLabel": "Attribute Label",
+    "attributeLabelPlaceholder": "e.g. Size, Color, Voltage",
+    "key": "Key",
+    "label": "Label",
+    "noAttributes": "No attributes defined for this category.",
+    "selectPrompt": "Select a category to define its attributes.",
+    "name": "Category Name",
+    "namePlaceholder": "e.g. Shoes, Electronics",
+    "nameRequired": "Category name is required."
+  },
+  "inventory": {
+    "addItem": "Add Item",
+    "transferHistory": "Transfer History",
+    "transferStock": "Transfer Stock",
+    "adjustStock": "Adjust Stock",
+    "adjust": "Adjust",
+    "transfer": "Transfer",
+    "totalSkus": "Total SKUs",
+    "searchPlaceholder": "Search products, SKU…",
+    "allCategories": "All categories",
+    "loading": "Loading inventory…",
+    "noMatches": "No inventory items match your filters.",
+    "item": "Item",
+    "reason": "Reason",
+    "from": "From",
+    "to": "To",
+    "notes": "Notes",
+    "status": {
+      "in-stock": "In Stock",
+      "low": "Low Stock",
+      "out": "Out of Stock"
+    },
+    "transferStatus": {
+      "Pending": "Pending",
+      "InTransit": "In transit",
+      "Completed": "Completed",
+      "Cancelled": "Cancelled"
+    },
+    "columns": {
+      "product": "Product",
+      "onHand": "On Hand",
+      "reserved": "Reserved",
+      "available": "Available",
+      "reorderPoint": "Reorder Pt.",
+      "lastUpdated": "Last Updated"
+    },
+    "add": {
+      "title": "Add Item to Stock",
+      "allStocked": "All products are already stocked at this store. Create a product first, or use Adjust.",
+      "initialQuantity": "Initial Quantity",
+      "defaultReason": "Initial stock",
+      "submit": "Add to Stock",
+      "submitting": "Adding…"
+    },
+    "adjustForm": {
+      "currentOnHand": "Current on hand:",
+      "direction": "Direction",
+      "add": "Add (+)",
+      "remove": "Remove (−)",
+      "reasonPlaceholder": "e.g. Stock count correction, damage",
+      "submit": "Apply Adjustment"
+    },
+    "transferForm": {
+      "max": "max {{ max }}",
+      "submitting": "Transferring…"
+    },
+    "reorder": {
+      "title": "Set Reorder Point",
+      "editFor": "Edit reorder point for {{ sku }}",
+      "currently": "Currently {{ count }} on hand.",
+      "hint": "Items are flagged Low Stock once on-hand drops to this level or below. Set 0 to flag only when out of stock."
+    },
+    "history": {
+      "allStores": "All stores",
+      "loading": "Loading transfers…",
+      "empty": "No stock transfers recorded yet.",
+      "date": "Date",
+      "qty": "Qty",
+      "items": "Items",
+      "hide": "Hide"
+    },
+    "validation": {
+      "selectItem": "Select an item.",
+      "selectStore": "Select a store.",
+      "selectProduct": "Select a product.",
+      "selectDestination": "Select a destination store.",
+      "quantityPositive": "Quantity must be greater than zero.",
+      "reorderWholeNumber": "Reorder point must be zero or a positive whole number."
+    }
+  },
+  "products": {
+    "title": "Products & Catalog",
+    "add": "Add Product",
+    "addTitle": "Add Product",
+    "editTitle": "Edit Product",
+    "stock": "Stock",
+    "stockUnavailable": "Available once the Inventory module is connected",
+    "defaultOfVariants": "Default of {{ count }} variants",
+    "oneOfVariants": "One of {{ count }} variants",
+    "loading": "Loading products…",
+    "noMatches": "No products match your filters.",
+    "name": "Product Name",
+    "namePlaceholder": "e.g. Classic T-Shirt",
+    "defaultPrice": "Default Price ({{ currency }})",
+    "defaultCost": "Default Cost ({{ currency }})",
+    "defaultsHint": "Defaults seed new variants. Each variant's own price and cost are what actually sell.",
+    "variantsCount": "Variants ({{ count }})",
+    "addVariant": "Add variant",
+    "loadingVariants": "Loading variants…",
+    "save": "Save Product",
+    "status": {
+      "active": "Active",
+      "draft": "Draft"
+    },
+    "matrix": {
+      "show": "Generate matrix",
+      "hide": "Hide generator",
+      "hint": "Enter values per axis, separated by commas. Every combination becomes a variant; existing ones are skipped.",
+      "skuPrefix": "SKU prefix",
+      "skuPrefixPlaceholder": "Leave blank to use the values alone",
+      "exampleSku": "Example SKU:",
+      "valuesPlaceholder": "e.g. S, M, L",
+      "combinations": "{{ count }} combination(s)",
+      "noValues": "No values entered",
+      "generate": "Generate",
+      "needValues": "Enter at least one value on one axis.",
+      "allExist": "Every combination already exists."
+    },
+    "variant": {
+      "default": "Default",
+      "defaultHint": "The variant shown on the products list and used at checkout by default",
+      "sellable": "Sellable",
+      "sellableHint": "Inactive variants stop being sellable but keep their stock and history",
+      "sellableToggleHint": "Uncheck to stop selling this variant without losing its stock or history",
+      "removeHint": "Remove from this product",
+      "remove": "Remove variant",
+      "makeDefault": "Make {{ sku }} the default for this product",
+      "thisVariant": "this variant",
+      "footnote": "Default is the variant shown on the products list. Turning Sellable off keeps a variant's stock and history but stops it being sold. Removing a saved variant deactivates it rather than deleting it."
+    },
+    "media": {
+      "title": "Images",
+      "saveFirst": "Save the product first, then reopen it to add images.",
+      "primary": "Primary",
+      "makePrimary": "Use as thumbnail",
+      "delete": "Delete image",
+      "empty": "No images yet.",
+      "upload": "Upload image",
+      "uploading": "Uploading…",
+      "hint": "JPG, PNG, WebP or GIF · up to 5 MB. The first image becomes the thumbnail."
+    },
+    "validation": {
+      "variantRequired": "Add at least one variant with a SKU."
+    }
+  },
+  "roles": {
+    "Admin": "Admin",
+    "Manager": "Manager",
+    "Cashier": "Cashier"
+  },
+  "dashboard": {
+    "kpi": {
+      "revenue": "Today's Revenue",
+      "transactions": "Transactions",
+      "avgOrder": "Avg. Order Value",
+      "returns": "Returns Today"
+    },
+    "salesTrend": "Sales Trend",
+    "comparedToPrevious": "Compared to previous period",
+    "lowStockAlerts": "Low Stock Alerts",
+    "recentSales": "Recent Sales",
+    "viewAllSales": "View All Sales",
+    "paymentMix": "Payment Mix",
+    "topProducts": "Top Products",
+    "viewAllProducts": "View All Products"
+  },
+  "sales": {
+    "time": "Time",
+    "orderId": "Order ID",
+    "customer": "Customer",
+    "walkIn": "Walk-in",
+    "itemsCount": "{{ count }} item(s)",
+    "paymentMethod": "Payment",
+    "qtySold": "Qty Sold",
+    "revenue": "Revenue",
+    "margin": "Margin",
+    "status": {
+      "Completed": "Completed",
+      "Pending": "Pending",
+      "Returned": "Returned"
+    },
+    "payment": {
+      "cash": "Cash",
+      "card": "Card",
+      "wallet": "Wallet"
+    }
+  },
+  "reports": {
+    "title": "Reports & Analytics",
+    "tabs": {
+      "sales": "Sales",
+      "inventory": "Inventory",
+      "customers": "Customers",
+      "profitability": "Profitability"
+    },
+    "kpi": {
+      "revenue": "Total Revenue",
+      "orders": "Total Orders",
+      "newCustomers": "New Customers",
+      "grossMargin": "Gross Margin"
+    },
+    "revenueTrend": "Revenue Trend",
+    "salesByCategory": "Sales by Category",
+    "allTransactions": "All Transactions"
+  },
+  "customers": {
+    "add": "Add Customer",
+    "kpi": {
+      "total": "Total Customers",
+      "platinum": "Platinum Members",
+      "avgSpend": "Avg. Lifetime Spend",
+      "points": "Total Loyalty Pts"
+    },
+    "searchPlaceholder": "Search by name or email…",
+    "tier": {
+      "Bronze": "Bronze",
+      "Silver": "Silver",
+      "Gold": "Gold",
+      "Platinum": "Platinum"
+    },
+    "phone": "Phone",
+    "orders": "Orders",
+    "spent": "Spent",
+    "points": "Loyalty Pts",
+    "tierLabel": "Tier",
+    "lastPurchase": "Last Purchase"
+  },
+  "purchases": {
+    "title": "Purchase Orders",
+    "new": "New PO",
+    "status": {
+      "Pending": "Pending",
+      "Ordered": "Ordered",
+      "Partial": "Partial",
+      "Received": "Received"
+    },
+    "searchPlaceholder": "Search PO or supplier…",
+    "poNumber": "PO Number",
+    "supplier": "Supplier",
+    "orderDate": "Order Date",
+    "expected": "Expected"
+  },
+  "suppliers": {
+    "add": "Add Supplier",
+    "searchPlaceholder": "Search suppliers…",
+    "contact": "Contact",
+    "totalSpent": "Total Spent",
+    "rating": "Rating",
+    "ratingOf": "Rated {{ rating }} out of 5"
+  },
+  "pricing": {
+    "breadcrumb": "Pricing",
+    "title": "Pricing & Promotions",
+    "new": "New Promotion",
+    "status": {
+      "Active": "Active",
+      "Scheduled": "Scheduled",
+      "Expired": "Expired"
+    },
+    "type": {
+      "percentage": "Percentage",
+      "fixed": "Fixed amount",
+      "buyXGetY": "Buy X Get Y",
+      "bundle": "Bundle"
+    },
+    "amountOff": "{{ value }} off",
+    "buyXGetY": "Buy {{ buy }} Get {{ free }} Free",
+    "usedTimes": "Used {{ count }} times",
+    "name": "Promotion Name",
+    "namePlaceholder": "e.g. Spring Sale 2026",
+    "startDate": "Start Date",
+    "endDate": "End Date",
+    "create": "Create Promotion"
+  },
+  "returns": {
+    "title": "Returns & Exchanges",
+    "new": "New Return",
+    "kpi": {
+      "total": "Total Returns",
+      "refunded": "Total Refunded"
+    },
+    "status": {
+      "Pending": "Pending",
+      "Approved": "Approved",
+      "Rejected": "Rejected",
+      "Completed": "Completed"
+    },
+    "searchPlaceholder": "Search by return ID or order…",
+    "returnId": "Return ID",
+    "condition": "Condition",
+    "refund": "Refund",
+    "reasons": {
+      "wrongSize": "Wrong size",
+      "defective": "Defective item",
+      "changedMind": "Changed mind",
+      "wrongItem": "Wrong item shipped",
+      "notAsDescribed": "Not as described"
+    },
+    "conditions": {
+      "good": "Good",
+      "likeNew": "Like new",
+      "damaged": "Damaged",
+      "poor": "Poor"
+    }
+  },
+  "users": {
+    "title": "Users & Roles",
+    "add": "Add User",
+    "addTitle": "Add New User",
+    "searchPlaceholder": "Search users…",
+    "user": "User",
+    "role": "Role",
+    "lastLogin": "Last Login",
+    "allStores": "All Stores",
+    "fullName": "Full Name",
+    "create": "Create User"
+  },
+  "settings": {
+    "saveChanges": "Save Changes",
+    "sections": {
+      "general": "General",
+      "stores": "Stores",
+      "payments": "Payment Methods",
+      "taxes": "Tax Settings",
+      "categories": "Categories & Attributes",
+      "receipts": "Receipts",
+      "integrations": "Integrations",
+      "security": "Security"
+    },
+    "general": {
+      "title": "General Settings",
+      "timezone": "Timezone"
+    },
+    "taxes": {
+      "defaultRate": "Default Tax Rate (%)",
+      "name": "Tax name",
+      "namePlaceholder": "e.g. VAT",
+      "exclusiveHint": "Prices are tax-exclusive: this rate is added to every sale line. Set 0 for no tax.",
+      "saved": "Tax rate saved."
+    },
+    "payments": {
+      "cash": "Cash",
+      "card": "Credit/Debit Card",
+      "wallet": "Digital Wallet",
+      "bankTransfer": "Bank Transfer",
+      "enabled": "Enabled",
+      "disabled": "Disabled"
+    },
+    "comingSoon": "{{ section }} settings are coming soon."
+  },
+  "pos": {
+    "scanPlaceholder": "Scan barcode or search products…",
+    "cart": "Cart",
+    "emptyCart": "No items yet. Scan a barcode or tap a product to add it.",
+    "decrease": "Decrease quantity",
+    "increase": "Increase quantity",
+    "subtotal": "Subtotal",
+    "tax": "Tax ({{ pct }})",
+    "total": "Total",
+    "pay": "Pay {{ amount }}",
+    "void": "Clear sale",
+    "payment": "Payment",
+    "totalDue": "Total Due",
+    "amountTendered": "Amount Tendered",
+    "exact": "Exact",
+    "changeDue": "Change Due",
+    "completeSale": "Complete Sale",
+    "success": "Payment Successful!",
+    "orderNumber": "Order #{{ id }}",
+    "receipt": {
+      "email": "Email",
+      "sms": "SMS",
+      "print": "Print",
+      "skip": "Skip"
+    },
+    "newTransaction": "New Transaction",
+    "store": "Store",
+    "noStore": "There is no active store to sell from. Add one under Stores.",
+    "noItems": "No products match.",
+    "notEnoughStock": "Only {{ onHand }} of \"{{ sku }}\" in stock at this store.",
+    "reference": "Reference",
+    "referencePlaceholder": "Terminal / transaction reference (optional)",
+    "completing": "Completing…",
+    "currentSale": "Current sale",
+    "itemsInSale": "{{ count }} items",
+    "inCart": "{{ count }} in this sale",
+    "viewSale": "View current sale"
+  }
+}

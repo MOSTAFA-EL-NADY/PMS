@@ -1,8 +1,10 @@
 import { Component } from '@angular/core';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 import { FormsModule } from '@angular/forms';
 import { StaticDataService } from '../../core/services/static-data.service';
 
-@Component({ selector:'app-suppliers', standalone:true, imports:[FormsModule], templateUrl:'./suppliers.component.html', styleUrl:'./suppliers.component.scss' })
+@Component({ selector:'app-suppliers', standalone:true, imports: [FormsModule, TranslocoDirective, ...LOCALE_PIPES], templateUrl:'./suppliers.component.html', styleUrl:'./suppliers.component.scss' })
 export class SuppliersComponent {
   searchQuery = '';
   statusFilter = 'All';

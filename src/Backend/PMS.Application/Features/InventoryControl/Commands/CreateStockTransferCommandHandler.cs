@@ -1,9 +1,11 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Interfaces;
 using PMS.Domain.Entities;
 using PMS.Domain.Enums;
+using PMS.SharedKernel.Common;
 
 namespace PMS.Application.Features.InventoryControl.Commands;
 
@@ -44,10 +46,13 @@ public class CreateStockTransferCommandHandler : IRequestHandler<CreateStockTran
         {
             var source = await _stock.QueryTracked()
                 .FirstOrDefaultAsync(s => s.VariantId == line.VariantId && s.StoreId == r.SourceStoreId, ct)
-                ?? throw new InvalidOperationException("Source store has no stock for one of the items.");
+                ?? throw new BusinessRuleException(ErrorCodes.Inventory.NotStocked,
+                    "Source store has no stock for one of the items.");
 
             if (source.QuantityOnHand < line.Quantity)
-                throw new InvalidOperationException($"Insufficient stock to transfer (have {source.QuantityOnHand}, need {line.Quantity}).");
+                throw new BusinessRuleException(ErrorCodes.Inventory.InsufficientStock,
+                    $"Insufficient stock to transfer (have {source.QuantityOnHand}, need {line.Quantity}).",
+                    ("available", source.QuantityOnHand), ("requested", line.Quantity));
 
             source.QuantityOnHand -= line.Quantity;
 

@@ -1,0 +1,361 @@
+import { Browser, Locator, Page, expect, test } from '@playwright/test';
+import { apiContext, testPassword } from './support/api';
+import { tr } from './support/i18n';
+import { watchConsole } from './support/scanner';
+
+/**
+ * The implemented features, end to end, as an Arabic-speaking admin entering Arabic data:
+ * registration, categories/attributes, products with a variant matrix, stores, inventory
+ * (add, adjust, transfer, history, reorder point), server + client errors in Arabic, and the
+ * per-user language preference surviving reloads and re-login.
+ */
+
+const ar = (key: string, params?: Record<string, string | number>) => tr('ar', key, params);
+const en = (key: string, params?: Record<string, string | number>) => tr('en', key, params);
+
+const run = `${Date.now().toString(36)}`;
+const account = { email: `e2e-features-${run}@example.test`, password: testPassword() };
+const org = `متجر النخبة ${run}`;
+const admin = 'أحمد محمد';
+const mainStore = 'الفرع الرئيسي';
+const branch = 'فرع المعادي';
+const category = 'ملابس';
+const product = 'تيشيرت قطن';
+
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** The input/select of a `.form-group` whose label is `label` (or starts with it). */
+function field(scope: Page | Locator, label: string, { exact = true } = {}): Locator {
+  const text = new RegExp(`^\\s*${escape(label)}${exact ? '\\s*$' : ''}`);
+  const page = 'page' in scope ? scope.page() : scope;
+  return scope.locator('.form-group')
+    .filter({ has: page.locator('label.form-label', { hasText: text }) })
+    .locator('input, select').first();
+}
+
+const modal = (page: Page) => page.locator('.modal-panel');
+const rows = (page: Page) => page.locator('.data-table tbody tr');
+const cell = (row: Locator, index: number) => row.locator('td').nth(index);
+
+test.describe.serial('implemented features in Arabic with Arabic data', () => {
+  let browser: Browser;
+  let page: Page;
+  let consoleProblems: string[];
+  /** The variant stocked in the inventory test (35 left at the main store afterwards). */
+  let stockedSku = '';
+
+  test.beforeAll(async ({ browser: b }) => {
+    browser = b;
+    page = await browser.newPage({ viewport: { width: 1440, height: 900 }, ignoreHTTPSErrors: true });
+    consoleProblems = watchConsole(page);
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('pms_lang')) localStorage.setItem('pms_lang', 'ar');
+    });
+  });
+
+  test.afterAll(async () => {
+    expect(consoleProblems.filter(p => !p.includes('Failed to load resource'))).toEqual([]);
+    await page.close();
+  });
+
+  test('register a new organization in Arabic', async () => {
+    await page.goto('/login');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await page.getByRole('link', { name: ar('auth.login.createOrganization') }).click();
+
+    // Client-side validation is translated (browser bubbles are disabled with novalidate).
+    await page.getByRole('button', { name: ar('auth.register.submit') }).click();
+    await expect(page.getByText(ar('auth.register.missingFields'))).toBeVisible();
+
+    await page.locator('#org').fill(org);
+    await page.locator('#fullName').fill(admin);
+    await page.locator('#email').fill(account.email);
+    await page.locator('#password').fill(account.password);
+    await page.locator('#store').fill(mainStore);
+    await page.getByRole('button', { name: ar('auth.register.submit') }).click();
+
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await expect(page.locator('.sidebar-footer-name')).toHaveText(admin);
+    await expect(page.locator('.sidebar-footer-role')).toHaveText(ar('roles.Admin'));
+    await expect(page.locator('.sidebar-brand-sub')).toHaveText(org);
+    await expect(page.locator('.sidebar-footer-avatar')).toHaveText('أم');
+  });
+
+  test('categories and attributes accept Arabic names and keys', async () => {
+    await page.getByRole('link', { name: ar('nav.categories') }).click();
+    await page.getByRole('button', { name: ar('categories.add') }).first().click();
+    await field(modal(page), ar('categories.name')).fill(category);
+    await modal(page).getByRole('button', { name: ar('common.create') }).click();
+    await expect(page.locator('.cats-item-name', { hasText: category })).toBeVisible();
+
+    for (const [key, label] of [['مقاس', 'المقاس'], ['لون', 'اللون']]) {
+      await field(page, ar('categories.attributeKey')).fill(key);
+      await field(page, ar('categories.attributeLabel')).fill(label);
+      await page.getByRole('button', { name: ar('categories.addAttribute') }).click();
+      await expect(rows(page).filter({ hasText: label })).toContainText(key);
+    }
+    await expect(page.locator('.cats-item-sub')).toHaveText(ar('categories.attributeCount', { count: 2 }));
+  });
+
+  test('a product with an Arabic variant matrix (Arabic comma separators)', async () => {
+    await page.getByRole('link', { name: ar('nav.products') }).click();
+    await page.getByRole('button', { name: ar('products.add') }).click();
+    const m = modal(page);
+
+    await field(m, ar('products.name')).fill(product);
+    await field(m, ar('fields.category')).selectOption(category);
+    await field(m, ar('products.defaultPrice', { currency: 'USD' })).fill('150');
+    await field(m, ar('products.defaultCost', { currency: 'USD' })).fill('60');
+
+    await m.getByRole('button', { name: ar('products.matrix.show') }).click();
+    await m.locator('.matrix-axis', { hasText: 'المقاس' }).locator('input').fill('صغير، كبير');
+    await m.locator('.matrix-axis', { hasText: 'اللون' }).locator('input').fill('أحمر');
+    await expect(m.getByText(ar('products.matrix.combinations', { count: 2 }))).toBeVisible();
+    await m.getByRole('button', { name: ar('products.matrix.generate'), exact: true }).click();
+
+    // Arabic values survive into the generated SKUs instead of collapsing to empty parts.
+    const skus = m.locator(`.variant-table input[placeholder="${ar('fields.sku')}"]`);
+    await expect(skus).toHaveCount(2);
+    const values = await skus.evaluateAll(inputs => inputs.map(i => (i as HTMLInputElement).value));
+    expect(values.some(v => v.includes('صغير'))).toBe(true);
+    expect(values.some(v => v.includes('كبير'))).toBe(true);
+    expect(new Set(values).size).toBe(2);
+
+    await m.getByRole('button', { name: ar('products.save') }).click();
+    await expect(page.locator('.modal-overlay')).toHaveCount(0);
+
+    const productRows = rows(page).filter({ hasText: product });
+    await expect(productRows).toHaveCount(2);
+    await expect(productRows.first()).toContainText(category);
+    await expect(productRows.filter({ hasText: 'صغير' })).toContainText('مقاس: صغير');
+    await expect(productRows.first()).toContainText('150.00');
+    await expect(productRows.first()).toContainText(ar('products.status.active'));
+
+    // Search by Arabic text.
+    const search = page.getByPlaceholder(ar('inventory.searchPlaceholder'));
+    await search.fill('تيشيرت');
+    await expect(rows(page).filter({ hasText: product })).toHaveCount(2);
+    await search.fill('غير موجود');
+    await expect(page.getByText(ar('products.noMatches'))).toBeVisible();
+    await search.fill('');
+  });
+
+  test('a duplicate SKU is reported in Arabic with the SKU interpolated', async () => {
+    const existingSku = (await cell(rows(page).filter({ hasText: product }).first(), 1).innerText()).trim();
+
+    await page.getByRole('button', { name: ar('products.add') }).click();
+    const m = modal(page);
+    await field(m, ar('products.name')).fill('بنطلون جينز');
+    await field(m, ar('fields.category')).selectOption(category);
+    await m.locator(`.variant-table input[placeholder="${ar('fields.sku')}"]`).first().fill(existingSku);
+    await m.getByRole('button', { name: ar('products.save') }).click();
+
+    await expect(page.getByText(ar('errors.PRODUCT.SKU_TAKEN', { sku: existingSku }))).toBeVisible();
+    await page.locator('.modal-close').click();
+  });
+
+  test('stores: create an Arabic-named branch; duplicates are rejected in Arabic', async () => {
+    await page.getByRole('link', { name: ar('nav.stores') }).click();
+    await expect(rows(page).filter({ hasText: mainStore })).toHaveCount(1);
+
+    await page.getByRole('button', { name: ar('stores.add') }).click();
+    await field(modal(page), ar('stores.name')).fill(branch);
+    await field(modal(page), ar('stores.address')).fill('القاهرة');
+    await modal(page).getByRole('button', { name: ar('stores.save') }).click();
+    await expect(rows(page).filter({ hasText: branch })).toContainText('القاهرة');
+
+    await page.getByRole('button', { name: ar('stores.add') }).click();
+    await field(modal(page), ar('stores.name')).fill(branch);
+    await modal(page).getByRole('button', { name: ar('stores.save') }).click();
+    await expect(modal(page).getByText(ar('errors.STORE.NAME_TAKEN', { name: branch }))).toBeVisible();
+    await page.locator('.modal-close').click();
+  });
+
+  test('inventory: add, adjust, transfer, history and reorder point', async () => {
+    await page.getByRole('link', { name: ar('nav.inventory') }).click();
+
+    // Add to stock — the default reason is pre-filled in the user's language.
+    await page.getByRole('button', { name: ar('inventory.addItem'), exact: true }).click();
+    const add = modal(page);
+    await expect(field(add, ar('inventory.reason'))).toHaveValue(ar('inventory.add.defaultReason'));
+    const variantLabel = (await field(add, ar('fields.productId')).locator('option:checked').innerText()).trim();
+    const sku = variantLabel.split('—').pop()!.trim();
+    stockedSku = sku;
+    await field(add, ar('inventory.add.initialQuantity')).fill('50');
+    await add.getByRole('button', { name: ar('inventory.add.submit') }).click();
+    await expect(page.locator('.modal-overlay')).toHaveCount(0);
+
+    const mainRow = rows(page).filter({ hasText: sku }).filter({ hasText: mainStore });
+    await expect(cell(mainRow, 3)).toHaveText('50');
+    await expect(cell(mainRow, 7)).toContainText(ar('inventory.status.in-stock'));
+
+    // Adjust: remove 10 with an Arabic reason.
+    await mainRow.getByRole('button', { name: ar('inventory.adjust'), exact: true }).click();
+    await field(modal(page), ar('inventory.adjustForm.direction')).selectOption('remove');
+    await field(modal(page), ar('fields.quantity')).fill('10');
+    await field(modal(page), ar('inventory.reason')).fill('تصحيح جرد');
+    await modal(page).getByRole('button', { name: ar('inventory.adjustForm.submit') }).click();
+    await expect(cell(mainRow, 3)).toHaveText('40');
+
+    // Server-side business rule, reported in Arabic.
+    await mainRow.getByRole('button', { name: ar('inventory.adjust'), exact: true }).click();
+    await field(modal(page), ar('inventory.adjustForm.direction')).selectOption('remove');
+    await field(modal(page), ar('fields.quantity')).fill('1000');
+    await modal(page).getByRole('button', { name: ar('inventory.adjustForm.submit') }).click();
+    await expect(modal(page).getByText(ar('errors.INVENTORY.NEGATIVE_STOCK'))).toBeVisible();
+    await page.locator('.modal-close').click();
+
+    // Transfer 5 to the Arabic-named branch.
+    await mainRow.getByRole('button', { name: ar('inventory.transfer'), exact: true }).click();
+    await expect(field(modal(page), ar('inventory.to'))).toHaveValue(/.+/);
+    await expect(field(modal(page), ar('inventory.to')).locator('option:checked')).toHaveText(branch);
+    await field(modal(page), ar('fields.quantity'), { exact: false }).fill('1000');
+    await modal(page).getByRole('button', { name: ar('inventory.transfer'), exact: true }).click();
+    await expect(modal(page).getByText(ar('errors.INVENTORY.INSUFFICIENT_STOCK', { available: 40, requested: 1000 }))).toBeVisible();
+    await field(modal(page), ar('fields.quantity'), { exact: false }).fill('5');
+    await field(modal(page), ar('inventory.notes')).fill('تحويل تجريبي');
+    await modal(page).getByRole('button', { name: ar('inventory.transfer'), exact: true }).click();
+    await expect(page.locator('.modal-overlay')).toHaveCount(0);
+
+    await expect(cell(mainRow, 3)).toHaveText('35');
+    const branchRow = rows(page).filter({ hasText: sku }).filter({ hasText: branch });
+    await expect(cell(branchRow, 3)).toHaveText('5');
+
+    // History shows the transfer, its translated status and the Arabic note.
+    await page.getByRole('button', { name: ar('inventory.transferHistory') }).click();
+    const historyRow = modal(page).locator('tbody tr').filter({ hasText: branch }).first();
+    await expect(historyRow).toContainText(mainStore);
+    await expect(historyRow).toContainText(ar('inventory.transferStatus.Completed'));
+    await historyRow.getByRole('button', { name: ar('inventory.history.items') }).click();
+    await expect(modal(page).getByText('تحويل تجريبي')).toBeVisible();
+    await page.locator('.modal-close').click();
+
+    // Reorder point: client-side validation first, then a value that flags low stock.
+    await mainRow.getByTitle(ar('inventory.reorder.editFor', { sku })).click();
+    await field(modal(page), ar('fields.reorderPoint')).fill('-1');
+    await modal(page).getByRole('button', { name: ar('common.save'), exact: true }).click();
+    await expect(modal(page).getByText(ar('inventory.validation.reorderWholeNumber'))).toBeVisible();
+    await field(modal(page), ar('fields.reorderPoint')).fill('40');
+    await modal(page).getByRole('button', { name: ar('common.save'), exact: true }).click();
+    await expect(cell(mainRow, 7)).toContainText(ar('inventory.status.low'));
+    await expect(cell(mainRow, 8)).toHaveText(/\d{4}/); // localized date with Western digits
+  });
+
+  test('settings: the default tax rate is saved with an Arabic name', async () => {
+    await page.getByRole('link', { name: ar('nav.settings') }).click();
+    await page.locator('.settings-nav-item', { hasText: ar('settings.sections.taxes') }).click();
+    await field(page, ar('settings.taxes.name')).fill('ضريبة القيمة المضافة');
+    await field(page, ar('settings.taxes.defaultRate')).fill('14');
+    await page.getByRole('button', { name: ar('common.save'), exact: true }).click();
+    await expect(page.getByText(ar('settings.taxes.saved'))).toBeVisible();
+
+    await page.reload();
+    await page.locator('.settings-nav-item', { hasText: ar('settings.sections.taxes') }).click();
+    await expect(field(page, ar('settings.taxes.name'))).toHaveValue('ضريبة القيمة المضافة');
+    await expect(field(page, ar('settings.taxes.defaultRate'))).toHaveValue('14');
+  });
+
+  test('POS: scan, search, stock limits, taxed cash sale with change', async () => {
+    await page.getByRole('link', { name: ar('nav.pos') }).click();
+    const scanBar = page.getByPlaceholder(ar('pos.scanPlaceholder'));
+    await expect(scanBar).toBeFocused();
+
+    // Unknown code → translated error naming the code.
+    await scanBar.fill('غير-موجود');
+    await scanBar.press('Enter');
+    await expect(page.locator('.pos-notice')).toHaveText(ar('errors.POS.ITEM_NOT_FOUND', { code: 'غير-موجود' }));
+
+    // The unstocked variant can't be sold here.
+    const token = await page.evaluate(() => localStorage.getItem('pms_token'));
+    const api = await apiContext(token!);
+    const variants = (await (await api.get('product?pageSize=50')).json()).data.items as { sku: string; name: string }[];
+    await api.dispose();
+    const unstockedSku = variants.find(v => v.name === product && v.sku !== stockedSku)!.sku;
+    await scanBar.fill(unstockedSku);
+    await scanBar.press('Enter');
+    await expect(page.locator('.pos-notice')).toHaveText(ar('pos.notEnoughStock', { sku: unstockedSku, onHand: 0 }));
+
+    // Scan by SKU in lower case (SKUs match case-insensitively), then add another from the grid.
+    await scanBar.fill(stockedSku.toLowerCase());
+    await scanBar.press('Enter');
+    await expect(page.locator('.cart-item')).toHaveCount(1);
+    await expect(page.locator('.cart-item')).toContainText(product);
+    await expect(scanBar).toHaveValue('');
+
+    await scanBar.fill('تيشيرت');
+    const tile = page.locator('.product-tile:not(.out)', { hasText: product }).first();
+    await expect(tile.locator('.tile-stock')).toHaveText('35');
+    await tile.click();
+    await expect(page.locator('.qty-value')).toHaveText('2');
+
+    // 2 × 150 = 300 + 14% tax 42 = 342 (tax-exclusive, Western digits in Arabic).
+    const totals = page.locator('.cart-totals');
+    await expect(totals).toContainText('300.00');
+    await expect(totals).toContainText('42.00');
+    await expect(totals.locator('.grand')).toContainText('342.00');
+
+    // Pay cash 400 → change 58.
+    await page.keyboard.press('F4');
+    await expect(page.getByText(ar('pos.totalDue'))).toBeVisible();
+    await page.locator('.cash-input').fill('400');
+    await expect(page.locator('.change-value')).toContainText('58.00');
+    await page.getByRole('button', { name: ar('pos.completeSale') }).click();
+
+    const success = page.locator('.success-screen');
+    await expect(success).toContainText(ar('pos.success'));
+    await expect(success.locator('.success-order')).toHaveText(/[0-9A-F]{8}/);
+    await expect(success).toContainText('342.00');
+    await expect(success.locator('.success-change')).toContainText('58.00');
+    await page.getByRole('button', { name: ar('pos.newTransaction') }).click();
+    await expect(page.locator('.cart-item')).toHaveCount(0);
+
+    // Stock went down at the store: the grid now shows 33.
+    await scanBar.fill('تيشيرت');
+    await expect(page.locator('.product-tile:not(.out)', { hasText: product }).first().locator('.tile-stock')).toHaveText('33');
+  });
+
+  test('switching to English is saved per user; data stays as entered', async () => {
+    await page.getByRole('link', { name: ar('nav.inventory') }).click();
+    await page.getByRole('button', { name: ar('language.switchTo', { name: 'English' }) }).click();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    await expect(page.getByRole('heading', { name: en('nav.inventory') })).toBeVisible();
+    // The branch row inherited the source's reorder point (15), so its 5 units read as low stock.
+    const branchRow = rows(page).filter({ hasText: branch }).first();
+    await expect(branchRow).toContainText(en('inventory.status.low'));
+    await expect(branchRow).toContainText(product);   // Arabic data is untouched in the English UI
+    await expect(branchRow).toContainText(/مقاس: (صغير|كبير)/);
+    await expect(page.locator('.sidebar-footer-role')).toHaveText(en('roles.Admin'));
+
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+    const token = await page.evaluate(() => localStorage.getItem('pms_token'));
+    const api = await apiContext(token!);
+    const me = await (await api.get('auth/me')).json();
+    expect(me.data.preferredLanguage).toBe('en');
+    await api.dispose();
+  });
+
+  test("signing in applies the user's saved language over the device's", async () => {
+    await page.getByRole('button', { name: en('nav.logout') }).first().click();
+    await expect(page).toHaveURL(/\/login$/);
+
+    // This device switches to Arabic before sign-in…
+    await page.getByRole('button', { name: en('language.switchTo', { name: 'العربية' }) }).click();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+
+    // …a wrong password is reported in Arabic…
+    await page.locator('#email').fill(account.email);
+    await page.locator('#password').fill('not-the-password');
+    await page.getByRole('button', { name: ar('auth.login.submit'), exact: true }).click();
+    await expect(page.getByText(ar('errors.AUTH.INVALID_CREDENTIALS'))).toBeVisible();
+
+    // …and signing in brings back this user's own choice: English.
+    await page.locator('#password').fill(account.password);
+    await page.getByRole('button', { name: ar('auth.login.submit'), exact: true }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+    await expect(page.getByRole('heading', { name: en('nav.dashboard') })).toBeVisible();
+  });
+});

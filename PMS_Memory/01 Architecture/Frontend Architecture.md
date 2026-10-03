@@ -11,14 +11,15 @@ Angular 20, **standalone components only** (no NgModules). Routing in `app.route
 ```
 app.component.ts, app.config.ts, app.routes.ts
 core/
-  api/          api.service.ts (base HTTP wrapper), catalog.api.ts, inventory.api.ts
+  api/          api.service.ts (base HTTP wrapper → ApiRequestError), catalog.api.ts, inventory.api.ts, organization.api.ts, pos.api.ts (PosApi, TaxRateApi)
   auth/         auth.service.ts, auth.guard.ts, auth.interceptor.ts
+  i18n/         language.service.ts, error-message.service.ts, locale-format.service.ts, transloco-loader.ts
   models/       auth.models.ts, catalog.models.ts, inventory.models.ts
   services/     static-data.service.ts   ← mock data source, still used by most features
 features/
   auth/         login/, register/
   dashboard/    dashboard.component.ts
-  pos/          pos.component.ts               (UI shell only — backed by StaticDataService, no real checkout)
+  pos/          pos.component.ts               (real API: scan, grid, checkout) + state/cart.store.ts (NgRx SignalStore) + state/sale-math.ts
   catalog/
     products/   products.component.ts          (real API via catalog.api.ts)
   inventory/    inventory.component.ts          (real API via inventory.api.ts)
@@ -30,22 +31,39 @@ features/
   returns/      returns.component.ts            (mock)
   management/
     users/      users.component.ts              (mock)
-    settings/   settings.component.ts           (mock)
+    settings/   settings.component.ts           (mock, except Taxes → real default tax rate)
     categories/ categories.component.ts         (real API)
+    stores/     stores.component.ts             (real API via organization.api.ts)
 shared/
-  components/   shell/, sidebar/, topbar/, particle-canvas/
+  components/   shell/, sidebar/, topbar/, particle-canvas/, language-switcher/
+  pipes/        locale-format.pipes.ts          (appDate, appNumber, money, appPercent)
+  utils/        initials.ts
 ```
+Also: `public/i18n/{en,ar}.json` (translations), `scripts/check-i18n.mjs`, `e2e/` + `playwright.config.ts` (Playwright suite).
 
 This is flatter than the docs describe (`docs/product_management_structure.md` envisions `pos/components/{CheckoutView,PaymentComponent,ScannerInput}`, `inventory/{stock-adjustment,stock-transfer}`, `catalog/{product-editor,variant-matrix}`, `shared/ui-components/{BigButtons,TouchKeypad,ScannerFeedback}`) — those subcomponent breakdowns haven't been built out yet; each feature is currently a single top-level component.
 
 ## State management
 - Docs specify **NgRx** for cart, session, and store-context state.
-- Actual code uses **plain Angular services + signals** (`auth.service.ts`, `static-data.service.ts`) — NgRx is not wired in. Don't assume an NgRx store exists when reading feature code; check for a signal-based service instead.
+- **`@ngrx/signals` is installed** and used for the POS: `features/pos/state/cart.store.ts` (`CartStore`, root-provided SignalStore — cart lines, store context, tax rate, client order id). Session is still `AuthService` (signals); other features use plain services + signals. New cross-screen state should follow the `CartStore` pattern.
 
 ## Real vs. mock data
-- `core/api/` + `core/models/` = real HTTP integration, currently only for **catalog** (`catalog.api.ts`) and **inventory** (`inventory.api.ts`), plus auth (`auth.service.ts` calling the API directly).
-- `core/services/static-data.service.ts` = mock/static data, still the source for **pos, reports, customers, purchases, suppliers, pricing, returns, users, settings**.
+- `core/api/` + `core/models/` = real HTTP integration for **catalog** (`catalog.api.ts`), **inventory** (`inventory.api.ts`), **stores** (`organization.api.ts`), **POS + tax rate** (`pos.api.ts`) and auth/preferences (`auth.service.ts`).
+- `core/services/static-data.service.ts` = mock/static data, still the source for **dashboard, reports, customers, purchases, suppliers, pricing, returns, users, settings (except Taxes)**.
 - See [[Implementation Status]] for the authoritative per-feature breakdown.
+
+## Localization (AR/EN)
+Full picture, decisions and the new-feature checklist: [[Localization]].
+- **Transloco** (`@jsverse/transloco`), configured in `app.config.ts`; translations in `public/i18n/{en,ar}.json` (served at `/i18n/*.json`)
+- `core/i18n/language.service.ts` — active language signal; sets `<html lang dir>`; loaded before first render via `provideAppInitializer`. Language is **per user**: signed in → `user.preferredLanguage` wins; signed out → last choice on device (`localStorage pms_lang`) → browser language. Switching while signed in calls `PUT /api/auth/me/preferences`
+- `core/i18n/error-message.service.ts` — `errors.message(e)` turns any API failure into translated text from its code (`errors.<CODE>`), with `fields.<name>` for `VALIDATION.*` messages. `ApiService` normalizes every failure to `ApiRequestError { errors: ApiError[], status }`; components must use `errors.message(e)`, never `e.message`
+- `shared/components/language-switcher` — in the topbar and on login/register
+- **RTL:** styles use logical properties (`margin-inline-start`, `inset-inline-end`, `text-align: start`…) — **don't write left/right**. Direction-specific icons get `class="flip-rtl"`. Font stack adds IBM Plex Sans Arabic after Inter
+- `npm run i18n:check` fails if en/ar keys differ or a backend `ErrorCodes` constant has no translation
+- Templates wrap their content in `<ng-container *transloco="let t">` and use `t('key')`; **never name a loop variable `t`** (it shadows the translate function). Client-side messages use `TranslocoService.translate()`. Keys are namespaced by feature (`auth.*`, `nav.*`, `products.*`, `inventory.*`, `stores.*`, `categories.*`) plus shared `common.*`, `fields.*`, `errors.*` — one file per language for now (Transloco scopes not used yet)
+- **Translated:** every screen, real-API and mock. Mock data in `StaticDataService` separates UI **codes** (statuses, payment methods, promo types, return reasons/conditions, roles, weekday codes — translated via keys) from **data** (names, SKUs, categories — shown as-is); amounts/dates are raw numbers/ISO strings formatted by the pipes. The sidebar footer shows the signed-in user (name, translated role, tenant) and its sign-out button now really signs out. `shared/utils/initials.ts` builds initials in any script.
+- **Any-language data:** don't restrict user input to `a-z` — use Unicode classes (`\p{L}\p{M}\p{N}`). The variant generator accepts `,` `،` `，` as separators. Login/register forms use `novalidate` (browser validation bubbles are in the browser's language, not the app's).
+- **Formatting:** use `appDate` (`'date'` / `'dateTime'` / `'time'`), `appNumber`, `money`, `appPercent` (`LOCALE_PIPES` bundles them) from `shared/pipes/locale-format.pipes.ts` — **not** Angular's `date`/`number`/`currency` pipes (their locale is fixed at startup). Backed by `core/i18n/locale-format.service.ts` (cached `Intl` formatters): `en-US`, and `ar-EG-u-nu-latn` for Arabic (Arabic month names, **Western digits**). `money` uses the tenant currency from `user.currencyCode` (returned by login/register/`/me`). Printed receipts will stay English-only by decision
 
 ## Routing & guards
 - `app.routes.ts` defines the route tree; `auth.guard.ts` protects authenticated routes; `auth.interceptor.ts` attaches the JWT to outgoing requests.

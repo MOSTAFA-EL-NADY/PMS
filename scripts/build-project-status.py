@@ -1,0 +1,519 @@
+"""
+Generates PMS-Project-Status.xlsx - the stakeholder-facing roll-up of project progress.
+
+    python scripts/build-project-status.py
+
+THE ROWS LIST BELOW IS THE SOURCE OF TRUTH for feature-level status. To record progress:
+edit the relevant tuple, then re-run this script. Editing the .xlsx by hand is pointless -
+the next run overwrites it.
+
+Each row is:
+    (Module, Feature, Backend, Frontend, Localized, Priority, Blocked By, Notes)
+
+Backend/Frontend must be one of: Done, Partial, Mock UI, Not started, N/A.
+Everything else in the workbook - percentages, counts, the chart, the dashboard - is
+derived by Excel formulas from those two columns, so they are the only thing to maintain.
+
+Keep this in step with PMS_Memory/06 Status/Implementation Status.md, which stays the
+narrative authority. This file just holds the granular per-feature breakdown.
+"""
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.datavalidation import DataValidation
+from openpyxl.formatting.rule import CellIsRule, DataBarRule
+from openpyxl.chart import BarChart, Reference
+
+PURPLE      = "8B5CF6"
+PURPLE_DARK = "6D28D9"
+INK         = "0A0A0F"
+WHITE       = "FFFFFF"
+GREY_TXT    = "6B7280"
+BORDER      = "E5E7EB"
+
+FILL = {
+    "Done":        ("D1FAE5", "065F46"),
+    "Partial":     ("FEF3C7", "92400E"),
+    "Mock UI":     ("DBEAFE", "1E40AF"),
+    "Mostly done": ("FEF3C7", "92400E"),
+    "In progress": ("DBEAFE", "1E40AF"),
+    "Not started": ("FEE2E2", "991B1B"),
+    "N/A":         ("F3F4F6", GREY_TXT),
+}
+
+thin = Side(style="thin", color=BORDER)
+BOX  = Border(left=thin, right=thin, top=thin, bottom=thin)
+
+
+def header_cell(ws, row, col, text, fill=PURPLE, size=10):
+    c = ws.cell(row=row, column=col, value=text)
+    c.font = Font(bold=True, color=WHITE, size=size, name="Calibri")
+    c.fill = PatternFill("solid", fgColor=fill)
+    c.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
+    c.border = BOX
+    return c
+
+
+def title_block(ws, text, subtitle, width_cols):
+    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=width_cols)
+    t = ws.cell(row=1, column=1, value=text)
+    t.font = Font(bold=True, size=16, color=WHITE, name="Calibri")
+    t.fill = PatternFill("solid", fgColor=INK)
+    t.alignment = Alignment(horizontal="left", vertical="center", indent=1)
+    ws.row_dimensions[1].height = 34
+
+    ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=width_cols)
+    s = ws.cell(row=2, column=1, value=subtitle)
+    s.font = Font(size=9, color=GREY_TXT, italic=True)
+    s.alignment = Alignment(horizontal="left", vertical="center", indent=1)
+    ws.row_dimensions[2].height = 18
+
+
+D, P, M, N, NA = "Done", "Partial", "Mock UI", "Not started", "N/A"
+
+ROWS = [
+ ("Foundation", "Clean Architecture skeleton (Domain/Application/Infrastructure/SharedKernel/Api)", D, NA, NA, "P0", "", "Phase 0. Dependency flow enforced; controllers dispatch MediatR only."),
+ ("Foundation", "EF Core + PostgreSQL + migrations", D, NA, NA, "P0", "", "Npgsql, generic repositories, UnitOfWork."),
+ ("Foundation", "ApiResponse / PagedResult envelope", D, D, NA, "P0", "", "ApiService unwraps the envelope on the client."),
+ ("Foundation", "Centralized exception middleware (coded errors)", D, D, "Yes", "P0", "", "Errors carry codes, never user-facing text; ErrorMessageService translates."),
+ ("Foundation", "Angular standalone shell, routing, lazy loading", NA, D, "Yes", "P0", "", "All authenticated routes are children of ShellComponent."),
+
+ ("Auth & Multi-Tenancy", "Tenant registration (Tenant + admin User + Store, one transaction)", D, D, "Yes", "P0", "", "RegisterTenantCommand; ACID."),
+ ("Auth & Multi-Tenancy", "Login + JWT", D, D, "Yes", "P0", "", ""),
+ ("Auth & Multi-Tenancy", "/me endpoint + route guard", D, D, "Yes", "P0", "", ""),
+ ("Auth & Multi-Tenancy", "EF global query filters + TenantID interceptor", D, NA, NA, "P0", "", "Auto-filters every query; stamps TenantID on insert."),
+ ("Auth & Multi-Tenancy", "Composite tenant FKs (DB-level isolation)", D, NA, NA, "P0", "", "17 composite FKs. Verified by cross-tenant insert rejection (23503)."),
+ ("Auth & Multi-Tenancy", "Refresh tokens", N, N, "", "P1", "", "Cross-cutting gap."),
+ ("Auth & Multi-Tenancy", "Password reset / forgot password", N, N, "", "P1", "", "Cross-cutting gap."),
+
+ ("Product Catalog", "Products CRUD", D, D, "Yes", "P0", "", "Paged list, search/category/status filters, FluentValidation."),
+ ("Product Catalog", "Categories CRUD", D, D, "Yes", "P0", "", ""),
+ ("Product Catalog", "Category-scoped attributes", D, D, "Yes", "P0", "", "Each category defines its own attribute types - the module's key design idea."),
+ ("Product Catalog", "Variant matrix (per-variant SKU/barcode/pricing + generator)", D, D, "Yes", "P1", "", "ProductVariantSynchronizer owns all matrix rules. Deactivate-on-omit."),
+ ("Product Catalog", "Product media upload (local disk)", D, D, "Yes", "P1", "", "Behind IFileStorageService; blob storage = new impl, no caller changes."),
+ ("Product Catalog", "Barcode field + per-tenant uniqueness", D, D, "Yes", "P1", "", ""),
+ ("Product Catalog", "Products list shows one row per variant", D, D, "Yes", "P1", "", "Replaced an aggregated view that misreported price and attributes."),
+ ("Product Catalog", "Multi-store initial stock on product create", N, N, "", "P2", "", "Known gap."),
+ ("Product Catalog", "Attach images during create (before first save)", N, N, "", "P3", "", "Needs a product id first; today images attach after save."),
+ ("Product Catalog", "Barcode / QR generator", N, N, "", "P2", "", "BarcodeGeneratorService described in docs, not wired."),
+ ("Product Catalog", "Seasonal / trend tagging", N, N, "", "P3", "", ""),
+
+ ("Inventory", "Stock list, KPIs and filters", D, D, "Yes", "P0", "", ""),
+ ("Inventory", "Stock adjust + immutable audit log", D, D, "Yes", "P0", "", ""),
+ ("Inventory", "Stock transfers between stores", D, D, "Yes", "P1", "", "Atomic: source decrement + dest increment + audit in one SaveChanges."),
+ ("Inventory", "Transfer history view", D, D, "Yes", "P1", "", "Paged, store filter, expandable line items."),
+ ("Inventory", "Reorder point editing", D, D, "Yes", "P1", "", "Drives the Low Stock badge."),
+ ("Inventory", "Optimistic concurrency on InventoryStock (xmin)", D, NA, NA, "P1", "", ""),
+ ("Inventory", "Low-stock alerts / reorder recommendations", N, N, "", "P2", "", "Threshold exists; nothing notifies or auto-suggests."),
+ ("Inventory", "Bulk import / export (CSV, Excel)", N, N, "", "P2", "", ""),
+ ("Inventory", "Unit conversion (cases/packs to pieces)", N, N, "", "P3", "", ""),
+ ("Inventory", "Reserved quantity (stock committed to a sale)", N, NA, "", "P2", "", "Sales now decrement stock directly at checkout; Reserved (held/parked carts) is still always 0."),
+
+ ("POS & Checkout", "Barcode / SKU scan to cart", D, D, "Yes", "P0", "", "GET /api/pos/items/scan (exact barcode, case-insensitive SKU) + paged item grid with per-store stock; any-language search."),
+ ("POS & Checkout", "Cart management (quantities, line edits)", NA, D, "Yes", "P0", "", "NgRx SignalStore (CartStore); quantity capped at store stock. Sale column always visible; drawer + sticky sale bar below 1100px."),
+ ("POS & Checkout", "Payment capture (cash / card / wallet)", D, D, "Yes", "P0", "", "Fixed method codes (no PaymentMethods table, by decision); cash change; split tender supported by the API, single tender in the UI."),
+ ("POS & Checkout", "Sale completion + Sale ID + stock decrement", D, D, "Yes", "P0", "", "One explicit transaction: order + payments + stock + Sale audit rows. Idempotent client order id; 409 on concurrent last-unit sales, UI retries once. Verified on PostgreSQL."),
+ ("POS & Checkout", "Default tax rate (one per tenant, tax-exclusive)", D, D, "Yes", "P0", "", "GET/PUT /api/tax-rate/default; Settings > Taxes. Lines snapshot the rate."),
+ ("POS & Checkout", "Void a completed sale", N, N, "", "P1", "", "OrderStatus.Voided exists; must restock + audit in one transaction."),
+ ("POS & Checkout", "Digital receipt (print / email / SMS)", P, N, "", "P1", "", "Receipt data endpoint done (GET /api/pos/orders/{id}). Print view (English-only) not built; email/SMS need server templates."),
+ ("POS & Checkout", "Payment gateway integration", N, N, "", "P1", "POS & Checkout", "PaymentGatewayAdapter is a placeholder."),
+
+ ("Pricing & Promotions", "Custom promotions (seasonal, bundles)", N, M, "Yes", "P2", "", ""),
+ ("Pricing & Promotions", "Automatic discount rules", N, M, "Yes", "P2", "POS & Checkout", ""),
+ ("Pricing & Promotions", "Coupon codes & membership discounts", N, M, "Yes", "P2", "POS & Checkout", ""),
+ ("Pricing & Promotions", "Price book management", N, N, "", "P3", "", ""),
+
+ ("Returns & Refunds", "Return against an original sale", N, M, "Yes", "P1", "POS & Checkout", "A return references a SalesOrder, so POS must exist first."),
+ ("Returns & Refunds", "Restock on return + audit entry", N, N, "", "P1", "POS & Checkout", "No manager approval by design; immediate restock."),
+
+ ("CRM & Loyalty", "Customer profiles & purchase history", N, M, "Yes", "P2", "", ""),
+ ("CRM & Loyalty", "Loyalty program (points / tiers / rewards)", N, M, "Yes", "P3", "POS & Checkout", ""),
+ ("CRM & Loyalty", "Segmented / targeted promotions", N, N, "", "P3", "", ""),
+
+ ("Purchasing & Suppliers", "Purchase order creation & tracking", N, M, "Yes", "P2", "", ""),
+ ("Purchasing & Suppliers", "Supplier management", N, M, "Yes", "P2", "", ""),
+ ("Purchasing & Suppliers", "Receive goods to stock (PO or manual receipt)", N, N, "", "P2", "", "Would produce the Receipt audit-log type."),
+ ("Purchasing & Suppliers", "Vendor catalog sync", N, N, "", "P3", "", ""),
+ ("Purchasing & Suppliers", "Supplier performance metrics", N, N, "", "P3", "", ""),
+
+ ("Reports & Analytics", "Real-time sales dashboard", N, M, "Yes", "P2", "POS & Checkout", "ReportController exists but has no logic."),
+ ("Reports & Analytics", "Inventory reports (aging, slow-moving)", N, M, "Yes", "P2", "", ""),
+ ("Reports & Analytics", "P&L summaries", N, N, "", "P3", "POS & Checkout", ""),
+ ("Reports & Analytics", "Product performance tracking", N, N, "", "P3", "POS & Checkout", ""),
+ ("Reports & Analytics", "Export reports (PDF / Excel)", N, N, "", "P3", "", ""),
+
+ ("Multi-Store & RBAC", "Store management (list / create / edit / deactivate)", D, D, "Yes", "P1", "", "No hard delete by design - deactivate instead."),
+ ("Multi-Store & RBAC", "Roles seeded at registration", P, M, "Yes", "P1", "", "Roles exist; no CRUD."),
+ ("Multi-Store & RBAC", "User management CRUD / invite", N, M, "Yes", "P1", "", "Cannot add a cashier from the UI yet."),
+ ("Multi-Store & RBAC", "Granular permissions (Permissions / RolePermissions)", N, N, "", "P2", "", "Only [Authorize] today - no permission keys. New infrastructure, not a small addition."),
+ ("Multi-Store & RBAC", "Settings (tenant / store configuration)", P, P, "Yes", "P2", "", "Taxes section is real (default tax rate). General, payments, receipts etc. are still mock."),
+
+ ("Localization (EN/AR)", "Coded API error contract (ErrorCodes)", D, NA, "Yes", "P0", "", "API returns codes + params, never user-facing text."),
+ ("Localization (EN/AR)", "Transloco EN/AR translations, every screen", NA, D, "Yes", "P0", "", "Mock screens are translated too - keep keys when wiring to the real API."),
+ ("Localization (EN/AR)", "RTL layout (logical CSS properties)", NA, D, "Yes", "P0", "", ""),
+ ("Localization (EN/AR)", "Per-user language (PreferredLanguage + preferences endpoint)", D, D, "Yes", "P0", "", "Language is per user, not per tenant."),
+ ("Localization (EN/AR)", "Locale-aware date / number / money / percent", NA, D, "Yes", "P0", "", "LOCALE_PIPES; Arabic uses Western digits."),
+ ("Localization (EN/AR)", "Any-language user data (Unicode-safe)", D, D, "Yes", "P0", "", "No a-z regexes; multilingual round-trip tests."),
+ ("Localization (EN/AR)", "i18n key-parity check (npm run i18n:check)", NA, D, NA, "P1", "", "Fails if en/ar keys differ or an ErrorCode has no translation."),
+
+ ("Offline Sync", "IndexedDB local sale queue", N, N, "", "P2", "POS & Checkout", ""),
+ ("Offline Sync", "Batch reconciliation endpoint (/pos/sync)", N, N, "", "P2", "POS & Checkout", "Sales taken offline must never be lost."),
+
+ ("Platform & Ops", "NgRx state (cart / session / store context)", NA, P, NA, "P2", "", "@ngrx/signals: POS cart + store context done (CartStore). Session is still AuthService."),
+ ("Platform & Ops", "Backend test suite (69: 20 unit + 49 integration)", D, NA, NA, "P1", "", "Includes multilingual round-trips, POS lookup and checkout."),
+ ("Platform & Ops", "Playwright e2e (15 tests, EN+AR audit)", NA, D, "Yes", "P1", "", "Every route/dialog in both languages + Arabic-data walkthrough incl. a real taxed POS sale."),
+ ("Platform & Ops", "Frontend unit tests (Karma)", NA, N, NA, "P2", "", "None written yet."),
+ ("Platform & Ops", "CI/CD workflows", N, N, NA, "P1", "", "Referenced in docs, absent from the repo."),
+ ("Platform & Ops", "Secrets management", N, NA, NA, "P0", "", "DB password is plaintext in appsettings.Development.json."),
+ ("Platform & Ops", "Blob / cloud file storage", N, NA, NA, "P2", "", "Local disk is a deliberate offline-first choice."),
+]
+
+RISKS = [
+ ("Secrets in source control", "High", "Open",
+  "The PostgreSQL password sits in plaintext in appsettings.Development.json.",
+  "Move to user-secrets / environment variables before any shared or production deployment."),
+ ("Integration tests prove less than they appear to", "High", "Open",
+  "The suite runs on EF Core InMemory, which enforces no foreign keys and no unique indexes. A passing test is NOT evidence that a DB constraint works - this has already produced one vacuous test.",
+  "Assert constraint effects explicitly, or verify against real Postgres with DbScripts/VerifyTenantIsolation.sql."),
+ ("Uploaded images are public", "Medium", "Accepted",
+  "Product media is served as unauthenticated static files. Random GUID names make URLs unguessable, not protected.",
+  "Fine for catalog photos. Move to signed URLs before storing anything sensitive."),
+ ("No CI/CD pipeline", "Medium", "Open",
+  "Docs reference .github/workflows but the repo has none, so nothing enforces build/test on push.",
+  "Add a workflow running dotnet test + npm run build + i18n:check."),
+ ("InventoryAuditLog has no foreign keys", "Low", "Accepted",
+  "Deliberately excluded from composite tenant FKs - it is append-only history meant to outlive what it references. Its VariantId/StoreId are therefore not DB-guarded.",
+  "Revisit when an audit-log query is built."),
+ ("No refresh tokens or password reset", "Medium", "Open",
+  "Sessions end hard at JWT expiry and a locked-out user cannot self-recover.",
+  "Schedule alongside user management."),
+ ("POS blocks six other modules", "Medium", "Largely cleared",
+  "Sales now exist (checkout + POS screen on the real API). Returns, offline sync, receipts, loyalty and reporting can start; void and receipt printing are still open.",
+  "Build receipts + void next, then Returns and Offline Sync."),
+ ("Concurrent sales of the last units", "Low", "Accepted",
+  "Two tills selling the same last units: the loser gets 409 (xmin), even if stock would still allow it after the winner commits.",
+  "The POS retries once with the same order id (checkout is idempotent). Verified: 8 concurrent sales of 3 units -> 3 sold, no oversell."),
+]
+
+PHASES = [
+ ("Phase 0", "Foundations - Clean Architecture, EF Core, DI, ApiResponse, CORS, exception middleware", "Delivered"),
+ ("Phase 1", "Catalog - products, categories, attributes, full CRUD", "Delivered"),
+ ("Phase 2", "Auth & multi-tenancy - register, login, /me, JWT, guards, tenant isolation", "Delivered"),
+ ("Phase 3", "Inventory - stock list, KPIs, adjust, audit log, optimistic concurrency", "Delivered"),
+ ("Phase 3.5", "Stock transfers - adjust / transfer / add-item", "Delivered"),
+ ("Phase 4", "Stores management - list / create / edit / deactivate", "Delivered"),
+ ("Phase 5", "Localization EN/AR - every screen bilingual, RTL, coded errors, e2e", "Delivered"),
+ ("Phase 6", "Catalog depth - variant matrix, media upload, variant-row listing", "Delivered"),
+ ("Phase 7", "Schema hardening - composite tenant FKs enforced at DB level", "Delivered"),
+ ("Phase 8", "POS backend - sales schema, item scan/search, checkout transaction, default tax rate", "Delivered"),
+ ("Phase 9", "POS screen on the real API - NgRx cart, scan, taxed checkout, Settings > Taxes", "Delivered"),
+ ("Next", "POS receipts (English print view) + void a sale", "Not started"),
+ ("Next", "User management & granular RBAC", "Not started"),
+]
+
+wb = Workbook()
+
+# ---------------- Feature Status ----------------
+fs = wb.active
+fs.title = "Feature Status"
+COLS = ["#", "Module", "Feature", "Backend", "Frontend", "Progress",
+        "Overall", "Localized", "Priority", "Blocked By", "Notes / Evidence"]
+WIDTHS = [5, 22, 54, 13, 13, 10, 13, 11, 9, 20, 72]
+
+title_block(fs, "PMS - Feature Status",
+            "One row per feature. Edit the Backend/Frontend cells; Progress, Overall and the Dashboard recalculate automatically.",
+            len(COLS))
+HDR = 4
+for i, h in enumerate(COLS, start=1):
+    header_cell(fs, HDR, i, h)
+fs.row_dimensions[HDR].height = 26
+
+for i, w in enumerate(WIDTHS, start=1):
+    fs.column_dimensions[get_column_letter(i)].width = w
+
+r = HDR + 1
+for idx, (mod, feat, be, fe, loc, prio, blocked, notes) in enumerate(ROWS, start=1):
+    fs.cell(row=r, column=1, value=idx).alignment = Alignment(horizontal="center")
+    fs.cell(row=r, column=2, value=mod)
+    fs.cell(row=r, column=3, value=feat)
+    fs.cell(row=r, column=4, value=be).alignment = Alignment(horizontal="center")
+    fs.cell(row=r, column=5, value=fe).alignment = Alignment(horizontal="center")
+    f = fs.cell(row=r, column=6)
+    f.value = ('=IF(AND(D{r}="N/A",E{r}="N/A"),"",'
+               '(IF(D{r}="N/A",0,VLOOKUP(D{r},Legend!$B$5:$C$9,2,FALSE))'
+               '+IF(E{r}="N/A",0,VLOOKUP(E{r},Legend!$B$5:$C$9,2,FALSE)))'
+               '/(IF(D{r}="N/A",0,1)+IF(E{r}="N/A",0,1)))').format(r=r)
+    f.number_format = "0%"
+    f.alignment = Alignment(horizontal="center")
+    g = fs.cell(row=r, column=7)
+    g.value = ('=IF(F{r}="","N/A",IF(F{r}=1,"Done",IF(F{r}>=0.5,"Mostly done",'
+               'IF(F{r}>0,"In progress","Not started"))))').format(r=r)
+    g.alignment = Alignment(horizontal="center")
+    fs.cell(row=r, column=8, value=loc or "-").alignment = Alignment(horizontal="center")
+    fs.cell(row=r, column=9, value=prio).alignment = Alignment(horizontal="center")
+    fs.cell(row=r, column=10, value=blocked)
+    fs.cell(row=r, column=11, value=notes)
+    for c in range(1, len(COLS) + 1):
+        cell = fs.cell(row=r, column=c)
+        cell.border = BOX
+        cell.font = Font(size=10)
+        if c in (3, 10, 11):
+            cell.alignment = Alignment(vertical="top", wrap_text=True)
+    r += 1
+
+LAST = r - 1
+fs.freeze_panes = "C{0}".format(HDR + 1)
+fs.auto_filter.ref = "A{0}:K{1}".format(HDR, LAST)
+
+for col in ("D", "E", "G"):
+    rng = "{c}{a}:{c}{b}".format(c=col, a=HDR + 1, b=LAST)
+    for status, (bg, fg) in FILL.items():
+        fs.conditional_formatting.add(rng, CellIsRule(
+            operator="equal", formula=['"{0}"'.format(status)],
+            fill=PatternFill("solid", fgColor=bg), font=Font(color=fg, bold=True, size=10)))
+
+fs.conditional_formatting.add("F{0}:F{1}".format(HDR + 1, LAST),
+                              DataBarRule(start_type="num", start_value=0,
+                                          end_type="num", end_value=1, color=PURPLE))
+
+dv = DataValidation(type="list", formula1='"Done,Partial,Mock UI,Not started,N/A"', allow_blank=True)
+dv.error = "Pick one of: Done, Partial, Mock UI, Not started, N/A"
+dv.errorTitle = "Invalid status"
+fs.add_data_validation(dv)
+dv.add("D{0}:E{1}".format(HDR + 1, LAST))
+
+dvp = DataValidation(type="list", formula1='"P0,P1,P2,P3"', allow_blank=True)
+fs.add_data_validation(dvp)
+dvp.add("I{0}:I{1}".format(HDR + 1, LAST))
+
+MODULES = []
+for row in ROWS:
+    if row[0] not in MODULES:
+        MODULES.append(row[0])
+
+# ---------------- Dashboard ----------------
+dash = wb.create_sheet("Dashboard", 0)
+title_block(dash, "PMS - Project Progress",
+            "Live view. Every figure is a formula over 'Feature Status' - change a status there and this updates.", 8)
+for col, w in zip("ABCDEFGH", [26, 14, 14, 14, 14, 14, 4, 4]):
+    dash.column_dimensions[col].width = w
+
+FR = "'Feature Status'!$F${0}:$F${1}".format(HDR + 1, LAST)
+GR = "'Feature Status'!$G${0}:$G${1}".format(HDR + 1, LAST)
+BR = "'Feature Status'!$B${0}:$B${1}".format(HDR + 1, LAST)
+DR = "'Feature Status'!$D${0}:$D${1}".format(HDR + 1, LAST)
+ER = "'Feature Status'!$E${0}:$E${1}".format(HDR + 1, LAST)
+
+dash.merge_cells("A4:C4")
+h = dash["A4"]
+h.value = "Overall completion"
+h.font = Font(bold=True, size=11, color=WHITE)
+h.fill = PatternFill("solid", fgColor=PURPLE_DARK)
+h.alignment = Alignment(horizontal="left", vertical="center", indent=1)
+dash.row_dimensions[4].height = 22
+
+dash.merge_cells("A5:C7")
+v = dash["A5"]
+v.value = "=AVERAGE({0})".format(FR)
+v.font = Font(bold=True, size=40, color=PURPLE_DARK)
+v.number_format = "0%"
+v.alignment = Alignment(horizontal="center", vertical="center")
+dash.row_dimensions[5].height = 26
+
+dash.merge_cells("A8:C8")
+cap = dash["A8"]
+cap.value = '=TEXT(COUNTIF({g},"Done"),"0")&" of "&TEXT(COUNTA({g}),"0")&" features complete"'.format(g=GR)
+cap.font = Font(size=9, italic=True, color=GREY_TXT)
+cap.alignment = Alignment(horizontal="center")
+
+header_cell(dash, 4, 5, "Status")
+header_cell(dash, 4, 6, "Features")
+for i, s in enumerate(["Done", "Mostly done", "In progress", "Not started", "N/A"]):
+    rr = 5 + i
+    c1 = dash.cell(row=rr, column=5, value=s)
+    c2 = dash.cell(row=rr, column=6, value='=COUNTIF({0},"{1}")'.format(GR, s))
+    bg, fg = FILL[s]
+    c1.fill = PatternFill("solid", fgColor=bg)
+    c1.font = Font(color=fg, bold=True, size=10)
+    c1.border = BOX
+    c2.border = BOX
+    c2.alignment = Alignment(horizontal="center")
+    c2.font = Font(size=10)
+
+header_cell(dash, 11, 5, "Layer")
+header_cell(dash, 11, 6, "Done")
+for i, (lbl, rng) in enumerate([("Backend", DR), ("Frontend", ER)]):
+    rr = 12 + i
+    dash.cell(row=rr, column=5, value=lbl).border = BOX
+    dash.cell(row=rr, column=5).font = Font(size=10)
+    c = dash.cell(row=rr, column=6, value='=COUNTIF({0},"Done")'.format(rng))
+    c.alignment = Alignment(horizontal="center")
+    c.border = BOX
+    c.font = Font(size=10)
+
+MR = 11
+header_cell(dash, MR, 1, "Module")
+header_cell(dash, MR, 2, "Progress")
+header_cell(dash, MR, 3, "Features")
+dash.row_dimensions[MR].height = 22
+
+for i, mod in enumerate(MODULES):
+    rr = MR + 1 + i
+    a = dash.cell(row=rr, column=1, value=mod)
+    a.border = BOX
+    a.font = Font(size=10)
+    c = dash.cell(row=rr, column=2, value='=IFERROR(AVERAGEIF({b},A{r},{f}),"")'.format(b=BR, r=rr, f=FR))
+    c.number_format = "0%"
+    c.alignment = Alignment(horizontal="center")
+    c.border = BOX
+    c.font = Font(size=10)
+    n = dash.cell(row=rr, column=3, value='=COUNTIF({0},A{1})'.format(BR, rr))
+    n.alignment = Alignment(horizontal="center")
+    n.border = BOX
+    n.font = Font(size=10)
+
+MOD_LAST = MR + len(MODULES)
+dash.conditional_formatting.add("B{0}:B{1}".format(MR + 1, MOD_LAST),
+                                DataBarRule(start_type="num", start_value=0,
+                                            end_type="num", end_value=1, color=PURPLE))
+
+chart = BarChart()
+chart.type = "bar"
+chart.title = "Progress by module"
+chart.height = 12
+chart.width = 18
+data = Reference(dash, min_col=2, min_row=MR, max_row=MOD_LAST)
+cats = Reference(dash, min_col=1, min_row=MR + 1, max_row=MOD_LAST)
+chart.add_data(data, titles_from_data=True)
+chart.set_categories(cats)
+chart.legend = None
+dash.add_chart(chart, "H4")
+
+PR = MOD_LAST + 3
+ph_title = dash.cell(row=PR - 1, column=1, value="Delivery phases")
+ph_title.font = Font(bold=True, size=12, color=PURPLE_DARK)
+header_cell(dash, PR, 1, "Phase")
+header_cell(dash, PR, 2, "Scope")
+header_cell(dash, PR, 6, "State")
+dash.merge_cells(start_row=PR, start_column=2, end_row=PR, end_column=5)
+for i, (ph, scope, state) in enumerate(PHASES):
+    rr = PR + 1 + i
+    a = dash.cell(row=rr, column=1, value=ph)
+    a.font = Font(bold=True, size=10)
+    a.border = BOX
+    dash.merge_cells(start_row=rr, start_column=2, end_row=rr, end_column=5)
+    sc = dash.cell(row=rr, column=2, value=scope)
+    sc.font = Font(size=10)
+    sc.alignment = Alignment(vertical="center", wrap_text=True)
+    st = dash.cell(row=rr, column=6, value=state)
+    bg, fg = FILL["Done"] if state == "Delivered" else FILL["Not started"]
+    st.fill = PatternFill("solid", fgColor=bg)
+    st.font = Font(color=fg, bold=True, size=10)
+    st.alignment = Alignment(horizontal="center")
+    st.border = BOX
+    for c in (2, 3, 4, 5):
+        dash.cell(row=rr, column=c).border = BOX
+
+# ---------------- Risks ----------------
+rk = wb.create_sheet("Risks & Caveats")
+RCOLS = ["Risk / Caveat", "Severity", "State", "What it means", "Recommended action"]
+title_block(rk, "Risks & Caveats",
+            "Things that are true about the codebase today and would bite someone who assumed otherwise.", len(RCOLS))
+for i, hname in enumerate(RCOLS, start=1):
+    header_cell(rk, 4, i, hname)
+for col, w in zip("ABCDE", [36, 11, 11, 66, 56]):
+    rk.column_dimensions[col].width = w
+rk.row_dimensions[4].height = 24
+
+for i, (name, sev, state, meaning, action) in enumerate(RISKS):
+    rr = 5 + i
+    rk.cell(row=rr, column=1, value=name).font = Font(bold=True, size=10)
+    rk.cell(row=rr, column=2, value=sev)
+    rk.cell(row=rr, column=3, value=state)
+    rk.cell(row=rr, column=4, value=meaning)
+    rk.cell(row=rr, column=5, value=action)
+    for c in range(1, 6):
+        cell = rk.cell(row=rr, column=c)
+        cell.border = BOX
+        cell.alignment = Alignment(vertical="top", wrap_text=True,
+                                   horizontal="center" if c in (2, 3) else "left")
+        if c != 1:
+            cell.font = Font(size=10)
+    rk.row_dimensions[rr].height = 46
+
+for sev, colr in [("High", "FEE2E2"), ("Medium", "FEF3C7"), ("Low", "F3F4F6")]:
+    rk.conditional_formatting.add("B5:B{0}".format(4 + len(RISKS)), CellIsRule(
+        operator="equal", formula=['"{0}"'.format(sev)],
+        fill=PatternFill("solid", fgColor=colr), font=Font(bold=True, size=10)))
+rk.freeze_panes = "A5"
+
+# ---------------- Legend ----------------
+lg = wb.create_sheet("Legend")
+title_block(lg, "Legend & How To Use", "The weights below drive every percentage in this workbook.", 4)
+for col, w in zip("ABCD", [4, 16, 10, 86]):
+    lg.column_dimensions[col].width = w
+
+header_cell(lg, 4, 2, "Status")
+header_cell(lg, 4, 3, "Weight")
+header_cell(lg, 4, 4, "Meaning")
+weights = [
+    ("Done",        1.0,  "Implemented and verified - real backend and/or real UI, covered by tests where tests exist."),
+    ("Partial",     0.5,  "Started with known gaps. The gap is named in the Notes column."),
+    ("Mock UI",     0.25, "A screen exists and is styled and translated, but reads StaticDataService - no real backend behind it."),
+    ("Not started", 0.0,  "No implementation on this layer."),
+    ("N/A",         0.0,  "This layer does not apply (e.g. a DB-only concern has no frontend). Excluded from the average."),
+]
+for i, (s, wt, meaning) in enumerate(weights):
+    rr = 5 + i
+    c = lg.cell(row=rr, column=2, value=s)
+    bg, fg = FILL[s]
+    c.fill = PatternFill("solid", fgColor=bg)
+    c.font = Font(bold=True, color=fg, size=10)
+    c.border = BOX
+    w2 = lg.cell(row=rr, column=3, value=wt)
+    w2.number_format = "0%"
+    w2.alignment = Alignment(horizontal="center")
+    w2.border = BOX
+    w2.font = Font(size=10)
+    m = lg.cell(row=rr, column=4, value=meaning)
+    m.alignment = Alignment(wrap_text=True, vertical="top")
+    m.border = BOX
+    m.font = Font(size=10)
+    lg.row_dimensions[rr].height = 30
+
+notes = [
+    "",
+    "HOW TO KEEP THIS ACCURATE",
+    "1. Change only the Backend and Frontend cells on 'Feature Status'. They are dropdowns - Progress, Overall and every Dashboard figure are formulas and recalculate on their own.",
+    "2. A feature is not Done until it is localized. Per the project's own definition of done: coded errors from the API, keys in both en.json and ar.json, locale pipes, RTL-safe CSS, and e2e coverage.",
+    "3. Mock UI means the screen is already built and translated. When you wire it to the real API, keep the existing translation keys.",
+    "4. Priorities: P0 blocks release, P1 is the next meaningful increment, P2 is valuable but deferrable, P3 is nice to have.",
+    "",
+    "THE OVERALL COLUMN IS DERIVED, NOT TYPED",
+    "Backend and Frontend are the statuses you set. The Overall column is calculated from the Progress percentage and uses its own four labels: Done (100%), Mostly done (50-99%), In progress (1-49%, which includes a Mock UI screen with no backend), Not started (0%).",
+    "",
+    "WHERE THIS CAME FROM",
+    "Generated from the Obsidian vault - PMS_Memory/06 Status/Implementation Status.md plus the per-feature notes in PMS_Memory/03 Features/. The vault remains the authority for detail; this workbook is the roll-up.",
+    "If the vault and this sheet ever disagree, trust the vault and regenerate.",
+]
+rr = 12
+for line in notes:
+    c = lg.cell(row=rr, column=2, value=line)
+    lg.merge_cells(start_row=rr, start_column=2, end_row=rr, end_column=4)
+    if line and line.isupper():
+        c.font = Font(bold=True, size=11, color=PURPLE_DARK)
+    else:
+        c.font = Font(size=10)
+    c.alignment = Alignment(wrap_text=True, vertical="top")
+    lg.row_dimensions[rr] .height = 28 if len(line) > 110 else 16
+    rr += 1
+
+for ws in wb.worksheets:
+    ws.sheet_view.showGridLines = False
+
+wb.active = 0
+from pathlib import Path
+out = Path(__file__).resolve().parent.parent / "PMS-Project-Status.xlsx"
+wb.save(out)
+print("saved:", out)
+print("feature rows:", len(ROWS), "| modules:", len(MODULES), "| last row:", LAST)

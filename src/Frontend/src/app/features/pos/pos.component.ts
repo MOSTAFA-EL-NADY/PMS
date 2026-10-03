@@ -1,105 +1,291 @@
-import { Component, OnInit } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { TitleCasePipe } from '@angular/common';
-import { StaticDataService } from '../../core/services/static-data.service';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap, throwError } from 'rxjs';
+import { ApiRequestError } from '../../core/api/api.service';
+import { CategoriesApi } from '../../core/api/catalog.api';
+import { StoresApi } from '../../core/api/organization.api';
+import { PosApi, TaxRateApi } from '../../core/api/pos.api';
+import { AuthService } from '../../core/auth/auth.service';
+import { ErrorMessageService } from '../../core/i18n/error-message.service';
+import { LocaleFormatService } from '../../core/i18n/locale-format.service';
+import { Store } from '../../core/models/inventory.models';
+import { CheckoutRequest, PaymentMethodCode, PosItem, SalesOrder } from '../../core/models/pos.models';
+import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
+import { environment } from '../../../environments/environment';
+import { CartStore } from './state/cart.store';
 
-interface CartItem { id: number; name: string; price: number; category: string; qty: number; sku: string; }
+const ALL = 'All';
 
 @Component({
   selector: 'app-pos',
   standalone: true,
-  imports: [FormsModule, TitleCasePipe],
+  imports: [FormsModule, TranslocoDirective, ...LOCALE_PIPES],
   templateUrl: './pos.component.html',
   styleUrl: './pos.component.scss'
 })
-export class PosComponent implements OnInit {
-  categories: string[] = [];
-  activeCategory = 'All';
-  products: any[] = [];
-  filteredProducts: any[] = [];
-  cart: CartItem[] = [];
-  discountPct = 0;
-  barcodeQuery = '';
-  showPaymentModal = false;
-  showSuccess = false;
-  selectedPayment = 'cash';
-  cashInput = 0;
-  orderCounter = 1;
-  lastOrderId = '';
-  TAX_RATE = 0.08;
+export class PosComponent implements OnInit, AfterViewInit {
+  readonly cart = inject(CartStore);
+  private posApi = inject(PosApi);
+  private taxRateApi = inject(TaxRateApi);
+  private storesApi = inject(StoresApi);
+  private categoriesApi = inject(CategoriesApi);
+  private auth = inject(AuthService);
+  private errors = inject(ErrorMessageService);
+  private transloco = inject(TranslocoService);
+  private format = inject(LocaleFormatService);
+  private destroyRef = inject(DestroyRef);
 
-  hueMap: Record<string, number> = { Tops:210,Bottoms:240,Shoes:30,Accessories:160,Dresses:330,Outerwear:200,Activewear:170 };
+  @ViewChild('scanInput') private scanInput?: ElementRef<HTMLInputElement>;
 
-  constructor(private data: StaticDataService) {}
+  readonly paymentMethods: PaymentMethodCode[] = ['cash', 'card', 'wallet'];
 
-  ngOnInit() {
-    this.categories = this.data.posCategories;
-    this.products = this.data.posProducts;
-    this.filterProducts();
+  stores = signal<Store[]>([]);
+  categories = signal<string[]>([ALL]);
+  activeCategory = signal(ALL);
+  items = signal<PosItem[]>([]);
+  loadingItems = signal(false);
+  itemsError = signal<string | null>(null);
+  /** Transient message under the scan bar (scan misses, stock caps). */
+  notice = signal<string | null>(null);
+  /** Narrow screens: the sale is a drawer. */
+  saleOpen = signal(false);
+  /** The line that just received an item — flashes once so a scan visibly lands. */
+  justAdded = signal<string | null>(null);
+  private justAddedTimer?: ReturnType<typeof setTimeout>;
+
+  /** Quantity of each variant already in the sale, for the tile markers. */
+  private cartQuantities = computed(() => new Map(this.cart.lines().map(l => [l.variantId, l.quantity])));
+
+  query = '';
+  private search$ = new Subject<void>();
+  private noticeTimer?: ReturnType<typeof setTimeout>;
+
+  // ---- payment ----
+  showPayment = signal(false);
+  method = signal<PaymentMethodCode>('cash');
+  tendered: number | null = null;
+  reference = '';
+  completing = signal(false);
+  paymentError = signal<string | null>(null);
+  lastOrder = signal<SalesOrder | null>(null);
+
+  get currencySymbol(): string { return this.format.currencySymbol; }
+
+  get change(): number {
+    return this.method() === 'cash' && this.tendered ? Math.max(0, this.tendered - this.cart.total()) : 0;
   }
 
-  filterProducts() {
-    this.filteredProducts = this.activeCategory === 'All'
-      ? this.products
-      : this.products.filter(p => p.category === this.activeCategory);
+  get canComplete(): boolean {
+    if (this.completing() || this.cart.isEmpty()) return false;
+    return this.method() !== 'cash' || (this.tendered ?? 0) >= this.cart.total();
   }
 
-  setCategory(cat: string) { this.activeCategory = cat; this.filterProducts(); }
+  ngOnInit(): void {
+    this.taxRateApi.getDefault().subscribe({ next: rate => this.cart.setTaxRate(rate?.ratePercent ?? 0) });
+    this.categoriesApi.list().subscribe({ next: cats => this.categories.set([ALL, ...cats.map(c => c.name)]) });
 
-  tileGradient(cat: string) {
-    const h = this.hueMap[cat] || 260;
-    return `linear-gradient(135deg, hsla(${h},40%,20%,0.5), hsla(${h},30%,10%,0.3))`;
+    this.search$.pipe(
+      debounceTime(250),
+      switchMap(() => {
+        const storeId = this.cart.storeId();
+        if (!storeId) return of(null);
+        this.loadingItems.set(true);
+        this.itemsError.set(null);
+        const category = this.activeCategory();
+        return this.posApi.items(storeId, {
+          search: this.query.trim() || undefined,
+          category: category === ALL ? undefined : category,
+        }).pipe(catchError(e => { this.itemsError.set(this.errors.message(e)); return of(null); }));
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(page => {
+      this.loadingItems.set(false);
+      if (page) this.items.set(page.items);
+    });
+
+    this.storesApi.list().subscribe({
+      next: stores => {
+        this.stores.set(stores);
+        const current = this.cart.storeId();
+        if (!stores.some(s => s.id === current)) {
+          const preferred = stores.find(s => s.id === this.auth.user()?.storeId)
+            ?? stores.find(s => !s.isWarehouse) ?? stores[0];
+          if (preferred) this.cart.selectStore(preferred.id);
+        }
+        this.refreshItems();
+      },
+      error: e => this.itemsError.set(this.errors.message(e)),
+    });
   }
 
-  addToCart(product: any) {
-    if (product.stock === 'out') return;
-    const existing = this.cart.find(i => i.id === product.id);
-    if (existing) { existing.qty++; }
-    else { this.cart.push({ id: product.id, name: product.name, price: product.price, category: product.category, qty: 1, sku: `SKU-${String(product.id).padStart(4,'0')}` }); }
+  /** The scan bar is focused whenever the POS opens (autofocus only fires on full page loads). */
+  ngAfterViewInit(): void {
+    this.focusScan();
   }
 
-  changeQty(id: number, delta: number) {
-    const item = this.cart.find(i => i.id === id);
-    if (!item) return;
-    item.qty += delta;
-    if (item.qty <= 0) this.cart = this.cart.filter(i => i.id !== id);
+  selectStore(storeId: string): void {
+    this.cart.selectStore(storeId);
+    this.refreshItems();
   }
 
-  removeFromCart(id: number) { this.cart = this.cart.filter(i => i.id !== id); }
-
-  get cartCount() { return this.cart.reduce((s, i) => s + i.qty, 0); }
-  get subtotal()  { return this.cart.reduce((s, i) => s + i.price * i.qty, 0); }
-  get discount()  { return this.subtotal * (this.discountPct / 100); }
-  get tax()       { return (this.subtotal - this.discount) * this.TAX_RATE; }
-  get total()     { return this.subtotal - this.discount + this.tax; }
-  get change()    { return Math.max(0, this.cashInput - this.total); }
-
-  setDiscount(pct: number) { this.discountPct = pct; }
-
-  openPayment() { if (this.cart.length === 0) return; this.showPaymentModal = true; this.showSuccess = false; this.cashInput = 0; }
-  closePayment() { this.showPaymentModal = false; }
-
-  completePayment() {
-    this.lastOrderId = `PMS-${String(this.orderCounter++).padStart(5,'0')}`;
-    this.showSuccess = true;
+  setCategory(category: string): void {
+    this.activeCategory.set(category);
+    this.refreshItems();
   }
 
-  newTransaction() {
-    this.cart = []; this.discountPct = 0;
-    this.showPaymentModal = false; this.showSuccess = false;
+  onQueryChange(): void {
+    this.refreshItems();
   }
 
-  voidCart() { this.cart = []; this.discountPct = 0; }
+  /** Enter in the scan bar: exact barcode / SKU lookup (what a wedge scanner sends). */
+  scan(): void {
+    const code = this.query.trim();
+    const storeId = this.cart.storeId();
+    if (!code || !storeId) return;
+    this.posApi.scan(storeId, code).subscribe({
+      next: item => {
+        if (this.addToCart(item)) {
+          this.query = '';
+          this.refreshItems();
+        }
+      },
+      error: e => this.flash(this.errors.message(e)),
+    });
+  }
 
-  handleBarcode(event: KeyboardEvent) {
-    if (event.key !== 'Enter' || !this.barcodeQuery.trim()) return;
-    const q = this.barcodeQuery.toLowerCase();
-    const match = this.products.find(p => p.name.toLowerCase().includes(q));
-    if (match) { this.addToCart(match); this.barcodeQuery = ''; }
+  addToCart(item: PosItem): boolean {
+    if (item.onHand <= 0 || !this.cart.add(item)) {
+      this.flash(this.transloco.translate('pos.notEnoughStock', { sku: item.sku, onHand: item.onHand }));
+      return false;
+    }
+    this.markAdded(item.variantId);
+    this.focusScan();
+    return true;
+  }
+
+  inCart(variantId: string): number {
+    return this.cartQuantities().get(variantId) ?? 0;
+  }
+
+  changeQuantity(variantId: string, delta: number): void {
+    if (this.cart.changeQuantity(variantId, delta)) {
+      if (delta > 0) this.markAdded(variantId);
+    } else {
+      const line = this.cart.lines().find(l => l.variantId === variantId);
+      if (line) this.flash(this.transloco.translate('pos.notEnoughStock', { sku: line.sku, onHand: line.onHand }));
+    }
+  }
+
+  voidCart(): void {
+    this.cart.clear();
+    this.focusScan();
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'F4') { event.preventDefault(); this.openPayment(); }
+    if (event.key === 'Escape') {
+      if (this.showPayment() && !this.completing()) this.closePayment();
+      else if (this.saleOpen()) this.saleOpen.set(false);
+    }
+  }
+
+  openPayment(): void {
+    if (this.cart.isEmpty() || this.showPayment()) return;
+    this.saleOpen.set(false);
+    this.method.set('cash');
+    this.tendered = null;
+    this.reference = '';
+    this.paymentError.set(null);
+    this.lastOrder.set(null);
+    this.showPayment.set(true);
+  }
+
+  closePayment(): void {
+    this.showPayment.set(false);
+    this.focusScan();
   }
 
   quickAmounts(): number[] {
-    const t = this.total;
-    return [...new Set([Math.ceil(t/10)*10, Math.ceil(t/20)*20, Math.ceil(t/50)*50])].slice(0,3);
+    const total = this.cart.total();
+    return [...new Set([Math.ceil(total / 10) * 10, Math.ceil(total / 50) * 50, Math.ceil(total / 100) * 100])]
+      .filter(a => a >= total).slice(0, 3);
+  }
+
+  complete(): void {
+    const storeId = this.cart.storeId();
+    if (!this.canComplete || !storeId) return;
+
+    const total = this.cart.total();
+    const method = this.method();
+    const request: CheckoutRequest = {
+      id: this.cart.orderId(),
+      storeId,
+      lines: this.cart.lines().map(l => ({ variantId: l.variantId, quantity: l.quantity })),
+      payments: [{
+        method,
+        amount: total,
+        tenderedAmount: method === 'cash' ? this.tendered ?? total : undefined,
+        reference: method !== 'cash' && this.reference.trim() ? this.reference.trim() : undefined,
+      }],
+    };
+
+    this.completing.set(true);
+    this.paymentError.set(null);
+    this.posApi.checkout(request).pipe(
+      // Another till touched the same stock (409): retry once with the SAME order id —
+      // checkout is idempotent on it, so this can never sell twice.
+      catchError(e => e instanceof ApiRequestError && e.status === 409
+        ? this.posApi.checkout(request)
+        : throwError(() => e)),
+    ).subscribe({
+      next: order => {
+        this.completing.set(false);
+        this.lastOrder.set(order);
+        this.cart.completeSale();
+        this.refreshItems();
+      },
+      error: e => {
+        this.completing.set(false);
+        this.paymentError.set(this.errors.message(e));
+      },
+    });
+  }
+
+  newTransaction(): void {
+    this.lastOrder.set(null);
+    this.showPayment.set(false);
+    this.focusScan();
+  }
+
+  /** Stored media URLs are root-relative; resolve them against the API origin. */
+  mediaUrl(url: string): string {
+    return `${environment.mediaBaseUrl}${url}`;
+  }
+
+  attributeText(values: Record<string, string>): string {
+    return Object.values(values).join(' / ');
+  }
+
+  private markAdded(variantId: string): void {
+    this.justAdded.set(variantId);
+    clearTimeout(this.justAddedTimer);
+    this.justAddedTimer = setTimeout(() => this.justAdded.set(null), 600);
+  }
+
+  private refreshItems(): void {
+    this.search$.next();
+  }
+
+  private flash(message: string): void {
+    this.notice.set(message);
+    clearTimeout(this.noticeTimer);
+    this.noticeTimer = setTimeout(() => this.notice.set(null), 4000);
+  }
+
+  private focusScan(): void {
+    setTimeout(() => this.scanInput?.nativeElement.focus());
   }
 }

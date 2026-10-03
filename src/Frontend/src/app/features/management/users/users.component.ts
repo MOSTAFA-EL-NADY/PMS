@@ -1,14 +1,19 @@
 import { Component } from '@angular/core';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
 import { FormsModule } from '@angular/forms';
 import { StaticDataService } from '../../../core/services/static-data.service';
 
-@Component({ selector:'app-users', standalone:true, imports:[FormsModule], templateUrl:'./users.component.html', styleUrl:'./users.component.scss' })
+@Component({ selector:'app-users', standalone:true, imports: [FormsModule, TranslocoDirective, ...LOCALE_PIPES], templateUrl:'./users.component.html', styleUrl:'./users.component.scss' })
 export class UsersComponent {
   searchQuery = '';
   roleFilter  = 'All';
   showModal   = false;
+  /** Role codes → `roles.*`. */
   roles = ['All','Admin','Manager','Cashier'];
-  newUser = { name:'', email:'', role:'Cashier', store:'Downtown Store', status:'Active' };
+  readonly assignableRoles = ['Admin','Manager','Cashier'];
+  newUser: { name: string; email: string; role: string; store: string | null; status: string } =
+    { name:'', email:'', role:'Cashier', store:'Downtown Store', status:'Active' };
   constructor(public data: StaticDataService) {}
   get filtered() {
     return this.data.users.filter(u => {

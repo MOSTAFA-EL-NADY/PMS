@@ -40,7 +40,7 @@ These conventions resolve ambiguities and apply globally; individual table defin
 | :--- | :--- | :--- | :--- |
 | **Tenants** | Top-level entity representing a client/organization. Each tenant has isolated data. | TenantID (PK), Name, Slug (Unique), **CurrencyCode (ISO 4217)**, ContactEmail, ContactPhone, IsActive, CreatedAt, UpdatedAt | Root entity for multi-tenancy. All tenant-scoped data chains back here. |
 | **Stores** | Defines physical locations/warehouses within a tenant. | StoreID (PK), **TenantID (FK)**, Name, Address, IsActive, IsWarehouse, CreatedAt, UpdatedAt | Belongs to a Tenant. Parent entity for Inventory tracking. |
-| **Users** | System login credentials and roles. | UserID (PK), **TenantID (FK)**, StoreID (FK, nullable for tenant-wide admin), Username, Email, HashedPassword, RoleID (FK), IsActive, CreatedAt, UpdatedAt | Belongs to a Tenant. `(TenantID, StoreID)` composite FK guarantees the store belongs to the same tenant. |
+| **Users** | System login credentials and roles. | UserID (PK), **TenantID (FK)**, StoreID (FK, nullable for tenant-wide admin), Username, Email, HashedPassword, RoleID (FK), IsActive, **PreferredLanguage** (`varchar(5)`, `en`/`ar`, default `en`), CreatedAt, UpdatedAt | Belongs to a Tenant. `(TenantID, StoreID)` composite FK guarantees the store belongs to the same tenant. `PreferredLanguage` is the user's UI language — **per user, not per tenant**. |
 | **Roles** | Defines permissions (Admin, Manager, Cashier). | RoleID (PK), **TenantID (FK, nullable for system-wide roles)**, RoleName, IsSystemRole | RBAC. Permissions are normalized via `RolePermissions` (see below) rather than a JSON blob, so permissions are queryable and auditable. |
 | **Permissions** | Catalog of discrete permission keys (e.g., `pos.discount.override`). | PermissionID (PK), Key (Unique), Description | System-wide reference data (not tenant-scoped). |
 | **RolePermissions** | Maps roles to granted permissions. | RoleID (FK), PermissionID (FK) | Composite PK (RoleID, PermissionID). |
@@ -51,6 +51,11 @@ These conventions resolve ambiguities and apply globally; individual table defin
 - **Data Isolation** — Every query is automatically filtered by `TenantID` using EF Core `HasQueryFilter()`. Every insert automatically sets `TenantID` from the current tenant context via a `SaveChanges` interceptor.
 - **Referential Tenant Integrity** — Foreign keys between tenant-scoped tables include `TenantID` (composite FKs), so the database itself rejects any row that references another tenant's data.
 - **Registration Flow** — A new client registers on the platform, which creates a Tenant record, an admin User, and their first Store in a single ACID transaction.
+
+**Localization & text data:**
+- All text columns hold **user data in any language** (UTF-8) — names, categories, attribute keys/values, SKUs, store names. Slugs and attribute keys keep Unicode letters (an Arabic organization name yields an Arabic slug).
+- **Never store translated or display text.** Statuses, types and reasons are stored as stable **codes** (e.g. `Completed`, `wrongSize`) and translated by the UI.
+- The user's UI language lives in `Users.PreferredLanguage`; the tenant's single currency in `Tenants.CurrencyCode` drives money formatting.
 
 #### 2.2. Product Catalog & Variants (The Master Data)
 
@@ -88,10 +93,10 @@ This handles the transaction lifecycle, emphasizing ACID compliance via explicit
 | Table Name | Purpose | Key Fields | Relationships/Notes |
 | :--- | :--- | :--- | :--- |
 | **SalesOrders** | Header record for a transaction. | OrderID (PK, **UUID**), **TenantID (FK)**, StoreID (FK), UserID (FK - Cashier), **CustomerID (FK, nullable)**, TransactionDateTime, SubTotal, DiscountTotal, **TaxTotal**, TotalAmount, OrderStatus (Completed, PendingSync, Returned, PartiallyReturned), CreatedAt | UUID PK supports offline generation. `CustomerID` links a sale to a customer directly (replaces the old `CustomerPurchases` junction). **Payment method is NOT on the header** — see `Payments`. |
-| **SalesOrderLines** | Item details within the order. | LineID (PK, **UUID**), **TenantID (FK)**, OrderID (FK), VariantID (FK), Quantity, UnitPrice, LineDiscount, **TaxRateID (FK)**, TaxAmount, LineTotal | Composite FK `(TenantID, OrderID)` → `SalesOrders`. |
-| **Payments** | Details of how an order was paid. | PaymentID (PK, **UUID**), **TenantID (FK)**, OrderID (FK), PaymentMethodID (FK), AmountPaid, TransactionReference (Gateway ID), PaidAt | Supports **multiple payments per order** (cash + card split). This is the only place payment method is recorded. |
-| **PaymentMethods** | Defines Cash, Card, Wallet, etc. | PaymentMethodID (PK), **TenantID (FK, nullable for system defaults)**, Name, IsActive | TenantID nullable: system-wide defaults (Cash, Card) or tenant-specific custom methods. |
-| **TaxRates** | Tax/VAT rates applicable to line items. | TaxRateID (PK), **TenantID (FK)**, Name, RatePercent, IsActive | Referenced by `SalesOrderLines`. Tenant configures its own rates. |
+| **SalesOrderLines** | Item details within the order. | LineID (PK, **UUID**), **TenantID (FK)**, OrderID (FK), VariantID (FK), **ProductName / SKU snapshots**, Quantity, UnitPrice, LineDiscount, **TaxRateID (FK, nullable)**, **TaxRatePercent snapshot**, TaxAmount, LineTotal | Composite FK `(TenantID, OrderID)` → `SalesOrders`. Snapshots keep receipts/history stable when products are renamed or rates change. |
+| **Payments** | Details of how an order was paid. | PaymentID (PK, **UUID**), **TenantID (FK)**, OrderID (FK), **Method** (code: `Cash` / `Card` / `Wallet`), AmountPaid, TenderedAmount (cash), TransactionReference (Gateway ID), PaidAt | Supports **multiple payments per order** (cash + card split). This is the only place payment method is recorded. |
+| ~~**PaymentMethods**~~ | *Not built — decision 2026-10-03.* | — | Payment method is a **fixed code enum** (Cash, Card, Wallet) on `Payments.Method`, translated by the UI; add values to the enum rather than a table. |
+| **TaxRates** | Tax/VAT rates applicable to line items. | TaxRateID (PK), **TenantID (FK)**, Name, RatePercent, IsActive, **IsDefault** | Referenced by `SalesOrderLines`. **One default rate per tenant** (filtered unique index) is applied to every sale line; prices are tax-exclusive. |
 | **Discounts** | Records applied discounts (promo codes or manual) against an order. | DiscountID (PK), **TenantID (FK)**, OrderID (FK), **PromotionID (FK, Nullable)**, Scope (Order/Line), LineID (FK, Nullable), DiscountAmount, Reason (e.g., "BOGO", "Manager Override") | `PromotionID` is nullable for manual discounts (previously mislabeled `DiscountRuleID`, which referenced a non-existent table). `Scope` + nullable `LineID` distinguish order-level vs line-level discounts. The order's `DiscountTotal` and a line's `LineDiscount` are the rolled-up totals derived from these rows. |
 | **Promotions** | Definition of active sales/promo rules. | PromotionID (PK), **TenantID (FK)**, Name, Type, StartDate, EndDate, DiscountValue/Percentage, RuleConditions (JSON) | Belongs to a Tenant. Linked to `Discounts` upon application. |
 

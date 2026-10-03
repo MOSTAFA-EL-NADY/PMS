@@ -1,9 +1,11 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Interfaces;
 using PMS.Domain.Entities;
 using PMS.Domain.Enums;
+using PMS.SharedKernel.Common;
 
 namespace PMS.Application.Features.InventoryControl.Commands;
 
@@ -43,7 +45,8 @@ public class AdjustStockCommandHandler : IRequestHandler<AdjustStockCommand, int
 
         stock.QuantityOnHand += r.QuantityChange;
         if (stock.QuantityOnHand < 0)
-            throw new InvalidOperationException("Adjustment would result in negative stock.");
+            throw new BusinessRuleException(ErrorCodes.Inventory.NegativeStock,
+                "Adjustment would result in negative stock.");
 
         await _audit.AddAsync(new InventoryAuditLog
         {

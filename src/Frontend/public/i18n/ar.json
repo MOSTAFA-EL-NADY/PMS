@@ -1,0 +1,659 @@
+{
+  "language": {
+    "label": "اللغة",
+    "en": "English",
+    "ar": "العربية",
+    "switchTo": "التبديل إلى {{ name }}"
+  },
+  "fields": {
+    "_default": "هذا الحقل",
+    "address": "العنوان",
+    "barcode": "الباركود",
+    "category": "الفئة",
+    "categoryId": "الفئة",
+    "contentType": "نوع الملف",
+    "cost": "التكلفة",
+    "costPrice": "سعر التكلفة",
+    "currencyCode": "العملة",
+    "destinationStoreId": "الفرع المستلم",
+    "email": "البريد الإلكتروني",
+    "fileName": "اسم الملف",
+    "items": "الأصناف",
+    "key": "الخاصية",
+    "label": "التسمية",
+    "length": "حجم الملف",
+    "name": "الاسم",
+    "organizationName": "اسم المنشأة",
+    "password": "كلمة المرور",
+    "preferredLanguage": "اللغة",
+    "price": "السعر",
+    "productId": "المنتج",
+    "quantity": "الكمية",
+    "quantityChange": "تغيير الكمية",
+    "reorderPoint": "حد إعادة الطلب",
+    "sellingPrice": "سعر البيع",
+    "sku": "رمز المنتج (SKU)",
+    "sourceStoreId": "الفرع المرسل",
+    "storeId": "الفرع",
+    "variantId": "النوع",
+    "variants": "الأنواع"
+  },
+  "errors": {
+    "COMMON": {
+      "UNEXPECTED": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
+      "NETWORK": "تعذر الاتصال بالخادم. تحقق من اتصالك وحاول مرة أخرى.",
+      "CONCURRENCY_CONFLICT": "قام شخص آخر بتعديل هذا السجل. أعد التحميل وحاول مرة أخرى.",
+      "MALFORMED_REQUEST": "بعض البيانات المرسلة ليست بالصيغة المتوقعة."
+    },
+    "VALIDATION": {
+      "REQUIRED": "{{ field }} مطلوب.",
+      "MUST_BE_EMPTY": "{{ field }} يجب أن يكون فارغًا.",
+      "MAX_LENGTH": "{{ field }} يجب ألا يزيد عن {{ maxLength }} حرفًا.",
+      "MIN_LENGTH": "{{ field }} يجب ألا يقل عن {{ minLength }} أحرف.",
+      "EXACT_LENGTH": "{{ field }} يجب أن يكون {{ maxLength }} أحرف بالضبط.",
+      "LENGTH_RANGE": "{{ field }} يجب أن يكون بين {{ minLength }} و{{ maxLength }} حرفًا.",
+      "EMAIL": "أدخل بريدًا إلكترونيًا صحيحًا.",
+      "GREATER_THAN": "{{ field }} يجب أن يكون أكبر من {{ comparisonValue }}.",
+      "GREATER_THAN_OR_EQUAL": "{{ field }} يجب أن يكون {{ comparisonValue }} أو أكثر.",
+      "LESS_THAN": "{{ field }} يجب أن يكون أقل من {{ comparisonValue }}.",
+      "LESS_THAN_OR_EQUAL": "{{ field }} يجب أن يكون {{ comparisonValue }} أو أقل.",
+      "EQUAL": "{{ field }} ليس بالقيمة المتوقعة.",
+      "NOT_EQUAL": "{{ field }} يحتوي على قيمة غير صالحة.",
+      "BETWEEN": "{{ field }} يجب أن يكون بين {{ from }} و{{ to }}.",
+      "INVALID_OPTION": "{{ field }} يحتوي على قيمة غير مدعومة.",
+      "INVALID_FORMAT": "{{ field }} ليس بالصيغة الصحيحة.",
+      "PRECISION": "{{ field }} يحتوي على أرقام أكثر من المسموح.",
+      "INVALID": "{{ field }} غير صالح."
+    },
+    "AUTH": {
+      "INVALID_CREDENTIALS": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+      "EMAIL_TAKEN": "يوجد حساب مسجل بهذا البريد الإلكتروني بالفعل.",
+      "INVALID_TOKEN": "جلستك غير صالحة. يرجى تسجيل الدخول مرة أخرى.",
+      "USER_NOT_FOUND": "المستخدم غير موجود."
+    },
+    "USER": {
+      "UNSUPPORTED_LANGUAGE": "هذه اللغة غير مدعومة."
+    },
+    "CATEGORY": {
+      "NOT_FOUND": "الفئة غير موجودة.",
+      "ATTRIBUTE_NOT_FOUND": "الخاصية غير موجودة.",
+      "ATTRIBUTE_KEY_REQUIRED": "اسم الخاصية مطلوب."
+    },
+    "PRODUCT": {
+      "NOT_FOUND": "المنتج غير موجود.",
+      "VARIANT_REQUIRED": "يجب أن يحتوي المنتج على نوع واحد على الأقل.",
+      "SKU_DUPLICATE_IN_REQUEST": "رمز المنتج \"{{ sku }}\" مستخدم في أكثر من نوع.",
+      "BARCODE_DUPLICATE_IN_REQUEST": "الباركود \"{{ barcode }}\" مستخدم في أكثر من نوع.",
+      "SKU_TAKEN": "رمز المنتج \"{{ sku }}\" موجود بالفعل.",
+      "BARCODE_TAKEN": "الباركود \"{{ barcode }}\" موجود بالفعل."
+    },
+    "MEDIA": {
+      "NOT_FOUND": "الصورة غير موجودة.",
+      "FILE_MISSING": "لم يتم رفع أي ملف.",
+      "FILE_EMPTY": "الملف فارغ.",
+      "FILE_TOO_LARGE": "حجم الملف يتجاوز الحد المسموح ({{ maxMb }} ميجابايت).",
+      "UNSUPPORTED_TYPE": "نوع الملف غير مدعوم. الأنواع المسموحة: {{ allowed }}."
+    },
+    "INVENTORY": {
+      "QUANTITY_ZERO": "لا يمكن أن يكون تغيير الكمية صفرًا.",
+      "NEGATIVE_STOCK": "هذا التعديل سيجعل المخزون بالسالب.",
+      "NOT_STOCKED": "هذا المنتج غير متوفر في الفرع المحدد.",
+      "INSUFFICIENT_STOCK": "المخزون غير كافٍ للتحويل (المتاح {{ available }}، المطلوب {{ requested }}).",
+      "SAME_STORE_TRANSFER": "يجب أن يكون الفرع المرسل مختلفًا عن الفرع المستلم.",
+      "TRANSFER_ITEMS_REQUIRED": "أضف صنفًا واحدًا على الأقل للتحويل.",
+      "REORDER_POINT_NEGATIVE": "لا يمكن أن يكون حد إعادة الطلب سالبًا."
+    },
+    "STORE": {
+      "NOT_FOUND": "الفرع غير موجود.",
+      "NAME_TAKEN": "يوجد فرع باسم \"{{ name }}\" بالفعل.",
+      "LAST_ACTIVE_STORE": "لا يمكنك إيقاف الفرع النشط الوحيد."
+    },
+    "POS": {
+      "ITEM_NOT_FOUND": "لا يوجد منتج مطابق للرمز «{{ code }}»."
+    },
+    "SALE": {
+      "EMPTY_CART": "السلة فارغة. أضف صنفًا واحدًا على الأقل.",
+      "ITEM_NOT_SELLABLE": "أحد الأصناف في السلة لم يعد متاحًا للبيع. احذفه وحاول مرة أخرى.",
+      "INSUFFICIENT_STOCK": "المخزون غير كافٍ للصنف «{{ sku }}» (المتاح {{ available }}، المطلوب {{ requested }}).",
+      "NOT_FOUND": "عملية البيع غير موجودة."
+    },
+    "PAYMENT": {
+      "REQUIRED": "أضف طريقة دفع واحدة على الأقل.",
+      "INVALID_METHOD": "طريقة الدفع «{{ method }}» غير معروفة.",
+      "AMOUNT_MISMATCH": "مجموع المدفوعات ({{ paid }}) يجب أن يساوي الإجمالي ({{ expected }}).",
+      "TENDER_TOO_LOW": "المبلغ المستلم ({{ tendered }}) أقل من المبلغ المستحق ({{ amount }}).",
+      "TENDER_NOT_CASH": "المبلغ المستلم يُسجَّل للدفع النقدي فقط."
+    }
+  },
+  "auth": {
+    "email": "البريد الإلكتروني",
+    "password": "كلمة المرور",
+    "togglePassword": "إظهار أو إخفاء كلمة المرور",
+    "login": {
+      "title": "مرحبًا بعودتك",
+      "subtitle": "سجّل الدخول إلى حسابك",
+      "passwordPlaceholder": "أدخل كلمة المرور",
+      "rememberMe": "تذكرني",
+      "forgotPassword": "نسيت كلمة المرور؟",
+      "submit": "تسجيل الدخول",
+      "submitting": "جارٍ تسجيل الدخول…",
+      "orContinueWith": "أو المتابعة باستخدام",
+      "microsoft": "تسجيل الدخول باستخدام Microsoft 365",
+      "newHere": "جديد هنا؟",
+      "createOrganization": "أنشئ منشأة",
+      "missingFields": "البريد الإلكتروني وكلمة المرور مطلوبان."
+    },
+    "register": {
+      "title": "أنشئ منشأتك",
+      "subtitle": "أعدّ منشأتك وحساب المدير وأول فرع",
+      "organizationName": "اسم المنشأة",
+      "organizationPlaceholder": "متجر النخبة",
+      "fullName": "اسمك",
+      "fullNamePlaceholder": "أحمد محمد",
+      "passwordPlaceholder": "8 أحرف على الأقل",
+      "storeName": "اسم أول فرع",
+      "storePlaceholder": "الفرع الرئيسي",
+      "submit": "إنشاء الحساب",
+      "submitting": "جارٍ الإنشاء…",
+      "haveAccount": "لديك حساب بالفعل؟",
+      "signIn": "تسجيل الدخول",
+      "missingFields": "اسم المنشأة والبريد الإلكتروني وكلمة المرور مطلوبة.",
+      "passwordTooShort": "يجب ألا تقل كلمة المرور عن 8 أحرف."
+    }
+  },
+  "nav": {
+    "dashboard": "لوحة التحكم",
+    "pos": "نقطة البيع",
+    "products": "المنتجات",
+    "inventory": "المخزون",
+    "customers": "العملاء",
+    "reports": "التقارير",
+    "purchases": "المشتريات",
+    "suppliers": "الموردون",
+    "pricing": "الأسعار والعروض",
+    "returns": "المرتجعات",
+    "users": "المستخدمون",
+    "categories": "الفئات",
+    "stores": "الفروع",
+    "settings": "الإعدادات",
+    "logout": "تسجيل الخروج",
+    "groups": {
+      "operations": "العمليات",
+      "commerce": "التجارة"
+    }
+  },
+  "topbar": {
+    "menu": "القائمة",
+    "searchPlaceholder": "ابحث عن منتجات أو طلبات…",
+    "notifications": "الإشعارات"
+  },
+  "common": {
+    "management": "الإدارة",
+    "catalog": "الكتالوج",
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "total": "الإجمالي",
+    "name": "الاسم",
+    "type": "النوع",
+    "status": "الحالة",
+    "actions": "الإجراءات",
+    "edit": "تعديل",
+    "remove": "إزالة",
+    "delete": "حذف",
+    "cancel": "إلغاء",
+    "close": "إغلاق",
+    "create": "إنشاء",
+    "save": "حفظ",
+    "saving": "جارٍ الحفظ…",
+    "optional": "اختياري",
+    "loading": "جارٍ التحميل…",
+    "all": "الكل",
+    "search": "بحث",
+    "export": "تصدير",
+    "import": "استيراد",
+    "home": "الرئيسية",
+    "viewAll": "عرض الكل",
+    "vsLastPeriod": "مقابل {{ value }} في الفترة السابقة",
+    "periods": {
+      "today": "اليوم",
+      "thisWeek": "هذا الأسبوع",
+      "thisMonth": "هذا الشهر",
+      "thisYear": "هذا العام"
+    },
+    "weekdays": {
+      "mon": "الإثنين",
+      "tue": "الثلاثاء",
+      "wed": "الأربعاء",
+      "thu": "الخميس",
+      "fri": "الجمعة",
+      "sat": "السبت",
+      "sun": "الأحد"
+    }
+  },
+  "stores": {
+    "add": "إضافة فرع",
+    "addTitle": "إضافة فرع",
+    "editTitle": "تعديل الفرع",
+    "warehouses": "المستودعات",
+    "warehouse": "مستودع",
+    "retail": "بيع بالتجزئة",
+    "retailStore": "فرع بيع بالتجزئة",
+    "address": "العنوان",
+    "name": "اسم الفرع",
+    "namePlaceholder": "مثال: فرع وسط البلد",
+    "loading": "جارٍ تحميل الفروع…",
+    "empty": "لا توجد فروع بعد. أضف فرعًا لبدء تتبع المخزون.",
+    "inactiveHint": "تحتفظ الفروع غير النشطة بمخزونها وسجلها، لكنها لا تظهر في قوائم التحويل واختيار المخزون.",
+    "save": "حفظ الفرع",
+    "nameRequired": "اسم الفرع مطلوب."
+  },
+  "categories": {
+    "breadcrumb": "الفئات والخصائص",
+    "title": "فئات المنتجات",
+    "add": "إضافة فئة",
+    "attributeCount": "عدد الخصائص: {{ count }}",
+    "empty": "لا توجد فئات بعد.",
+    "attributesHint": "حدد الخصائص التي ستستخدمها المنتجات داخل هذه الفئة.",
+    "addAttribute": "إضافة خاصية",
+    "attributeKey": "مفتاح الخاصية",
+    "attributeKeyPlaceholder": "مثال: مقاس، لون، جهد",
+    "attributeKeyHint": "يُستخدم كاسم للحقل: حروف بأي لغة وأرقام و _ و -.",
+    "attributeLabel": "اسم الخاصية المعروض",
+    "attributeLabelPlaceholder": "مثال: المقاس، اللون، الجهد",
+    "key": "المفتاح",
+    "label": "الاسم المعروض",
+    "noAttributes": "لا توجد خصائص معرّفة لهذه الفئة.",
+    "selectPrompt": "اختر فئة لتحديد خصائصها.",
+    "name": "اسم الفئة",
+    "namePlaceholder": "مثال: أحذية، إلكترونيات",
+    "nameRequired": "اسم الفئة مطلوب."
+  },
+  "inventory": {
+    "addItem": "إضافة صنف",
+    "transferHistory": "سجل التحويلات",
+    "transferStock": "تحويل مخزون",
+    "adjustStock": "تعديل المخزون",
+    "adjust": "تعديل",
+    "transfer": "تحويل",
+    "totalSkus": "إجمالي الأصناف",
+    "searchPlaceholder": "ابحث بالمنتج أو رمز المنتج…",
+    "allCategories": "كل الفئات",
+    "loading": "جارٍ تحميل المخزون…",
+    "noMatches": "لا توجد أصناف مطابقة لعوامل التصفية.",
+    "item": "الصنف",
+    "reason": "السبب",
+    "from": "من",
+    "to": "إلى",
+    "notes": "ملاحظات",
+    "status": {
+      "in-stock": "متوفر",
+      "low": "مخزون منخفض",
+      "out": "نفد المخزون"
+    },
+    "transferStatus": {
+      "Pending": "قيد الانتظار",
+      "InTransit": "قيد النقل",
+      "Completed": "مكتمل",
+      "Cancelled": "ملغي"
+    },
+    "columns": {
+      "product": "المنتج",
+      "onHand": "الكمية الحالية",
+      "reserved": "محجوز",
+      "available": "المتاح",
+      "reorderPoint": "حد إعادة الطلب",
+      "lastUpdated": "آخر تحديث"
+    },
+    "add": {
+      "title": "إضافة صنف إلى المخزون",
+      "allStocked": "كل المنتجات مضافة بالفعل في هذا الفرع. أنشئ منتجًا أولًا أو استخدم التعديل.",
+      "initialQuantity": "الكمية الافتتاحية",
+      "defaultReason": "مخزون افتتاحي",
+      "submit": "إضافة إلى المخزون",
+      "submitting": "جارٍ الإضافة…"
+    },
+    "adjustForm": {
+      "currentOnHand": "الكمية الحالية:",
+      "direction": "نوع التعديل",
+      "add": "إضافة (+)",
+      "remove": "خصم (−)",
+      "reasonPlaceholder": "مثال: تصحيح جرد، تالف",
+      "submit": "تطبيق التعديل"
+    },
+    "transferForm": {
+      "max": "الحد الأقصى {{ max }}",
+      "submitting": "جارٍ التحويل…"
+    },
+    "reorder": {
+      "title": "تحديد حد إعادة الطلب",
+      "editFor": "تعديل حد إعادة الطلب لـ {{ sku }}",
+      "currently": "الكمية الحالية: {{ count }}.",
+      "hint": "يُعلَّم الصنف كمخزون منخفض عندما تصل الكمية الحالية إلى هذا الحد أو أقل. اختر 0 للتنبيه عند نفاد المخزون فقط."
+    },
+    "history": {
+      "allStores": "كل الفروع",
+      "loading": "جارٍ تحميل التحويلات…",
+      "empty": "لا توجد تحويلات مخزون مسجلة بعد.",
+      "date": "التاريخ",
+      "qty": "الكمية",
+      "items": "الأصناف",
+      "hide": "إخفاء"
+    },
+    "validation": {
+      "selectItem": "اختر صنفًا.",
+      "selectStore": "اختر فرعًا.",
+      "selectProduct": "اختر منتجًا.",
+      "selectDestination": "اختر الفرع المستلم.",
+      "quantityPositive": "يجب أن تكون الكمية أكبر من صفر.",
+      "reorderWholeNumber": "يجب أن يكون حد إعادة الطلب صفرًا أو رقمًا صحيحًا موجبًا."
+    }
+  },
+  "products": {
+    "title": "المنتجات والكتالوج",
+    "add": "إضافة منتج",
+    "addTitle": "إضافة منتج",
+    "editTitle": "تعديل المنتج",
+    "stock": "المخزون",
+    "stockUnavailable": "يظهر بعد ربط وحدة المخزون",
+    "defaultOfVariants": "الافتراضي من بين {{ count }} أنواع",
+    "oneOfVariants": "واحد من {{ count }} أنواع",
+    "loading": "جارٍ تحميل المنتجات…",
+    "noMatches": "لا توجد منتجات مطابقة لعوامل التصفية.",
+    "name": "اسم المنتج",
+    "namePlaceholder": "مثال: تيشيرت كلاسيك",
+    "defaultPrice": "السعر الافتراضي ({{ currency }})",
+    "defaultCost": "التكلفة الافتراضية ({{ currency }})",
+    "defaultsHint": "تُستخدم القيم الافتراضية للأنواع الجديدة فقط. سعر وتكلفة كل نوع هما ما يُطبَّق فعليًا عند البيع.",
+    "variantsCount": "الأنواع ({{ count }})",
+    "addVariant": "إضافة نوع",
+    "loadingVariants": "جارٍ تحميل الأنواع…",
+    "save": "حفظ المنتج",
+    "status": {
+      "active": "نشط",
+      "draft": "مسودة"
+    },
+    "matrix": {
+      "show": "توليد الأنواع",
+      "hide": "إخفاء المولّد",
+      "hint": "أدخل قيم كل خاصية مفصولة بفواصل (، أو ,). كل تركيبة تصبح نوعًا، ويتم تخطي الموجود منها.",
+      "skuPrefix": "بادئة رمز المنتج",
+      "skuPrefixPlaceholder": "اتركها فارغة لاستخدام القيم وحدها",
+      "exampleSku": "مثال لرمز المنتج:",
+      "valuesPlaceholder": "مثال: صغير، وسط، كبير",
+      "combinations": "عدد التركيبات: {{ count }}",
+      "noValues": "لم يتم إدخال قيم",
+      "generate": "توليد",
+      "needValues": "أدخل قيمة واحدة على الأقل لخاصية واحدة.",
+      "allExist": "كل التركيبات موجودة بالفعل."
+    },
+    "variant": {
+      "default": "افتراضي",
+      "defaultHint": "النوع الذي يظهر في قائمة المنتجات ويُستخدم افتراضيًا عند البيع",
+      "sellable": "قابل للبيع",
+      "sellableHint": "الأنواع غير النشطة لا تُباع لكنها تحتفظ بمخزونها وسجلها",
+      "sellableToggleHint": "ألغِ التحديد لإيقاف بيع هذا النوع دون فقدان مخزونه أو سجله",
+      "removeHint": "إزالة من هذا المنتج",
+      "remove": "إزالة النوع",
+      "makeDefault": "اجعل {{ sku }} النوع الافتراضي لهذا المنتج",
+      "thisVariant": "هذا النوع",
+      "footnote": "الافتراضي هو النوع الذي يظهر في قائمة المنتجات. إيقاف «قابل للبيع» يحتفظ بمخزون النوع وسجله لكنه يوقف بيعه. إزالة نوع محفوظ تعطّله بدلًا من حذفه."
+    },
+    "media": {
+      "title": "الصور",
+      "saveFirst": "احفظ المنتج أولًا، ثم افتحه مرة أخرى لإضافة الصور.",
+      "primary": "الرئيسية",
+      "makePrimary": "استخدامها كصورة مصغرة",
+      "delete": "حذف الصورة",
+      "empty": "لا توجد صور بعد.",
+      "upload": "رفع صورة",
+      "uploading": "جارٍ الرفع…",
+      "hint": "JPG أو PNG أو WebP أو GIF · حتى 5 ميجابايت. أول صورة تصبح الصورة المصغرة."
+    },
+    "validation": {
+      "variantRequired": "أضف نوعًا واحدًا على الأقل له رمز منتج."
+    }
+  },
+  "roles": {
+    "Admin": "مدير النظام",
+    "Manager": "مدير",
+    "Cashier": "كاشير"
+  },
+  "dashboard": {
+    "kpi": {
+      "revenue": "إيرادات اليوم",
+      "transactions": "المعاملات",
+      "avgOrder": "متوسط قيمة الطلب",
+      "returns": "مرتجعات اليوم"
+    },
+    "salesTrend": "اتجاه المبيعات",
+    "comparedToPrevious": "مقارنة بالفترة السابقة",
+    "lowStockAlerts": "تنبيهات انخفاض المخزون",
+    "recentSales": "أحدث المبيعات",
+    "viewAllSales": "عرض كل المبيعات",
+    "paymentMix": "توزيع طرق الدفع",
+    "topProducts": "الأكثر مبيعًا",
+    "viewAllProducts": "عرض كل المنتجات"
+  },
+  "sales": {
+    "time": "الوقت",
+    "orderId": "رقم الطلب",
+    "customer": "العميل",
+    "walkIn": "عميل عابر",
+    "itemsCount": "عدد القطع: {{ count }}",
+    "paymentMethod": "طريقة الدفع",
+    "qtySold": "الكمية المباعة",
+    "revenue": "الإيرادات",
+    "margin": "هامش الربح",
+    "status": {
+      "Completed": "مكتمل",
+      "Pending": "قيد الانتظار",
+      "Returned": "مرتجع"
+    },
+    "payment": {
+      "cash": "نقدي",
+      "card": "بطاقة",
+      "wallet": "محفظة إلكترونية"
+    }
+  },
+  "reports": {
+    "title": "التقارير والتحليلات",
+    "tabs": {
+      "sales": "المبيعات",
+      "inventory": "المخزون",
+      "customers": "العملاء",
+      "profitability": "الربحية"
+    },
+    "kpi": {
+      "revenue": "إجمالي الإيرادات",
+      "orders": "إجمالي الطلبات",
+      "newCustomers": "عملاء جدد",
+      "grossMargin": "إجمالي هامش الربح"
+    },
+    "revenueTrend": "اتجاه الإيرادات",
+    "salesByCategory": "المبيعات حسب الفئة",
+    "allTransactions": "كل المعاملات"
+  },
+  "customers": {
+    "add": "إضافة عميل",
+    "kpi": {
+      "total": "إجمالي العملاء",
+      "platinum": "أعضاء البلاتيني",
+      "avgSpend": "متوسط إنفاق العميل",
+      "points": "إجمالي نقاط الولاء"
+    },
+    "searchPlaceholder": "ابحث بالاسم أو البريد الإلكتروني…",
+    "tier": {
+      "Bronze": "برونزي",
+      "Silver": "فضي",
+      "Gold": "ذهبي",
+      "Platinum": "بلاتيني"
+    },
+    "phone": "الهاتف",
+    "orders": "الطلبات",
+    "spent": "الإنفاق",
+    "points": "نقاط الولاء",
+    "tierLabel": "الفئة",
+    "lastPurchase": "آخر شراء"
+  },
+  "purchases": {
+    "title": "أوامر الشراء",
+    "new": "أمر شراء جديد",
+    "status": {
+      "Pending": "قيد الانتظار",
+      "Ordered": "تم الطلب",
+      "Partial": "استلام جزئي",
+      "Received": "تم الاستلام"
+    },
+    "searchPlaceholder": "ابحث برقم أمر الشراء أو المورد…",
+    "poNumber": "رقم أمر الشراء",
+    "supplier": "المورد",
+    "orderDate": "تاريخ الطلب",
+    "expected": "التاريخ المتوقع"
+  },
+  "suppliers": {
+    "add": "إضافة مورد",
+    "searchPlaceholder": "ابحث عن الموردين…",
+    "contact": "جهة الاتصال",
+    "totalSpent": "إجمالي المدفوع",
+    "rating": "التقييم",
+    "ratingOf": "التقييم {{ rating }} من 5"
+  },
+  "pricing": {
+    "breadcrumb": "الأسعار",
+    "title": "الأسعار والعروض",
+    "new": "عرض جديد",
+    "status": {
+      "Active": "نشط",
+      "Scheduled": "مجدول",
+      "Expired": "منتهي"
+    },
+    "type": {
+      "percentage": "نسبة مئوية",
+      "fixed": "مبلغ ثابت",
+      "buyXGetY": "اشترِ X واحصل على Y",
+      "bundle": "باقة"
+    },
+    "amountOff": "خصم {{ value }}",
+    "buyXGetY": "اشترِ {{ buy }} واحصل على {{ free }} مجانًا",
+    "usedTimes": "عدد مرات الاستخدام: {{ count }}",
+    "name": "اسم العرض",
+    "namePlaceholder": "مثال: تخفيضات الربيع 2026",
+    "startDate": "تاريخ البدء",
+    "endDate": "تاريخ الانتهاء",
+    "create": "إنشاء العرض"
+  },
+  "returns": {
+    "title": "المرتجعات والاستبدال",
+    "new": "مرتجع جديد",
+    "kpi": {
+      "total": "إجمالي المرتجعات",
+      "refunded": "إجمالي المبالغ المستردة"
+    },
+    "status": {
+      "Pending": "قيد الانتظار",
+      "Approved": "مقبول",
+      "Rejected": "مرفوض",
+      "Completed": "مكتمل"
+    },
+    "searchPlaceholder": "ابحث برقم المرتجع أو الطلب…",
+    "returnId": "رقم المرتجع",
+    "condition": "حالة المنتج",
+    "refund": "المبلغ المسترد",
+    "reasons": {
+      "wrongSize": "مقاس غير مناسب",
+      "defective": "منتج معيب",
+      "changedMind": "غيّر رأيه",
+      "wrongItem": "تم شحن منتج خاطئ",
+      "notAsDescribed": "غير مطابق للوصف"
+    },
+    "conditions": {
+      "good": "جيدة",
+      "likeNew": "كالجديد",
+      "damaged": "تالف",
+      "poor": "سيئة"
+    }
+  },
+  "users": {
+    "title": "المستخدمون والأدوار",
+    "add": "إضافة مستخدم",
+    "addTitle": "إضافة مستخدم جديد",
+    "searchPlaceholder": "ابحث عن المستخدمين…",
+    "user": "المستخدم",
+    "role": "الدور",
+    "lastLogin": "آخر تسجيل دخول",
+    "allStores": "كل الفروع",
+    "fullName": "الاسم الكامل",
+    "create": "إنشاء المستخدم"
+  },
+  "settings": {
+    "saveChanges": "حفظ التغييرات",
+    "sections": {
+      "general": "عام",
+      "stores": "الفروع",
+      "payments": "طرق الدفع",
+      "taxes": "إعدادات الضرائب",
+      "categories": "الفئات والخصائص",
+      "receipts": "الإيصالات",
+      "integrations": "التكاملات",
+      "security": "الأمان"
+    },
+    "general": {
+      "title": "الإعدادات العامة",
+      "timezone": "المنطقة الزمنية"
+    },
+    "taxes": {
+      "defaultRate": "نسبة الضريبة الافتراضية (%)",
+      "name": "اسم الضريبة",
+      "namePlaceholder": "مثال: ضريبة القيمة المضافة",
+      "exclusiveHint": "الأسعار لا تشمل الضريبة: تُضاف هذه النسبة إلى كل صنف في عملية البيع. اختر 0 لإلغاء الضريبة.",
+      "saved": "تم حفظ نسبة الضريبة."
+    },
+    "payments": {
+      "cash": "نقدي",
+      "card": "بطاقة ائتمان/خصم",
+      "wallet": "محفظة إلكترونية",
+      "bankTransfer": "تحويل بنكي",
+      "enabled": "مفعّل",
+      "disabled": "معطّل"
+    },
+    "comingSoon": "إعدادات {{ section }} قادمة قريبًا."
+  },
+  "pos": {
+    "scanPlaceholder": "امسح الباركود أو ابحث عن منتج…",
+    "cart": "السلة",
+    "emptyCart": "لا توجد أصناف بعد. امسح باركود أو اضغط على منتج لإضافته.",
+    "decrease": "تقليل الكمية",
+    "increase": "زيادة الكمية",
+    "subtotal": "المجموع الفرعي",
+    "tax": "الضريبة ({{ pct }})",
+    "total": "الإجمالي",
+    "pay": "ادفع {{ amount }}",
+    "void": "إفراغ البيع",
+    "payment": "الدفع",
+    "totalDue": "المبلغ المستحق",
+    "amountTendered": "المبلغ المدفوع",
+    "exact": "المبلغ بالضبط",
+    "changeDue": "الباقي",
+    "completeSale": "إتمام البيع",
+    "success": "تم الدفع بنجاح!",
+    "orderNumber": "طلب رقم {{ id }}",
+    "receipt": {
+      "email": "بريد إلكتروني",
+      "sms": "رسالة نصية",
+      "print": "طباعة",
+      "skip": "تخطي"
+    },
+    "newTransaction": "عملية جديدة",
+    "store": "الفرع",
+    "noStore": "لا يوجد فرع نشط للبيع منه. أضف فرعًا من صفحة الفروع.",
+    "noItems": "لا توجد منتجات مطابقة.",
+    "notEnoughStock": "المتوفر من «{{ sku }}» في هذا الفرع {{ onHand }} فقط.",
+    "reference": "المرجع",
+    "referencePlaceholder": "رقم مرجع الجهاز / العملية (اختياري)",
+    "completing": "جارٍ الإتمام…",
+    "currentSale": "البيع الحالي",
+    "itemsInSale": "عدد القطع: {{ count }}",
+    "inCart": "في هذا البيع: {{ count }}",
+    "viewSale": "عرض البيع الحالي"
+  }
+}

@@ -1,11 +1,14 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TitleCasePipe } from '@angular/common';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { MoneyPipe } from '../../../shared/pipes/locale-format.pipes';
+import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
 import { ProductsApi, CategoriesApi } from '../../../core/api/catalog.api';
 import {
   CategoryDto, ProductListItem, ProductMedia, SaveProductRequest, SaveVariantRequest,
 } from '../../../core/models/catalog.models';
 import { environment } from '../../../../environments/environment';
+import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 
 /** One editable row in the variant table. */
 interface VariantForm {
@@ -40,11 +43,18 @@ interface MatrixAxis {
 @Component({
   selector: 'app-products',
   standalone: true,
-  imports: [FormsModule, TitleCasePipe],
+  imports: [FormsModule, TranslocoDirective, MoneyPipe],
   templateUrl: './products.component.html',
   styleUrl: './products.component.scss'
 })
 export class ProductsComponent implements OnInit {
+  private errors = inject(ErrorMessageService);
+  private transloco = inject(TranslocoService);
+  private format = inject(LocaleFormatService);
+
+  /** Tenant currency code shown next to price inputs. */
+  get currency(): string { return this.format.currency; }
+
   searchQuery = '';
   categoryFilter = 'All';
   statusFilter = 'All';
@@ -80,7 +90,7 @@ export class ProductsComponent implements OnInit {
     this.error.set(null);
     this.productsApi.list({ pageSize: 200 }).subscribe({
       next: result => { this.products.set(result.items); this.loading.set(false); },
-      error: err => { this.error.set(err?.message ?? 'Failed to load products.'); this.loading.set(false); },
+      error: err => { this.error.set(this.errors.message(err)); this.loading.set(false); },
     });
   }
 
@@ -198,7 +208,7 @@ export class ProductsComponent implements OnInit {
       },
       error: e => {
         this.loadingDetail.set(false);
-        this.error.set(e?.message ?? 'Failed to load product.');
+        this.error.set(this.errors.message(e));
       },
     });
 
@@ -242,7 +252,9 @@ export class ProductsComponent implements OnInit {
   }
 
   private static token(value: string): string {
-    return value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    // Letters in any script survive ("أحمر" stays), so non-Latin attribute values still make
+    // distinct SKU parts instead of collapsing to empty strings.
+    return value.toLocaleUpperCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
   }
 
   /**
@@ -274,7 +286,9 @@ export class ProductsComponent implements OnInit {
   }
 
   private axisValues(axis: MatrixAxis): string[] {
-    return [...new Set(axis.raw.split(',').map(v => v.trim()).filter(Boolean))];
+    // Accept the Arabic comma "،" (and the full-width "，") as well: it's what an Arabic or CJK
+    // keyboard types, and the user shouldn't have to switch layouts to separate values.
+    return [...new Set(axis.raw.split(/[,،，]/).map(v => v.trim()).filter(Boolean))];
   }
 
   get matrixPreviewCount(): number {
@@ -296,7 +310,7 @@ export class ProductsComponent implements OnInit {
       .filter(axis => axis.values.length > 0);
 
     if (!axes.length) {
-      this.matrixError.set('Enter at least one value on one axis.');
+      this.matrixError.set(this.transloco.translate('products.matrix.needValues'));
       return;
     }
 
@@ -336,7 +350,7 @@ export class ProductsComponent implements OnInit {
     }
 
     if (!added.length) {
-      this.matrixError.set('Every combination already exists.');
+      this.matrixError.set(this.transloco.translate('products.matrix.allExist'));
       return;
     }
 
@@ -405,7 +419,7 @@ export class ProductsComponent implements OnInit {
       error: e => {
         this.mediaBusy.set(false);
         input.value = '';
-        this.mediaError.set(e?.message ?? 'Upload failed.');
+        this.mediaError.set(this.errors.message(e));
       },
     });
   }
@@ -416,7 +430,7 @@ export class ProductsComponent implements OnInit {
     this.mediaError.set(null);
     this.productsApi.setPrimaryMedia(image.id).subscribe({
       next: () => { this.mediaBusy.set(false); this.mediaChanged = true; this.loadMedia(image.productId); },
-      error: e => { this.mediaBusy.set(false); this.mediaError.set(e?.message ?? 'Failed to set primary image.'); },
+      error: e => { this.mediaBusy.set(false); this.mediaError.set(this.errors.message(e)); },
     });
   }
 
@@ -425,7 +439,7 @@ export class ProductsComponent implements OnInit {
     this.mediaError.set(null);
     this.productsApi.removeMedia(image.id).subscribe({
       next: () => { this.mediaBusy.set(false); this.mediaChanged = true; this.loadMedia(image.productId); },
-      error: e => { this.mediaBusy.set(false); this.mediaError.set(e?.message ?? 'Failed to delete image.'); },
+      error: e => { this.mediaBusy.set(false); this.mediaError.set(this.errors.message(e)); },
     });
   }
 
@@ -435,7 +449,7 @@ export class ProductsComponent implements OnInit {
 
     const variants = form.variants.filter(v => v.sku.trim());
     if (!variants.length) {
-      this.error.set('Add at least one variant with a SKU.');
+      this.error.set(this.transloco.translate('products.validation.variantRequired'));
       return;
     }
 
@@ -443,7 +457,7 @@ export class ProductsComponent implements OnInit {
       .map(v => v.sku.trim().toLowerCase())
       .find((sku, i, all) => all.indexOf(sku) !== i);
     if (duplicate) {
-      this.error.set(`SKU "${duplicate}" is used by more than one variant.`);
+      this.error.set(this.transloco.translate('errors.PRODUCT.SKU_DUPLICATE_IN_REQUEST', { sku: duplicate }));
       return;
     }
 
@@ -473,7 +487,7 @@ export class ProductsComponent implements OnInit {
     this.saving.set(true);
     this.error.set(null);
     const done = () => { this.saving.set(false); this.closeModal(); this.loadProducts(); };
-    const fail = (err: any) => { this.saving.set(false); this.error.set(err?.message ?? 'Failed to save product.'); };
+    const fail = (err: any) => { this.saving.set(false); this.error.set(this.errors.message(err)); };
 
     if (form.id) {
       this.productsApi.update(form.id, request).subscribe({ next: done, error: fail });

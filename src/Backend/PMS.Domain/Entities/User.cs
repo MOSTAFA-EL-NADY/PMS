@@ -12,6 +12,9 @@ public class User : AuditableEntity, ITenantScoped
     public string PasswordHash { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
 
+    /// <summary>UI language code ("en" / "ar"); see SupportedLanguages. Per user, not per tenant.</summary>
+    public string PreferredLanguage { get; set; } = "en";
+
     public Role? Role { get; set; }
     public Store? Store { get; set; }
     public Tenant? Tenant { get; set; }

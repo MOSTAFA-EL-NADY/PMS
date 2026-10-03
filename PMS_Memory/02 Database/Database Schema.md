@@ -14,11 +14,12 @@ Canonical source: `docs/product_management_schema.md`. This note restates it by 
 - Mutable entities: `CreatedAt`/`UpdatedAt` + concurrency token where contention-prone
 - Master data uses `IsActive` for soft deactivation, not hard deletes
 - Actual code: **all PKs are `Guid`**, not the bigint-identity/UUID split the doc originally specified
+- **Text is user data in any language** (UTF-8). Never store translated labels or display text — store **codes** for statuses/types/reasons and let the UI translate them. See [[Localization]]
 
 ## 1. Multi-tenancy & org — ✅ built
 - **Tenants** — TenantID PK, Name, Slug (unique), CurrencyCode, ContactEmail, ContactPhone, IsActive
 - **Stores** — StoreID PK, TenantID FK, Name, Address, IsActive, IsWarehouse
-- **Users** — UserID PK, TenantID FK, StoreID FK (nullable = tenant-wide admin), Username, Email, PasswordHash, RoleID FK, IsActive — `(TenantID, StoreID)` composite FK
+- **Users** — UserID PK, TenantID FK, StoreID FK (nullable = tenant-wide admin), Username, Email, PasswordHash, RoleID FK, IsActive, PreferredLanguage (`varchar(5)`, default `'en'`; UI language is **per user**, not per tenant — migration `AddUserPreferredLanguage`) — `(TenantID, StoreID)` composite FK
 - **Roles** — RoleID PK, TenantID FK (nullable for system roles), RoleName, IsSystemRole
 - **Permissions** — PermissionID PK, Key (unique), Description — system-wide, not tenant-scoped
 - **RolePermissions** — composite PK (RoleID, PermissionID) — **table/model described in docs; verify presence in code, RBAC enforcement is not wired into controllers yet (`[Authorize]` only, no permission checks)**
@@ -42,16 +43,16 @@ Canonical source: `docs/product_management_schema.md`. This note restates it by 
 - **StockTransfers** — TransferID PK, TenantID FK, SourceStoreID FK, DestinationStoreID FK, TransferDate, Status
 - **StockTransferLines** — TransferLineID PK, TenantID FK, TransferID FK, VariantID FK, QuantityRequested, QuantityReceived
 
-## 4. Sales & POS — ❌ not built (schema only, in docs)
-- **SalesOrders** — OrderID PK (UUID), TenantID FK, StoreID FK, UserID FK, CustomerID FK nullable, TransactionDateTime, SubTotal, DiscountTotal, TaxTotal, TotalAmount, OrderStatus (Completed/PendingSync/Returned/PartiallyReturned) — **no payment method on the header**, see Payments
-- **SalesOrderLines** — LineID PK (UUID), TenantID FK, OrderID FK, VariantID FK, Quantity, UnitPrice, LineDiscount, TaxRateID FK, TaxAmount, LineTotal
-- **Payments** — PaymentID PK (UUID), TenantID FK, OrderID FK, PaymentMethodID FK, AmountPaid, TransactionReference — supports **multiple payments per order** (split tender); this is the sole place payment method is recorded
-- **PaymentMethods** — PaymentMethodID PK, TenantID FK nullable (nullable = system default like Cash/Card), Name, IsActive
-- **TaxRates** — TaxRateID PK, TenantID FK, Name, RatePercent, IsActive
+## 4. Sales & POS — ✅ tables built and written by checkout (`AddSalesAndPos`, `AddDefaultTaxRate`)
+- **SalesOrders** ✅ — Id (Guid), TenantID, StoreId (composite FK), CashierUserId (composite FK → Users), CustomerId (nullable, **no FK until CRM**), TransactionDateTime, SubTotal, DiscountTotal, TaxTotal, TotalAmount (`numeric(18,2)`), Status (`OrderStatus`: Completed/PendingSync/Returned/PartiallyReturned/Voided) — **no payment method on the header**, see Payments. Indexes (TenantID, TransactionDateTime/StoreId/CustomerId)
+- **SalesOrderLines** ✅ — Id, TenantID, OrderId (cascade), VariantId (restrict), **snapshots** ProductName/Sku/TaxRatePercent, Quantity, UnitPrice `(18,4)`, LineDiscount, TaxRateId (nullable composite FK), TaxAmount, LineTotal
+- **Payments** ✅ — Id, TenantID, OrderId (cascade), **Method** (`PaymentMethod` enum: Cash/Card/Wallet), Amount, TenderedAmount (cash), Reference, PaidAt — **multiple payments per order** (split tender); the sole place payment method is recorded
+- ~~PaymentMethods~~ — **not built by decision (2026-10-03)**: payment method is a fixed code enum, not a table
+- **TaxRates** ✅ — Id, TenantID, Name (data, unique per tenant), RatePercent `(7,4)`, IsActive, **IsDefault** (filtered unique index: one default per tenant — the rate checkout applies). Managed via `/api/tax-rate/default`
 - **Discounts** — DiscountID PK, TenantID FK, OrderID FK, PromotionID FK nullable, Scope (Order/Line), LineID FK nullable, DiscountAmount, Reason
 - **Promotions** — PromotionID PK, TenantID FK, Name, Type, StartDate, EndDate, DiscountValue, RuleConditions (JSON)
 
-`OrderStatus` enum and `SaleTransactionDto` already exist in code (scaffolded ahead of the feature), but there's no migration, no handler, and `PosController` is an empty class.
+Written by `CheckoutCommand` in one transaction together with `InventoryStock` and `InventoryAuditLog` (`Sale` rows). See [[POS & Checkout]]. `SaleTransactionDto` is still an empty scaffold (superseded by `SalesOrderDto`).
 
 ## 5. Returns & refunds — ❌ not built
 - **Returns** — ReturnID PK (UUID), TenantID FK, OriginalOrderID FK, StoreID FK, UserID FK, ReturnDateTime, RefundTotal, RefundMethodID FK (→ PaymentMethods), Status
@@ -95,5 +96,10 @@ PostgreSQL uses B-tree indexes by default — there's no SQL-Server-style "clust
 1. `InitialCatalog` — Products, Categories, Attributes, AttributeValues, ProductVariants, VariantAttributeMap, ProductMedia
 2. `AddIdentity` — Tenant, Store, User, Role
 3. `AddInventory` — InventoryStock, InventoryAuditLog
+4. `AddStockTransfers` — StockTransfers, StockTransferLines
+5. `CompositeTenantForeignKeys` — 17 composite `(TenantID, Id)` FKs
+6. `AddUserPreferredLanguage` — `Users.PreferredLanguage varchar(5) NOT NULL DEFAULT 'en'` (per-user UI language)
+7. `AddSalesAndPos` — SalesOrders, SalesOrderLines, Payments, TaxRates (+ `(TenantID, Id)` unique key on Users for the cashier FK)
+8. `AddDefaultTaxRate` — `TaxRates.IsDefault` + filtered unique index `(TenantID) WHERE IsDefault`
 
-No migrations yet for Sales/POS, Returns, CRM, Purchasing, or Pricing/Promotions tables.
+No migrations yet for Returns, CRM, Purchasing, Discounts, or Pricing/Promotions tables.

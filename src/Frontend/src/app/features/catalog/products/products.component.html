@@ -1,17 +1,18 @@
+<ng-container *transloco="let t">
 <div class="main-panel">
   <div class="page-header">
     <div>
-      <div class="breadcrumb"><span>Catalog</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>Products</span></div>
-      <h1 class="page-title">Products & Catalog</h1>
+      <div class="breadcrumb"><span>{{ t('common.catalog') }}</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>{{ t('nav.products') }}</span></div>
+      <h1 class="page-title">{{ t('products.title') }}</h1>
     </div>
     <div class="page-header-actions">
       <button class="btn-secondary">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        Import
+        {{ t('common.import') }}
       </button>
       <button class="btn-primary" (click)="openAdd()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        Add Product
+        {{ t('products.add') }}
       </button>
     </div>
   </div>
@@ -20,15 +21,15 @@
   <div class="filters-bar">
     <div class="search-bar" style="flex:1;max-width:320px;height:40px">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-      <input type="text" [(ngModel)]="searchQuery" placeholder="Search products, SKU…">
+      <input type="text" [(ngModel)]="searchQuery" [placeholder]="t('inventory.searchPlaceholder')">
     </div>
     <div class="filter-pills">
       @for (cat of categories; track cat) {
-        <button class="filter-pill" [class.active]="categoryFilter===cat" (click)="categoryFilter=cat">{{cat}}</button>
+        <button class="filter-pill" [class.active]="categoryFilter===cat" (click)="categoryFilter=cat">{{ cat === 'All' ? t('common.all') : cat }}</button>
       }
     </div>
     <select class="form-select" [(ngModel)]="statusFilter" style="width:140px">
-      <option>All</option><option>Active</option><option>Draft</option>
+      <option value="All">{{ t('common.all') }}</option><option value="Active">{{ t('products.status.active') }}</option><option value="Draft">{{ t('products.status.draft') }}</option>
     </select>
   </div>
 
@@ -37,8 +38,8 @@
     <table class="data-table">
       <thead>
         <tr>
-          <th>Product</th><th>SKU</th><th>Category</th>
-          <th>Price</th><th>Stock</th><th>Status</th><th>Actions</th>
+          <th>{{ t('inventory.columns.product') }}</th><th>{{ t('fields.sku') }}</th><th>{{ t('fields.category') }}</th>
+          <th>{{ t('fields.price') }}</th><th>{{ t('products.stock') }}</th><th>{{ t('common.status') }}</th><th>{{ t('common.actions') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -58,7 +59,7 @@
                   <div>{{p.name}}</div>
                   @if (p.variantCount > 1) {
                     <div style="font-size:11px;color:var(--text-muted);margin-top:2px">
-                      {{ p.isPrimary ? 'Default of ' : 'One of ' }}{{p.variantCount}} variants
+                      {{ t(p.isPrimary ? 'products.defaultOfVariants' : 'products.oneOfVariants', { count: p.variantCount }) }}
                     </div>
                   }
                 </div>
@@ -76,20 +77,20 @@
                 </div>
               }
             </td>
-            <td>${{p.price.toFixed(2)}}</td>
+            <td>{{ p.price | money }}</td>
             <td>
               @if (p.stock === null || p.stock === undefined) {
-                <span class="td-muted" title="Available once the Inventory module is connected">—</span>
+                <span class="td-muted" [title]="t('products.stockUnavailable')">—</span>
               } @else {
                 <span class="badge" [class]="stockStatus(p)==='in-stock'?'badge-success':stockStatus(p)==='low'?'badge-warning':'badge-error'">
                   {{p.stock}}
                 </span>
               }
             </td>
-            <td><span class="badge" [class]="p.status==='active'?'badge-success':'badge-primary'">{{p.status | titlecase}}</span></td>
+            <td><span class="badge" [class]="p.status==='active'?'badge-success':'badge-primary'">{{ t('products.status.' + p.status) }}</span></td>
             <td>
               <div class="action-btns">
-                <button class="btn-ghost" style="height:32px;padding:0 10px" (click)="openEdit(p)">Edit</button>
+                <button class="btn-ghost" style="height:32px;padding:0 10px" (click)="openEdit(p)">{{ t('common.edit') }}</button>
               </div>
             </td>
           </tr>
@@ -97,11 +98,11 @@
       </tbody>
     </table>
     @if (loading()) {
-      <div class="empty-state">Loading products…</div>
+      <div class="empty-state">{{ t('products.loading') }}</div>
     } @else if (error() && !showModal) {
       <div class="empty-state" style="color:var(--color-error)">{{error()}}</div>
     } @else if (filtered.length === 0) {
-      <div class="empty-state">No products match your filters.</div>
+      <div class="empty-state">{{ t('products.noMatches') }}</div>
     }
   </div>
 </div>
@@ -111,69 +112,69 @@
   <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&closeModal()">
     <div class="modal-panel" style="max-width:880px">
       <div class="modal-header">
-        <div class="modal-title">{{editingProduct.id ? 'Edit' : 'Add'}} Product</div>
-        <button class="modal-close" (click)="closeModal()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        <div class="modal-title">{{ t(editingProduct.id ? 'products.editTitle' : 'products.addTitle') }}</div>
+        <button class="modal-close" (click)="closeModal()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <div class="modal-body">
-        <div class="form-group"><label class="form-label">Product Name</label><input class="form-input" [(ngModel)]="editingProduct.name" placeholder="e.g. Classic T-Shirt"></div>
+        <div class="form-group"><label class="form-label">{{ t('products.name') }}</label><input class="form-input" [(ngModel)]="editingProduct.name" [placeholder]="t('products.namePlaceholder')"></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-          <div class="form-group"><label class="form-label">Category</label>
+          <div class="form-group"><label class="form-label">{{ t('fields.category') }}</label>
             <select class="form-select" [(ngModel)]="editingProduct.category" (ngModelChange)="onCategoryChange($event)">
-              @for (c of selectableCategories; track c) { <option>{{c}}</option> }
+              @for (c of selectableCategories; track c) { <option [value]="c">{{c}}</option> }
             </select>
           </div>
-          <div class="form-group"><label class="form-label">Status</label>
+          <div class="form-group"><label class="form-label">{{ t('common.status') }}</label>
             <select class="form-select" [(ngModel)]="editingProduct.status">
-              <option value="active">Active</option><option value="draft">Draft</option>
+              <option value="active">{{ t('products.status.active') }}</option><option value="draft">{{ t('products.status.draft') }}</option>
             </select>
           </div>
-          <div class="form-group"><label class="form-label">Default Price ($)</label><input class="form-input" type="number" [(ngModel)]="editingProduct.price" placeholder="0.00"></div>
-          <div class="form-group"><label class="form-label">Default Cost ($)</label><input class="form-input" type="number" [(ngModel)]="editingProduct.cost" placeholder="0.00"></div>
+          <div class="form-group"><label class="form-label">{{ t('products.defaultPrice', { currency: currency }) }}</label><input class="form-input" type="number" [(ngModel)]="editingProduct.price" placeholder="0.00"></div>
+          <div class="form-group"><label class="form-label">{{ t('products.defaultCost', { currency: currency }) }}</label><input class="form-input" type="number" [(ngModel)]="editingProduct.cost" placeholder="0.00"></div>
         </div>
         <div class="td-muted" style="font-size:11px;margin:-8px 0 16px">
-          Defaults seed new variants. Each variant's own price and cost are what actually sell.
+          {{ t('products.defaultsHint') }}
         </div>
 
         <!-- Variants -->
         <div class="form-group">
           <div class="variants-head">
-            <label class="form-label" style="margin:0">Variants ({{editingProduct.variants.length}})</label>
+            <label class="form-label" style="margin:0">{{ t('products.variantsCount', { count: editingProduct.variants.length }) }}</label>
             <div style="display:flex;gap:6px">
               @if (axes.length) {
                 <button type="button" class="btn-ghost" style="height:28px;padding:0 10px" (click)="showMatrix = !showMatrix">
-                  {{ showMatrix ? 'Hide generator' : 'Generate matrix' }}
+                  {{ t(showMatrix ? 'products.matrix.hide' : 'products.matrix.show') }}
                 </button>
               }
-              <button type="button" class="btn-ghost" style="height:28px;padding:0 10px" (click)="addVariant()">+ Add variant</button>
+              <button type="button" class="btn-ghost" style="height:28px;padding:0 10px" (click)="addVariant()">+ {{ t('products.addVariant') }}</button>
             </div>
           </div>
 
           @if (showMatrix && axes.length) {
             <div class="matrix-panel">
               <div class="td-muted" style="font-size:11px;margin-bottom:10px">
-                Enter comma-separated values per axis. Every combination becomes a variant; existing ones are skipped.
+                {{ t('products.matrix.hint') }}
               </div>
               <div class="matrix-axis">
-                <label class="form-label" style="margin:0">SKU prefix</label>
-                <input class="form-input" [(ngModel)]="skuPrefix" placeholder="Leave blank to use the values alone">
+                <label class="form-label" style="margin:0">{{ t('products.matrix.skuPrefix') }}</label>
+                <input class="form-input" [(ngModel)]="skuPrefix" [placeholder]="t('products.matrix.skuPrefixPlaceholder')">
               </div>
               @if (skuPreview) {
-                <div class="td-muted" style="font-size:11px;margin:-2px 0 10px 130px">
-                  Example SKU: <strong>{{skuPreview}}</strong>
+                <div class="td-muted" style="font-size:11px;margin-block:-2px 10px;margin-inline-start:130px">
+                  {{ t('products.matrix.exampleSku') }} <strong>{{skuPreview}}</strong>
                 </div>
               }
               @for (axis of axes; track axis.key) {
                 <div class="matrix-axis">
                   <label class="form-label" style="margin:0">{{axis.label}}</label>
-                  <input class="form-input" [(ngModel)]="axis.raw" [placeholder]="'e.g. S, M, L'">
+                  <input class="form-input" [(ngModel)]="axis.raw" [placeholder]="t('products.matrix.valuesPlaceholder')">
                 </div>
               }
               <div class="matrix-foot">
                 <span class="td-muted" style="font-size:11px">
-                  {{ matrixPreviewCount ? matrixPreviewCount + ' combination(s)' : 'No values entered' }}
+                  {{ matrixPreviewCount ? t('products.matrix.combinations', { count: matrixPreviewCount }) : t('products.matrix.noValues') }}
                 </span>
                 <button type="button" class="btn-secondary" style="height:30px;padding:0 12px" (click)="generateMatrix()" [disabled]="!matrixPreviewCount">
-                  Generate
+                  {{ t('products.matrix.generate') }}
                 </button>
               </div>
               @if (matrixError()) { <div style="color:var(--color-error);font-size:12px;margin-top:8px">{{matrixError()}}</div> }
@@ -181,22 +182,22 @@
           }
 
           @if (loadingDetail()) {
-            <div class="td-muted" style="font-size:12px;padding:12px 0">Loading variants…</div>
+            <div class="td-muted" style="font-size:12px;padding:12px 0">{{ t('products.loadingVariants') }}</div>
           } @else {
             <div class="variant-scroll">
               <table class="variant-table">
                 <thead>
                   <tr>
-                    <th style="width:58px" title="The variant shown on the products list and used at checkout by default">Default</th>
-                    <th>SKU</th>
-                    <th>Barcode</th>
+                    <th style="width:58px" [title]="t('products.variant.defaultHint')">{{ t('products.variant.default') }}</th>
+                    <th>{{ t('fields.sku') }}</th>
+                    <th>{{ t('fields.barcode') }}</th>
                     @for (attribute of getCategoryAttributes(editingProduct.category); track attribute.key) {
                       <th>{{attribute.label}}</th>
                     }
-                    <th style="width:82px">Cost</th>
-                    <th style="width:82px">Price</th>
-                    <th style="width:56px" title="Inactive variants stop being sellable but keep their stock and history">Sellable</th>
-                    <th style="width:44px" title="Remove from this product"></th>
+                    <th style="width:82px">{{ t('fields.cost') }}</th>
+                    <th style="width:82px">{{ t('fields.price') }}</th>
+                    <th style="width:56px" [title]="t('products.variant.sellableHint')">{{ t('products.variant.sellable') }}</th>
+                    <th style="width:44px" [title]="t('products.variant.removeHint')"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -205,9 +206,9 @@
                       <td>
                         <input type="radio" name="primaryVariant" [checked]="variant.isPrimary"
                                (change)="setPrimaryVariant($index)"
-                               [title]="'Make ' + (variant.sku || 'this variant') + ' the default for this product'">
+                               [title]="t('products.variant.makeDefault', { sku: variant.sku || t('products.variant.thisVariant') })">
                       </td>
-                      <td><input class="form-input variant-input" [(ngModel)]="variant.sku" [ngModelOptions]="{standalone:true}" placeholder="SKU"></td>
+                      <td><input class="form-input variant-input" [(ngModel)]="variant.sku" [ngModelOptions]="{standalone:true}" [placeholder]="t('fields.sku')"></td>
                       <td><input class="form-input variant-input" [(ngModel)]="variant.barcode" [ngModelOptions]="{standalone:true}" placeholder="—"></td>
                       @for (attribute of getCategoryAttributes(editingProduct.category); track attribute.key) {
                         <td>
@@ -219,10 +220,10 @@
                       <td><input class="form-input variant-input" type="number" [(ngModel)]="variant.sellingPrice" [ngModelOptions]="{standalone:true}"></td>
                       <td style="text-align:center">
                         <input type="checkbox" [(ngModel)]="variant.isActive" [ngModelOptions]="{standalone:true}"
-                               title="Uncheck to stop selling this variant without losing its stock or history">
+                               [title]="t('products.variant.sellableToggleHint')">
                       </td>
                       <td>
-                        <button type="button" class="btn-ghost" style="height:26px;padding:0 7px" (click)="removeVariant($index)" title="Remove variant">✕</button>
+                        <button type="button" class="btn-ghost" style="height:26px;padding:0 7px" (click)="removeVariant($index)" [title]="t('products.variant.remove')" [attr.aria-label]="t('products.variant.remove')">✕</button>
                       </td>
                     </tr>
                   }
@@ -230,42 +231,40 @@
               </table>
             </div>
             <div class="td-muted" style="font-size:11px;margin-top:6px">
-              <strong>Default</strong> is the variant shown on the products list.
-              <strong>Sellable</strong> off keeps a variant's stock and history but stops it being sold.
-              Removing a saved variant deactivates it rather than deleting it.
+              {{ t('products.variant.footnote') }}
             </div>
           }
         </div>
 
         <div class="form-group">
-          <label class="form-label">Images</label>
+          <label class="form-label">{{ t('products.media.title') }}</label>
           @if (!editingProduct.id) {
-            <div class="td-muted" style="font-size:12px">Save the product first, then reopen it to add images.</div>
+            <div class="td-muted" style="font-size:12px">{{ t('products.media.saveFirst') }}</div>
           } @else {
             @if (media().length) {
               <div class="media-grid">
                 @for (image of media(); track image.id) {
                   <div class="media-tile" [class.is-primary]="image.isPrimary">
                     <img [src]="mediaUrl(image.url)" [alt]="editingProduct.name">
-                    @if (image.isPrimary) { <span class="media-badge">Primary</span> }
+                    @if (image.isPrimary) { <span class="media-badge">{{ t('products.media.primary') }}</span> }
                     <div class="media-actions">
                       @if (!image.isPrimary) {
-                        <button type="button" class="btn-ghost" (click)="makePrimary(image)" [disabled]="mediaBusy()" title="Use as thumbnail">★</button>
+                        <button type="button" class="btn-ghost" (click)="makePrimary(image)" [disabled]="mediaBusy()" [title]="t('products.media.makePrimary')" [attr.aria-label]="t('products.media.makePrimary')">★</button>
                       }
-                      <button type="button" class="btn-ghost" (click)="removeImage(image)" [disabled]="mediaBusy()" title="Delete image">✕</button>
+                      <button type="button" class="btn-ghost" (click)="removeImage(image)" [disabled]="mediaBusy()" [title]="t('products.media.delete')" [attr.aria-label]="t('products.media.delete')">✕</button>
                     </div>
                   </div>
                 }
               </div>
             } @else {
-              <div class="td-muted" style="font-size:12px;margin-bottom:8px">No images yet.</div>
+              <div class="td-muted" style="font-size:12px;margin-bottom:8px">{{ t('products.media.empty') }}</div>
             }
 
             <label class="media-upload">
               <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" (change)="onFileSelected($event)" [disabled]="mediaBusy()" hidden>
-              <span>{{ mediaBusy() ? 'Uploading…' : '+ Upload image' }}</span>
+              <span>{{ mediaBusy() ? t('products.media.uploading') : '+ ' + t('products.media.upload') }}</span>
             </label>
-            <div class="td-muted" style="font-size:11px;margin-top:6px">JPG, PNG, WebP or GIF · up to 5 MB. The first image becomes the thumbnail.</div>
+            <div class="td-muted" style="font-size:11px;margin-top:6px">{{ t('products.media.hint') }}</div>
             @if (mediaError()) { <div class="error-msg" style="color:var(--color-error);margin-top:8px">{{mediaError()}}</div> }
           }
         </div>
@@ -274,9 +273,10 @@
         <div class="error-msg" style="margin:0 24px;color:var(--color-error)">{{error()}}</div>
       }
       <div class="modal-footer">
-        <button class="btn-secondary" (click)="closeModal()">Cancel</button>
-        <button class="btn-primary" (click)="save()" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save Product' }}</button>
+        <button class="btn-secondary" (click)="closeModal()">{{ t('common.cancel') }}</button>
+        <button class="btn-primary" (click)="save()" [disabled]="saving()">{{ saving() ? t('common.saving') : t('products.save') }}</button>
       </div>
     </div>
   </div>
 }
+</ng-container>

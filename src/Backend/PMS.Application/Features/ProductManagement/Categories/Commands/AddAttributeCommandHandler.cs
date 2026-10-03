@@ -1,9 +1,11 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Features.ProductManagement.Common;
 using PMS.Application.Interfaces;
 using PMS.Domain.Entities;
+using PMS.SharedKernel.Common;
 
 namespace PMS.Application.Features.ProductManagement.Commands;
 
@@ -26,10 +28,10 @@ public class AddAttributeCommandHandler : IRequestHandler<AddAttributeCommand, b
     public async Task<bool> Handle(AddAttributeCommand request, CancellationToken ct)
     {
         var category = await _categories.Query().FirstOrDefaultAsync(c => c.Id == request.CategoryId, ct)
-            ?? throw new InvalidOperationException("Category not found.");
+            ?? throw new NotFoundException(ErrorCodes.Category.NotFound, "Category not found.");
 
         var key = AttributeKey.Normalize(request.Key);
-        if (string.IsNullOrEmpty(key)) throw new InvalidOperationException("Attribute key is required.");
+        if (string.IsNullOrEmpty(key)) throw new BusinessRuleException(ErrorCodes.Category.AttributeKeyRequired, "Attribute key is required.");
 
         var exists = await _attributes.Query().AnyAsync(a => a.CategoryId == category.Id && a.Key == key, ct);
         if (exists) return true;

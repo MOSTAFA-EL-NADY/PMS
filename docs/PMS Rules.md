@@ -5,6 +5,7 @@
 Multi-tenant SaaS platform for retail POS, inventory management, product catalog, reporting, and multi-store operations. Multiple independent clients (tenants) share a single hosted deployment; each tenant manages their own stores, products, and data in isolation.
 Stack: .NET 10 Web API (C#) backend, Angular 20 (TypeScript) frontend, PostgreSQL database.
 Architecture: Clean Architecture, ACID compliance, cloud-agnostic (IIS, Azure, AWS), shared-database multi-tenancy with TenantID isolation.
+Languages: **bilingual UI — English and Arabic (RTL)**, per-user language preference; user data accepted in any language.
 
 ## Features
 
@@ -21,6 +22,7 @@ Architecture: Clean Architecture, ACID compliance, cloud-agnostic (IIS, Azure, A
 10. **Integrations** — Accounting (tax/VAT), eCommerce sync (Shopify/WooCommerce), payment gateways, email/SMS, analytics (Power BI/Looker)
 11. **Security** — RBAC, audit logs, secure login/sessions, backup/recovery, tenant data isolation
 12. **Cloud/Mobile/Offline** — Cloud dashboard, mobile app for managers, offline POS with auto-sync
+13. **Localization** — English + Arabic (RTL) across every screen; per-user language (saved on the user, switchable anytime); API returns error codes the UI translates; locale-aware dates/numbers/currency (Western digits in Arabic); user data stored as entered in any language. **Mandatory for every feature — see "Localization Rules" below.**
 
 ## Tech Stack
 
@@ -61,9 +63,22 @@ Business rules
 
 ### Error Handling Strategy
 - Use centralized exception middleware.
-- Return consistent error response.
+- Return consistent error response: `{ success: false, errors: [{ code, devMessage, field?, params? }] }`.
+- Errors carry a **code** from `ErrorCodes` (e.g. `PRODUCT.SKU_TAKEN`) that the UI translates; `devMessage` is English for logs only and is never shown to users.
+- Business rules throw `BusinessRuleException` (400) / `NotFoundException` (404); unknown failures return `COMMON.UNEXPECTED` (500).
 - Never expose stack trace in production.
 - Log all unhandled exceptions.
+
+### Localization Rules (mandatory for every feature)
+PMS is bilingual (English + Arabic RTL). A feature is **not done** until it is fully localized:
+- **API:** no user-facing text — every failure is an `ErrorCodes` code (+ params); statuses/types/reasons are stable codes; amounts are numbers and dates ISO/UTC.
+- **Data:** never translated; accept **any script** (no `a-z`-only validation — use Unicode classes `\p{L}\p{M}\p{N}`).
+- **UI text:** every label, button, placeholder, tooltip, aria-label and message is a translation key present in both `en.json` and `ar.json`.
+- **Formatting:** dates/numbers/money/percents only through the locale pipes (`appDate`, `appNumber`, `money`, `appPercent`) — tenant currency, Western digits in Arabic.
+- **RTL:** CSS logical properties only (`*-inline-start/end`), directional icons flip (`flip-rtl`), emails/phones stay LTR.
+- **Language:** per user (`Users.PreferredLanguage`), not per tenant. Printed receipts are English-only; reports follow the user's language.
+- **Tests:** `npm run i18n:check`, plus the Playwright suite — add new screens/dialogs to the localization audit and the feature flow (with Arabic data) to the feature tests.
+- Full checklist: `PMS_Memory/01 Architecture/Localization.md`.
 
 ### Database
 - PostgreSQL — ACID, 20k+ SKUs, heavy indexing (SKU, Barcode, CustomerID); JSONB where useful for flexible metadata
@@ -76,6 +91,8 @@ Business rules
 - UI: Angular Material / PrimeNG / Tailwind CSS — dark theme, minimalist, Square/Clover POS inspired
 - NgRx — state management (cart, session, store context)
 - Lazy loading — POS module loads first and fast
+- Transloco — i18n (English + Arabic), RTL via CSS logical properties, `Intl`-based formatting
+- Playwright — end-to-end tests, including a localization audit of every screen in both languages
 
 ### Offline Strategy
 - IndexedDB (Angular service) — local transactional storage
@@ -134,7 +151,7 @@ PMS.sln
 
 ### Org & Users (Tenant-Scoped)
 - **Stores** (StoreID PK, **TenantID FK**, Name, Address, IsActive, IsWarehouse) — belongs to Tenant
-- **Users** (UserID PK, **TenantID FK**, StoreID FK nullable, Username, Email, HashedPassword, RoleID FK, IsActive) — `(TenantID, StoreID)` composite FK
+- **Users** (UserID PK, **TenantID FK**, StoreID FK nullable, Username, Email, HashedPassword, RoleID FK, IsActive, **PreferredLanguage** `en`/`ar`) — `(TenantID, StoreID)` composite FK; language is per user
 - **Roles** (RoleID PK, **TenantID FK nullable**, RoleName, IsSystemRole) — RBAC; permissions normalized (not JSON)
 - **Permissions** (PermissionID PK, Key Unique, Description) — system-wide reference data
 - **RolePermissions** (RoleID FK, PermissionID FK) — composite PK
@@ -229,6 +246,9 @@ Settings > Users → Add New User (Name, Email, Password) → Assign Role (RBAC 
 ### Offline Sync
 Connection lost → POS functional, transactions flagged OFFLINE → Sale written to local IndexedDB → Connection restored → Batch upload to .NET API → Central ACID reconciliation → OFFLINE flag cleared → Dashboards updated
 
+### Language Selection
+Language switcher (topbar, login, register) → UI flips English ⇄ Arabic (RTL) instantly, data unchanged → while signed in, saved to the user's profile → signing in on any device applies the user's saved language; before sign-in the device remembers the last choice (fallback: browser language)
+
 ## Styling Guidelines
 
 ### Dark Theme Color Palette
@@ -240,7 +260,7 @@ Connection lost → POS functional, transactions flagged OFFLINE → Sale writte
 - Accents: Teal `#14b8a6`, Orange `#f97316`, Pink `#ec4899`, Blue `#3b82f6`
 
 ### Typography
-- Font: Inter (400, 500, 600, 700)
+- Font: Inter (400, 500, 600, 700) + IBM Plex Sans Arabic for Arabic glyphs
 - Page title: 24px/700 | Section: 18px/600 | Card: 16px/600 | Body: 14px/400
 - **POS totals: 32px/700** (critical) | Labels: 12px/400 Muted | Nav/Button: 14px/500
 
@@ -266,7 +286,13 @@ Connection lost → POS functional, transactions flagged OFFLINE → Sale writte
 - Barcode input: dedicated, auto-focus, resolves to variant
 - Status badges: In stock=Success, Low=Warning, Out=Danger
 
+### RTL (Arabic)
+- Whole layout mirrors under `dir="rtl"`: sidebar on the right, accent borders on the inline-start side
+- CSS logical properties only — never `left`/`right`; directional icons flip
+- Leave room for longer labels in either language
+
 ### Accessibility
 - WCAG AA (4.5:1 contrast)
 - Keyboard-operable POS
+- `aria-label`s are translated like any other text
 - ARIA labels for icons and status updates

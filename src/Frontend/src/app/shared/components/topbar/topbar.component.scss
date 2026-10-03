@@ -1,5 +1,5 @@
 .topbar {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  position: fixed; top: 0; inset-inline-start: 0; inset-inline-end: 0; z-index: 200;
   height: var(--topbar-height); display: flex; align-items: center; gap: 16px;
   padding: 0 24px;
   background: rgba(12, 12, 20, 0.85);
@@ -29,7 +29,7 @@
   &:hover { color: var(--text-primary); background: rgba(255,255,255,0.04); }
 }
 .notif-dot {
-  position: absolute; top: 8px; right: 8px;
+  position: absolute; top: 8px; inset-inline-end: 8px;
   width: 8px; height: 8px;
   background: var(--color-error); border-radius: 50%;
   border: 2px solid rgba(12, 12, 20, 0.85);
