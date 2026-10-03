@@ -16,7 +16,7 @@ Controllers, currently:
 - `InventoryController` — `GET /` (paged list), `GET /stockable`, `POST /adjust`, `POST /transfer`
 - `StoreController` — store listing
 - `UserController`, `ReportController` — **stub/minimal**, no real logic yet
-- `PosController` — **empty class, no endpoints at all** (checkout is not started on the backend)
+- `PosController` — `GET /api/pos/items/scan` (barcode/SKU) and `GET /api/pos/items` (paged grid with per-store stock); checkout not built yet — see [[POS & Checkout]]
 
 Also: `ProgramDiExtensions.cs` (DI wiring), `Middleware/ExceptionHandlingMiddleware.cs` (centralized exception handling → unified `ApiResponse<T>`), `Services/HttpTenantContext.cs` (resolves tenant from the HTTP/JWT context).
 

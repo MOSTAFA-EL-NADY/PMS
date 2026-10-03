@@ -25,7 +25,7 @@ tags:
 | [[Product Catalog]] | 🟢 | 🟢 | core CRUD + media + variant matrix done; barcode generator still a gap |
 | [[Multi-Tenancy]] (auth/register/login) | 🟢 | 🟢 | |
 | [[Inventory Management]] | 🟢 | 🟢 | reorder *alerts* and bulk import still missing; transfer history + reorder-point editing done |
-| [[POS & Checkout]] | 🔴 | 🟠 | `PosController` is an empty class |
+| [[POS & Checkout]] | 🟡 | 🟠 | step 1 done: sales tables (`AddSalesAndPos`) + item scan/search endpoints; checkout, cart wiring, receipts not built |
 | [[Pricing, Discounts & Promotions]] | 🔴 | 🟠 | |
 | [[Returns & Refunds]] | 🔴 | 🟠 | |
 | [[CRM & Loyalty]] | 🔴 | 🟠 | |
@@ -61,6 +61,9 @@ tags:
 - **E2E (Playwright, `src/Frontend/e2e`)**: 13 tests — a localization audit that renders every route + dialog in en and ar and fails on untranslated text or raw keys (data allow-listed), a scanner self-test, and an Arabic-data walkthrough of every implemented feature (register, categories/attributes, product variant matrix, stores, inventory add/adjust/transfer/history/reorder, translated server+client errors, per-user language across reload and re-login). Runs against the real API + Postgres; creates throwaway `e2e-*@example.test` tenants in the dev DB
 - Backend tests: `dotnet test` runs 52 (20 unit + 32 integration, incl. multilingual-data round-trips). Integration tests use `CustomWebApplicationFactory` against a Testing env where the seeder does **not** run, so each test creates its own category/products
 - ⚠️ **Integration tests run on EF Core InMemory, which enforces no FKs and no unique indexes.** Anything whose correctness depends on a DB constraint (tenant FKs, unique SKU/barcode, unique attribute values) is *not* covered by `dotnet test` and must be asserted another way — either explicitly in the test, or via `DbScripts/VerifyTenantIsolation.sql` against real Postgres. A test that "passes" here is not evidence the constraint works.
+
+## Excel roll-up
+`PMS-Project-Status.xlsx` (repo root) is a formatted roll-up of this note for stakeholders: a Dashboard with overall %, per-module progress and a chart; a Feature Status sheet with one row per feature (79 rows, Backend/Frontend dropdowns, formulas that recalculate); Risks & Caveats; and a Legend. **This note stays the authority** — the workbook is generated from it, so if they disagree, fix this note and regenerate.
 
 ## How to use this note
 Before telling the user or writing code that assumes a feature "already exists," check this table. If you implement or discover a change to any row here, **update this file** — it's the one note in the vault meant to be edited frequently rather than treated as a stable reference.

@@ -5,7 +5,7 @@ status: not-started-backend
 
 # POS & Checkout
 
-**Status: 🔴 backend not started, frontend is a mock UI shell.** `PosController` is an empty class with zero endpoints. `features/pos/pos.component.ts` reads from `StaticDataService`. This is the highest-priority gap — POS is the product's primary value prop and is supposed to load first (see [[Frontend Architecture]]).
+**Status: 🟡 backend started (step 1: schema + item lookup done), frontend is a mock UI shell.** `PosController` has scan/search endpoints; checkout is not built yet. `features/pos/pos.component.ts` reads from `StaticDataService`. This is the highest-priority gap — POS is the product's primary value prop and is supposed to load first (see [[Frontend Architecture]]).
 
 ## Spec (from `docs/PMS Rules.md`, `product_management_user_flow.md`)
 Fast, intuitive checkout: barcode/SKU scan (with variant-selection modal when needed) → cart with qty +/- → optional discount/promo → payment (cash/card/wallet, large buttons) → PAID + Sale ID → digital receipt (email/SMS). See [[Core User Flows]] Flow 1 for the full step table.
@@ -13,11 +13,11 @@ Fast, intuitive checkout: barcode/SKU scan (with variant-selection modal when ne
 Offline: if connectivity drops mid-transaction, POS stays functional, sale is flagged OFFLINE and written to local IndexedDB, then batch-synced centrally on reconnect (see [[Offline Sync]]).
 
 ## What needs to be built (backend)
-- Tables: `SalesOrders`, `SalesOrderLines`, `Payments`, `PaymentMethods`, `TaxRates` (see [[Database Schema]] §4) — no migration exists yet
+- ~~Tables~~ ✅ done in step 1 (no `PaymentMethods` table — method is a code enum)
 - `CheckoutCommand` (or similar) that, in a **single ACID transaction**: inserts SalesOrders + SalesOrderLines + Payments, decrements `InventoryStock.QuantityOnHand` with optimistic concurrency, writes an `InventoryAuditLog` row with `TransactionType = Sale`
 - On concurrency conflict (two cashiers selling the last unit): rollback, prompt cashier to re-scan/reconfirm — do not silently oversell
 - `ProcessOfflineSaleCommand` / a `/pos/sync` endpoint for the offline reconciliation batch (see [[Offline Sync]])
-- Wire real payment method / multi-payment support (a sale can split cash+card — `Payments` supports multiple rows per order)
+- Multi-payment support (a sale can split cash+card — `Payments` supports multiple rows per order; method is `PaymentMethod` enum)
 
 ## What needs to be built (frontend)
 - Real cart state (currently no NgRx store exists anywhere in the app — see [[Frontend Architecture]]); a signal-based cart service is the pragmatic near-term choice given the codebase's current pattern, unless/until NgRx is actually introduced
@@ -30,6 +30,24 @@ Offline: if connectivity drops mid-transaction, POS stays functional, sale is fl
 - Returns are a separate flow, not a negative-quantity sale — see [[Returns & Refunds]]
 - `SalesOrders` has no payment-method column on the header; `Payments` is the sole record of how an order was paid
 - Explicit DB transaction required — this is non-negotiable per [[Coding Rules & Conventions]] ("Explicit transactions required for Sales, Returns, and Stock Adjustments")
+
+## Step 1 — ✅ done (branch `feature/pos-checkout`): schema + item lookup
+- **Tables** (migration `AddSalesAndPos`): `SalesOrders`, `SalesOrderLines`, `Payments`, `TaxRates`. Guid PKs (device-generated ids sync without remapping), composite `(TenantID, …)` FKs, tenant query filters. Totals `numeric(18,2)`, unit prices `(18,4)`, rates `(7,4)`.
+  - `SalesOrderLine` **snapshots** `ProductName`, `Sku`, `TaxRatePercent` — receipts/history survive renames and rate edits. `TaxRateId` is nullable (untaxed lines).
+  - `SalesOrder.CustomerId` is a nullable column with **no FK yet** (Customers table comes with CRM).
+  - **Payment method is a fixed code enum** `PaymentMethod { Cash, Card, Wallet }` on `Payments.Method` — **no `PaymentMethods` table** (product decision, 2026-10-03). `Payment.TenderedAmount` (cash handed over) and `Reference` (card/wallet terminal id).
+  - `OrderStatus` now `Completed, PendingSync, Returned, PartiallyReturned, Voided` (append-only to keep stored ints stable).
+- **Endpoints** (`PosController`, `[Authorize]`, handlers in `Features/SalesAndPos/Queries/`):
+  - `GET /api/pos/items/scan?storeId&code` — exact barcode, or case-insensitive SKU (barcode wins). 404 `POS.ITEM_NOT_FOUND` (param `code`).
+  - `GET /api/pos/items?storeId&search&category&page&pageSize` — paged grid; search by name (any language), SKU or barcode.
+  - Both return `PosItemDto` with **stock at that store** (`onHand`, `stockStatus` code `in-stock`/`low`/`out` — same thresholds as inventory) and attribute values. Only **sellable** items: active variant of an active, non-draft product (`PosItemProjection.Sellable`). Inactive or other-tenant store → 404 `STORE.NOT_FOUND`.
+- **Tests:** `PosEndpointsTests` (8, incl. Arabic data, per-store stock, draft exclusion, tenant isolation) + smoke-tested against real PostgreSQL.
+
+## Next steps
+2. **Checkout** — `CheckoutCommand` in one transaction: order + lines + payments, decrement `InventoryStock` (xmin concurrency → `COMMON.CONCURRENCY_CONFLICT`), `InventoryAuditLog` `Sale` rows; tax resolution (which `TaxRate` applies to a line — decide: per product, or tenant default); human-readable order number; new `SALE.*` / `PAYMENT.*` error codes.
+3. Wire `pos.component.ts` to `pos.api.ts` (scan + grid + checkout) and add the cart store (NgRx per CLAUDE.md).
+4. Receipt (English-only print view) and void.
+5. Tests: backend + Playwright POS flow with Arabic data.
 
 ## Localization
 The mock POS screen is already fully en/ar (cart, totals, payment modal, success screen). When the real POS is built, follow the [[Localization]] checklist, plus:

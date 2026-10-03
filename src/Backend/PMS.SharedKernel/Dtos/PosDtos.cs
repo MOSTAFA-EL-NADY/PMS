@@ -1,0 +1,22 @@
+namespace PMS.SharedKernel.Dtos;
+
+/// <summary>
+/// A sellable variant as the POS sees it: price and stock at ONE store. Names, category and
+/// attribute values are data (any language); <see cref="StockStatus"/> is a code
+/// (`in-stock` / `low` / `out`) translated by the UI.
+/// </summary>
+public class PosItemDto
+{
+    public Guid VariantId { get; set; }
+    public Guid ProductId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Sku { get; set; } = string.Empty;
+    public string? Barcode { get; set; }
+    public string Category { get; set; } = string.Empty;
+    public decimal Price { get; set; }
+    /// <summary>On hand at the requested store; 0 when the variant has never been stocked there.</summary>
+    public int OnHand { get; set; }
+    public string StockStatus { get; set; } = "out";
+    public Dictionary<string, string> AttributeValues { get; set; } = new();
+    public string? ImageUrl { get; set; }
+}

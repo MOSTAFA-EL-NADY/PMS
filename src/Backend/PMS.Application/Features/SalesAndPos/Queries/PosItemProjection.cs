@@ -1,0 +1,63 @@
+using Microsoft.EntityFrameworkCore;
+using PMS.Domain.Entities;
+using PMS.Domain.Enums;
+using PMS.SharedKernel.Dtos;
+
+namespace PMS.Application.Features.SalesAndPos.Queries;
+
+/// <summary>
+/// The one place that decides what's sellable at the POS and how an item is shaped, shared by
+/// scan and search so the two can't drift apart.
+/// </summary>
+internal static class PosItemProjection
+{
+    /// <summary>Active variants of active, published (non-draft) products.</summary>
+    public static IQueryable<ProductVariant> Sellable(this IQueryable<ProductVariant> variants)
+        => variants.Where(v => v.IsActive && v.Product!.IsActive && v.Product.Status == ProductStatus.Active);
+
+    public static async Task<List<PosItemDto>> ToPosItemsAsync(
+        this IQueryable<ProductVariant> variants, Guid storeId, CancellationToken ct)
+    {
+        var rows = await variants
+            .Select(v => new
+            {
+                v.Id,
+                v.ProductId,
+                Name = v.Product!.Name,
+                v.Sku,
+                v.Barcode,
+                Category = v.Product.Category!.Name,
+                v.SellingPrice,
+                Stock = v.Stocks.Where(s => s.StoreId == storeId)
+                    .Select(s => new { s.QuantityOnHand, s.ReorderPoint })
+                    .FirstOrDefault(),
+                // Same ordering as the catalog (by attribute label), so badges read consistently.
+                Attrs = v.AttributeMap
+                    .OrderBy(m => m.Value!.Attribute!.Label)
+                    .Select(m => new { m.Value!.Attribute!.Key, m.Value.ValueName }).ToList(),
+                ImageUrl = v.Product.Media.Where(m => m.IsPrimary).Select(m => m.Url).FirstOrDefault()
+            })
+            .ToListAsync(ct);
+
+        return rows.Select(r =>
+        {
+            var onHand = r.Stock?.QuantityOnHand ?? 0;
+            var reorderPoint = r.Stock?.ReorderPoint ?? 0;
+            return new PosItemDto
+            {
+                VariantId = r.Id,
+                ProductId = r.ProductId,
+                Name = r.Name,
+                Sku = r.Sku,
+                Barcode = r.Barcode,
+                Category = r.Category,
+                Price = r.SellingPrice,
+                OnHand = onHand,
+                // Same thresholds as the inventory screen.
+                StockStatus = onHand <= 0 ? "out" : onHand <= reorderPoint ? "low" : "in-stock",
+                AttributeValues = r.Attrs.GroupBy(a => a.Key).ToDictionary(g => g.Key, g => g.First().ValueName),
+                ImageUrl = r.ImageUrl
+            };
+        }).ToList();
+    }
+}

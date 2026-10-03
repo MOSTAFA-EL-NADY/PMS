@@ -27,7 +27,7 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 
 | # | Feature / Module | Backend | Frontend | Target Phase | Notes | Localization requirements when built |
 |---|---|---|---|---|---|---|
-| 1 | POS / Checkout (cart, scan, pay, complete sale) | Not started | Mock | Phase 4 | SalesOrders, SalesOrderLines, Payments, PaymentMethods tables + checkout (ACID stock decrement). `pos` screen uses StaticDataService. | On-screen POS in cashier's language; **printed receipts English-only**; payment methods/statuses as codes; checkout failures as `ErrorCodes`; product search works on any-language names |
+| 1 | POS / Checkout (cart, scan, pay, complete sale) | Partial | Mock | Phase 4 | **Done:** SalesOrders, SalesOrderLines, Payments, TaxRates tables (payment method = code enum, no table) + item scan/search endpoints with per-store stock. **Left:** checkout (ACID stock decrement), cart wiring, receipts, void. `pos` screen uses StaticDataService. | On-screen POS in cashier's language; **printed receipts English-only**; payment methods/statuses as codes; checkout failures as `ErrorCodes`; product search works on any-language names |
 | 2 | Tax (VAT) | Not started | Not started | Phase 4 | TaxRates table; per-line tax + SalesOrders.TaxTotal. | Tax names are data; rates via `appPercent`, amounts via `money` |
 | 3 | Discounts & Promotions | Not started | Mock | Phase 5 | Discounts, Promotions tables; `pricing` screen is mock. | Promo type/status as codes (`pricing.type.*`, `pricing.status.*`); offer text composed from keys, never concatenated English; coupon errors as codes |
 | 4 | Returns & Refunds | Not started | Mock | Phase 4/5 | Returns, ReturnLines; restock + refund flow. `returns` screen is mock. | Reasons/conditions as fixed codes (`returns.reasons.*`, `returns.conditions.*`) + free-text note as data |
@@ -71,7 +71,7 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 
 ### Summary counts
 - Not-implemented features (core): **14**
-- Backend not started: **12**
+- Backend not started: **11** (POS backend partial)
 - Frontend mock / not started: **14** (all mock screens already localized)
 - Partial gaps in done modules: **5**
 - Cross-cutting / ops items: **6**

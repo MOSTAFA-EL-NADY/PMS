@@ -107,6 +107,9 @@
       "NOT_FOUND": "Store not found.",
       "NAME_TAKEN": "A store named \"{{ name }}\" already exists.",
       "LAST_ACTIVE_STORE": "You can't deactivate your only active store."
+    },
+    "POS": {
+      "ITEM_NOT_FOUND": "No product matches \"{{ code }}\"."
     }
   },
   "auth": {

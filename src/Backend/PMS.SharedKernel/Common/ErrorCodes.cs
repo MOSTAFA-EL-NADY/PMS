@@ -87,6 +87,12 @@ public static class ErrorCodes
         public const string ReorderPointNegative = "INVENTORY.REORDER_POINT_NEGATIVE";
     }
 
+    public static class Pos
+    {
+        /// <summary>A scanned/typed barcode or SKU matched no sellable variant. Param: code.</summary>
+        public const string ItemNotFound = "POS.ITEM_NOT_FOUND";
+    }
+
     public static class Store
     {
         public const string NotFound = "STORE.NOT_FOUND";
