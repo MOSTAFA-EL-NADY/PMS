@@ -32,7 +32,7 @@ public class CategoryController : ControllerBase
     public async Task<ActionResult<ApiResponse<bool>>> Delete(Guid id, CancellationToken ct)
     {
         var ok = await _sender.Send(new DeleteCategoryCommand(id), ct);
-        return ok ? Ok(ApiResponse<bool>.Ok(true)) : NotFound(ApiResponse<bool>.Fail("Category not found."));
+        return ok ? Ok(ApiResponse<bool>.Ok(true)) : NotFound(ApiResponse<bool>.Fail(ErrorCodes.Category.NotFound, "Category not found."));
     }
 
     [HttpPost("{id:guid}/attributes")]
@@ -43,6 +43,6 @@ public class CategoryController : ControllerBase
     public async Task<ActionResult<ApiResponse<bool>>> RemoveAttribute(Guid id, string key, CancellationToken ct)
     {
         var ok = await _sender.Send(new RemoveAttributeCommand(id, key), ct);
-        return ok ? Ok(ApiResponse<bool>.Ok(true)) : NotFound(ApiResponse<bool>.Fail("Attribute not found."));
+        return ok ? Ok(ApiResponse<bool>.Ok(true)) : NotFound(ApiResponse<bool>.Fail(ErrorCodes.Category.AttributeNotFound, "Attribute not found."));
     }
 }

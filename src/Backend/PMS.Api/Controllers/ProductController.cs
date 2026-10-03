@@ -31,7 +31,7 @@ public class ProductController : ControllerBase
     {
         var result = await _sender.Send(new GetProductByIdQuery(id), ct);
         return result is null
-            ? NotFound(ApiResponse<ProductDetailDto>.Fail("Product not found."))
+            ? NotFound(ApiResponse<ProductDetailDto>.Fail(ErrorCodes.Product.NotFound, "Product not found."))
             : Ok(ApiResponse<ProductDetailDto>.Ok(result));
     }
 
@@ -46,14 +46,14 @@ public class ProductController : ControllerBase
     public async Task<ActionResult<ApiResponse<bool>>> Update(Guid id, [FromBody] SaveProductRequest request, CancellationToken ct)
     {
         var ok = await _sender.Send(new UpdateProductCommand(id, request), ct);
-        return ok ? Ok(ApiResponse<bool>.Ok(true)) : NotFound(ApiResponse<bool>.Fail("Product not found."));
+        return ok ? Ok(ApiResponse<bool>.Ok(true)) : NotFound(ApiResponse<bool>.Fail(ErrorCodes.Product.NotFound, "Product not found."));
     }
 
     [HttpDelete("{id:guid}")]
     public async Task<ActionResult<ApiResponse<bool>>> Delete(Guid id, CancellationToken ct)
     {
         var ok = await _sender.Send(new DeleteProductCommand(id), ct);
-        return ok ? Ok(ApiResponse<bool>.Ok(true)) : NotFound(ApiResponse<bool>.Fail("Product not found."));
+        return ok ? Ok(ApiResponse<bool>.Ok(true)) : NotFound(ApiResponse<bool>.Fail(ErrorCodes.Product.NotFound, "Product not found."));
     }
 
     // ---- Media ----
@@ -68,7 +68,7 @@ public class ProductController : ControllerBase
         Guid id, IFormFile file, CancellationToken ct)
     {
         if (file is null || file.Length == 0)
-            return BadRequest(ApiResponse<ProductMediaDto>.Fail("No file was uploaded."));
+            return BadRequest(ApiResponse<ProductMediaDto>.Fail(ErrorCodes.Media.FileMissing, "No file was uploaded."));
 
         await using var stream = file.OpenReadStream();
         var media = await _sender.Send(
@@ -81,13 +81,13 @@ public class ProductController : ControllerBase
     public async Task<ActionResult<ApiResponse<bool>>> SetPrimaryMedia(Guid mediaId, CancellationToken ct)
     {
         var ok = await _sender.Send(new SetPrimaryProductMediaCommand(mediaId), ct);
-        return ok ? Ok(ApiResponse<bool>.Ok(true)) : NotFound(ApiResponse<bool>.Fail("Image not found."));
+        return ok ? Ok(ApiResponse<bool>.Ok(true)) : NotFound(ApiResponse<bool>.Fail(ErrorCodes.Media.NotFound, "Image not found."));
     }
 
     [HttpDelete("media/{mediaId:guid}")]
     public async Task<ActionResult<ApiResponse<bool>>> DeleteMedia(Guid mediaId, CancellationToken ct)
     {
         var ok = await _sender.Send(new DeleteProductMediaCommand(mediaId), ct);
-        return ok ? Ok(ApiResponse<bool>.Ok(true)) : NotFound(ApiResponse<bool>.Fail("Image not found."));
+        return ok ? Ok(ApiResponse<bool>.Ok(true)) : NotFound(ApiResponse<bool>.Fail(ErrorCodes.Media.NotFound, "Image not found."));
     }
 }

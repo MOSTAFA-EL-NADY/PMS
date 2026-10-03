@@ -1,9 +1,11 @@
 using System.Text.RegularExpressions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Interfaces;
 using PMS.Domain.Entities;
+using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 
 namespace PMS.Application.Features.Identity.Commands;
@@ -33,7 +35,7 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
 
         // Globally-unique email guard (ignore tenant filter — no tenant context yet).
         if (await _users.Query().IgnoreQueryFilters().AnyAsync(u => u.Email == r.Email.Trim().ToLower(), ct))
-            throw new InvalidOperationException("An account with this email already exists.");
+            throw new BusinessRuleException(ErrorCodes.Auth.EmailTaken, "An account with this email already exists.");
 
         var slug = await GenerateUniqueSlugAsync(r.OrganizationName, ct);
 
@@ -70,6 +72,9 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
             Username = string.IsNullOrWhiteSpace(r.FullName) ? r.Email.Trim() : r.FullName!.Trim(),
             Email = r.Email.Trim().ToLower(),
             PasswordHash = _hasher.Hash(r.Password),
+            PreferredLanguage = string.IsNullOrWhiteSpace(r.PreferredLanguage)
+                ? SupportedLanguages.Default
+                : r.PreferredLanguage.Trim().ToLowerInvariant(),
             IsActive = true
         };
         await _users.AddAsync(user, ct);
@@ -85,7 +90,8 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
             User = new UserDto
             {
                 Id = user.Id, Username = user.Username, Email = user.Email, Role = adminRole.Name,
-                TenantId = tenant.Id, TenantName = tenant.Name, StoreId = store.Id
+                TenantId = tenant.Id, TenantName = tenant.Name, StoreId = store.Id,
+                PreferredLanguage = user.PreferredLanguage
             }
         };
     }

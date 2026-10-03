@@ -1,10 +1,12 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Features.ProductManagement.Common;
 using PMS.Application.Interfaces;
 using PMS.Domain.Entities;
 using PMS.Domain.Enums;
+using PMS.SharedKernel.Common;
 
 namespace PMS.Application.Features.ProductManagement.Commands;
 
@@ -31,7 +33,8 @@ public class CreateProductCommandHandler : IRequestHandler<CreateProductCommand,
     {
         var r = request.Request;
         var category = await _categories.Query().FirstOrDefaultAsync(c => c.Name == r.Category, ct)
-            ?? throw new InvalidOperationException($"Category '{r.Category}' not found.");
+            ?? throw new BusinessRuleException(ErrorCodes.Category.NotFound,
+                $"Category '{r.Category}' not found.", ("category", r.Category));
 
         var product = new Product
         {

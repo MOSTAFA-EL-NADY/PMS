@@ -1,0 +1,96 @@
+namespace PMS.SharedKernel.Common;
+
+/// <summary>
+/// Catalogue of every error code the API can return. Each value is a translation key the frontend
+/// must define in <c>assets/i18n/{lang}.json</c> under <c>errors</c> — adding a code here without a
+/// translation shows the generic fallback. Codes are a public contract: rename only with the UI.
+/// </summary>
+public static class ErrorCodes
+{
+    public static class Common
+    {
+        public const string Unexpected = "COMMON.UNEXPECTED";
+        public const string ConcurrencyConflict = "COMMON.CONCURRENCY_CONFLICT";
+        public const string MalformedRequest = "COMMON.MALFORMED_REQUEST";
+    }
+
+    /// <summary>Generic field rules produced by FluentValidation's built-in validators.</summary>
+    public static class Validation
+    {
+        public const string Required = "VALIDATION.REQUIRED";
+        public const string MustBeEmpty = "VALIDATION.MUST_BE_EMPTY";
+        public const string MaxLength = "VALIDATION.MAX_LENGTH";
+        public const string MinLength = "VALIDATION.MIN_LENGTH";
+        public const string ExactLength = "VALIDATION.EXACT_LENGTH";
+        public const string LengthRange = "VALIDATION.LENGTH_RANGE";
+        public const string Email = "VALIDATION.EMAIL";
+        public const string GreaterThan = "VALIDATION.GREATER_THAN";
+        public const string GreaterThanOrEqual = "VALIDATION.GREATER_THAN_OR_EQUAL";
+        public const string LessThan = "VALIDATION.LESS_THAN";
+        public const string LessThanOrEqual = "VALIDATION.LESS_THAN_OR_EQUAL";
+        public const string Equal = "VALIDATION.EQUAL";
+        public const string NotEqual = "VALIDATION.NOT_EQUAL";
+        public const string Between = "VALIDATION.BETWEEN";
+        public const string InvalidOption = "VALIDATION.INVALID_OPTION";
+        public const string InvalidFormat = "VALIDATION.INVALID_FORMAT";
+        public const string Precision = "VALIDATION.PRECISION";
+        public const string Invalid = "VALIDATION.INVALID";
+    }
+
+    public static class Auth
+    {
+        public const string InvalidCredentials = "AUTH.INVALID_CREDENTIALS";
+        public const string EmailTaken = "AUTH.EMAIL_TAKEN";
+        public const string InvalidToken = "AUTH.INVALID_TOKEN";
+        public const string UserNotFound = "AUTH.USER_NOT_FOUND";
+    }
+
+    public static class User
+    {
+        public const string UnsupportedLanguage = "USER.UNSUPPORTED_LANGUAGE";
+    }
+
+    public static class Category
+    {
+        public const string NotFound = "CATEGORY.NOT_FOUND";
+        public const string AttributeNotFound = "CATEGORY.ATTRIBUTE_NOT_FOUND";
+        public const string AttributeKeyRequired = "CATEGORY.ATTRIBUTE_KEY_REQUIRED";
+    }
+
+    public static class Product
+    {
+        public const string NotFound = "PRODUCT.NOT_FOUND";
+        public const string VariantRequired = "PRODUCT.VARIANT_REQUIRED";
+        public const string SkuDuplicateInRequest = "PRODUCT.SKU_DUPLICATE_IN_REQUEST";
+        public const string BarcodeDuplicateInRequest = "PRODUCT.BARCODE_DUPLICATE_IN_REQUEST";
+        public const string SkuTaken = "PRODUCT.SKU_TAKEN";
+        public const string BarcodeTaken = "PRODUCT.BARCODE_TAKEN";
+    }
+
+    public static class Media
+    {
+        public const string NotFound = "MEDIA.NOT_FOUND";
+        public const string FileMissing = "MEDIA.FILE_MISSING";
+        public const string FileEmpty = "MEDIA.FILE_EMPTY";
+        public const string FileTooLarge = "MEDIA.FILE_TOO_LARGE";
+        public const string UnsupportedType = "MEDIA.UNSUPPORTED_TYPE";
+    }
+
+    public static class Inventory
+    {
+        public const string QuantityZero = "INVENTORY.QUANTITY_ZERO";
+        public const string NegativeStock = "INVENTORY.NEGATIVE_STOCK";
+        public const string NotStocked = "INVENTORY.NOT_STOCKED";
+        public const string InsufficientStock = "INVENTORY.INSUFFICIENT_STOCK";
+        public const string SameStoreTransfer = "INVENTORY.SAME_STORE_TRANSFER";
+        public const string TransferItemsRequired = "INVENTORY.TRANSFER_ITEMS_REQUIRED";
+        public const string ReorderPointNegative = "INVENTORY.REORDER_POINT_NEGATIVE";
+    }
+
+    public static class Store
+    {
+        public const string NotFound = "STORE.NOT_FOUND";
+        public const string NameTaken = "STORE.NAME_TAKEN";
+        public const string LastActiveStore = "STORE.LAST_ACTIVE_STORE";
+    }
+}

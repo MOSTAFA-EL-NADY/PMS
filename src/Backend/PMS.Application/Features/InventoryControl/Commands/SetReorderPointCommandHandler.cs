@@ -1,8 +1,10 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Interfaces;
 using PMS.Domain.Entities;
+using PMS.SharedKernel.Common;
 
 namespace PMS.Application.Features.InventoryControl.Commands;
 
@@ -26,7 +28,8 @@ public class SetReorderPointCommandHandler : IRequestHandler<SetReorderPointComm
         var r = request.Request;
         var stock = await _stock.QueryTracked()
             .FirstOrDefaultAsync(s => s.VariantId == r.VariantId && s.StoreId == r.StoreId, ct)
-            ?? throw new InvalidOperationException("This product is not stocked at the selected store.");
+            ?? throw new BusinessRuleException(ErrorCodes.Inventory.NotStocked,
+                "This product is not stocked at the selected store.");
 
         stock.ReorderPoint = r.ReorderPoint;
 

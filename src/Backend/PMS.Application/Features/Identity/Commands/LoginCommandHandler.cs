@@ -1,7 +1,9 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Domain.Entities;
+using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 
 namespace PMS.Application.Features.Identity.Commands;
@@ -35,7 +37,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResultDto>
 
         var user = await query.FirstOrDefaultAsync(ct);
         if (user is null || !_hasher.Verify(request.Request.Password, user.PasswordHash))
-            throw new InvalidOperationException("Invalid email or password.");
+            throw new BusinessRuleException(ErrorCodes.Auth.InvalidCredentials, "Invalid email or password.");
 
         var roleName = user.Role?.Name ?? "Cashier";
         var token = _jwt.Generate(user, roleName);
@@ -47,7 +49,8 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResultDto>
             User = new UserDto
             {
                 Id = user.Id, Username = user.Username, Email = user.Email, Role = roleName,
-                TenantId = user.TenantID, TenantName = user.Tenant?.Name ?? string.Empty, StoreId = user.StoreId
+                TenantId = user.TenantID, TenantName = user.Tenant?.Name ?? string.Empty, StoreId = user.StoreId,
+                PreferredLanguage = user.PreferredLanguage
             }
         };
     }

@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Domain.Entities;
+using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 
 namespace PMS.Application.Features.ProductManagement.Common;
@@ -145,13 +147,14 @@ public class ProductVariantSynchronizer
     private static void ValidateBatch(List<SaveVariantRequest> incoming)
     {
         if (incoming.Count == 0)
-            throw new InvalidOperationException("A product needs at least one variant.");
+            throw new BusinessRuleException(ErrorCodes.Product.VariantRequired, "A product needs at least one variant.");
 
         var skus = incoming.Select(v => v.Sku.Trim()).Where(s => s.Length > 0).ToList();
         var duplicateSku = skus.GroupBy(s => s, StringComparer.OrdinalIgnoreCase)
             .FirstOrDefault(g => g.Count() > 1);
         if (duplicateSku is not null)
-            throw new InvalidOperationException($"SKU '{duplicateSku.Key}' is used by more than one variant.");
+            throw new BusinessRuleException(ErrorCodes.Product.SkuDuplicateInRequest,
+                $"SKU '{duplicateSku.Key}' is used by more than one variant.", ("sku", duplicateSku.Key));
 
         var barcodes = incoming
             .Select(v => v.Barcode?.Trim())
@@ -160,7 +163,8 @@ public class ProductVariantSynchronizer
         var duplicateBarcode = barcodes.GroupBy(b => b, StringComparer.OrdinalIgnoreCase)
             .FirstOrDefault(g => g.Count() > 1);
         if (duplicateBarcode is not null)
-            throw new InvalidOperationException($"Barcode '{duplicateBarcode.Key}' is used by more than one variant.");
+            throw new BusinessRuleException(ErrorCodes.Product.BarcodeDuplicateInRequest,
+                $"Barcode '{duplicateBarcode.Key}' is used by more than one variant.", ("barcode", duplicateBarcode.Key));
     }
 
     /// <summary>
@@ -179,7 +183,8 @@ public class ProductVariantSynchronizer
                 .Select(v => v.Sku)
                 .FirstOrDefaultAsync(ct);
             if (takenSku is not null)
-                throw new InvalidOperationException($"SKU '{takenSku}' already exists.");
+                throw new BusinessRuleException(ErrorCodes.Product.SkuTaken,
+                    $"SKU '{takenSku}' already exists.", ("sku", takenSku));
         }
 
         var barcodes = incoming
@@ -193,7 +198,8 @@ public class ProductVariantSynchronizer
                 .Select(v => v.Barcode)
                 .FirstOrDefaultAsync(ct);
             if (takenBarcode is not null)
-                throw new InvalidOperationException($"Barcode '{takenBarcode}' already exists.");
+                throw new BusinessRuleException(ErrorCodes.Product.BarcodeTaken,
+                    $"Barcode '{takenBarcode}' already exists.", ("barcode", takenBarcode));
         }
     }
 

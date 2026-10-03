@@ -1,8 +1,10 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Interfaces;
 using PMS.Domain.Entities;
+using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 
 namespace PMS.Application.Features.ProductManagement.Commands;
@@ -31,7 +33,7 @@ public class UploadProductMediaCommandHandler : IRequestHandler<UploadProductMed
         // Query() carries the tenant filter, so this also proves the product belongs to the caller.
         var productExists = await _products.Query().AnyAsync(p => p.Id == request.ProductId, ct);
         if (!productExists)
-            throw new InvalidOperationException("Product not found.");
+            throw new NotFoundException(ErrorCodes.Product.NotFound, "Product not found.");
 
         var isFirst = !await _media.Query().AnyAsync(m => m.ProductId == request.ProductId, ct);
 

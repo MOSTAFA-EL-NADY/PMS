@@ -1,8 +1,10 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Interfaces;
 using PMS.Domain.Entities;
+using PMS.SharedKernel.Common;
 
 namespace PMS.Application.Features.Organization.Commands;
 
@@ -25,14 +27,16 @@ public class UpdateStoreCommandHandler : IRequestHandler<UpdateStoreCommand, boo
 
         var name = r.Name.Trim();
         if (await _stores.Query().AnyAsync(s => s.Name.ToLower() == name.ToLower() && s.Id != store.Id, ct))
-            throw new InvalidOperationException($"A store named '{name}' already exists.");
+            throw new BusinessRuleException(ErrorCodes.Store.NameTaken,
+                $"A store named '{name}' already exists.", ("name", name));
 
         // A tenant with no active store has nowhere to sell from or hold stock.
         if (store.IsActive && !r.IsActive)
         {
             var otherActive = await _stores.Query().CountAsync(s => s.IsActive && s.Id != store.Id, ct);
             if (otherActive == 0)
-                throw new InvalidOperationException("Cannot deactivate the only active store.");
+                throw new BusinessRuleException(ErrorCodes.Store.LastActiveStore,
+                    "Cannot deactivate the only active store.");
         }
 
         store.Name = name;
