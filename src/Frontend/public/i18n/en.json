@@ -603,10 +603,10 @@
     },
     "taxes": {
       "defaultRate": "Default Tax Rate (%)",
-      "inclusive": "Include tax in price display",
-      "inclusiveHint": "Show prices inclusive of tax on receipts",
-      "auto": "Auto-calculate tax at checkout",
-      "autoHint": "Automatically apply tax to all transactions"
+      "name": "Tax name",
+      "namePlaceholder": "e.g. VAT",
+      "exclusiveHint": "Prices are tax-exclusive: this rate is added to every sale line. Set 0 for no tax.",
+      "saved": "Tax rate saved."
     },
     "payments": {
       "cash": "Cash",
@@ -621,20 +621,14 @@
   "pos": {
     "scanPlaceholder": "Scan barcode or search products…",
     "payShortcut": "F4 Pay",
-    "variantsCount": "{{ count }} variants",
     "cart": "Cart",
     "emptyCart": "Scan or tap products to start",
     "decrease": "Decrease quantity",
     "increase": "Increase quantity",
-    "promoPlaceholder": "Promo code…",
-    "apply": "Apply",
-    "noDiscount": "None",
     "subtotal": "Subtotal",
-    "discount": "Discount ({{ pct }})",
     "tax": "Tax ({{ pct }})",
     "total": "TOTAL",
     "pay": "PAY {{ amount }}",
-    "hold": "Hold",
     "void": "Void",
     "payment": "Payment",
     "totalDue": "Total Due",
@@ -650,6 +644,14 @@
       "print": "Print",
       "skip": "Skip"
     },
-    "newTransaction": "New Transaction"
+    "newTransaction": "New Transaction",
+    "store": "Store",
+    "noStore": "There is no active store to sell from. Add one under Stores.",
+    "noItems": "No products match.",
+    "onHand": "{{ count }} in stock",
+    "notEnoughStock": "Only {{ onHand }} of \"{{ sku }}\" in stock at this store.",
+    "reference": "Reference",
+    "referencePlaceholder": "Terminal / transaction reference (optional)",
+    "completing": "Completing…"
   }
 }

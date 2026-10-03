@@ -51,14 +51,19 @@
         <div class="settings-section">
           <h2 class="section-title">{{ t('settings.sections.taxes') }}</h2>
           <div class="settings-group">
-            <div class="form-group"><label class="form-label">{{ t('settings.taxes.defaultRate') }}</label><input class="form-input" type="number" [(ngModel)]="taxRate" min="0" max="100"></div>
-            <div class="toggle-row">
-              <div><div style="font-weight:500">{{ t('settings.taxes.inclusive') }}</div><div style="font-size:12px;color:var(--text-muted)">{{ t('settings.taxes.inclusiveHint') }}</div></div>
-              <label class="toggle" [attr.aria-label]="t('settings.taxes.inclusive')"><input type="checkbox"><span class="toggle-slider"></span></label>
+            <div class="form-group">
+              <label class="form-label" for="tax-name">{{ t('settings.taxes.name') }}</label>
+              <input id="tax-name" class="form-input" [(ngModel)]="taxName" [placeholder]="t('settings.taxes.namePlaceholder')" maxlength="100">
             </div>
-            <div class="toggle-row">
-              <div><div style="font-weight:500">{{ t('settings.taxes.auto') }}</div><div style="font-size:12px;color:var(--text-muted)">{{ t('settings.taxes.autoHint') }}</div></div>
-              <label class="toggle" [attr.aria-label]="t('settings.taxes.auto')"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+            <div class="form-group">
+              <label class="form-label" for="tax-rate">{{ t('settings.taxes.defaultRate') }}</label>
+              <input id="tax-rate" class="form-input" type="number" [(ngModel)]="taxRate" min="0" max="100" step="0.01" dir="ltr">
+            </div>
+            <div class="td-muted" style="font-size:12px">{{ t('settings.taxes.exclusiveHint') }}</div>
+            @if (taxError()) { <div class="error-msg" role="alert" style="color:var(--color-error)">{{ taxError() }}</div> }
+            @if (taxSaved()) { <div role="status" style="color:var(--color-success);font-size:13px">{{ t('settings.taxes.saved') }}</div> }
+            <div>
+              <button class="btn-primary" (click)="saveTaxRate()" [disabled]="savingTax()">{{ savingTax() ? t('common.saving') : t('common.save') }}</button>
             </div>
           </div>
         </div>

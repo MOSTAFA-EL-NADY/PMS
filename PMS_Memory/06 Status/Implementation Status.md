@@ -25,7 +25,7 @@ tags:
 | [[Product Catalog]] | 🟢 | 🟢 | core CRUD + media + variant matrix done; barcode generator still a gap |
 | [[Multi-Tenancy]] (auth/register/login) | 🟢 | 🟢 | |
 | [[Inventory Management]] | 🟢 | 🟢 | reorder *alerts* and bulk import still missing; transfer history + reorder-point editing done |
-| [[POS & Checkout]] | 🟡 | 🟠 | backend: sales tables, item scan/search, **checkout** (one transaction, server-side pricing + tenant default tax, split tender, idempotent, 409 on races), receipt endpoint, default tax rate. Not built: POS screen wiring, cart store, receipt print, void, discounts |
+| [[POS & Checkout]] | 🟢 | 🟢 | core sale flow done: item scan/search, NgRx cart, **checkout** (one transaction, server-side pricing + tenant default tax, split tender, idempotent, 409 + auto-retry), success screen, Settings → Taxes. Not built: receipt print view, void, discounts, offline |
 | [[Pricing, Discounts & Promotions]] | 🔴 | 🟠 | |
 | [[Returns & Refunds]] | 🔴 | 🟠 | |
 | [[CRM & Loyalty]] | 🔴 | 🟠 | |
@@ -34,8 +34,8 @@ tags:
 | [[Multi-Store & RBAC]] — stores | 🟢 | 🟢 | list/create/edit/deactivate at `/stores` |
 | [[Multi-Store & RBAC]] — user mgmt | 🟡 | 🟠 | roles seeded, no CRUD/invite |
 | Permissions / granular RBAC | 🔴 | 🔴 | `[Authorize]` only, no permission checks |
-| Settings | 🔴 | 🟠 | |
-| NgRx (cart/session/store context) | — | 🔴 | currently plain signals/services, per [[Frontend Architecture]] |
+| Settings | 🟡 | 🟡 | Taxes section is real (tenant default rate); other sections mock |
+| NgRx (cart/session/store context) | — | 🟡 | `@ngrx/signals` `CartStore` holds the POS cart + store context; session is still `AuthService` |
 | [[Offline Sync]] | 🔴 | 🔴 | |
 | [[Localization]] (AR/EN) | 🟢 | 🟢 | backend done (coded error contract, `Users.PreferredLanguage`, `PUT /api/auth/me/preferences`). Frontend: **every screen** (real-API and mock) fully translated, RTL, locale-aware date/number/money/percent formatting. User data may be in any language (Unicode attribute keys, tenant slugs, variant SKUs; Arabic comma accepted in the variant generator). Verified by the Playwright suite (`npm run e2e`) |
 
@@ -58,8 +58,8 @@ tags:
 - File storage is **local disk** (`LocalFileStorageService` → `wwwroot/uploads/`, gitignored) — deliberate offline-first choice; blob storage means a new `IFileStorageService` implementation and nothing else
 - CI/CD workflows — referenced in docs (`.github/workflows/`) but not present in the repo
 - Frontend unit tests (Karma) — none written yet
-- **E2E (Playwright, `src/Frontend/e2e`)**: 13 tests — a localization audit that renders every route + dialog in en and ar and fails on untranslated text or raw keys (data allow-listed), a scanner self-test, and an Arabic-data walkthrough of every implemented feature (register, categories/attributes, product variant matrix, stores, inventory add/adjust/transfer/history/reorder, translated server+client errors, per-user language across reload and re-login). Runs against the real API + Postgres; creates throwaway `e2e-*@example.test` tenants in the dev DB
-- Backend tests: `dotnet test` runs 52 (20 unit + 32 integration, incl. multilingual-data round-trips). Integration tests use `CustomWebApplicationFactory` against a Testing env where the seeder does **not** run, so each test creates its own category/products
+- **E2E (Playwright, `src/Frontend/e2e`)**: 15 tests (incl. Settings → Taxes and a real taxed POS sale with Arabic data) — a localization audit that renders every route + dialog in en and ar and fails on untranslated text or raw keys (data allow-listed), a scanner self-test, and an Arabic-data walkthrough of every implemented feature (register, categories/attributes, product variant matrix, stores, inventory add/adjust/transfer/history/reorder, translated server+client errors, per-user language across reload and re-login). Runs against the real API + Postgres; creates throwaway `e2e-*@example.test` tenants in the dev DB
+- Backend tests: `dotnet test` runs 69 (20 unit + 49 integration, incl. multilingual-data round-trips, POS lookup and checkout). Integration tests use `CustomWebApplicationFactory` against a Testing env where the seeder does **not** run, so each test creates its own category/products
 - ⚠️ **Integration tests run on EF Core InMemory, which enforces no FKs and no unique indexes.** Anything whose correctness depends on a DB constraint (tenant FKs, unique SKU/barcode, unique attribute values) is *not* covered by `dotnet test` and must be asserted another way — either explicitly in the test, or via `DbScripts/VerifyTenantIsolation.sql` against real Postgres. A test that "passes" here is not evidence the constraint works.
 
 ## Excel roll-up

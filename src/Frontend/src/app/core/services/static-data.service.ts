@@ -270,21 +270,4 @@ export class StaticDataService {
     { name:'Summer Dress',     sku:'DRS-SMR-008', qtySold:22, revenue:1760, margin:45 },
     { name:'Canvas Sneakers',  sku:'SNK-CVS-015', qtySold:19, revenue:1330, margin:58 },
   ];
-
-  readonly posCategories = ['All','Tops','Bottoms','Shoes','Accessories','Dresses','Outerwear','Activewear'];
-
-  readonly posProducts = [
-    { id:1,  name:'Classic White T-Shirt', price:45,  category:'Tops',        variants:3, stock:'in-stock' as const },
-    { id:2,  name:'Slim Fit Jeans',        price:60,  category:'Bottoms',     variants:5, stock:'in-stock' as const },
-    { id:3,  name:'Leather Belt',          price:25,  category:'Accessories', variants:2, stock:'in-stock' as const },
-    { id:4,  name:'Running Sneakers',      price:80,  category:'Shoes',       variants:4, stock:'low'      as const },
-    { id:5,  name:'Summer Floral Dress',   price:75,  category:'Dresses',     variants:3, stock:'in-stock' as const },
-    { id:6,  name:'Zip-Up Hoodie',         price:55,  category:'Outerwear',   variants:4, stock:'in-stock' as const },
-    { id:7,  name:'Cargo Shorts',          price:40,  category:'Bottoms',     variants:3, stock:'in-stock' as const },
-    { id:8,  name:'Canvas Tote Bag',       price:30,  category:'Accessories', variants:2, stock:'low'      as const },
-    { id:9,  name:'Denim Jacket',          price:90,  category:'Outerwear',   variants:3, stock:'in-stock' as const },
-    { id:10, name:'Yoga Leggings',         price:50,  category:'Activewear',  variants:4, stock:'in-stock' as const },
-    { id:11, name:'Polo Shirt Navy',       price:48,  category:'Tops',        variants:3, stock:'out'      as const },
-    { id:12, name:'Canvas Sneakers',       price:70,  category:'Shoes',       variants:3, stock:'in-stock' as const },
-  ];
 }

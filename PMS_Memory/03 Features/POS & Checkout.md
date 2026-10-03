@@ -5,7 +5,7 @@ status: not-started-backend
 
 # POS & Checkout
 
-**Status: 🟡 backend checkout done (steps 1–2), frontend is still a mock UI shell.** `PosController` has scan/search, checkout and order endpoints; the POS screen isn't wired to them yet. `features/pos/pos.component.ts` reads from `StaticDataService`. This is the highest-priority gap — POS is the product's primary value prop and is supposed to load first (see [[Frontend Architecture]]).
+**Status: 🟢 core sale flow done end to end (steps 1–3)** — scan/search, NgRx cart, taxed checkout and success screen on the real API. Not built yet: receipt print view, void, discounts, offline mode. `features/pos/pos.component.ts` reads from `StaticDataService`. This is the highest-priority gap — POS is the product's primary value prop and is supposed to load first (see [[Frontend Architecture]]).
 
 ## Spec (from `docs/PMS Rules.md`, `product_management_user_flow.md`)
 Fast, intuitive checkout: barcode/SKU scan (with variant-selection modal when needed) → cart with qty +/- → optional discount/promo → payment (cash/card/wallet, large buttons) → PAID + Sale ID → digital receipt (email/SMS). See [[Core User Flows]] Flow 1 for the full step table.
@@ -56,8 +56,16 @@ Offline: if connectivity drops mid-transaction, POS stays functional, sale is fl
 - Discounts are **not** applied yet (`DiscountTotal = 0`) — they arrive with [[Pricing, Discounts & Promotions]].
 - Tests: `CheckoutEndpointsTests` (9) + Postgres smoke/race tests. 69 backend tests passing.
 
+## Step 3 — ✅ done: POS screen on the real API
+- `core/api/pos.api.ts` (`PosApi`: scan, items, checkout, order; `TaxRateApi`), `core/models/pos.models.ts`.
+- **Cart + store context in NgRx** — `features/pos/state/cart.store.ts` (`@ngrx/signals` SignalStore, root-provided so the cart survives navigation): lines, selected store (remembered on the device; switching store empties the cart), tenant tax rate, and the **client order id** (kept across retries, renewed after a sale). Totals mirror the API's rounding exactly (`state/sale-math.ts` ↔ `SaleMath.cs` — change both together).
+- `pos.component`: typing filters the grid (debounced, any-language search); **Enter = exact barcode/SKU scan**; quantities capped at the store's stock (`pos.notEnoughStock`); category pills from real categories; store selector when the tenant has several stores; **F4** opens payment, **Esc** closes it; cash tendered + quick amounts + change, or card/wallet with an optional reference; **409 → one automatic retry with the same order id**; success screen shows the order number, total and change from the server; the grid refreshes so stock is current.
+- Removed UI with no backend yet (would mislead): discount pills, promo code, Hold. Discounts return with [[Pricing, Discounts & Promotions]].
+- **Settings → Taxes** edits the tenant default rate (name + %); the old mock toggles (inclusive pricing, auto-calc) were removed — prices are tax-exclusive by decision.
+- Mock `posProducts`/`posCategories` deleted from `StaticDataService`.
+- e2e: `features.spec.ts` now sets the tax in Settings and rings up a real Arabic-data sale (unknown code + out-of-stock errors, lower-case SKU scan, grid add, 300 + 14% = 342, cash 400 → change 58, stock 35 → 33). The localization audit's POS dialogs now perform real checkouts.
+
 ## Next steps
-3. Wire `pos.component.ts` to `pos.api.ts` (scan + grid + checkout + receipt) and add the cart store (NgRx per CLAUDE.md); generate the order id client-side and **retry a 409 once with the same id**; tax-rate setting in Settings → Taxes.
 4. Receipt (English-only print view) and void.
 5. Tests: backend + Playwright POS flow with Arabic data.
 

@@ -18,9 +18,6 @@ function mockDataStrings(): string[] {
     for (const v of m[1].matchAll(/'([^']+)'/g)) out.add(v[1]);
   }
   for (const m of src.matchAll(/\['([^']+)',\s*\d+\]/g)) out.add(m[1]); // salesByCategory tuples
-  for (const m of src.matchAll(/posCategories = \[([^\]]*)\]/g)) {
-    for (const v of m[1].matchAll(/'([^']+)'/g)) if (v[1] !== 'All') out.add(v[1]);
-  }
   out.add('Downtown Store'); // settings.storeName mock value
   return [...out];
 }

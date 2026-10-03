@@ -44,4 +44,6 @@ npm run e2e -- --ui  # interactive mode
 
 Each run registers throwaway `e2e-*@example.test` tenants in the dev database. The HTML report is written to `e2e-report/`.
 
+**Cold start after a dependency change:** the first page load after `npm install` adds a package makes the dev server re-optimize dependencies and reload, which can push the first test past its timeout. Re-run, or open http://localhost:4200 once before running the suite.
+
 **When you add a screen or dialog**, add it to `localization.spec.ts`; when you add a feature, add its happy path and one error path to `features.spec.ts`.
