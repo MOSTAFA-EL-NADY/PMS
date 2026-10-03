@@ -1,6 +1,7 @@
 using MediatR;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Features.SalesAndPos.Common;
 using PMS.Domain.Entities;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;

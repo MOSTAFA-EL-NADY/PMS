@@ -110,6 +110,19 @@
     },
     "POS": {
       "ITEM_NOT_FOUND": "No product matches \"{{ code }}\"."
+    },
+    "SALE": {
+      "EMPTY_CART": "The cart is empty. Add at least one item.",
+      "ITEM_NOT_SELLABLE": "An item in the cart is no longer available for sale. Remove it and try again.",
+      "INSUFFICIENT_STOCK": "Not enough stock for \"{{ sku }}\" (available {{ available }}, requested {{ requested }}).",
+      "NOT_FOUND": "Sale not found."
+    },
+    "PAYMENT": {
+      "REQUIRED": "Add at least one payment.",
+      "INVALID_METHOD": "Unknown payment method \"{{ method }}\".",
+      "AMOUNT_MISMATCH": "Payments ({{ paid }}) must equal the total ({{ expected }}).",
+      "TENDER_TOO_LOW": "Cash received ({{ tendered }}) is less than the amount due ({{ amount }}).",
+      "TENDER_NOT_CASH": "Only cash payments can have an amount tendered."
     }
   },
   "auth": {

@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Features.SalesAndPos.Common;
 using PMS.Domain.Entities;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;

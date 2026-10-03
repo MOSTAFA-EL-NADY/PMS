@@ -3,7 +3,7 @@ using PMS.Domain.Entities;
 using PMS.Domain.Enums;
 using PMS.SharedKernel.Dtos;
 
-namespace PMS.Application.Features.SalesAndPos.Queries;
+namespace PMS.Application.Features.SalesAndPos.Common;
 
 /// <summary>
 /// The one place that decides what's sellable at the POS and how an item is shaped, shared by

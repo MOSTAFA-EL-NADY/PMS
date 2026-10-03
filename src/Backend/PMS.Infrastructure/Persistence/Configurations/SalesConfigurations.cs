@@ -17,6 +17,8 @@ public class TaxRateConfiguration : IEntityTypeConfiguration<TaxRate>
         b.Property(x => x.Name).IsRequired().HasMaxLength(100);
         b.Property(x => x.RatePercent).HasPrecision(7, 4);
         b.HasIndex(x => new { x.TenantID, x.Name }).IsUnique();
+        // One default rate per tenant.
+        b.HasIndex(x => x.TenantID).IsUnique().HasFilter("\"IsDefault\"");
     }
 }
 

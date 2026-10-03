@@ -4,7 +4,7 @@ using PMS.Application.Common.Interfaces;
 using PMS.Domain.Entities;
 using PMS.SharedKernel.Common;
 
-namespace PMS.Application.Features.SalesAndPos.Queries;
+namespace PMS.Application.Features.SalesAndPos.Common;
 
 internal static class PosStores
 {

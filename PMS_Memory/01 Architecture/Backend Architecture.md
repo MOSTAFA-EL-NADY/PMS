@@ -16,7 +16,10 @@ Controllers, currently:
 - `InventoryController` — `GET /` (paged list), `GET /stockable`, `POST /adjust`, `POST /transfer`
 - `StoreController` — store listing
 - `UserController`, `ReportController` — **stub/minimal**, no real logic yet
-- `PosController` — `GET /api/pos/items/scan` (barcode/SKU) and `GET /api/pos/items` (paged grid with per-store stock); checkout not built yet — see [[POS & Checkout]]
+- `PosController` — `GET /api/pos/items/scan`, `GET /api/pos/items`, `POST /api/pos/checkout`, `GET /api/pos/orders/{id}` — see [[POS & Checkout]]
+- `TaxRateController` — `GET`/`PUT /api/tax-rate/default` (the tenant's single default rate)
+- `Extensions/ClaimsPrincipalExtensions.GetUserId()` — signed-in user id from the JWT (used by Auth and Pos controllers)
+- **Explicit transactions:** `IUnitOfWork.ExecuteInTransactionAsync(work)` — real transaction on PostgreSQL (via the execution strategy), pass-through on InMemory. Use it for Sales, Returns and Stock Adjustments
 
 Also: `ProgramDiExtensions.cs` (DI wiring), `Middleware/ExceptionHandlingMiddleware.cs` (centralized exception handling → unified `ApiResponse<T>`), `Services/HttpTenantContext.cs` (resolves tenant from the HTTP/JWT context).
 

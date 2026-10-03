@@ -5,7 +5,7 @@ status: not-started-backend
 
 # POS & Checkout
 
-**Status: 🟡 backend started (step 1: schema + item lookup done), frontend is a mock UI shell.** `PosController` has scan/search endpoints; checkout is not built yet. `features/pos/pos.component.ts` reads from `StaticDataService`. This is the highest-priority gap — POS is the product's primary value prop and is supposed to load first (see [[Frontend Architecture]]).
+**Status: 🟡 backend checkout done (steps 1–2), frontend is still a mock UI shell.** `PosController` has scan/search, checkout and order endpoints; the POS screen isn't wired to them yet. `features/pos/pos.component.ts` reads from `StaticDataService`. This is the highest-priority gap — POS is the product's primary value prop and is supposed to load first (see [[Frontend Architecture]]).
 
 ## Spec (from `docs/PMS Rules.md`, `product_management_user_flow.md`)
 Fast, intuitive checkout: barcode/SKU scan (with variant-selection modal when needed) → cart with qty +/- → optional discount/promo → payment (cash/card/wallet, large buttons) → PAID + Sale ID → digital receipt (email/SMS). See [[Core User Flows]] Flow 1 for the full step table.
@@ -14,7 +14,7 @@ Offline: if connectivity drops mid-transaction, POS stays functional, sale is fl
 
 ## What needs to be built (backend)
 - ~~Tables~~ ✅ done in step 1 (no `PaymentMethods` table — method is a code enum)
-- `CheckoutCommand` (or similar) that, in a **single ACID transaction**: inserts SalesOrders + SalesOrderLines + Payments, decrements `InventoryStock.QuantityOnHand` with optimistic concurrency, writes an `InventoryAuditLog` row with `TransactionType = Sale`
+- ✅ `CheckoutCommand` (step 2) — in a **single ACID transaction**: inserts SalesOrders + SalesOrderLines + Payments, decrements `InventoryStock.QuantityOnHand` with optimistic concurrency, writes an `InventoryAuditLog` row with `TransactionType = Sale`
 - On concurrency conflict (two cashiers selling the last unit): rollback, prompt cashier to re-scan/reconfirm — do not silently oversell
 - `ProcessOfflineSaleCommand` / a `/pos/sync` endpoint for the offline reconciliation batch (see [[Offline Sync]])
 - Multi-payment support (a sale can split cash+card — `Payments` supports multiple rows per order; method is `PaymentMethod` enum)
@@ -43,9 +43,21 @@ Offline: if connectivity drops mid-transaction, POS stays functional, sale is fl
   - Both return `PosItemDto` with **stock at that store** (`onHand`, `stockStatus` code `in-stock`/`low`/`out` — same thresholds as inventory) and attribute values. Only **sellable** items: active variant of an active, non-draft product (`PosItemProjection.Sellable`). Inactive or other-tenant store → 404 `STORE.NOT_FOUND`.
 - **Tests:** `PosEndpointsTests` (8, incl. Arabic data, per-store stock, draft exclusion, tenant isolation) + smoke-tested against real PostgreSQL.
 
+## Step 2 — ✅ done: checkout + default tax rate
+- **Tax:** one **default rate per tenant** (decision 2026-10-03) — `TaxRates.IsDefault` with a filtered unique index (migration `AddDefaultTaxRate`). `GET`/`PUT /api/tax-rate/default` (upsert in place; 0% = no tax; no rate = untaxed). **Prices are tax-exclusive**: tax is added on top, per line, rounded to 2 dp (half away from zero).
+- **`POST /api/pos/checkout`** (`CheckoutCommand`) — in **one explicit transaction** (`IUnitOfWork.ExecuteInTransactionAsync`):
+  - prices from the variant's `SellingPrice` and tax from the default rate — **never from the client** (request has only variant ids, quantities, payments)
+  - duplicate cart lines are merged; only sellable items (`SALE.ITEM_NOT_SELLABLE` otherwise)
+  - stock checked and decremented at the store (`SALE.INSUFFICIENT_STOCK` with `sku/available/requested`), one `InventoryAuditLog` `Sale` row per line (`ReferenceType = "SalesOrder"`, `UserId` = cashier)
+  - payments: method codes `cash`/`card`/`wallet` (`PAYMENT.INVALID_METHOD`), split tender, must equal the total exactly (`PAYMENT.AMOUNT_MISMATCH` with `expected/paid`), cash `tenderedAmount` ≥ amount (`PAYMENT.TENDER_TOO_LOW`) → change; tendered only for cash (`PAYMENT.TENDER_NOT_CASH`); `PAYMENT.REQUIRED`, `SALE.EMPTY_CART`
+  - **idempotent**: an optional client `id`; resending the same id returns the original order (safe retries; offline sync later)
+  - **concurrency:** two tills selling the last units → losers get **409 `COMMON.CONCURRENCY_CONFLICT`** (xmin). Verified on Postgres: 8 simultaneous sales of 3 units → exactly 3 sold, 5 × 409, stock 0, no oversell. **The POS UI must retry a 409 once with the same order id.**
+- **`GET /api/pos/orders/{id}`** — receipt data (`SalesOrderDto`: lines with snapshots, payments with change, `changeDue`, status code, short `number` = first 8 hex of the id since offline devices can't use a server counter). 404 `SALE.NOT_FOUND`.
+- Discounts are **not** applied yet (`DiscountTotal = 0`) — they arrive with [[Pricing, Discounts & Promotions]].
+- Tests: `CheckoutEndpointsTests` (9) + Postgres smoke/race tests. 69 backend tests passing.
+
 ## Next steps
-2. **Checkout** — `CheckoutCommand` in one transaction: order + lines + payments, decrement `InventoryStock` (xmin concurrency → `COMMON.CONCURRENCY_CONFLICT`), `InventoryAuditLog` `Sale` rows; tax resolution (which `TaxRate` applies to a line — decide: per product, or tenant default); human-readable order number; new `SALE.*` / `PAYMENT.*` error codes.
-3. Wire `pos.component.ts` to `pos.api.ts` (scan + grid + checkout) and add the cart store (NgRx per CLAUDE.md).
+3. Wire `pos.component.ts` to `pos.api.ts` (scan + grid + checkout + receipt) and add the cart store (NgRx per CLAUDE.md); generate the order id client-side and **retry a 409 once with the same id**; tax-rate setting in Settings → Taxes.
 4. Receipt (English-only print view) and void.
 5. Tests: backend + Playwright POS flow with Arabic data.
 

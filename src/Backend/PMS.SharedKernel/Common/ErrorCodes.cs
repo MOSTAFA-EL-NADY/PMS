@@ -93,6 +93,29 @@ public static class ErrorCodes
         public const string ItemNotFound = "POS.ITEM_NOT_FOUND";
     }
 
+    public static class Sale
+    {
+        public const string EmptyCart = "SALE.EMPTY_CART";
+        /// <summary>A cart item was deactivated, drafted or deleted since it was added.</summary>
+        public const string ItemNotSellable = "SALE.ITEM_NOT_SELLABLE";
+        /// <summary>Params: sku, available, requested.</summary>
+        public const string InsufficientStock = "SALE.INSUFFICIENT_STOCK";
+        public const string NotFound = "SALE.NOT_FOUND";
+    }
+
+    public static class Payment
+    {
+        public const string Required = "PAYMENT.REQUIRED";
+        /// <summary>Unknown method code. Param: method.</summary>
+        public const string InvalidMethod = "PAYMENT.INVALID_METHOD";
+        /// <summary>Payments don't add up to the order total. Params: expected, paid.</summary>
+        public const string AmountMismatch = "PAYMENT.AMOUNT_MISMATCH";
+        /// <summary>Cash handed over is less than the cash amount. Params: amount, tendered.</summary>
+        public const string TenderTooLow = "PAYMENT.TENDER_TOO_LOW";
+        /// <summary>Tendered amount sent for a card/wallet payment.</summary>
+        public const string TenderNotCash = "PAYMENT.TENDER_NOT_CASH";
+    }
+
     public static class Store
     {
         public const string NotFound = "STORE.NOT_FOUND";

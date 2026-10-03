@@ -1,6 +1,8 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PMS.Api.Extensions;
+using PMS.Application.Features.SalesAndPos.Commands;
 using PMS.Application.Features.SalesAndPos.Queries;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
@@ -29,4 +31,27 @@ public class PosController : ControllerBase
         [FromQuery] int page = 1, [FromQuery] int pageSize = 60, CancellationToken ct = default)
         => Ok(ApiResponse<PagedResult<PosItemDto>>.Ok(
             await _sender.Send(new SearchPosItemsQuery(storeId, search, category, page, pageSize), ct)));
+
+    /// <summary>
+    /// Completes a sale for the signed-in cashier (one transaction: order, payments, stock, audit).
+    /// Retrying with the same <c>id</c> returns the original order.
+    /// </summary>
+    [HttpPost("checkout")]
+    public async Task<ActionResult<ApiResponse<SalesOrderDto>>> Checkout([FromBody] CheckoutRequest request, CancellationToken ct)
+    {
+        if (User.GetUserId() is not { } cashierId)
+            return Unauthorized(ApiResponse<SalesOrderDto>.Fail(ErrorCodes.Auth.InvalidToken, "Invalid token."));
+
+        return Ok(ApiResponse<SalesOrderDto>.Ok(await _sender.Send(new CheckoutCommand(cashierId, request), ct)));
+    }
+
+    /// <summary>One sale with lines and payments — for the receipt and success screen.</summary>
+    [HttpGet("orders/{id:guid}")]
+    public async Task<ActionResult<ApiResponse<SalesOrderDto>>> Order(Guid id, CancellationToken ct)
+    {
+        var order = await _sender.Send(new GetSalesOrderQuery(id), ct);
+        return order is null
+            ? NotFound(ApiResponse<SalesOrderDto>.Fail(ErrorCodes.Sale.NotFound, "Sale not found."))
+            : Ok(ApiResponse<SalesOrderDto>.Ok(order));
+    }
 }

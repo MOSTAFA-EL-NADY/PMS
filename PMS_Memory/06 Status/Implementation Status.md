@@ -25,7 +25,7 @@ tags:
 | [[Product Catalog]] | 🟢 | 🟢 | core CRUD + media + variant matrix done; barcode generator still a gap |
 | [[Multi-Tenancy]] (auth/register/login) | 🟢 | 🟢 | |
 | [[Inventory Management]] | 🟢 | 🟢 | reorder *alerts* and bulk import still missing; transfer history + reorder-point editing done |
-| [[POS & Checkout]] | 🟡 | 🟠 | step 1 done: sales tables (`AddSalesAndPos`) + item scan/search endpoints; checkout, cart wiring, receipts not built |
+| [[POS & Checkout]] | 🟡 | 🟠 | backend: sales tables, item scan/search, **checkout** (one transaction, server-side pricing + tenant default tax, split tender, idempotent, 409 on races), receipt endpoint, default tax rate. Not built: POS screen wiring, cart store, receipt print, void, discounts |
 | [[Pricing, Discounts & Promotions]] | 🔴 | 🟠 | |
 | [[Returns & Refunds]] | 🔴 | 🟠 | |
 | [[CRM & Loyalty]] | 🔴 | 🟠 | |

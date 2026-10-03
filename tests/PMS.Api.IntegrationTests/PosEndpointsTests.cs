@@ -23,46 +23,29 @@ public class PosEndpointsTests : IClassFixture<CustomWebApplicationFactory>
     private async Task<Catalog> SeedAsync()
     {
         var (client, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
-        (await client.PostAsJsonAsync("/api/category", new { name = "ملابس" })).EnsureSuccessStatusCode();
-        var categories = (await client.GetFromJsonAsync<ApiResponse<List<CategoryDto>>>("/api/category"))!.Data!;
-        var categoryId = categories.Single().Id;
-        (await client.PostAsJsonAsync($"/api/category/{categoryId}/attributes", new { key = "مقاس", label = "المقاس" })).EnsureSuccessStatusCode();
+        await PosTestData.CreateCategoryAsync(client);
 
-        await CreateProduct(client, "تيشيرت قطن", "active",
+        await PosTestData.CreateProductAsync(client, "تيشيرت قطن", "active",
             new SaveVariantRequest { Sku = "TEE-S", Barcode = "622000000001", SellingPrice = 150, CostPrice = 60, IsPrimary = true, AttributeValues = { ["مقاس"] = "صغير" } },
             new SaveVariantRequest { Sku = "TEE-L", SellingPrice = 160, CostPrice = 65, AttributeValues = { ["مقاس"] = "كبير" } });
-        await CreateProduct(client, "Linen Shirt", "active",
+        await PosTestData.CreateProductAsync(client, "Linen Shirt", "active",
             new SaveVariantRequest { Sku = "LIN-1", SellingPrice = 99.5m, CostPrice = 40, IsPrimary = true });
-        await CreateProduct(client, "Draft Hoodie", "draft",
+        await PosTestData.CreateProductAsync(client, "Draft Hoodie", "draft",
             new SaveVariantRequest { Sku = "DRF-1", SellingPrice = 10, CostPrice = 5, IsPrimary = true });
 
-        var mainStoreId = (await client.GetFromJsonAsync<ApiResponse<List<StoreDto>>>("/api/store"))!.Data!.Single().Id;
-        (await client.PostAsJsonAsync("/api/store", new SaveStoreRequest { Name = "فرع المعادي" })).EnsureSuccessStatusCode();
-        var branchId = (await client.GetFromJsonAsync<ApiResponse<List<StoreDto>>>("/api/store"))!.Data!.Single(s => s.Id != mainStoreId).Id;
+        var mainStoreId = await PosTestData.MainStoreIdAsync(client);
+        var branchId = await PosTestData.AddStoreAsync(client, "فرع المعادي");
 
-        var variants = (await client.GetFromJsonAsync<ApiResponse<PagedResult<ProductListItemDto>>>("/api/product?pageSize=50"))!.Data!.Items;
-        await Stock(client, variants.Single(v => v.Sku == "TEE-S").VariantId, mainStoreId, 40);
-        await Stock(client, variants.Single(v => v.Sku == "LIN-1").VariantId, mainStoreId, 5);
+        var variants = await PosTestData.VariantIdsAsync(client);
+        await PosTestData.StockAsync(client, variants["TEE-S"], mainStoreId, 40);
+        await PosTestData.StockAsync(client, variants["LIN-1"], mainStoreId, 5);
         (await client.PutAsJsonAsync("/api/inventory/reorder-point", new SetReorderPointRequest
         {
-            VariantId = variants.Single(v => v.Sku == "LIN-1").VariantId, StoreId = mainStoreId, ReorderPoint = 10
+            VariantId = variants["LIN-1"], StoreId = mainStoreId, ReorderPoint = 10
         })).EnsureSuccessStatusCode();
 
         return new Catalog(client, mainStoreId, branchId);
     }
-
-    private static async Task CreateProduct(HttpClient client, string name, string status, params SaveVariantRequest[] variants)
-    {
-        var request = new SaveProductRequest { Name = name, Category = "ملابس", Price = 100, Cost = 40, Status = status };
-        request.Variants.AddRange(variants);
-        (await client.PostAsJsonAsync("/api/product", request)).EnsureSuccessStatusCode();
-    }
-
-    private static async Task Stock(HttpClient client, Guid variantId, Guid storeId, int quantity)
-        => (await client.PostAsJsonAsync("/api/inventory/adjust", new AdjustStockRequest
-        {
-            VariantId = variantId, StoreId = storeId, QuantityChange = quantity, Reason = "seed"
-        })).EnsureSuccessStatusCode();
 
     private static async Task<PosItemDto> ScanAsync(HttpClient client, Guid storeId, string code)
     {

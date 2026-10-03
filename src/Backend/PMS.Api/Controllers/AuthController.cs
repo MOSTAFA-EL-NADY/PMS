@@ -1,7 +1,7 @@
-using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PMS.Api.Extensions;
 using PMS.Application.Features.Identity.Commands;
 using PMS.Application.Features.Identity.Queries;
 using PMS.SharedKernel.Common;
@@ -31,7 +31,7 @@ public class AuthController : ControllerBase
     [HttpGet("me")]
     public async Task<ActionResult<ApiResponse<UserDto>>> Me(CancellationToken ct)
     {
-        if (CurrentUserId() is not { } userId)
+        if (User.GetUserId() is not { } userId)
             return Unauthorized(ApiResponse<UserDto>.Fail(ErrorCodes.Auth.InvalidToken, "Invalid token."));
 
         var user = await _sender.Send(new GetCurrentUserQuery(userId), ct);
@@ -45,7 +45,7 @@ public class AuthController : ControllerBase
     [HttpPut("me/preferences")]
     public async Task<ActionResult<ApiResponse<bool>>> UpdatePreferences([FromBody] UpdatePreferencesRequest request, CancellationToken ct)
     {
-        if (CurrentUserId() is not { } userId)
+        if (User.GetUserId() is not { } userId)
             return Unauthorized(ApiResponse<bool>.Fail(ErrorCodes.Auth.InvalidToken, "Invalid token."));
 
         var ok = await _sender.Send(new UpdateMyPreferencesCommand(userId, request), ct);
@@ -53,7 +53,4 @@ public class AuthController : ControllerBase
             ? Ok(ApiResponse<bool>.Ok(true))
             : NotFound(ApiResponse<bool>.Fail(ErrorCodes.Auth.UserNotFound, "User not found."));
     }
-
-    private Guid? CurrentUserId()
-        => Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
 }
