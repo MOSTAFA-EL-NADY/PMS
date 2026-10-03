@@ -146,6 +146,19 @@ A comprehensive web application for product management with the following featur
 
 ---
 
+### 14) Localization (English & Arabic)
+
+- Every screen available in **English and Arabic**, with a full **right-to-left** layout for Arabic
+- **Per-user language** — each user picks their language; it's saved on their profile and follows them to any device
+- Instant switching from the topbar (and on the login/register screens) — no reload
+- Messages and errors in the user's language (the API returns error codes; the app translates them)
+- Dates, numbers, money (tenant currency) and percentages formatted for the user's language (Western digits in Arabic)
+- **Data in any language** — product, category, store and customer names, attribute keys/values and SKUs are stored exactly as typed
+- Printed receipts in English; reports in the user's language
+- **Every new feature ships localized** (see `PMS Rules.md` → Localization Rules)
+
+---
+
 ## Section 2: User Flow
 
 ### User Flow Documentation
@@ -261,6 +274,17 @@ This document details the primary user journeys for the Product Management Syste
 | 4. Add First Store | Client enters store name and address. | System validates inputs. | At least one store is required during registration. |
 | 5. Submit Registration | Client clicks "Create Account." | **ACID Transaction:** System creates Tenant, admin User (with Admin role), and first Store in a single database transaction. JWT is generated with TenantID. | If any step fails, the entire operation is rolled back. |
 | 6. Access Dashboard | Client is redirected to the Dashboard. | System loads tenant-scoped data (empty initially). | Client can now add products, more stores, users, etc. |
+
+**Localization:** the language picked during registration becomes the admin's saved preference; names may be in any language.
+
+#### 2.7. Flow 7: Any User — Choosing the Interface Language (🌐)
+
+| Step | Action/Interaction | System Response/State Change | Notes |
+|:-----|:-------------------|:-----------------------------|:------|
+| 1. Open the app | User opens the login page. | Shown in the device's last-used language, else the browser language. | Arabic is right-to-left. |
+| 2. Switch | User clicks the language switcher. | Labels, messages, dates and numbers change instantly; layout mirrors in Arabic. | Data is never translated. |
+| 3. Save | (Signed in) choice saved to the user's profile. | `PUT /api/auth/me/preferences`. | Per user, not per tenant. |
+| 4. Sign in elsewhere | User signs in on another device. | The user's saved language is applied. | |
 
 ---
 
@@ -393,6 +417,8 @@ This document outlines the recommended technology stack for the Product Manageme
 | **Touch** | Large touch targets | Buttons, inputs, payment selectors suitable for cashier use. |
 | **Performance** | Lazy loading | Load full Reporting module only when necessary; core POS loads extremely fast. |
 | **State** | NgRx or similar | Manage shopping cart, user session, active store context. |
+| **Localization** | Transloco + Intl | English & Arabic (RTL) translation JSON, instant switching, locale-aware dates/numbers/currency. |
+| **E2E testing** | Playwright | Localization audit of every screen in both languages + feature walkthroughs. |
 
 ---
 
@@ -862,7 +888,7 @@ flowchart LR
 |:-----------|:--------|:-----------|:--------------------|
 | **Tenants** | Top-level entity representing a client/organization | TenantID (PK), Name, Slug (Unique), **CurrencyCode (ISO 4217)**, ContactEmail, ContactPhone, IsActive, CreatedAt, UpdatedAt | Root entity for multi-tenancy. All tenant-scoped data chains back here. |
 | **Stores** | Defines physical locations/warehouses within a tenant | StoreID (PK), **TenantID (FK)**, Name, Address, IsActive, IsWarehouse | Belongs to a Tenant. Parent entity for Inventory tracking. |
-| **Users** | System login credentials and roles | UserID (PK), **TenantID (FK)**, StoreID (FK, nullable for tenant-wide admin), Username, Email, HashedPassword, RoleID (FK), IsActive | `(TenantID, StoreID)` composite FK ensures same-tenant store. |
+| **Users** | System login credentials and roles | UserID (PK), **TenantID (FK)**, StoreID (FK, nullable for tenant-wide admin), Username, Email, HashedPassword, RoleID (FK), IsActive, **PreferredLanguage** (`en`/`ar`) | `(TenantID, StoreID)` composite FK ensures same-tenant store. UI language is per user. |
 | **Roles** | Defines permissions (Admin, Manager, Cashier) | RoleID (PK), **TenantID (FK, nullable)**, RoleName, IsSystemRole | RBAC. Permissions normalized via RolePermissions (not a JSON blob). |
 | **Permissions** | Catalog of discrete permission keys | PermissionID (PK), Key (Unique), Description | System-wide reference data (not tenant-scoped). |
 | **RolePermissions** | Maps roles → granted permissions | RoleID (FK), PermissionID (FK) | Composite PK. |
@@ -1056,7 +1082,7 @@ Dark theme for reduced glare during long shifts.
 
 ### 3. Typography
 
-**Font Family:** **Inter** (Google Fonts: `Inter:wght@400;500;600;700`)
+**Font Family:** **Inter** (Google Fonts: `Inter:wght@400;500;600;700`) + **IBM Plex Sans Arabic** for Arabic text
 
 ```html
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1254,7 +1280,8 @@ For landing, hero, or marketing sections.
 
 1. **Contrast:** All text meets WCAG AA (4.5:1) against backgrounds
 2. **Keyboard:** Critical functions (especially POS) fully operable via keyboard
-3. **ARIA:** Labels for icons and dynamic status updates (e.g., "Sale completed")
+3. **ARIA:** Labels for icons and dynamic status updates (e.g., "Sale completed") — translated like all other text
+4. **Bilingual / RTL:** in Arabic the layout mirrors — use CSS logical properties (`margin-inline-start`, `inset-inline-end`, `text-align: start`), flip directional icons, keep emails/phones LTR, format numbers via locale pipes
 
 ---
 

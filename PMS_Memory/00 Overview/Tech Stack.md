@@ -28,7 +28,13 @@ Source: `docs/product_management_tech_stack.md`, `CLAUDE.md`.
 - Lazy loading via `loadComponent()` per route — the POS module must load and become interactive first
 - **NgRx** specified for cart/session/store-context state in the docs — **not actually implemented yet**; current code uses plain Angular signals/services (see [[Implementation Status]])
 - UI approach: dark, minimalist, Square/Clover POS-inspired (see [[Dark Theme Design System]])
-- Currently wired to `StaticDataService` (mock data) rather than the real HTTP API for most features — real API integration exists only for auth, catalog, and inventory so far
+- **Transloco** (`@jsverse/transloco`) — runtime i18n, English + Arabic (RTL); `Intl` for dates/numbers/currency (see [[Localization]])
+- Fonts: Inter + IBM Plex Sans Arabic
+- Real HTTP API for auth, catalog (products/categories), inventory and stores; the remaining screens still read `StaticDataService` mock data
+
+## Testing
+- Backend: xUnit — unit tests + integration tests via `CustomWebApplicationFactory` (EF Core InMemory)
+- Frontend: **Playwright** e2e (`npm run e2e`) against the real API + PostgreSQL — localization audit of every screen in en/ar and feature walkthroughs; `npm run i18n:check` for translation-key parity
 
 ## Offline strategy (POS)
 - **IndexedDB** via an Angular service for local transactional storage of offline sales

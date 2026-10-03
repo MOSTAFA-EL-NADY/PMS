@@ -23,5 +23,11 @@ KPI cards first (Total Sales, Transactions, Average Order Value, Returns Total �
 ## Design note
 All reporting queries must remain **tenant-filtered** — this is just the standard [[Multi-Tenancy]] rule, but worth repeating for aggregate/summary queries specifically since it's easy to accidentally write a cross-tenant `GROUP BY` when building a view.
 
+## Localization
+The mock dashboard and reports are fully localized (KPIs, trends with signed `appPercent`, weekday labels as `common.weekdays.*` codes, period pills as `common.periods.*`).
+- **Reports follow the signed-in user's language** (product decision).
+- Report APIs must return **numbers, ISO dates and codes** — the UI formats and translates.
+- **Server-generated exports (PDF/Excel/CSV) are the open question:** with no UI to resolve codes, either generate them client-side or add server-side translations for column headers/codes in the requesting user's language. Decide before building exports.
+
 ## Related
-[[POS & Checkout]] · [[Multi-Tenancy]] · [[Database Schema]] §3 (Reporting & Analytics Schema Considerations) · [[Implementation Status]]
+[[POS & Checkout]] · [[Multi-Tenancy]] · [[Database Schema]] §3 (Reporting & Analytics Schema Considerations) · [[Localization]] · [[Implementation Status]]

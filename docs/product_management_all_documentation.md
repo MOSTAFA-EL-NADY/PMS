@@ -135,3 +135,15 @@ A multi-tenant SaaS web application for product management. Multiple independent
 - Advanced predictive analytics & trend forecasting
 - AI-driven restocking recommendations
 - QR codes for customer self-checkout
+
+---
+
+## 🌐 14) **Localization (English & Arabic)**
+
+- Every screen in English and Arabic, with full right-to-left layout for Arabic
+- Per-user language, saved on the profile and applied on any device
+- Messages and errors in the user's language
+- Dates, numbers, money and percentages formatted per language (Western digits in Arabic)
+- Data accepted in any language — names, categories, attributes and SKUs stay exactly as typed
+- Printed receipts in English; reports in the user's language
+- Required for every new feature

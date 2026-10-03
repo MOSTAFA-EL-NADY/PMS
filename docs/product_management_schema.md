@@ -40,7 +40,7 @@ These conventions resolve ambiguities and apply globally; individual table defin
 | :--- | :--- | :--- | :--- |
 | **Tenants** | Top-level entity representing a client/organization. Each tenant has isolated data. | TenantID (PK), Name, Slug (Unique), **CurrencyCode (ISO 4217)**, ContactEmail, ContactPhone, IsActive, CreatedAt, UpdatedAt | Root entity for multi-tenancy. All tenant-scoped data chains back here. |
 | **Stores** | Defines physical locations/warehouses within a tenant. | StoreID (PK), **TenantID (FK)**, Name, Address, IsActive, IsWarehouse, CreatedAt, UpdatedAt | Belongs to a Tenant. Parent entity for Inventory tracking. |
-| **Users** | System login credentials and roles. | UserID (PK), **TenantID (FK)**, StoreID (FK, nullable for tenant-wide admin), Username, Email, HashedPassword, RoleID (FK), IsActive, CreatedAt, UpdatedAt | Belongs to a Tenant. `(TenantID, StoreID)` composite FK guarantees the store belongs to the same tenant. |
+| **Users** | System login credentials and roles. | UserID (PK), **TenantID (FK)**, StoreID (FK, nullable for tenant-wide admin), Username, Email, HashedPassword, RoleID (FK), IsActive, **PreferredLanguage** (`varchar(5)`, `en`/`ar`, default `en`), CreatedAt, UpdatedAt | Belongs to a Tenant. `(TenantID, StoreID)` composite FK guarantees the store belongs to the same tenant. `PreferredLanguage` is the user's UI language — **per user, not per tenant**. |
 | **Roles** | Defines permissions (Admin, Manager, Cashier). | RoleID (PK), **TenantID (FK, nullable for system-wide roles)**, RoleName, IsSystemRole | RBAC. Permissions are normalized via `RolePermissions` (see below) rather than a JSON blob, so permissions are queryable and auditable. |
 | **Permissions** | Catalog of discrete permission keys (e.g., `pos.discount.override`). | PermissionID (PK), Key (Unique), Description | System-wide reference data (not tenant-scoped). |
 | **RolePermissions** | Maps roles to granted permissions. | RoleID (FK), PermissionID (FK) | Composite PK (RoleID, PermissionID). |
@@ -51,6 +51,11 @@ These conventions resolve ambiguities and apply globally; individual table defin
 - **Data Isolation** — Every query is automatically filtered by `TenantID` using EF Core `HasQueryFilter()`. Every insert automatically sets `TenantID` from the current tenant context via a `SaveChanges` interceptor.
 - **Referential Tenant Integrity** — Foreign keys between tenant-scoped tables include `TenantID` (composite FKs), so the database itself rejects any row that references another tenant's data.
 - **Registration Flow** — A new client registers on the platform, which creates a Tenant record, an admin User, and their first Store in a single ACID transaction.
+
+**Localization & text data:**
+- All text columns hold **user data in any language** (UTF-8) — names, categories, attribute keys/values, SKUs, store names. Slugs and attribute keys keep Unicode letters (an Arabic organization name yields an Arabic slug).
+- **Never store translated or display text.** Statuses, types and reasons are stored as stable **codes** (e.g. `Completed`, `wrongSize`) and translated by the UI.
+- The user's UI language lives in `Users.PreferredLanguage`; the tenant's single currency in `Tenants.CurrencyCode` drives money formatting.
 
 #### 2.2. Product Catalog & Variants (The Master Data)
 

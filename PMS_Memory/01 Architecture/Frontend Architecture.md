@@ -11,8 +11,9 @@ Angular 20, **standalone components only** (no NgModules). Routing in `app.route
 ```
 app.component.ts, app.config.ts, app.routes.ts
 core/
-  api/          api.service.ts (base HTTP wrapper), catalog.api.ts, inventory.api.ts
+  api/          api.service.ts (base HTTP wrapper → ApiRequestError), catalog.api.ts, inventory.api.ts, organization.api.ts
   auth/         auth.service.ts, auth.guard.ts, auth.interceptor.ts
+  i18n/         language.service.ts, error-message.service.ts, locale-format.service.ts, transloco-loader.ts
   models/       auth.models.ts, catalog.models.ts, inventory.models.ts
   services/     static-data.service.ts   ← mock data source, still used by most features
 features/
@@ -32,9 +33,13 @@ features/
     users/      users.component.ts              (mock)
     settings/   settings.component.ts           (mock)
     categories/ categories.component.ts         (real API)
+    stores/     stores.component.ts             (real API via organization.api.ts)
 shared/
-  components/   shell/, sidebar/, topbar/, particle-canvas/
+  components/   shell/, sidebar/, topbar/, particle-canvas/, language-switcher/
+  pipes/        locale-format.pipes.ts          (appDate, appNumber, money, appPercent)
+  utils/        initials.ts
 ```
+Also: `public/i18n/{en,ar}.json` (translations), `scripts/check-i18n.mjs`, `e2e/` + `playwright.config.ts` (Playwright suite).
 
 This is flatter than the docs describe (`docs/product_management_structure.md` envisions `pos/components/{CheckoutView,PaymentComponent,ScannerInput}`, `inventory/{stock-adjustment,stock-transfer}`, `catalog/{product-editor,variant-matrix}`, `shared/ui-components/{BigButtons,TouchKeypad,ScannerFeedback}`) — those subcomponent breakdowns haven't been built out yet; each feature is currently a single top-level component.
 
@@ -43,11 +48,12 @@ This is flatter than the docs describe (`docs/product_management_structure.md` e
 - Actual code uses **plain Angular services + signals** (`auth.service.ts`, `static-data.service.ts`) — NgRx is not wired in. Don't assume an NgRx store exists when reading feature code; check for a signal-based service instead.
 
 ## Real vs. mock data
-- `core/api/` + `core/models/` = real HTTP integration, currently only for **catalog** (`catalog.api.ts`) and **inventory** (`inventory.api.ts`), plus auth (`auth.service.ts` calling the API directly).
+- `core/api/` + `core/models/` = real HTTP integration for **catalog** (`catalog.api.ts`), **inventory** (`inventory.api.ts`), **stores** (`organization.api.ts`) and auth/preferences (`auth.service.ts`).
 - `core/services/static-data.service.ts` = mock/static data, still the source for **pos, reports, customers, purchases, suppliers, pricing, returns, users, settings**.
 - See [[Implementation Status]] for the authoritative per-feature breakdown.
 
 ## Localization (AR/EN)
+Full picture, decisions and the new-feature checklist: [[Localization]].
 - **Transloco** (`@jsverse/transloco`), configured in `app.config.ts`; translations in `public/i18n/{en,ar}.json` (served at `/i18n/*.json`)
 - `core/i18n/language.service.ts` — active language signal; sets `<html lang dir>`; loaded before first render via `provideAppInitializer`. Language is **per user**: signed in → `user.preferredLanguage` wins; signed out → last choice on device (`localStorage pms_lang`) → browser language. Switching while signed in calls `PUT /api/auth/me/preferences`
 - `core/i18n/error-message.service.ts` — `errors.message(e)` turns any API failure into translated text from its code (`errors.<CODE>`), with `fields.<name>` for `VALIDATION.*` messages. `ApiService` normalizes every failure to `ApiRequestError { errors: ApiError[], status }`; components must use `errors.message(e)`, never `e.message`

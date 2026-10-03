@@ -24,5 +24,10 @@ Offline sales are always treated as valid and are never deleted. Conflicts are e
 - Backend: a sync endpoint (e.g. `POST /api/pos/sync`) accepting a batch of `PendingSync`-status orders, running them through the same checkout transaction logic as an online sale, in original chronological order
 - Frontend: an Angular service wrapping IndexedDB for local sale storage, a network-status listener to trigger sync on reconnect, and a queue/retry mechanism for partial-batch failures
 
+## Localization
+- The service worker must cache `public/i18n/{en,ar}.json` (and the Arabic font) so an offline cashier never sees raw keys.
+- Sync failures for queued sales keep their API **error codes** so they can be shown translated later, in whichever language the user has then.
+- Timestamps of offline sales are stored as ISO/UTC and formatted with `appDate` at display time.
+
 ## Related
-[[POS & Checkout]] · [[Database Schema]] (UUID PK rationale) · [[Tech Stack]] · [[Implementation Status]]
+[[POS & Checkout]] · [[Database Schema]] (UUID PK rationale) · [[Tech Stack]] · [[Localization]] · [[Implementation Status]]

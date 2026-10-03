@@ -8,6 +8,8 @@ tags: [overview, pms]
 
 Stack: **.NET 10 Web API** (C#) backend, **Angular 20** (standalone components) frontend, **PostgreSQL** database. See [[Tech Stack]] and [[Backend Architecture]] / [[Frontend Architecture]].
 
+**Bilingual: English and Arabic (RTL).** Every screen follows the signed-in user's language (a per-user preference); data is stored and shown exactly as entered, in any language. See [[Localization]].
+
 ## The 13 feature areas
 
 1. **[[POS & Checkout]]** — cashier checkout, barcode scanning, multi-payment, receipts, offline mode
@@ -33,4 +35,4 @@ Stack: **.NET 10 Web API** (C#) backend, **Angular 20** (standalone components) 
 
 ## Reality check
 
-This is a real, actively-developed codebase, not just a spec. A lot of the above is designed and documented but **not yet built** — always check [[Implementation Status]] before assuming a feature works end-to-end. As of the last snapshot: catalog (products/categories/attributes), auth/multi-tenancy, and inventory (stock/adjust/transfer) have real backend + frontend; POS checkout, returns, CRM, pricing, purchasing, and reports are still mock-data-only or not started on the backend.
+This is a real, actively-developed codebase, not just a spec. A lot of the above is designed and documented but **not yet built** — always check [[Implementation Status]] before assuming a feature works end-to-end. As of the last snapshot: catalog (products/categories/attributes), auth/multi-tenancy, stores, and inventory (stock/adjust/transfer) have real backend + frontend, and the whole UI is localized (en/ar) with a Playwright suite enforcing it; POS checkout, returns, CRM, pricing, purchasing, and reports are still mock-data-only or not started on the backend.

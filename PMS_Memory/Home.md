@@ -6,7 +6,7 @@ tags: [moc, pms]
 
 Map of content for the **Product Management System (PMS)** — a multi-tenant SaaS platform for retail POS, inventory, product catalog, reporting, and multi-store operations.
 
-Stack: .NET 10 Web API + Angular 20 + PostgreSQL, Clean Architecture backend, standalone-component Angular frontend.
+Stack: .NET 10 Web API + Angular 20 + PostgreSQL, Clean Architecture backend, standalone-component Angular frontend. **Bilingual UI (English / Arabic RTL)**, per-user language; user data in any language.
 
 > This vault is a living knowledge base. Docs in `/docs` and `CLAUDE.md` are the source of truth on disk — this vault restates and cross-links them for fast recall, and adds notes on what's *actually* implemented in code vs. still planned. When code and docs disagree, treat the code as ground truth and update [[Implementation Status]].
 
@@ -19,6 +19,7 @@ Stack: .NET 10 Web API + Angular 20 + PostgreSQL, Clean Architecture backend, st
 - [[Backend Architecture]] — Clean Architecture layers, actual project/folder layout
 - [[Frontend Architecture]] — Angular standalone components, actual routes/features
 - [[Multi-Tenancy]] — TenantID isolation strategy, the core architectural constraint of the whole system
+- [[Localization]] — Arabic/English, RTL, error codes, formatting, any-language data, and the **localization checklist every new feature must pass**
 
 ## Data
 - [[Database Schema]] — full entity/table reference, per domain

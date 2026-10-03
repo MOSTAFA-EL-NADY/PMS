@@ -35,6 +35,16 @@ Source: `CLAUDE.md`, `docs/PMS Rules.md`. These are enforced expectations for th
 - **POS module must load and be interactive first** — treat this as a hard constraint on any routing/bundling change
 - Offline mode target: IndexedDB via an Angular service, batch sync on reconnect (see [[Offline Sync]])
 
+## Localization (every feature, front and back)
+Full rules and the definition-of-done checklist: [[Localization]]. In short:
+- **API returns codes, never user-facing text** — add to `ErrorCodes`, throw `BusinessRuleException`/`NotFoundException`, `.WithErrorCode(...)` on custom validation rules. Statuses/types go out as stable codes.
+- **No UI string literals** — every label/placeholder/title/aria-label/message is a key in both `en.json` and `ar.json`; `npm run i18n:check` must pass.
+- **Show API errors with `ErrorMessageService.message(e)`**, never `e.message`.
+- **Format with the locale pipes** (`appDate`, `appNumber`, `money`, `appPercent`) — never `toFixed`/`toLocaleString`/hard-coded `$`/Angular `date`.
+- **RTL-safe CSS** — logical properties only (`*-inline-start/end`), `flip-rtl` on directional icons.
+- **User data in any language** — no `a-z`-only regexes; use `\p{L}\p{M}\p{N}`.
+- **Tests** — new screens/dialogs go into `e2e/localization.spec.ts`; feature flows (with Arabic data) into `e2e/features.spec.ts`.
+
 ## Database
 - PostgreSQL, ACID, designed for 20k+ SKUs
 - Heavy indexing on SKU/Barcode/CustomerID-style lookup fields
@@ -43,7 +53,7 @@ Source: `CLAUDE.md`, `docs/PMS Rules.md`. These are enforced expectations for th
 
 ## Error handling strategy
 - Centralized exception middleware only — don't add per-controller try/catch for generic error translation
-- Consistent error response shape (`ApiResponse<T>.Fail(...)`)
+- Consistent error response shape: `ApiResponse<T>.Fail(code, devMessage)` → `errors: [{ code, devMessage, field?, params? }]` (see [[Localization]])
 - Never leak stack traces in production
 - Log all unhandled exceptions
 
@@ -51,4 +61,4 @@ Source: `CLAUDE.md`, `docs/PMS Rules.md`. These are enforced expectations for th
 **Every backend module should have a README covering: endpoints, database tables used, and business rules enforced.** This doesn't exist yet for any module as of the last check — if asked to document a module, this is the expected shape (not a full architecture doc, just endpoints/tables/rules).
 
 ## Related
-[[Backend Architecture]] · [[Frontend Architecture]] · [[Database Schema]] · [[Implementation Status]]
+[[Backend Architecture]] · [[Frontend Architecture]] · [[Localization]] · [[Database Schema]] · [[Implementation Status]]

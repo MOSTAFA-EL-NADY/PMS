@@ -67,5 +67,13 @@ Attrs = v.AttributeMap
 - SKUs and barcodes are checked for duplicates both *within* the payload and against other products in the tenant, so a clash returns a message naming the value instead of a unique-index 500.
 - ⚠️ **Attribute values must be resolved through the synchronizer's cache, not a fresh DB query per variant.** A matrix shares values across variants ("S" appears in every colour), and a query can't see a `ProductAttributeValue` added moments earlier but not yet saved — resolving per-variant inserts duplicates and violates `IX_AttributeValues_TenantID_AttributeId_ValueName`. This shipped as a live 500. Covered by `VariantsSharingAttributeValues_DoNotDuplicateThem` — note that test has to assert the `ProductAttributeValues` **row count** directly, because EF InMemory doesn't enforce the unique index and the round-tripped DTO looks correct either way (the first version of the test passed with the bug present).
 
+## Localization
+🟢 Fully localized; product/category/attribute **data may be in any language**:
+- Attribute keys keep Unicode letters/marks/digits (`AttributeKey.Normalize` — `\p{L}\p{M}\p{N}_-`), so `مقاس`, `Größe`, `颜色` are valid keys. Covered by `AttributeKeyTests` and `MultilingualDataTests`.
+- The variant generator splits values on `,` `،` `，` and keeps non-Latin values in generated SKU parts.
+- Product status is a code (`active`/`draft` → `products.status.*`); prices use `money` and the price labels name the tenant currency.
+- Errors: `PRODUCT.*`, `CATEGORY.*`, `MEDIA.*` codes (e.g. `SKU_TAKEN` with the SKU as a param).
+- Barcode generator (not built yet): output is a technical code — no translation, but its UI and errors follow the checklist in [[Localization]].
+
 ## Related
-[[Database Schema]] · [[Backend Architecture]] · [[Inventory Management]] · [[Implementation Status]]
+[[Database Schema]] · [[Backend Architecture]] · [[Inventory Management]] · [[Localization]] · [[Implementation Status]]

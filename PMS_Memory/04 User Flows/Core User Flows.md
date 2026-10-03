@@ -28,7 +28,10 @@ See [[Multi-Store & RBAC]].
 
 ## Flow 6 — New Client: Tenant Registration 🏢 (✅ implemented)
 Public/unauthenticated registration page → organization info (name → becomes Tenant name, contact email, contact phone) → admin account (username, email, password with strength validation) → first store (name, address — at least one required) → submit → **single ACID transaction** creates Tenant + admin User (Admin role) + first Store, JWT issued with `TenantID` embedded → redirect to dashboard with empty tenant-scoped data. If any step fails, the whole operation rolls back.
-Implemented as `RegisterTenantCommand`/`RegisterTenantCommandHandler`; see [[Multi-Tenancy]] and [[Backend Architecture]].
+Implemented as `RegisterTenantCommand`/`RegisterTenantCommandHandler`; see [[Multi-Tenancy]] and [[Backend Architecture]]. The language chosen on the register screen becomes the admin's saved preference, and an empty first-store name defaults to "Main Store" in that language. Organization/user/store names may be in any language (an Arabic organization gets an Arabic slug).
+
+## Flow 7 — Any user: Choosing the language 🌐 (✅ implemented)
+Language switcher (topbar, and on login/register) toggles English ⇄ Arabic instantly — the page flips to RTL, all labels, messages and number/date formats change; data stays exactly as entered. While signed in, the choice is saved to the user's profile (`PUT /api/auth/me/preferences`), so it follows the **user** to any device; signing in applies the user's saved language over the device's. Before sign-in the device remembers the last choice, falling back to the browser language. See [[Localization]].
 
 ## Offline Sync Flow (POS)
 Connection lost → POS stays functional, sales flagged OFFLINE, written to local IndexedDB with a client-generated ID → connection restored → app syncs the queue in chronological order to the central API → central ACID reconciliation against current inventory → OFFLINE flags cleared, dashboards updated.

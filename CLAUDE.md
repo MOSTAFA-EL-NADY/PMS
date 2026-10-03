@@ -57,6 +57,8 @@ Never access `ApplicationDbContext` directly from Application layer (use reposit
 
 ```
 src/app/
+├── core/api/                ApiService (+ ApiRequestError), catalog/inventory/organization APIs
+├── core/i18n/               LanguageService, ErrorMessageService, LocaleFormatService, Transloco loader
 ├── core/services/           Global singletons (StaticDataService — mock data for dev)
 ├── features/                Lazy-loaded route components
 │   ├── pos/                 Primary cashier interface (loads first)
@@ -64,13 +66,15 @@ src/app/
 │   ├── inventory/
 │   ├── dashboard/
 │   ├── reports/, customers/, purchases/, suppliers/, pricing/, returns/
-│   └── management/          users, settings, categories
-└── shared/components/       Shell (layout), Sidebar, Topbar, ParticleCanvas
+│   └── management/          users, settings, categories, stores
+├── shared/components/       Shell (layout), Sidebar, Topbar, ParticleCanvas, LanguageSwitcher
+└── shared/pipes/            appDate, appNumber, money, appPercent (locale-aware)
+public/i18n/{en,ar}.json     Translations · e2e/ Playwright suite · scripts/check-i18n.mjs
 ```
 
 Routing is in `app.routes.ts`. All authenticated routes are children of `ShellComponent` (sidebar + topbar layout). Routes use `loadComponent()` for lazy loading. Default route → `/dashboard`.
 
-**Current state:** The frontend uses `StaticDataService` (mock/static data) — real HTTP integration to the backend is not wired up yet.
+**Current state:** Auth, products/categories, inventory and stores use the real API; POS, dashboard, reports, customers, purchases, suppliers, pricing, returns, users and settings still read `StaticDataService` mock data. The **whole UI is localized (English + Arabic RTL)** — see below.
 
 ---
 
@@ -89,6 +93,28 @@ Routing is in `app.routes.ts`. All authenticated routes are children of `ShellCo
 
 ---
 
+## Localization (English + Arabic RTL) — required for every feature
+
+PMS is bilingual. **No feature is done until it is fully localized.** Full reference and the definition-of-done checklist: `PMS_Memory/01 Architecture/Localization.md`.
+
+**Decisions:** Transloco JSON on the frontend · the API returns **error codes, never user-facing text** (`{ code, devMessage, field?, params? }`; `devMessage` is English for logs only) · **no data translation** — user data is stored/shown as typed, in **any language** · language is **per user** (`Users.PreferredLanguage`), not per tenant · printed receipts English-only · reports follow the user's language · Arabic uses Western digits.
+
+**Backend, for every new feature:**
+- Every failure path → a constant in `PMS.SharedKernel/Common/ErrorCodes.cs`, thrown as `BusinessRuleException` (400) / `NotFoundException` (404) with params (`("sku", sku)`). Custom FluentValidation rules add `.WithErrorCode(ErrorCodes.X)`. Never `InvalidOperationException` for business rules (→ 500 `COMMON.UNEXPECTED`).
+- Statuses/types/reasons go out as **stable codes**; amounts as numbers; dates as ISO/UTC — never display strings.
+- User text accepts **any script**: no `a-z` regexes — use `\p{L}\p{M}\p{N}`. Add a multilingual round-trip test (pattern: `MultilingualDataTests`).
+
+**Frontend, for every new screen/dialog:**
+- Every label, button, placeholder, `title`, `aria-label`, empty/loading state and client-side message is a key in **both** `public/i18n/en.json` and `ar.json` (namespace = feature). Templates: `<ng-container *transloco="let t">` + `t('key')` — never name a loop variable `t`.
+- Each new `ErrorCodes` value gets an `errors.*` translation in both files. Show API errors with `ErrorMessageService.message(e)`, never `e.message`.
+- Translate codes from the API (`t('feature.status.' + code)`); show data as-is.
+- Format with the locale pipes (`appDate`, `appNumber`, `money`, `appPercent` — `LOCALE_PIPES`), never `toFixed`/`toLocaleString`/`$`/Angular `date`.
+- RTL-safe CSS: logical properties only (`*-inline-start/end`), `flip-rtl` on directional icons; check the screen in Arabic. Forms that validate themselves use `novalidate`.
+
+**Verify:** `npm run i18n:check`, add new routes/dialogs to `e2e/localization.spec.ts` and the feature's flow (with Arabic data) to `e2e/features.spec.ts`, then `npm run e2e` + `dotnet test`.
+
+---
+
 ## Key Architectural Rules
 
 **Backend:**
@@ -99,7 +125,7 @@ Routing is in `app.routes.ts`. All authenticated routes are children of `ShellCo
 - Use `AsNoTracking()` for read-only queries; avoid N+1 queries
 - Explicit transactions required for Sales, Returns, and Stock Adjustments
 - Optimistic concurrency on `InventoryStock` (EF Core concurrency token)
-- Centralized exception middleware — never expose stack traces; return unified `ApiResponse<T>`
+- Centralized exception middleware — never expose stack traces; return unified `ApiResponse<T>` whose errors carry **codes** (see Localization)
 - FluentValidation for all commands; Serilog + Seq for structured logging
 
 **Frontend:**
@@ -107,6 +133,7 @@ Routing is in `app.routes.ts`. All authenticated routes are children of `ShellCo
 - NgRx for cart, session, and store context state
 - POS module must load and be interactive first — prioritize its performance
 - Offline mode: IndexedDB via Angular service → batch sync to API on reconnect
+- Every screen localized (en/ar, RTL) — no hard-coded UI strings, locale pipes for all numbers/dates/money (see Localization)
 
 ---
 
@@ -157,6 +184,7 @@ Each backend module should include a README covering: endpoints, database tables
 | Changed multi-tenancy behavior (query filters, interceptor, composite FKs) | `01 Architecture/Multi-Tenancy.md` |
 | Added a controller, changed the Clean Architecture layout, added a feature folder | `01 Architecture/Backend Architecture.md` |
 | Changed routing, added a real NgRx store, restructured `features/` | `01 Architecture/Frontend Architecture.md` |
+| Added error codes, translation namespaces, locale/RTL conventions, or changed language behavior | `01 Architecture/Localization.md` (and the feature's **Localization** section in `03 Features/<Feature>.md`) |
 | Any of the above | Always check off / correct the row in `06 Status/Implementation Status.md` — it's the single source of truth for "is this actually done" |
 
 Keep edits small and factual (status flips, new endpoints/tables, corrected gaps) — don't rewrite a note's structure unless it's actually stale. If a change doesn't fit any existing note, it's fine to leave the vault alone rather than force a new file for something minor.

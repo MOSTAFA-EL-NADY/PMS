@@ -14,6 +14,7 @@ Canonical source: `docs/product_management_schema.md`. This note restates it by 
 - Mutable entities: `CreatedAt`/`UpdatedAt` + concurrency token where contention-prone
 - Master data uses `IsActive` for soft deactivation, not hard deletes
 - Actual code: **all PKs are `Guid`**, not the bigint-identity/UUID split the doc originally specified
+- **Text is user data in any language** (UTF-8). Never store translated labels or display text — store **codes** for statuses/types/reasons and let the UI translate them. See [[Localization]]
 
 ## 1. Multi-tenancy & org — ✅ built
 - **Tenants** — TenantID PK, Name, Slug (unique), CurrencyCode, ContactEmail, ContactPhone, IsActive
@@ -95,5 +96,8 @@ PostgreSQL uses B-tree indexes by default — there's no SQL-Server-style "clust
 1. `InitialCatalog` — Products, Categories, Attributes, AttributeValues, ProductVariants, VariantAttributeMap, ProductMedia
 2. `AddIdentity` — Tenant, Store, User, Role
 3. `AddInventory` — InventoryStock, InventoryAuditLog
+4. `AddStockTransfers` — StockTransfers, StockTransferLines
+5. `CompositeTenantForeignKeys` — 17 composite `(TenantID, Id)` FKs
+6. `AddUserPreferredLanguage` — `Users.PreferredLanguage varchar(5) NOT NULL DEFAULT 'en'` (per-user UI language)
 
 No migrations yet for Sales/POS, Returns, CRM, Purchasing, or Pricing/Promotions tables.

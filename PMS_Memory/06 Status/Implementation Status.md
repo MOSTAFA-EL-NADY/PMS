@@ -16,6 +16,8 @@ tags:
 - **Phase 2 — Auth & multi-tenancy**: register, login, `/me`, JWT, route guard, tenant isolation — see [[Multi-Tenancy]]
 - **Phase 3 — Inventory**: stock list, KPIs, adjust, audit log, optimistic concurrency — see [[Inventory Management]]
 - **Phase 3.5 — Stock transfers**: Adjust / Transfer / Add-Item modals
+- **Stores** management (list/create/edit/deactivate)
+- **Localization (EN/AR)** — every screen bilingual + RTL, coded API errors, per-user language, locale formatting, any-language data, Playwright e2e — see [[Localization]]
 
 ## Per-feature status
 | Feature | Backend | Frontend | Note |
@@ -35,7 +37,9 @@ tags:
 | Settings | 🔴 | 🟠 | |
 | NgRx (cart/session/store context) | — | 🔴 | currently plain signals/services, per [[Frontend Architecture]] |
 | [[Offline Sync]] | 🔴 | 🔴 | |
-| Localization (AR/EN) | 🟢 | 🟡 | backend done (coded error contract, `Users.PreferredLanguage`, `PUT /api/auth/me/preferences`). Frontend: **every screen** (real-API and mock) fully translated, RTL, locale-aware date/number/money/percent formatting. User data may be in any language (Unicode attribute keys, tenant slugs, variant SKUs; Arabic comma accepted in the variant generator). Verified by the Playwright suite (`npm run e2e`) |
+| [[Localization]] (AR/EN) | 🟢 | 🟢 | backend done (coded error contract, `Users.PreferredLanguage`, `PUT /api/auth/me/preferences`). Frontend: **every screen** (real-API and mock) fully translated, RTL, locale-aware date/number/money/percent formatting. User data may be in any language (Unicode attribute keys, tenant slugs, variant SKUs; Arabic comma accepted in the variant generator). Verified by the Playwright suite (`npm run e2e`) |
+
+> **Every 🔴/🟠/🟡 row above must pass the [[Localization]] checklist when it's built** — codes not text from the API, keys in both `en.json` and `ar.json`, locale pipes, RTL-safe CSS, any-language data, and e2e coverage. The mock screens are already translated; keep the existing keys when wiring them to the real API.
 
 ## Partial-implementation gaps within "done" modules
 - Product variants: done — full size×color matrix with per-variant SKU/barcode/pricing, generator UI, and deactivate-on-omit (see [[Product Catalog]])

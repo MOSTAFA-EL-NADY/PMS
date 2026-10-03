@@ -49,6 +49,8 @@ Minimalist & Functional Design: Utilize Angular Material or a highly customizabl
 Touch Optimization: Components (buttons, inputs, payment selectors) must have large touch targets suitable for cashier use.
 Performance: Implement lazy loading for modules (e.g., loading the full Reporting module only when necessary) to ensure the core POS module loads extremely fast.
 State Management: NgRx or a similar pattern is recommended for managing complex states such as the current shopping cart, user session, and active store context.
+Localization: Transloco (@jsverse/transloco) runtime i18n with JSON translation files for English and Arabic; full RTL layout via CSS logical properties; dates, numbers and currency formatted with the browser's Intl API (Arabic uses Western digits). Fonts: Inter + IBM Plex Sans Arabic. See section 10.
+Testing: Playwright end-to-end tests run against the real API and PostgreSQL, including a localization audit of every screen in both languages.
 
 6. OFFLINE & SYNCHRONIZATION STRATEGY
 
@@ -85,5 +87,23 @@ Leverage .NET features for building scalable, asynchronous communication channel
 9. MOBILE MANAGER APPLICATION (Future Scope / Design Consideration)
 
 Technology: React Native or Xamarin (.NET MAUI)
+Localization: the mobile app must reuse the same error-code contract and support Arabic RTL; ideally share the en/ar translation JSON.
 Justification:
 If a native mobile application for Managers is required, React Native offers a mature ecosystem, or alternatively, .NET MAUI (leveraging existing C#/.NET expertise) provides a pathway to building cross-platform mobile apps that can communicate seamlessly with the primary .NET Web API backend. The primary focus remains the Angular web application for the POS interface.
+
+10. LOCALIZATION & INTERNATIONALIZATION
+
+Requirement: The product is bilingual — English and Arabic (right-to-left) — and every feature must ship localized.
+
+Backend (.NET):
+The API never returns user-facing text. Errors are returned as { code, devMessage, field?, params? }, where code comes from a central ErrorCodes catalogue (e.g. PRODUCT.SKU_TAKEN) and devMessage is English for logs only. FluentValidation rules carry error codes; business rules throw BusinessRuleException / NotFoundException with a code and parameters.
+Each user has a PreferredLanguage (en/ar) stored on the Users table, returned at login and changed via PUT /api/auth/me/preferences. Language is per user, not per tenant.
+User data (product, category, store, customer names, attribute keys and values, SKUs) is stored exactly as entered in any script; validation uses Unicode character classes rather than ASCII ranges.
+
+Frontend (Angular):
+Transloco loads en.json / ar.json at runtime; switching language is instant and flips the document to RTL. Error codes are resolved to text in the active language. Dates, numbers, money (tenant currency) and percentages go through locale-aware pipes built on Intl.
+
+Quality gates:
+npm run i18n:check verifies both languages have the same keys and that every backend error code is translated. The Playwright suite (npm run e2e) renders every screen and dialog in both languages and fails on untranslated text, and walks every implemented feature with Arabic data.
+
+Product decisions: printed receipts are English-only; reports follow the user's language; server-generated emails/SMS/exports will need server-side templates.

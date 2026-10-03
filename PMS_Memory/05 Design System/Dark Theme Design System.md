@@ -27,7 +27,7 @@ Source: `CLAUDE.md`, `docs/PMS Rules.md` (Styling Guidelines), `docs/product_man
 | Accents | Teal `#14b8a6`, Orange `#f97316`, Pink `#ec4899`, Blue `#3b82f6` |
 
 ## Typography
-Font: **Inter** (400/500/600/700).
+Font: **Inter** (400/500/600/700), with **IBM Plex Sans Arabic** as the fallback for Arabic glyphs (`--font` stack) — Latin text, SKUs and digits stay in Inter.
 | Element | Size / weight |
 |---|---|
 | Page title | 24px / 700 |
@@ -66,8 +66,19 @@ Font: **Inter** (400/500/600/700).
 - POS must be fully keyboard-operable (cashiers may use a wedge scanner + keyboard, not a mouse)
 - ARIA labels required on icon-only buttons and on live status updates (e.g. scan success, stock warnings)
 
+## RTL & bilingual layout (Arabic)
+The whole UI mirrors in Arabic (`<html dir="rtl">`). Rules for every new screen:
+- Use **CSS logical properties** only: `margin-inline-start/end`, `padding-inline-*`, `inset-inline-start/end`, `border-inline-start/end`, `border-start-start-radius`…, `text-align: start/end`. Never `left`/`right`.
+- The 3px accent border on cards/nav items is `border-inline-start` — it moves to the right in Arabic.
+- Directional icons (chevrons, arrows, sign-out) get `class="flip-rtl"`; non-directional icons don't.
+- Things logical properties can't express: `background-position` (select arrow) and `translateX` (toggles) need an explicit `[dir='rtl']` / `:host-context([dir='rtl'])` override.
+- Emails, passwords, URLs and phone numbers are typed/shown LTR; phone cells use `dir="ltr"`.
+- Arabic uses Western digits so totals/SKUs look identical in both languages; numbers, dates and money always go through the locale pipes.
+- Labels can be ~30% longer in either language — don't size buttons/pills to English text.
+See [[Localization]].
+
 ## Note on `TEMPLATE-REFERENCE.md` and `figma-assets/`
 `TEMPLATE-REFERENCE.md` and the SVGs in `figma-assets/` are a **generic one-page-scroller template** (originally for a different project, "ExamAI") reused as a starting design reference — they share the same color/typography tokens as above but describe a marketing-site layout (hero + particle canvas + dashboard scroller), not the actual PMS app shell. Useful for the token values and component patterns (cards, buttons, sidebar); not a literal spec for PMS screens. The actual dashboard shell is `shared/components/shell/`, `sidebar/`, `topbar/` in the Angular app — see [[Frontend Architecture]].
 
 ## Related
-[[Frontend Architecture]] · [[Core User Flows]] · [[POS & Checkout]]
+[[Frontend Architecture]] · [[Localization]] · [[Core User Flows]] · [[POS & Checkout]]

@@ -23,5 +23,12 @@ An earlier draft had a `CustomerPurchases` junction table. It was **removed** �
 - [[Returns & Refunds]] — a return must write a reversing `LoyaltyTransactions` row (negative `PointsDelta`) if the original sale earned points
 - Segmented/targeted promotions (mentioned in the top-level feature list) would key off `LoyaltyTierID` or purchase history, but no rule engine for this exists yet — treat as future scope beyond the base CRUD + ledger
 
+## Localization
+The mock screen is fully localized. When building it for real:
+- Customer names/emails are data in any language; search must work on Arabic names (see `MultilingualDataTests` for the pattern).
+- Phone numbers render LTR (`dir="ltr"`) inside RTL pages.
+- Tier is a code (`Bronze`/`Silver`/`Gold`/`Platinum` → `customers.tier.*`); points via `appNumber`, spend via `money`.
+- Marketing messages (email/SMS) have no UI to translate codes — they'll need server-side templates per customer language.
+
 ## Related
-[[POS & Checkout]] · [[Returns & Refunds]] · [[Database Schema]] §6 · [[Implementation Status]]
+[[POS & Checkout]] · [[Returns & Refunds]] · [[Database Schema]] §6 · [[Localization]] · [[Implementation Status]]

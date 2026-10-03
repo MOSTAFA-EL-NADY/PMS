@@ -1,0 +1,80 @@
+---
+tags: [architecture, localization, i18n, rtl]
+---
+
+# Localization (Arabic / English)
+
+PMS is **bilingual: English and Arabic (RTL)**. Every screen, message, status and number format follows the **signed-in user's** language. **User data is never translated** and may be entered in **any language**.
+
+**Status: 🟢 done** — backend, frontend, every screen (real-API and mock), formatting, any-language data, and an e2e suite that enforces it. See [[Implementation Status]].
+
+## Decisions (agreed 2026-10-03)
+| Topic | Decision |
+|---|---|
+| UI translation | **Transloco** runtime JSON (`src/Frontend/public/i18n/{en,ar}.json`) — one build, instant switching |
+| API messages | **Codes only.** The API returns `{ code, devMessage, field?, params? }`; the UI translates `code`. `devMessage` is English, for logs/Swagger only — never shown |
+| Data | **No data translation.** Names, categories, attribute keys/values, SKUs, store names… are stored and shown exactly as typed, in any script |
+| Whose language | **Per user** (`Users.PreferredLanguage`), not per tenant. Before sign-in: last choice on the device → browser language |
+| Receipts | **Printed receipts are English-only** (when POS is built) |
+| Reports | Follow the **user's** language |
+| Digits | Arabic UI uses **Western digits** (`ar-EG-u-nu-latn`) — SKUs, prices and totals read the same everywhere |
+| Currency | One per tenant (`Tenants.CurrencyCode`), sent to the UI as `user.currencyCode` |
+
+## Backend
+- `PMS.SharedKernel/Common/ErrorCodes.cs` — catalogue of every error code (e.g. `PRODUCT.SKU_TAKEN`, `VALIDATION.MAX_LENGTH`). **Codes are a public contract**; renaming one breaks the UI.
+- Throw `BusinessRuleException` (400) / `NotFoundException` (404) with a code and `(key, value)` params. Never `InvalidOperationException` for business rules (it becomes 500 `COMMON.UNEXPECTED`).
+- FluentValidation: custom rules add `.WithErrorCode(ErrorCodes.X)`; built-ins map to `VALIDATION.*` with params (`maxLength`, `comparisonValue`…) via `ValidationErrorMapper`. Messages are pinned to English (they're only `devMessage`).
+- `Users.PreferredLanguage` (`en`/`ar`), returned by login/register/`/me`; changed with `PUT /api/auth/me/preferences`.
+- **Any-language data:** never restrict input to `a-z` — use `\p{L}\p{M}\p{N}` (letters, combining marks such as Arabic diacritics, digits). `AttributeKey.Normalize` and tenant slug generation already do.
+- Details: [[Backend Architecture]] → *Error contract*.
+
+## Frontend
+- `core/i18n/language.service.ts` — active language; sets `<html lang dir>`; loads before first render; saves the user's choice to the server.
+- `core/i18n/error-message.service.ts` — `errors.message(e)` turns any API failure into translated text (`errors.<CODE>` + `fields.<name>`). `ApiService` normalizes every failure to `ApiRequestError`.
+- `core/i18n/locale-format.service.ts` + `shared/pipes/locale-format.pipes.ts` — `appDate` (`date`/`dateTime`/`time`), `appNumber`, `money` (tenant currency), `appPercent` (`signed` for trends); `LOCALE_PIPES` imports all four.
+- `shared/components/language-switcher` — topbar + login/register.
+- **RTL:** CSS logical properties only (`margin-inline-start`, `inset-inline-end`, `border-inline-start`, `text-align: start`…). Direction-specific icons get `class="flip-rtl"`. Emails/passwords/URLs/phones type LTR. Font: Inter + IBM Plex Sans Arabic.
+- Templates: `<ng-container *transloco="let t">` + `t('key')`. **Never name a loop variable `t`.**
+- Details: [[Frontend Architecture]] → *Localization*.
+
+## ✅ Localization checklist for every NEW feature (definition of done)
+A feature isn't done until all of these hold:
+
+**Backend**
+- [ ] Every failure path returns an **`ErrorCodes` code** (add new constants there), with params for any value the message needs — no user-facing text in the API.
+- [ ] Status / type / reason fields are sent as **stable codes** (`"Completed"`, `"wrongSize"`), never display labels.
+- [ ] Text inputs accept **any script** — no `a-z`/`A-Z` regexes on user data; use `\p{L}\p{M}\p{N}`. Add a multilingual round-trip test (see `MultilingualDataTests`).
+- [ ] Amounts are numbers, dates are ISO/UTC — never pre-formatted strings.
+
+**Frontend**
+- [ ] Every label, button, placeholder, `title`, `aria-label`, empty/loading state and client-side validation message is a **translation key** in **both** `en.json` and `ar.json` (namespace = feature name).
+- [ ] Each new `ErrorCodes` value has an `errors.*` translation in both files.
+- [ ] API errors are shown via `ErrorMessageService.message(e)` — never `e.message`.
+- [ ] Codes from the API are translated (`t('feature.status.' + code)`); data is shown as-is.
+- [ ] Dates/numbers/money/percents use the **locale pipes** — never `toFixed`, `toLocaleString`, `$`, or Angular's `date`/`currency`.
+- [ ] Layout uses **logical CSS properties**; arrows/chevrons get `flip-rtl`; checked in Arabic (RTL).
+- [ ] Forms that validate themselves use `novalidate` (browser bubbles ignore the app language).
+- [ ] Filters keep **stable option values** separate from translated labels.
+
+**Verification**
+- [ ] `npm run i18n:check` passes (key parity + every backend code translated).
+- [ ] New routes/dialogs are added to `e2e/localization.spec.ts`; the feature's happy path + one error path go in `e2e/features.spec.ts` with Arabic data.
+- [ ] `npm run e2e` and `dotnet test` pass.
+
+## Feature-specific localization notes (for upcoming work)
+- [[POS & Checkout]] — on-screen POS fully localized; **printed receipts English-only**; amounts via `money`; payment methods as codes (`cash`/`card`/`wallet`).
+- [[Reports & Analytics]] — reports render in the user's language; server-generated exports (PDF/Excel) need their own translation strategy because the "codes only" rule has no UI to resolve codes.
+- [[Returns & Refunds]] — reasons and conditions are codes (`returns.reasons.*`, `returns.conditions.*`).
+- [[CRM & Loyalty]] — customer names any-language; phone numbers rendered LTR; tiers as codes.
+- [[Offline Sync]] — translation JSON must be cached by the service worker; errors from queued syncs keep their codes.
+- Emails/SMS (receipts, password reset) — no UI to translate codes; decide per message (likely user/customer language templates on the server).
+
+## Testing
+- `npm run i18n:check` — en/ar key parity and backend code coverage.
+- `npm run e2e` (Playwright, `src/Frontend/e2e/`):
+  - `localization.spec.ts` renders **every route and dialog** in en and ar and fails on text in the wrong language or raw keys (mock + seeded data allow-listed), plus a scanner self-test so it can't pass vacuously.
+  - `features.spec.ts` walks every implemented feature as an Arabic-speaking admin with Arabic data, including translated server and client errors and the per-user language across reload and re-login.
+- `dotnet test` — `ErrorContractTests`, `MultilingualDataTests`, `AttributeKeyTests`.
+
+## Related
+[[Backend Architecture]] · [[Frontend Architecture]] · [[Coding Rules & Conventions]] · [[Dark Theme Design System]] · [[Implementation Status]]

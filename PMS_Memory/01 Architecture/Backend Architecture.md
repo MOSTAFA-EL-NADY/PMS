@@ -59,6 +59,7 @@ Key entities (all inherit `AuditableEntity` + implement `ITenantScoped`, all use
 - `Dtos/` — `ProductDtos`, `ProductVariantDto`, `CategoryDto`, `AuthDtos`, `SaleTransactionDto` (DTO exists even though POS/sales isn't implemented yet — likely scaffolded ahead of the feature)
 
 ## Error contract (localization)
+Part of the bilingual design — see [[Localization]] for the full picture and the new-feature checklist.
 The API never returns translated text. Each failure is `{ code, devMessage, field?, params? }`:
 - `code` — an `ErrorCodes` constant such as `PRODUCT.SKU_TAKEN`, which the Angular app translates (Transloco JSON). `params` are camelCase interpolation values; `field` is the camelCase request path (`variants[0].sku`)
 - `devMessage` — English, for logs/Swagger only; never shown to users

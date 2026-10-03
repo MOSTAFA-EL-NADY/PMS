@@ -54,10 +54,14 @@ The color palette uses a dark theme for reduced glare during long shifts and ali
 
 ## 3. Typography
 
-**Font Family:** **Inter** (Google Fonts: `Inter:wght@400;500;600;700`).
+**Font Family:** **Inter** (Google Fonts: `Inter:wght@400;500;600;700`), with **IBM Plex Sans Arabic** as the fallback for Arabic text. Latin text, SKUs and digits stay in Inter.
 
 ```html
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+```
+
+```css
+--font: 'Inter', 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
 ```
 
 | Usage Context | Size (px) | Weight | Color | Notes |
@@ -254,7 +258,24 @@ For landing, hero, or marketing sections where a rich background is desired.
 
 1. **Contrast:** All text meets WCAG AA (4.5:1) against backgrounds.
 2. **Keyboard:** Critical functions (especially POS) fully operable via keyboard.
-3. **ARIA:** Labels for icons and dynamic status updates (e.g., "Sale completed").
+3. **ARIA:** Labels for icons and dynamic status updates (e.g., "Sale completed") — translated like any other text.
+
+## 10.1. Bilingual Layout (English / Arabic RTL)
+
+The application is bilingual; in Arabic the whole layout mirrors (`<html dir="rtl">`). Every component must follow these rules:
+
+| Rule | Do | Don't |
+| :--- | :--- | :--- |
+| Spacing & position | `margin-inline-start`, `padding-inline-end`, `inset-inline-start`, `border-inline-start` | `margin-left`, `right: 0`, `border-left` |
+| Alignment | `text-align: start / end` | `text-align: left / right` |
+| Corner radius on one side | `border-start-end-radius` … | `border-radius: 0 8px 8px 0` |
+| Directional icons | add `class="flip-rtl"` (chevrons, arrows, sign-out) | flip symmetric icons |
+| Card/nav accent border | `border-inline-start: 3px solid …` (moves to the right in Arabic) | `border-left` |
+| Emails, passwords, URLs, phones | keep LTR (`dir="ltr"` on phone cells) | let them mirror |
+| Numbers & money | locale pipes; Western digits in both languages | hard-code `$` or `toFixed` |
+| Text length | allow ~30% longer labels in either language | size buttons/pills to English copy |
+
+Properties without logical equivalents (`background-position`, `translateX`) need an explicit `[dir='rtl']` override.
 
 ---
 

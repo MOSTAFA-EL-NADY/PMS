@@ -31,5 +31,14 @@ Offline: if connectivity drops mid-transaction, POS stays functional, sale is fl
 - `SalesOrders` has no payment-method column on the header; `Payments` is the sole record of how an order was paid
 - Explicit DB transaction required — this is non-negotiable per [[Coding Rules & Conventions]] ("Explicit transactions required for Sales, Returns, and Stock Adjustments")
 
+## Localization
+The mock POS screen is already fully en/ar (cart, totals, payment modal, success screen). When the real POS is built, follow the [[Localization]] checklist, plus:
+- **Printed receipts are English-only** (product decision). On-screen POS follows the cashier's language.
+- Amounts via the `money` pipe in the tenant currency; the cash-input adornment uses `LocaleFormatService.currencySymbol`. Western digits in Arabic.
+- Payment methods travel as codes (`cash` / `card` / `wallet` → `sales.payment.*`); order status as codes (`sales.status.*`).
+- Every checkout failure (insufficient stock, payment declined, voided order…) gets an `ErrorCodes` constant + `errors.*` translations.
+- Barcode/SKU search must match data typed in any script (product names may be Arabic).
+- Add the POS flow (scan → pay → success, one error path) to `e2e/features.spec.ts`.
+
 ## Related
-[[Core User Flows]] · [[Database Schema]] · [[Offline Sync]] · [[Inventory Management]] · [[Implementation Status]]
+[[Core User Flows]] · [[Database Schema]] · [[Offline Sync]] · [[Inventory Management]] · [[Localization]] · [[Implementation Status]]

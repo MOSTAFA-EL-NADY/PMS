@@ -17,7 +17,9 @@ This is the **single most important architectural constraint** in PMS — every 
 4. **Auto TenantID on insert** — a `SaveChanges` interceptor (`PMS.Infrastructure/Persistence/Interceptors/TenantSaveChangesInterceptor.cs`) sets `TenantID` automatically from the current tenant context, so application code can't forget it or get it wrong.
 5. **Tenant resolution from JWT** — `TenantID` is embedded in the JWT at login; every authenticated request resolves the current tenant from that claim (`HttpTenantContext` in `PMS.Api/Services/`). Local dev has a `DevTenantContext` shortcut in `PMS.Infrastructure/Services/`.
 6. **Registration is one ACID transaction** — a new client's self-service registration creates a `Tenant` + admin `User` + first `Store` together; if any part fails, the whole thing rolls back. Implemented as `RegisterTenantCommand`/`RegisterTenantCommandHandler` in `PMS.Application/Features/Identity/`.
-7. **Single currency per tenant** — `Tenants.CurrencyCode` (ISO 4217). All of a tenant's prices/transactions are in that one currency; there's no per-transaction currency conversion.
+7. **Single currency per tenant** — `Tenants.CurrencyCode` (ISO 4217). All of a tenant's prices/transactions are in that one currency; there's no per-transaction currency conversion. It's returned to the UI as `user.currencyCode` (login/register/`/me`) and drives the `money` pipe.
+   - **Language is NOT a tenant setting** — it's per user (`Users.PreferredLanguage`); two cashiers of the same tenant can work in different languages. See [[Localization]].
+   - **Tenant slugs keep Unicode letters** — an Arabic organization name produces an Arabic slug (`متجر-النخبة`), not a generic `tenant`.
 8. **Per-tenant uniqueness, not global** — e.g. `ProductVariants.SKU` and `.Barcode` are unique **per tenant** (`(TenantID, SKU)`, `(TenantID, Barcode)`), not globally. Two different tenants can legitimately use the same SKU.
 
 ## Why direct TenantID (not inherited-only)
