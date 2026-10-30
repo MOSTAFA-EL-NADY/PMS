@@ -189,7 +189,7 @@
             </div>
             <div class="form-group">
               <label class="form-label" for="payment-reference">{{ t('pos.reference') }}</label>
-              <input id="payment-reference" class="form-input" [(ngModel)]="reference" [placeholder]="t('pos.referencePlaceholder')" maxlength="100" dir="ltr">
+              <input id="payment-reference" class="form-input" [(ngModel)]="reference" [placeholder]="t('pos.referencePlaceholder')" [maxlength]="fieldLengths.paymentReference" dir="ltr">
             </div>
           }
           @if (canAddPayment) {

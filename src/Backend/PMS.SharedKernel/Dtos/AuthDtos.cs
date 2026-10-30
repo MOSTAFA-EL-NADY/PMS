@@ -1,3 +1,4 @@
+using PMS.SharedKernel.Common;
 namespace PMS.SharedKernel.Dtos;
 
 public class RegisterRequest
@@ -30,7 +31,7 @@ public class UserDto
     public Guid TenantId { get; set; }
     public string TenantName { get; set; } = string.Empty;
     public Guid? StoreId { get; set; }
-    public string PreferredLanguage { get; set; } = "en";
+    public string PreferredLanguage { get; set; } = SupportedLanguages.Default;
     /// <summary>The tenant's single currency (ISO 4217); the UI formats every amount with it.</summary>
     public string CurrencyCode { get; set; } = "USD";
 }

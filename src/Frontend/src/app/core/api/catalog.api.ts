@@ -9,6 +9,7 @@ import {
   ProductMedia,
   SaveProductRequest,
 } from '../models/catalog.models';
+import { PAGE_SIZES } from '../config/app-constants';
 
 @Injectable({ providedIn: 'root' })
 export class ProductsApi {
@@ -21,7 +22,7 @@ export class ProductsApi {
       category: opts.category,
       status: opts.status,
       page: opts.page ?? 1,
-      pageSize: opts.pageSize ?? 100,
+      pageSize: opts.pageSize ?? PAGE_SIZES.products,
     });
   }
 

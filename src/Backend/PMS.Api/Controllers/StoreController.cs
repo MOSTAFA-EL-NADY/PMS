@@ -5,6 +5,7 @@ using PMS.Application.Features.Organization.Commands;
 using PMS.Application.Features.Organization.Queries;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
+using PMS.Application.Common.Pagination;
 
 namespace PMS.Api.Controllers;
 
@@ -20,7 +21,7 @@ public class StoreController : ControllerBase
     /// <summary>Active stores by default; the management screen asks for inactive ones too.</summary>
     [HttpGet]
     public async Task<ActionResult<ApiResponse<PagedResult<StoreDto>>>> Get(
-        [FromQuery] bool includeInactive = false, [FromQuery] int page = 1, [FromQuery] int pageSize = 50,
+        [FromQuery] bool includeInactive = false, [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize,
         CancellationToken ct = default)
         => Ok(ApiResponse<PagedResult<StoreDto>>.Ok(
             await _sender.Send(new GetStoresQuery(includeInactive, page, pageSize), ct)));

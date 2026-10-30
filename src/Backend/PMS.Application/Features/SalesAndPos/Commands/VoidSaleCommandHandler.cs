@@ -8,6 +8,7 @@ using PMS.Domain.Entities;
 using PMS.Domain.Enums;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
+using PMS.Domain.Common;
 
 namespace PMS.Application.Features.SalesAndPos.Commands;
 
@@ -73,7 +74,7 @@ public class VoidSaleCommandHandler : IRequestHandler<VoidSaleCommand, SalesOrde
                     TransactionType = InventoryTransactionType.Void,
                     QuantityChange = line.Quantity,
                     BalanceAfter = stock.QuantityOnHand,
-                    ReferenceType = "SalesOrder",
+                    ReferenceType = AuditReferenceTypes.SalesOrder,
                     ReferenceId = order.Id,
                     UserId = command.UserId,
                     Timestamp = now

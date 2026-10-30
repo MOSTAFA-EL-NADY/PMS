@@ -9,5 +9,5 @@ public record GetInventoryQuery(
     string? Search = null,
     string? Category = null,
     string? Status = null,
-    int Page = 1,
-    int PageSize = 100) : IRequest<PagedResult<InventoryItemDto>>, IPagedQuery;
+    int Page = Paging.FirstPage,
+    int PageSize = Paging.InventoryPageSize) : IRequest<PagedResult<InventoryItemDto>>, IPagedQuery;

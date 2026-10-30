@@ -6,6 +6,7 @@ using PMS.Application.Interfaces;
 using PMS.Domain.Entities;
 using PMS.Domain.Enums;
 using PMS.SharedKernel.Common;
+using PMS.Domain.Common;
 
 namespace PMS.Application.Features.InventoryControl.Commands;
 
@@ -83,14 +84,14 @@ public class CreateStockTransferCommandHandler : IRequestHandler<CreateStockTran
                 VariantId = line.VariantId, StoreId = r.SourceStoreId,
                 TransactionType = InventoryTransactionType.TransferOut,
                 QuantityChange = -line.Quantity, BalanceAfter = source.QuantityOnHand,
-                ReferenceType = "StockTransfer", ReferenceId = transfer.Id, Timestamp = now
+                ReferenceType = AuditReferenceTypes.StockTransfer, ReferenceId = transfer.Id, Timestamp = now
             }, ct);
             await _audit.AddAsync(new InventoryAuditLog
             {
                 VariantId = line.VariantId, StoreId = r.DestinationStoreId,
                 TransactionType = InventoryTransactionType.TransferIn,
                 QuantityChange = line.Quantity, BalanceAfter = dest.QuantityOnHand,
-                ReferenceType = "StockTransfer", ReferenceId = transfer.Id, Timestamp = now
+                ReferenceType = AuditReferenceTypes.StockTransfer, ReferenceId = transfer.Id, Timestamp = now
             }, ct);
         }
 

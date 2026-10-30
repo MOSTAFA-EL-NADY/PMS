@@ -6,4 +6,6 @@ public class JwtSettings
     public string Issuer { get; set; } = "PMS";
     public string Audience { get; set; } = "PMS";
     public int ExpiryMinutes { get; set; } = 120;
+    /// <summary>Tolerated clock difference between servers when validating token lifetimes.</summary>
+    public int ClockSkewMinutes { get; set; } = 1;
 }

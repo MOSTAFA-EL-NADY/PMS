@@ -10,10 +10,9 @@ import { Store } from '../../core/models/inventory.models';
 import { OrderStatusCode, SalesOrder, SalesOrderSummary } from '../../core/models/pos.models';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 import { ReceiptComponent } from '../pos/receipt/receipt.component';
+import { FIELD_LENGTHS, PAGE_SIZES, SALES_PERIOD_DAYS, UI_TIMINGS } from '../../core/config/app-constants';
 
 type Period = 'today' | 'week' | 'month' | 'all';
-
-const PAGE_SIZE = 25;
 
 /** Sales history: find a sale, look at it, reprint its receipt or void it. */
 @Component({
@@ -34,6 +33,7 @@ export class SalesComponent implements OnInit {
 
   readonly periods: Period[] = ['today', 'week', 'month', 'all'];
   readonly statuses: OrderStatusCode[] = ['Completed', 'Voided'];
+  readonly fieldLengths = FIELD_LENGTHS;
 
   stores = signal<Store[]>([]);
   orders = signal<SalesOrderSummary[]>([]);
@@ -47,7 +47,7 @@ export class SalesComponent implements OnInit {
   status: OrderStatusCode | '' = '';
   period = signal<Period>('today');
 
-  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.totalCount() / PAGE_SIZE)));
+  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.totalCount() / PAGE_SIZES.salesHistory)));
 
   // ---- detail / void ----
   selected = signal<SalesOrder | null>(null);
@@ -64,7 +64,7 @@ export class SalesComponent implements OnInit {
     this.storesApi.list(true).subscribe({ next: stores => this.stores.set(stores) });
 
     this.load$.pipe(
-      debounceTime(200),
+      debounceTime(UI_TIMINGS.listReloadDebounceMs),
       switchMap(page => {
         this.loading.set(true);
         this.error.set(null);
@@ -74,7 +74,6 @@ export class SalesComponent implements OnInit {
           from: this.periodStart(),
           search: this.search.trim() || undefined,
           page,
-          pageSize: PAGE_SIZE,
         }).pipe(catchError(e => { this.error.set(this.errors.message(e)); return of(null); }));
       }),
       takeUntilDestroyed(this.destroyRef),
@@ -164,11 +163,9 @@ export class SalesComponent implements OnInit {
   private periodStart(): string | undefined {
     const start = new Date();
     start.setHours(0, 0, 0, 0);
-    switch (this.period()) {
-      case 'today': return start.toISOString();
-      case 'week': start.setDate(start.getDate() - 6); return start.toISOString();
-      case 'month': start.setDate(start.getDate() - 29); return start.toISOString();
-      default: return undefined;
-    }
+    const period = this.period();
+    if (period === 'all') return undefined;
+    start.setDate(start.getDate() - (SALES_PERIOD_DAYS[period] - 1));
+    return start.toISOString();
   }
 }

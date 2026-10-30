@@ -1,5 +1,6 @@
 using FluentValidation;
 using PMS.SharedKernel.Common;
+using PMS.Domain.Common;
 
 namespace PMS.Application.Features.InventoryControl.Commands;
 
@@ -8,6 +9,7 @@ public class CreateStockTransferCommandValidator : AbstractValidator<CreateStock
     public CreateStockTransferCommandValidator()
     {
         RuleFor(x => x.Request.SourceStoreId).NotEmpty();
+        RuleFor(x => x.Request.Notes).MaximumLength(FieldLengths.TransferNotes);
         RuleFor(x => x.Request.DestinationStoreId).NotEmpty()
             .NotEqual(x => x.Request.SourceStoreId).WithMessage("Source and destination stores must differ.")
             .WithErrorCode(ErrorCodes.Inventory.SameStoreTransfer);

@@ -6,6 +6,7 @@ using PMS.Domain.Entities;
 using PMS.Domain.Enums;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
+using PMS.Application.Common;
 
 namespace PMS.Application.Features.ProductManagement.Queries;
 
@@ -41,10 +42,10 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
                 v.Sku.ToLower().Contains(term));
         }
 
-        if (!string.IsNullOrWhiteSpace(request.Category) && request.Category != "All")
+        if (ListFilters.IsSet(request.Category))
             query = query.Where(v => v.Product!.Category!.Name == request.Category);
 
-        if (!string.IsNullOrWhiteSpace(request.Status) && request.Status != "All")
+        if (ListFilters.IsSet(request.Status))
         {
             var status = request.Status.Equals("draft", StringComparison.OrdinalIgnoreCase)
                 ? ProductStatus.Draft : ProductStatus.Active;

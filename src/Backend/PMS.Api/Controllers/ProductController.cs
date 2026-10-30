@@ -5,6 +5,8 @@ using PMS.Application.Features.ProductManagement.Commands;
 using PMS.Application.Features.ProductManagement.Queries;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
+using PMS.Application.Common.Pagination;
+using PMS.SharedKernel.Settings;
 
 namespace PMS.Api.Controllers;
 
@@ -20,7 +22,7 @@ public class ProductController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<ApiResponse<PagedResult<ProductListItemDto>>>> Get(
         [FromQuery] string? search, [FromQuery] string? category, [FromQuery] string? status,
-        [FromQuery] int page = 1, [FromQuery] int pageSize = 50, CancellationToken ct = default)
+        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize, CancellationToken ct = default)
     {
         var result = await _sender.Send(new GetProductsQuery(search, category, status, page, pageSize), ct);
         return Ok(ApiResponse<PagedResult<ProductListItemDto>>.Ok(result));
@@ -60,12 +62,12 @@ public class ProductController : ControllerBase
 
     [HttpGet("{id:guid}/media")]
     public async Task<ActionResult<ApiResponse<PagedResult<ProductMediaDto>>>> GetMedia(
-        Guid id, [FromQuery] int page = 1, [FromQuery] int pageSize = 50, CancellationToken ct = default)
+        Guid id, [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize, CancellationToken ct = default)
         => Ok(ApiResponse<PagedResult<ProductMediaDto>>.Ok(
             await _sender.Send(new GetProductMediaQuery(id, page, pageSize), ct)));
 
     [HttpPost("{id:guid}/media")]
-    [RequestSizeLimit(10 * 1024 * 1024)]
+    [RequestSizeLimit(UploadLimits.MaxRequestBytes)]
     public async Task<ActionResult<ApiResponse<ProductMediaDto>>> UploadMedia(
         Guid id, IFormFile file, CancellationToken ct)
     {

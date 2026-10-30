@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, OperatorFunction, catchError, forkJoin, map, of, switchMap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { PagedResult } from '../models/catalog.models';
+import { PAGE_SIZES } from '../config/app-constants';
 
 /**
  * One backend failure. `code` is a translation key (e.g. `PRODUCT.SKU_TAKEN`) resolved in the UI
@@ -21,9 +22,6 @@ export interface ApiResponse<T> {
   data: T;
   errors?: ApiError[];
 }
-
-/** Page size getAll() reads with — the API's maximum (`Paging.MaxPageSize`). */
-const ALL_PAGE_SIZE = 200;
 
 /** Client-side codes (no server response to carry one). Translated like server codes. */
 export const CLIENT_ERROR_CODES = { network: 'COMMON.NETWORK', unexpected: 'COMMON.UNEXPECTED' } as const;
@@ -60,7 +58,7 @@ export class ApiService {
    * pages in parallel, and concatenates them in order.
    */
   getAll<T>(path: string, params?: Record<string, string | number | boolean | undefined>): Observable<T[]> {
-    const page = (n: number) => this.get<PagedResult<T>>(path, { ...params, page: n, pageSize: ALL_PAGE_SIZE });
+    const page = (n: number) => this.get<PagedResult<T>>(path, { ...params, page: n, pageSize: PAGE_SIZES.max });
     return page(1).pipe(
       switchMap(first => first.totalPages <= 1
         ? of(first.items)

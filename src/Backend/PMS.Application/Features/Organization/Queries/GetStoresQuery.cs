@@ -10,5 +10,5 @@ namespace PMS.Application.Features.Organization.Queries;
 /// that store pickers (inventory, transfers, POS) never offer a deactivated store; the
 /// management screen passes <c>IncludeInactive: true</c>.
 /// </summary>
-public record GetStoresQuery(bool IncludeInactive = false, int Page = 1, int PageSize = 50)
+public record GetStoresQuery(bool IncludeInactive = false, int Page = Paging.FirstPage, int PageSize = Paging.DefaultPageSize)
     : IRequest<PagedResult<StoreDto>>, IPagedQuery;

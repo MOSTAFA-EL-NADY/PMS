@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PMS.Domain.Entities;
+using PMS.Domain.Common;
 
 namespace PMS.Infrastructure.Persistence.Configurations;
 
@@ -17,11 +18,11 @@ public class TenantConfiguration : IEntityTypeConfiguration<Tenant>
     {
         b.ToTable("Tenants");
         b.HasKey(x => x.Id);
-        b.Property(x => x.Name).IsRequired().HasMaxLength(200);
-        b.Property(x => x.Slug).IsRequired().HasMaxLength(100);
-        b.Property(x => x.CurrencyCode).IsRequired().HasMaxLength(3);
-        b.Property(x => x.ContactEmail).HasMaxLength(256);
-        b.Property(x => x.ContactPhone).HasMaxLength(40);
+        b.Property(x => x.Name).IsRequired().HasMaxLength(FieldLengths.TenantName);
+        b.Property(x => x.Slug).IsRequired().HasMaxLength(FieldLengths.TenantSlug);
+        b.Property(x => x.CurrencyCode).IsRequired().HasMaxLength(FieldLengths.CurrencyCode);
+        b.Property(x => x.ContactEmail).HasMaxLength(FieldLengths.Email);
+        b.Property(x => x.ContactPhone).HasMaxLength(FieldLengths.Phone);
         b.HasIndex(x => x.Slug).IsUnique();
     }
 }
@@ -32,8 +33,8 @@ public class StoreConfiguration : IEntityTypeConfiguration<Store>
     {
         b.ToTable("Stores");
         b.HasKey(x => x.Id);
-        b.Property(x => x.Name).IsRequired().HasMaxLength(200);
-        b.Property(x => x.Address).HasMaxLength(500);
+        b.Property(x => x.Name).IsRequired().HasMaxLength(FieldLengths.StoreName);
+        b.Property(x => x.Address).HasMaxLength(FieldLengths.Address);
         b.HasOne(x => x.Tenant).WithMany(t => t.Stores).HasForeignKey(x => x.TenantID).OnDelete(DeleteBehavior.Cascade);
         b.HasIndex(x => x.TenantID);
     }
@@ -45,7 +46,7 @@ public class CategoryConfiguration : IEntityTypeConfiguration<Category>
     {
         b.ToTable("Categories");
         b.HasKey(x => x.Id);
-        b.Property(x => x.Name).IsRequired().HasMaxLength(100);
+        b.Property(x => x.Name).IsRequired().HasMaxLength(FieldLengths.CategoryName);
         b.HasOne(x => x.ParentCategory).WithMany()
             .HasForeignKey(x => new { x.TenantID, x.ParentCategoryId })
             .HasPrincipalKey(x => new { x.TenantID, x.Id })
@@ -60,8 +61,8 @@ public class ProductAttributeConfiguration : IEntityTypeConfiguration<ProductAtt
     {
         b.ToTable("Attributes");
         b.HasKey(x => x.Id);
-        b.Property(x => x.Key).IsRequired().HasMaxLength(50);
-        b.Property(x => x.Label).IsRequired().HasMaxLength(100);
+        b.Property(x => x.Key).IsRequired().HasMaxLength(FieldLengths.AttributeKey);
+        b.Property(x => x.Label).IsRequired().HasMaxLength(FieldLengths.AttributeLabel);
         b.HasOne(x => x.Category).WithMany(c => c.Attributes)
             .HasForeignKey(x => new { x.TenantID, x.CategoryId })
             .HasPrincipalKey(c => new { c.TenantID, c.Id })
@@ -76,7 +77,7 @@ public class ProductAttributeValueConfiguration : IEntityTypeConfiguration<Produ
     {
         b.ToTable("AttributeValues");
         b.HasKey(x => x.Id);
-        b.Property(x => x.ValueName).IsRequired().HasMaxLength(100);
+        b.Property(x => x.ValueName).IsRequired().HasMaxLength(FieldLengths.AttributeValue);
         b.HasOne(x => x.Attribute).WithMany(a => a.Values)
             .HasForeignKey(x => new { x.TenantID, x.AttributeId })
             .HasPrincipalKey(a => new { a.TenantID, a.Id })
@@ -91,10 +92,10 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
     {
         b.ToTable("Products");
         b.HasKey(x => x.Id);
-        b.Property(x => x.Name).IsRequired().HasMaxLength(200);
-        b.Property(x => x.Description).HasMaxLength(2000);
-        b.Property(x => x.BaseCost).HasPrecision(18, 4);
-        b.Property(x => x.BasePrice).HasPrecision(18, 4);
+        b.Property(x => x.Name).IsRequired().HasMaxLength(FieldLengths.ProductName);
+        b.Property(x => x.Description).HasMaxLength(FieldLengths.ProductDescription);
+        b.Property(x => x.BaseCost).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.PriceScale);
+        b.Property(x => x.BasePrice).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.PriceScale);
         b.Property(x => x.Status).HasConversion<int>();
         b.HasOne(x => x.Category).WithMany(c => c.Products)
             .HasForeignKey(x => new { x.TenantID, x.CategoryId })
@@ -111,10 +112,10 @@ public class ProductVariantConfiguration : IEntityTypeConfiguration<ProductVaria
     {
         b.ToTable("ProductVariants");
         b.HasKey(x => x.Id);
-        b.Property(x => x.Sku).IsRequired().HasMaxLength(64);
-        b.Property(x => x.Barcode).HasMaxLength(64);
-        b.Property(x => x.CostPrice).HasPrecision(18, 4);
-        b.Property(x => x.SellingPrice).HasPrecision(18, 4);
+        b.Property(x => x.Sku).IsRequired().HasMaxLength(FieldLengths.Sku);
+        b.Property(x => x.Barcode).HasMaxLength(FieldLengths.Barcode);
+        b.Property(x => x.CostPrice).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.PriceScale);
+        b.Property(x => x.SellingPrice).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.PriceScale);
         b.HasOne(x => x.Product).WithMany(p => p.Variants)
             .HasForeignKey(x => new { x.TenantID, x.ProductId })
             .HasPrincipalKey(p => new { p.TenantID, p.Id })
@@ -150,8 +151,8 @@ public class ProductMediaConfiguration : IEntityTypeConfiguration<ProductMedia>
             "CK_ProductMedia_Target",
             "(\"ProductId\" IS NOT NULL) <> (\"VariantId\" IS NOT NULL)"));
         b.HasKey(x => x.Id);
-        b.Property(x => x.Url).IsRequired().HasMaxLength(1000);
-        b.Property(x => x.MediaType).HasMaxLength(50);
+        b.Property(x => x.Url).IsRequired().HasMaxLength(FieldLengths.MediaUrl);
+        b.Property(x => x.MediaType).HasMaxLength(FieldLengths.MediaType);
         // ProductId/VariantId are nullable and exactly one is set (see the CHECK above). Postgres
         // uses MATCH SIMPLE, so a composite FK with a NULL column isn't enforced — which is what
         // we want for whichever of the two is unused on a given row.

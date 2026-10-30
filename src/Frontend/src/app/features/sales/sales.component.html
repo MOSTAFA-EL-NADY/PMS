@@ -155,7 +155,7 @@
             <form class="void-form" novalidate (ngSubmit)="confirmVoid()">
               <div class="void-warning">{{ t('sales.void.warning') }}</div>
               <label class="form-label" for="void-reason">{{ t('sales.void.reason') }}</label>
-              <textarea id="void-reason" name="voidReason" class="form-input" rows="2" maxlength="200" [(ngModel)]="voidReason"
+              <textarea id="void-reason" name="voidReason" class="form-input" rows="2" [maxlength]="fieldLengths.voidReason" [(ngModel)]="voidReason"
                         [placeholder]="t('sales.void.reasonPlaceholder')"></textarea>
               @if (voidError()) { <div class="error-msg" role="alert" style="color:var(--color-error);margin-top:8px">{{ voidError() }}</div> }
             </form>

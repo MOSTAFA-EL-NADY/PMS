@@ -85,7 +85,7 @@ export class InventoryComponent implements OnInit {
   load() {
     this.loading.set(true);
     this.error.set(null);
-    this.inventoryApi.list({ pageSize: 200 }).subscribe({
+    this.inventoryApi.list().subscribe({
       next: result => { this.items.set(result.items); this.loading.set(false); },
       error: err => { this.error.set(this.errors.message(err)); this.loading.set(false); },
     });
@@ -244,7 +244,7 @@ export class InventoryComponent implements OnInit {
   loadHistory() {
     this.historyLoading.set(true);
     this.historyError.set(null);
-    this.inventoryApi.transferHistory({ storeId: this.historyStoreId || undefined, pageSize: 100 }).subscribe({
+    this.inventoryApi.transferHistory({ storeId: this.historyStoreId || undefined }).subscribe({
       next: result => { this.history.set(result.items); this.historyLoading.set(false); },
       error: e => {
         this.history.set([]);

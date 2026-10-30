@@ -13,7 +13,7 @@ public class FileStorageSettings
     public string PublicPath { get; set; } = "uploads";
 
     /// <summary>Largest accepted upload, in bytes.</summary>
-    public long MaxFileSizeBytes { get; set; } = 5 * 1024 * 1024;
+    public long MaxFileSizeBytes { get; set; } = UploadLimits.DefaultMaxFileBytes;
 
     public string[] AllowedContentTypes { get; set; } =
         ["image/jpeg", "image/png", "image/webp", "image/gif"];

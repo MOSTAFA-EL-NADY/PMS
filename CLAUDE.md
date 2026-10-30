@@ -139,6 +139,13 @@ PMS is bilingual. **No feature is done until it is fully localized.** Full refer
 
 ---
 
+**No hard-coded values (both sides):** a tunable number or repeated literal is defined **once** as a named constant and referenced everywhere — never written inline (`int pageSize = 50`, `MaximumLength(200)`, `debounceTime(250)`, `maxlength="100"`, `!= "All"`). Changing it must mean editing one line. Where they live:
+- `PMS.Domain/Common/FieldLengths` — text lengths, used by **both** EF `HasMaxLength` and validators `MaximumLength` (they must never disagree); `DecimalPrecision` — `HasPrecision` + money rounding scale; `AuditReferenceTypes` — audit `ReferenceType` values.
+- `PMS.Application/Common/Pagination/Paging` — `FirstPage`, `DefaultPageSize`, per-list defaults, `MaxPageSize`; used as controller and query defaults. `Common/ListFilters` — the `"All"` filter sentinel (`ListFilters.IsSet`). Feature limits next to the feature (`SaleLimits`, `SaleVoiding.WindowHours`, `AccountRules`).
+- `PMS.SharedKernel/Settings` — `UploadLimits` (compile-time limits) and the `*Settings` classes (values that belong in configuration).
+- Frontend `src/app/core/config/app-constants.ts` — page sizes, input `maxlength`s, timings, POS quick-cash steps, money scale. Values that mirror a backend constant say so in a comment; change both together.
+- Exempt: 0/1 used as plain arithmetic or "non-negative" checks, HTTP status codes, CSS, translation text, and test data.
+
 ## Database Indexes (Critical for POS Performance)
 
 - `ProductVariants(TenantID, SKU)` (Unique) — primary POS lookup; SKU is unique **per tenant**, not globally

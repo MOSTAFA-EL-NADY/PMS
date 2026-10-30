@@ -5,6 +5,7 @@ using PMS.Application.Features.ProductManagement.Commands;
 using PMS.Application.Features.ProductManagement.Queries;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
+using PMS.Application.Common.Pagination;
 
 namespace PMS.Api.Controllers;
 
@@ -22,7 +23,7 @@ public class CategoryController : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<ApiResponse<PagedResult<CategoryDto>>>> Get(
-        [FromQuery] int page = 1, [FromQuery] int pageSize = 50, CancellationToken ct = default)
+        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize, CancellationToken ct = default)
         => Ok(ApiResponse<PagedResult<CategoryDto>>.Ok(await _sender.Send(new GetCategoriesQuery(page, pageSize), ct)));
 
     [HttpPost]

@@ -6,6 +6,7 @@ import {
   AdjustStockRequest, CreateTransferRequest, InventoryItem, SetReorderPointRequest,
   StockableVariant, StockTransfer,
 } from '../models/inventory.models';
+import { PAGE_SIZES } from '../config/app-constants';
 
 @Injectable({ providedIn: 'root' })
 export class InventoryApi {
@@ -18,7 +19,7 @@ export class InventoryApi {
       category: opts.category,
       status: opts.status,
       page: opts.page ?? 1,
-      pageSize: opts.pageSize ?? 200,
+      pageSize: opts.pageSize ?? PAGE_SIZES.inventory,
     });
   }
 
@@ -35,7 +36,7 @@ export class InventoryApi {
     return this.api.get<PagedResult<StockTransfer>>('inventory/transfers', {
       storeId: opts.storeId,
       page: opts.page ?? 1,
-      pageSize: opts.pageSize ?? 50,
+      pageSize: opts.pageSize ?? PAGE_SIZES.transferHistory,
     });
   }
 

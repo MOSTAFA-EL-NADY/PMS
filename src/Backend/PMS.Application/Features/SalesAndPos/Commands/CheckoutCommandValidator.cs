@@ -2,6 +2,7 @@ using FluentValidation;
 using PMS.Application.Features.SalesAndPos.Common;
 using PMS.Domain.Enums;
 using PMS.SharedKernel.Common;
+using PMS.Domain.Common;
 
 namespace PMS.Application.Features.SalesAndPos.Commands;
 
@@ -18,7 +19,7 @@ public class CheckoutCommandValidator : AbstractValidator<CheckoutCommand>
         RuleForEach(x => x.Request.Lines).ChildRules(line =>
         {
             line.RuleFor(l => l.VariantId).NotEmpty();
-            line.RuleFor(l => l.Quantity).GreaterThan(0).LessThanOrEqualTo(10_000);
+            line.RuleFor(l => l.Quantity).GreaterThan(0).LessThanOrEqualTo(SaleLimits.MaxLineQuantity);
         });
 
         RuleFor(x => x.Request.Payments).NotEmpty()
@@ -47,7 +48,7 @@ public class CheckoutCommandValidator : AbstractValidator<CheckoutCommand>
                     ["amount"] = SaleMath.Round(p.Amount),
                     ["tendered"] = SaleMath.Round(p.TenderedAmount!.Value)
                 });
-            payment.RuleFor(p => p.Reference).MaximumLength(100);
+            payment.RuleFor(p => p.Reference).MaximumLength(FieldLengths.PaymentReference);
         });
     }
 }

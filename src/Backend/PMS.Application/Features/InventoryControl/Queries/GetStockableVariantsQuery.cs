@@ -6,5 +6,5 @@ using PMS.SharedKernel.Dtos;
 namespace PMS.Application.Features.InventoryControl.Queries;
 
 /// <summary>Active variants that do NOT yet have a stock row at the given store, one page at a time.</summary>
-public record GetStockableVariantsQuery(Guid StoreId, int Page = 1, int PageSize = 50)
+public record GetStockableVariantsQuery(Guid StoreId, int Page = Paging.FirstPage, int PageSize = Paging.DefaultPageSize)
     : IRequest<PagedResult<StockableVariantDto>>, IPagedQuery;

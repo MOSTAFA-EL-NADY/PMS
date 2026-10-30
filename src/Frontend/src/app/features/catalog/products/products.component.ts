@@ -9,6 +9,7 @@ import {
 } from '../../../core/models/catalog.models';
 import { environment } from '../../../../environments/environment';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
+import { PRODUCT_LOW_STOCK_THRESHOLD, SKU_PREFIX_MAX_LENGTH } from '../../../core/config/app-constants';
 
 /** One editable row in the variant table. */
 interface VariantForm {
@@ -88,7 +89,7 @@ export class ProductsComponent implements OnInit {
   loadProducts() {
     this.loading.set(true);
     this.error.set(null);
-    this.productsApi.list({ pageSize: 200 }).subscribe({
+    this.productsApi.list().subscribe({
       next: result => { this.products.set(result.items); this.loading.set(false); },
       error: err => { this.error.set(this.errors.message(err)); this.loading.set(false); },
     });
@@ -122,7 +123,7 @@ export class ProductsComponent implements OnInit {
   stockStatus(p: ProductListItem) {
     if (p.stock === null || p.stock === undefined) return 'unknown';
     if (p.stock === 0) return 'out';
-    if (p.stock < 10) return 'low';
+    if (p.stock < PRODUCT_LOW_STOCK_THRESHOLD) return 'low';
     return 'in-stock';
   }
 
@@ -269,7 +270,7 @@ export class ProductsComponent implements OnInit {
   private deriveSkuPrefix(): string {
     const first = this.editingProduct?.variants?.[0];
     if (!first?.sku?.trim()) {
-      return ProductsComponent.token(this.editingProduct?.name ?? '').slice(0, 12);
+      return ProductsComponent.token(this.editingProduct?.name ?? '').slice(0, SKU_PREFIX_MAX_LENGTH);
     }
 
     const ownTokens = new Set(

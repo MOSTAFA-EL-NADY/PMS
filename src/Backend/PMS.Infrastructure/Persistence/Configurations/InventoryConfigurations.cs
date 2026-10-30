@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PMS.Domain.Entities;
+using PMS.Domain.Common;
 
 namespace PMS.Infrastructure.Persistence.Configurations;
 
@@ -36,7 +37,7 @@ public class StockTransferConfiguration : IEntityTypeConfiguration<StockTransfer
         b.ToTable("StockTransfers");
         b.HasKey(x => x.Id);
         b.Property(x => x.Status).HasConversion<int>();
-        b.Property(x => x.Notes).HasMaxLength(500);
+        b.Property(x => x.Notes).HasMaxLength(FieldLengths.TransferNotes);
         b.HasOne(x => x.SourceStore).WithMany()
             .HasForeignKey(x => new { x.TenantID, x.SourceStoreId })
             .HasPrincipalKey(s => new { s.TenantID, s.Id })
@@ -73,8 +74,8 @@ public class InventoryAuditLogConfiguration : IEntityTypeConfiguration<Inventory
         b.ToTable("InventoryAuditLog");
         b.HasKey(x => x.Id);
         b.Property(x => x.TransactionType).HasConversion<int>();
-        b.Property(x => x.ReferenceType).HasMaxLength(50);
-        b.Property(x => x.Reason).HasMaxLength(500);
+        b.Property(x => x.ReferenceType).HasMaxLength(FieldLengths.AuditReferenceType);
+        b.Property(x => x.Reason).HasMaxLength(FieldLengths.AuditReason);
         b.HasIndex(x => new { x.TenantID, x.ReferenceType, x.ReferenceId });
         b.HasIndex(x => new { x.TenantID, x.VariantId, x.StoreId });
     }

@@ -8,6 +8,7 @@ using PMS.Domain.Entities;
 using PMS.Domain.Enums;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
+using PMS.Domain.Common;
 
 namespace PMS.Application.Features.SalesAndPos.Commands;
 
@@ -116,7 +117,7 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
                     TransactionType = InventoryTransactionType.Sale,
                     QuantityChange = -quantity,
                     BalanceAfter = stock.QuantityOnHand,
-                    ReferenceType = "SalesOrder",
+                    ReferenceType = AuditReferenceTypes.SalesOrder,
                     ReferenceId = order.Id,
                     UserId = command.CashierUserId,
                     Timestamp = now

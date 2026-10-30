@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PMS.Domain.Entities;
+using PMS.Domain.Common;
+using PMS.SharedKernel.Common;
 
 namespace PMS.Infrastructure.Persistence.Configurations;
 
@@ -10,7 +12,7 @@ public class RoleConfiguration : IEntityTypeConfiguration<Role>
     {
         b.ToTable("Roles");
         b.HasKey(x => x.Id);
-        b.Property(x => x.Name).IsRequired().HasMaxLength(50);
+        b.Property(x => x.Name).IsRequired().HasMaxLength(FieldLengths.RoleName);
         b.HasIndex(x => new { x.TenantID, x.Name }).IsUnique();
     }
 }
@@ -21,10 +23,10 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
     {
         b.ToTable("Users");
         b.HasKey(x => x.Id);
-        b.Property(x => x.Username).IsRequired().HasMaxLength(150);
-        b.Property(x => x.Email).IsRequired().HasMaxLength(256);
-        b.Property(x => x.PasswordHash).IsRequired().HasMaxLength(512);
-        b.Property(x => x.PreferredLanguage).IsRequired().HasMaxLength(5).HasDefaultValue("en");
+        b.Property(x => x.Username).IsRequired().HasMaxLength(FieldLengths.Username);
+        b.Property(x => x.Email).IsRequired().HasMaxLength(FieldLengths.Email);
+        b.Property(x => x.PasswordHash).IsRequired().HasMaxLength(FieldLengths.PasswordHash);
+        b.Property(x => x.PreferredLanguage).IsRequired().HasMaxLength(FieldLengths.LanguageCode).HasDefaultValue(SupportedLanguages.Default);
 
         b.HasOne(x => x.Role).WithMany(r => r.Users)
             .HasForeignKey(x => new { x.TenantID, x.RoleId })

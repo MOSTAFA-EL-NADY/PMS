@@ -1,4 +1,6 @@
 using FluentValidation;
+using PMS.Domain.Common;
+using PMS.Application.Features.SalesAndPos.Common;
 
 namespace PMS.Application.Features.SalesAndPos.Commands;
 
@@ -6,7 +8,7 @@ public class SetDefaultTaxRateCommandValidator : AbstractValidator<SetDefaultTax
 {
     public SetDefaultTaxRateCommandValidator()
     {
-        RuleFor(x => x.Request.Name).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.Request.RatePercent).InclusiveBetween(0m, 100m);
+        RuleFor(x => x.Request.Name).NotEmpty().MaximumLength(FieldLengths.TaxRateName);
+        RuleFor(x => x.Request.RatePercent).InclusiveBetween(0m, SaleLimits.MaxTaxRatePercent);
     }
 }

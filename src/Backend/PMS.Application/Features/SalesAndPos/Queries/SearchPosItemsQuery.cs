@@ -9,5 +9,5 @@ namespace PMS.Application.Features.SalesAndPos.Queries;
 /// Paged POS grid: sellable variants with stock at one store. <c>Search</c> matches product name,
 /// SKU or barcode in any language; <c>Category</c> is the category name (data).
 /// </summary>
-public record SearchPosItemsQuery(Guid StoreId, string? Search, string? Category, int Page = 1, int PageSize = 60)
+public record SearchPosItemsQuery(Guid StoreId, string? Search, string? Category, int Page = Paging.FirstPage, int PageSize = Paging.PosGridPageSize)
     : IRequest<PagedResult<PosItemDto>>, IPagedQuery;

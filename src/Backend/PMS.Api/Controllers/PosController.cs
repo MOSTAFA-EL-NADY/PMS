@@ -6,6 +6,7 @@ using PMS.Application.Features.SalesAndPos.Commands;
 using PMS.Application.Features.SalesAndPos.Queries;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
+using PMS.Application.Common.Pagination;
 
 namespace PMS.Api.Controllers;
 
@@ -28,7 +29,7 @@ public class PosController : ControllerBase
     [HttpGet("items")]
     public async Task<ActionResult<ApiResponse<PagedResult<PosItemDto>>>> Items(
         [FromQuery] Guid storeId, [FromQuery] string? search, [FromQuery] string? category,
-        [FromQuery] int page = 1, [FromQuery] int pageSize = 60, CancellationToken ct = default)
+        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.PosGridPageSize, CancellationToken ct = default)
         => Ok(ApiResponse<PagedResult<PosItemDto>>.Ok(
             await _sender.Send(new SearchPosItemsQuery(storeId, search, category, page, pageSize), ct)));
 
@@ -49,7 +50,7 @@ public class PosController : ControllerBase
     [HttpGet("orders")]
     public async Task<ActionResult<ApiResponse<PagedResult<SalesOrderSummaryDto>>>> Orders(
         [FromQuery] Guid? storeId, [FromQuery] string? status, [FromQuery] DateTime? from, [FromQuery] DateTime? to,
-        [FromQuery] string? search, [FromQuery] int page = 1, [FromQuery] int pageSize = 50, CancellationToken ct = default)
+        [FromQuery] string? search, [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize, CancellationToken ct = default)
         => Ok(ApiResponse<PagedResult<SalesOrderSummaryDto>>.Ok(
             await _sender.Send(new GetSalesOrdersQuery(storeId, status, from, to, search, page, pageSize), ct)));
 

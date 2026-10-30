@@ -6,6 +6,7 @@ using PMS.Application.Interfaces;
 using PMS.Domain.Entities;
 using PMS.Domain.Enums;
 using PMS.SharedKernel.Common;
+using PMS.Domain.Common;
 
 namespace PMS.Application.Features.InventoryControl.Commands;
 
@@ -55,7 +56,7 @@ public class AdjustStockCommandHandler : IRequestHandler<AdjustStockCommand, int
             TransactionType = InventoryTransactionType.Adjustment,
             QuantityChange = r.QuantityChange,
             BalanceAfter = stock.QuantityOnHand,
-            ReferenceType = "Adjustment",
+            ReferenceType = AuditReferenceTypes.Adjustment,
             Reason = r.Reason,
             Timestamp = DateTime.UtcNow
         }, ct);

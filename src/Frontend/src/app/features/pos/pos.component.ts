@@ -17,6 +17,7 @@ import { environment } from '../../../environments/environment';
 import { ReceiptComponent } from './receipt/receipt.component';
 import { CartStore } from './state/cart.store';
 import { round2 } from './state/sale-math';
+import { FIELD_LENGTHS, POS_QUICK_CASH_MAX_BUTTONS, POS_QUICK_CASH_STEPS, UI_TIMINGS } from '../../core/config/app-constants';
 
 const ALL = 'All';
 
@@ -43,6 +44,7 @@ export class PosComponent implements OnInit, AfterViewInit {
   @ViewChild(ReceiptComponent) private receipt?: ReceiptComponent;
 
   readonly paymentMethods: PaymentMethodCode[] = ['cash', 'card', 'wallet'];
+  readonly fieldLengths = FIELD_LENGTHS;
 
   stores = signal<Store[]>([]);
   categories = signal<string[]>([ALL]);
@@ -112,7 +114,7 @@ export class PosComponent implements OnInit, AfterViewInit {
     this.categoriesApi.list().subscribe({ next: cats => this.categories.set([ALL, ...cats.map(c => c.name)]) });
 
     this.search$.pipe(
-      debounceTime(250),
+      debounceTime(UI_TIMINGS.posSearchDebounceMs),
       switchMap(() => {
         const storeId = this.cart.storeId();
         if (!storeId) return of(null);
@@ -251,8 +253,8 @@ export class PosComponent implements OnInit, AfterViewInit {
 
   quickAmounts(): number[] {
     const total = this.remaining;
-    return [...new Set([Math.ceil(total / 10) * 10, Math.ceil(total / 50) * 50, Math.ceil(total / 100) * 100])]
-      .filter(a => a >= total).slice(0, 3);
+    return [...new Set(POS_QUICK_CASH_STEPS.map(step => Math.ceil(total / step) * step))]
+      .filter(a => a >= total).slice(0, POS_QUICK_CASH_MAX_BUTTONS);
   }
 
   complete(): void {
@@ -326,7 +328,7 @@ export class PosComponent implements OnInit, AfterViewInit {
   private markAdded(variantId: string): void {
     this.justAdded.set(variantId);
     clearTimeout(this.justAddedTimer);
-    this.justAddedTimer = setTimeout(() => this.justAdded.set(null), 600);
+    this.justAddedTimer = setTimeout(() => this.justAdded.set(null), UI_TIMINGS.addedHighlightMs);
   }
 
   private refreshItems(): void {
@@ -336,7 +338,7 @@ export class PosComponent implements OnInit, AfterViewInit {
   private flash(message: string): void {
     this.notice.set(message);
     clearTimeout(this.noticeTimer);
-    this.noticeTimer = setTimeout(() => this.notice.set(null), 4000);
+    this.noticeTimer = setTimeout(() => this.notice.set(null), UI_TIMINGS.noticeMs);
   }
 
   private focusScan(): void {

@@ -1,6 +1,7 @@
 using FluentValidation;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
+using PMS.Domain.Common;
 
 namespace PMS.Application.Features.ProductManagement.Common;
 
@@ -9,7 +10,8 @@ public class SaveProductRequestValidator : AbstractValidator<SaveProductRequest>
 {
     public SaveProductRequestValidator()
     {
-        RuleFor(x => x.Name).NotEmpty().MaximumLength(200);
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(FieldLengths.ProductName);
+        RuleFor(x => x.Description).MaximumLength(FieldLengths.ProductDescription);
         RuleFor(x => x.Category).NotEmpty();
         RuleFor(x => x.Price).GreaterThanOrEqualTo(0);
         RuleFor(x => x.Cost).GreaterThanOrEqualTo(0);
@@ -17,8 +19,8 @@ public class SaveProductRequestValidator : AbstractValidator<SaveProductRequest>
         // Legacy single-variant path: the scalar SKU is only required when no variant list is sent.
         When(x => x.Variants.Count == 0, () =>
         {
-            RuleFor(x => x.Sku).NotEmpty().MaximumLength(64);
-            RuleFor(x => x.Barcode).MaximumLength(64);
+            RuleFor(x => x.Sku).NotEmpty().MaximumLength(FieldLengths.Sku);
+            RuleFor(x => x.Barcode).MaximumLength(FieldLengths.Barcode);
         });
 
         RuleForEach(x => x.Variants).SetValidator(new SaveVariantRequestValidator());
@@ -48,8 +50,8 @@ public class SaveVariantRequestValidator : AbstractValidator<SaveVariantRequest>
 {
     public SaveVariantRequestValidator()
     {
-        RuleFor(x => x.Sku).NotEmpty().MaximumLength(64);
-        RuleFor(x => x.Barcode).MaximumLength(64);
+        RuleFor(x => x.Sku).NotEmpty().MaximumLength(FieldLengths.Sku);
+        RuleFor(x => x.Barcode).MaximumLength(FieldLengths.Barcode);
         RuleFor(x => x.CostPrice).GreaterThanOrEqualTo(0);
         RuleFor(x => x.SellingPrice).GreaterThanOrEqualTo(0);
     }

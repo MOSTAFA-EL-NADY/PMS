@@ -6,6 +6,7 @@ using PMS.Application.Features.InventoryControl.Common;
 using PMS.Domain.Entities;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
+using PMS.Application.Common;
 
 namespace PMS.Application.Features.InventoryControl.Queries;
 
@@ -32,10 +33,10 @@ public class GetInventoryQueryHandler : IRequestHandler<GetInventoryQuery, Paged
                 s.Variant!.Sku.ToLower().Contains(term));
         }
 
-        if (!string.IsNullOrWhiteSpace(request.Category) && request.Category != "All")
+        if (ListFilters.IsSet(request.Category))
             query = query.Where(s => s.Variant!.Product!.Category!.Name == request.Category);
 
-        if (!string.IsNullOrWhiteSpace(request.Status) && request.Status != "All")
+        if (ListFilters.IsSet(request.Status))
             query = query.WhereStatus(request.Status);
 
         var rows = query

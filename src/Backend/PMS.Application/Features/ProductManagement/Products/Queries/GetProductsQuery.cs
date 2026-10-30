@@ -9,5 +9,5 @@ public record GetProductsQuery(
     string? Search = null,
     string? Category = null,
     string? Status = null,
-    int Page = 1,
-    int PageSize = 50) : IRequest<PagedResult<ProductListItemDto>>, IPagedQuery;
+    int Page = Paging.FirstPage,
+    int PageSize = Paging.DefaultPageSize) : IRequest<PagedResult<ProductListItemDto>>, IPagedQuery;

@@ -53,7 +53,7 @@
           <div class="settings-group">
             <div class="form-group">
               <label class="form-label" for="tax-name">{{ t('settings.taxes.name') }}</label>
-              <input id="tax-name" class="form-input" [(ngModel)]="taxName" [placeholder]="t('settings.taxes.namePlaceholder')" maxlength="100">
+              <input id="tax-name" class="form-input" [(ngModel)]="taxName" [placeholder]="t('settings.taxes.namePlaceholder')" [maxlength]="fieldLengths.taxRateName">
             </div>
             <div class="form-group">
               <label class="form-label" for="tax-rate">{{ t('settings.taxes.defaultRate') }}</label>

@@ -1,5 +1,7 @@
 using FluentValidation;
 using PMS.SharedKernel.Common;
+using PMS.Domain.Common;
+using PMS.Application.Features.Identity.Common;
 
 namespace PMS.Application.Features.Identity.Commands;
 
@@ -7,10 +9,12 @@ public class RegisterTenantCommandValidator : AbstractValidator<RegisterTenantCo
 {
     public RegisterTenantCommandValidator()
     {
-        RuleFor(x => x.Request.OrganizationName).NotEmpty().MaximumLength(200);
-        RuleFor(x => x.Request.Email).NotEmpty().EmailAddress();
-        RuleFor(x => x.Request.Password).NotEmpty().MinimumLength(8);
-        RuleFor(x => x.Request.CurrencyCode).NotEmpty().Length(3);
+        RuleFor(x => x.Request.OrganizationName).NotEmpty().MaximumLength(FieldLengths.TenantName);
+        RuleFor(x => x.Request.Email).NotEmpty().EmailAddress().MaximumLength(FieldLengths.Email);
+        RuleFor(x => x.Request.Password).NotEmpty().MinimumLength(AccountRules.MinPasswordLength);
+        RuleFor(x => x.Request.CurrencyCode).NotEmpty().Length(FieldLengths.CurrencyCode);
+        RuleFor(x => x.Request.FullName).MaximumLength(FieldLengths.Username);
+        RuleFor(x => x.Request.StoreName).MaximumLength(FieldLengths.StoreName);
         RuleFor(x => x.Request.PreferredLanguage)
             .Must(SupportedLanguages.IsSupported)
             .When(x => !string.IsNullOrWhiteSpace(x.Request.PreferredLanguage))

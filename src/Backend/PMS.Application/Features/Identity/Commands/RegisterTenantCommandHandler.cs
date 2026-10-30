@@ -7,6 +7,7 @@ using PMS.Application.Interfaces;
 using PMS.Domain.Entities;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
+using PMS.Application.Features.Identity.Common;
 
 namespace PMS.Application.Features.Identity.Commands;
 
@@ -59,7 +60,7 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
         var store = new Store
         {
             TenantID = tenant.Id,
-            Name = string.IsNullOrWhiteSpace(r.StoreName) ? "Main Store" : r.StoreName!.Trim(),
+            Name = string.IsNullOrWhiteSpace(r.StoreName) ? AccountRules.DefaultStoreName : r.StoreName!.Trim(),
             IsActive = true
         };
         await _stores.AddAsync(store, ct);

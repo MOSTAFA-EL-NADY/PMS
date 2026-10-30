@@ -2,6 +2,7 @@ import { Component, ElementRef, computed, inject, input } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
 import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
 import { PaymentMethodCode, SalesOrder } from '../../../core/models/pos.models';
+import { UI_TIMINGS } from '../../../core/config/app-constants';
 
 /**
  * The printed receipt. Printed receipts are English-only by product decision, so this is the one
@@ -118,6 +119,6 @@ export class ReceiptComponent {
     win.focus();
     win.print();
     // Browsers that don't fire afterprint for iframes: clean up once printing has surely started.
-    setTimeout(() => frame.isConnected && frame.remove(), 60_000);
+    setTimeout(() => frame.isConnected && frame.remove(), UI_TIMINGS.printFrameCleanupMs);
   }
 }
