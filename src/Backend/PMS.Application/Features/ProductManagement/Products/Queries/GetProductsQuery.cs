@@ -1,4 +1,5 @@
 using MediatR;
+using PMS.Application.Common.Pagination;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 
@@ -9,4 +10,4 @@ public record GetProductsQuery(
     string? Category = null,
     string? Status = null,
     int Page = 1,
-    int PageSize = 50) : IRequest<PagedResult<ProductListItemDto>>;
+    int PageSize = 50) : IRequest<PagedResult<ProductListItemDto>>, IPagedQuery;

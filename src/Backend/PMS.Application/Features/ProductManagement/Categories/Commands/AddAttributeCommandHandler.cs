@@ -31,7 +31,6 @@ public class AddAttributeCommandHandler : IRequestHandler<AddAttributeCommand, b
             ?? throw new NotFoundException(ErrorCodes.Category.NotFound, "Category not found.");
 
         var key = AttributeKey.Normalize(request.Key);
-        if (string.IsNullOrEmpty(key)) throw new BusinessRuleException(ErrorCodes.Category.AttributeKeyRequired, "Attribute key is required.");
 
         var exists = await _attributes.Query().AnyAsync(a => a.CategoryId == category.Id && a.Key == key, ct);
         if (exists) return true;

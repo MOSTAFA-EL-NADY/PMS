@@ -2,6 +2,7 @@ using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using PMS.Application.Common.Behaviors;
+using PMS.Application.Common.Pagination;
 using PMS.Application.Features.ProductManagement.Common;
 using System.Globalization;
 using System.Reflection;
@@ -20,6 +21,7 @@ public static class DependencyInjection
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(assembly));
         services.AddValidatorsFromAssembly(assembly);
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+        services.AddSingleton<IPaginator, Paginator>();
         services.AddScoped<ProductVariantSynchronizer>();
         return services;
     }

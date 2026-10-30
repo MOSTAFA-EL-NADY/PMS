@@ -1,4 +1,5 @@
 using MediatR;
+using PMS.Application.Common.Pagination;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 
@@ -10,4 +11,4 @@ namespace PMS.Application.Features.SalesAndPos.Queries;
 /// </summary>
 public record GetSalesOrdersQuery(
     Guid? StoreId, string? Status, DateTime? From, DateTime? To, string? Search, int Page, int PageSize)
-    : IRequest<PagedResult<SalesOrderSummaryDto>>;
+    : IRequest<PagedResult<SalesOrderSummaryDto>>, IPagedQuery;

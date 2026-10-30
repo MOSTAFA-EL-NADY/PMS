@@ -144,15 +144,8 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
         {
             PaymentMethodCodes.TryParse(p.Method, out var method); // validated already
             var amount = SaleMath.Round(p.Amount);
-            decimal? tendered = null;
-            if (method == PaymentMethod.Cash)
-            {
-                tendered = SaleMath.Round(p.TenderedAmount ?? amount);
-                if (tendered < amount)
-                    throw new BusinessRuleException(ErrorCodes.Payment.TenderTooLow,
-                        $"Cash tendered {tendered} is less than the cash amount {amount}.",
-                        ("amount", amount), ("tendered", tendered));
-            }
+            // Tendered >= amount is enforced by the validator.
+            decimal? tendered = method == PaymentMethod.Cash ? SaleMath.Round(p.TenderedAmount ?? amount) : null;
 
             order.Payments.Add(new Payment
             {

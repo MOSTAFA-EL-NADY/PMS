@@ -47,6 +47,6 @@ internal static class PosTestData
         })).EnsureSuccessStatusCode();
 
     public static async Task<int> OnHandAsync(HttpClient client, string sku, Guid storeId)
-        => (await client.GetFromJsonAsync<ApiResponse<PagedResult<InventoryItemDto>>>("/api/inventory?pageSize=500"))!
+        => (await client.GetFromJsonAsync<ApiResponse<PagedResult<InventoryItemDto>>>("/api/inventory?pageSize=200"))!
             .Data!.Items.SingleOrDefault(i => i.Sku == sku && i.StoreId == storeId)?.OnHand ?? 0;
 }

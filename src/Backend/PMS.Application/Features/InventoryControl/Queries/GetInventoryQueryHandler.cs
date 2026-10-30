@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Pagination;
 using PMS.Domain.Entities;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
@@ -10,14 +11,16 @@ namespace PMS.Application.Features.InventoryControl.Queries;
 public class GetInventoryQueryHandler : IRequestHandler<GetInventoryQuery, PagedResult<InventoryItemDto>>
 {
     private readonly IGenericRepository<InventoryStock> _stock;
+    private readonly IPaginator _paginator;
 
-    public GetInventoryQueryHandler(IGenericRepository<InventoryStock> stock) => _stock = stock;
-
-    public async Task<PagedResult<InventoryItemDto>> Handle(GetInventoryQuery request, CancellationToken ct)
+    public GetInventoryQueryHandler(IGenericRepository<InventoryStock> stock, IPaginator paginator)
     {
-        var page = request.Page < 1 ? 1 : request.Page;
-        var pageSize = request.PageSize is < 1 or > 200 ? 100 : request.PageSize;
+        _stock = stock;
+        _paginator = paginator;
+    }
 
+    public Task<PagedResult<InventoryItemDto>> Handle(GetInventoryQuery request, CancellationToken ct)
+    {
         var query = _stock.Query();
 
         if (!string.IsNullOrWhiteSpace(request.Search))
@@ -31,12 +34,8 @@ public class GetInventoryQueryHandler : IRequestHandler<GetInventoryQuery, Paged
         if (!string.IsNullOrWhiteSpace(request.Category) && request.Category != "All")
             query = query.Where(s => s.Variant!.Product!.Category!.Name == request.Category);
 
-        var totalCount = await query.CountAsync(ct);
-
-        var rows = await query
+        var rows = query
             .OrderBy(s => s.Variant!.Product!.Name)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
             .Select(s => new
             {
                 s.Id,
@@ -55,10 +54,10 @@ public class GetInventoryQueryHandler : IRequestHandler<GetInventoryQuery, Paged
                 Attrs = s.Variant!.AttributeMap
                     .OrderBy(m => m.Value!.Attribute!.Label)
                     .Select(m => new { Key = m.Value!.Attribute!.Key, m.Value!.ValueName }).ToList()
-            })
-            .ToListAsync(ct);
+            });
 
-        var items = rows.Select(r =>
+        return _paginator.PaginateAsync(rows, request,
+            async (page, token) => (await page.ToListAsync(token)).Select(r =>
         {
             var available = r.QuantityOnHand - r.Reserved;
             var status = r.QuantityOnHand <= 0 ? "out" : r.QuantityOnHand <= r.ReorderPoint ? "low" : "in-stock";
@@ -79,8 +78,6 @@ public class GetInventoryQueryHandler : IRequestHandler<GetInventoryQuery, Paged
                 Status = status,
                 AttributeValues = r.Attrs.GroupBy(a => a.Key).ToDictionary(g => g.Key, g => g.First().ValueName)
             };
-        }).ToList();
-
-        return new PagedResult<InventoryItemDto>(items, page, pageSize, totalCount);
+        }).ToList(), ct);
     }
 }

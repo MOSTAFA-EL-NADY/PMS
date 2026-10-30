@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Pagination;
 using PMS.Application.Features.SalesAndPos.Common;
 using PMS.Domain.Entities;
 using PMS.Domain.Enums;
@@ -13,14 +14,16 @@ public class GetSalesOrdersQueryHandler
     : IRequestHandler<GetSalesOrdersQuery, PagedResult<SalesOrderSummaryDto>>
 {
     private readonly IGenericRepository<SalesOrder> _orders;
+    private readonly IPaginator _paginator;
 
-    public GetSalesOrdersQueryHandler(IGenericRepository<SalesOrder> orders) => _orders = orders;
-
-    public async Task<PagedResult<SalesOrderSummaryDto>> Handle(GetSalesOrdersQuery request, CancellationToken ct)
+    public GetSalesOrdersQueryHandler(IGenericRepository<SalesOrder> orders, IPaginator paginator)
     {
-        var page = request.Page < 1 ? 1 : request.Page;
-        var pageSize = request.PageSize is < 1 or > 200 ? 50 : request.PageSize;
+        _orders = orders;
+        _paginator = paginator;
+    }
 
+    public Task<PagedResult<SalesOrderSummaryDto>> Handle(GetSalesOrdersQuery request, CancellationToken ct)
+    {
         var query = _orders.Query();
 
         if (request.StoreId is { } storeId && storeId != Guid.Empty)
@@ -41,12 +44,8 @@ public class GetSalesOrdersQueryHandler
                 || o.Lines.Any(l => l.ProductName.ToLower().Contains(term) || l.Sku.ToLower().Contains(term)));
         }
 
-        var totalCount = await query.CountAsync(ct);
-
-        var rows = await query
+        var rows = query
             .OrderByDescending(o => o.TransactionDateTime)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
             .Select(o => new
             {
                 o.Id,
@@ -58,11 +57,11 @@ public class GetSalesOrdersQueryHandler
                 ItemCount = o.Lines.Sum(l => l.Quantity),
                 o.TotalAmount,
                 Methods = o.Payments.Select(p => p.Method).Distinct().ToList()
-            })
-            .ToListAsync(ct);
+            });
 
         var now = DateTime.UtcNow;
-        var items = rows.Select(o => new SalesOrderSummaryDto
+        return _paginator.PaginateAsync(rows, request,
+            async (page, token) => (await page.ToListAsync(token)).Select(o => new SalesOrderSummaryDto
         {
             Id = o.Id,
             Number = SalesOrderProjection.DisplayNumber(o.Id),
@@ -75,8 +74,6 @@ public class GetSalesOrdersQueryHandler
             TotalAmount = o.TotalAmount,
             PaymentMethods = o.Methods.OrderBy(m => m).Select(PaymentMethodCodes.ToCode).ToList(),
             VoidableUntil = SaleVoiding.VoidableUntil(o.Status, o.TransactionDateTime, now)
-        }).ToList();
-
-        return new PagedResult<SalesOrderSummaryDto>(items, page, pageSize, totalCount);
+        }).ToList(), ct);
     }
 }

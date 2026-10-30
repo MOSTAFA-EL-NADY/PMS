@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Pagination;
 using PMS.Application.Features.SalesAndPos.Common;
 using PMS.Domain.Entities;
 using PMS.SharedKernel.Common;
@@ -12,11 +13,14 @@ public class SearchPosItemsQueryHandler : IRequestHandler<SearchPosItemsQuery, P
 {
     private readonly IGenericRepository<ProductVariant> _variants;
     private readonly IGenericRepository<Store> _stores;
+    private readonly IPaginator _paginator;
 
-    public SearchPosItemsQueryHandler(IGenericRepository<ProductVariant> variants, IGenericRepository<Store> stores)
+    public SearchPosItemsQueryHandler(
+        IGenericRepository<ProductVariant> variants, IGenericRepository<Store> stores, IPaginator paginator)
     {
         _variants = variants;
         _stores = stores;
+        _paginator = paginator;
     }
 
     public async Task<PagedResult<PosItemDto>> Handle(SearchPosItemsQuery request, CancellationToken ct)
@@ -39,15 +43,12 @@ public class SearchPosItemsQueryHandler : IRequestHandler<SearchPosItemsQuery, P
         if (!string.IsNullOrWhiteSpace(request.Category))
             query = query.Where(v => v.Product!.Category!.Name == request.Category);
 
-        var totalCount = await query.CountAsync(ct);
-        var items = await query
+        var ordered = query
             .OrderBy(v => v.Product!.Name)
             .ThenByDescending(v => v.IsPrimary)
-            .ThenBy(v => v.Sku)
-            .Skip((request.Page - 1) * request.PageSize)
-            .Take(request.PageSize)
-            .ToPosItemsAsync(request.StoreId, ct);
+            .ThenBy(v => v.Sku);
 
-        return new PagedResult<PosItemDto>(items, request.Page, request.PageSize, totalCount);
+        return await _paginator.PaginateAsync(ordered, request,
+            (page, token) => page.ToPosItemsAsync(request.StoreId, token), ct);
     }
 }

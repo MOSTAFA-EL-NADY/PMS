@@ -1,4 +1,5 @@
 using FluentValidation;
+using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 
 namespace PMS.Application.Features.ProductManagement.Common;
@@ -21,7 +22,26 @@ public class SaveProductRequestValidator : AbstractValidator<SaveProductRequest>
         });
 
         RuleForEach(x => x.Variants).SetValidator(new SaveVariantRequestValidator());
+
+        // Two variants of the same request can't share a SKU or barcode (case-insensitive).
+        RuleFor(x => x.Variants)
+            .Must(v => FirstDuplicate(v.Select(x => x.Sku)) is null)
+            .WithMessage(x => $"SKU '{FirstDuplicate(x.Variants.Select(v => v.Sku))}' is used by more than one variant.")
+            .WithErrorCode(ErrorCodes.Product.SkuDuplicateInRequest)
+            .WithState(x => new Dictionary<string, object?> { ["sku"] = FirstDuplicate(x.Variants.Select(v => v.Sku)) });
+        RuleFor(x => x.Variants)
+            .Must(v => FirstDuplicate(v.Select(x => x.Barcode)) is null)
+            .WithMessage(x => $"Barcode '{FirstDuplicate(x.Variants.Select(v => v.Barcode))}' is used by more than one variant.")
+            .WithErrorCode(ErrorCodes.Product.BarcodeDuplicateInRequest)
+            .WithState(x => new Dictionary<string, object?> { ["barcode"] = FirstDuplicate(x.Variants.Select(v => v.Barcode)) });
     }
+
+    /// <summary>The first value (trimmed, ignoring blanks) that appears more than once, or null.</summary>
+    private static string? FirstDuplicate(IEnumerable<string?> values) => values
+        .Select(v => v?.Trim())
+        .Where(v => !string.IsNullOrEmpty(v))
+        .GroupBy(v => v!, StringComparer.OrdinalIgnoreCase)
+        .FirstOrDefault(g => g.Count() > 1)?.Key;
 }
 
 public class SaveVariantRequestValidator : AbstractValidator<SaveVariantRequest>

@@ -144,27 +144,14 @@ public class ProductVariantSynchronizer
         return index >= 0 ? index : 0;
     }
 
+    /// <summary>
+    /// Invariant, not input validation: NormalizeAsync always yields at least one line (the request
+    /// shape, incl. duplicate SKUs/barcodes within it, is checked by SaveProductRequestValidator).
+    /// </summary>
     private static void ValidateBatch(List<SaveVariantRequest> incoming)
     {
         if (incoming.Count == 0)
             throw new BusinessRuleException(ErrorCodes.Product.VariantRequired, "A product needs at least one variant.");
-
-        var skus = incoming.Select(v => v.Sku.Trim()).Where(s => s.Length > 0).ToList();
-        var duplicateSku = skus.GroupBy(s => s, StringComparer.OrdinalIgnoreCase)
-            .FirstOrDefault(g => g.Count() > 1);
-        if (duplicateSku is not null)
-            throw new BusinessRuleException(ErrorCodes.Product.SkuDuplicateInRequest,
-                $"SKU '{duplicateSku.Key}' is used by more than one variant.", ("sku", duplicateSku.Key));
-
-        var barcodes = incoming
-            .Select(v => v.Barcode?.Trim())
-            .Where(b => !string.IsNullOrEmpty(b))
-            .ToList();
-        var duplicateBarcode = barcodes.GroupBy(b => b, StringComparer.OrdinalIgnoreCase)
-            .FirstOrDefault(g => g.Count() > 1);
-        if (duplicateBarcode is not null)
-            throw new BusinessRuleException(ErrorCodes.Product.BarcodeDuplicateInRequest,
-                $"Barcode '{duplicateBarcode.Key}' is used by more than one variant.", ("barcode", duplicateBarcode.Key));
     }
 
     /// <summary>

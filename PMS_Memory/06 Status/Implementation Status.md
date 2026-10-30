@@ -11,7 +11,7 @@ tags:
 **Legend:** 🟢 Done (implemented & verified) · 🟡 Partial (started, with gaps) · 🟠 Mock (UI exists but reads `StaticDataService`) · 🔴 Not started
 
 ## Delivered phases
-- **Phase 0 — Foundations**: Clean Architecture skeleton, EF Core, DI, `ApiResponse`/`PagedResult`, CORS, centralized exception middleware
+- **Phase 0 — Foundations**: Clean Architecture skeleton, EF Core, DI, `ApiResponse`/`PagedResult`, CORS, centralized exception middleware; validation pipeline + centralized pagination (`IPaginator`) — see [[Backend Architecture]]
 - **Phase 1 — Catalog**: Products + Categories/Attributes, full CRUD, seeded — see [[Product Catalog]]
 - **Phase 2 — Auth & multi-tenancy**: register, login, `/me`, JWT, route guard, tenant isolation — see [[Multi-Tenancy]]
 - **Phase 3 — Inventory**: stock list, KPIs, adjust, audit log, optimistic concurrency — see [[Inventory Management]]
@@ -60,11 +60,11 @@ tags:
 - CI/CD workflows — referenced in docs (`.github/workflows/`) but not present in the repo
 - Frontend unit tests (Karma) — none written yet
 - **E2E (Playwright, `src/Frontend/e2e`)**: 16 tests (incl. Settings → Taxes, a real taxed POS sale, a split-tender sale + English receipt + sales history + void, all with Arabic data) — a localization audit that renders every route + dialog in en and ar and fails on untranslated text or raw keys (data allow-listed), a scanner self-test, and an Arabic-data walkthrough of every implemented feature (register, categories/attributes, product variant matrix, stores, inventory add/adjust/transfer/history/reorder, translated server+client errors, per-user language across reload and re-login). Runs against the real API + Postgres; creates throwaway `e2e-*@example.test` tenants in the dev DB
-- Backend tests: `dotnet test` runs 73 (20 unit + 53 integration, incl. multilingual-data round-trips, POS lookup, checkout, sales history and void). Integration tests use `CustomWebApplicationFactory` against a Testing env where the seeder does **not** run, so each test creates its own category/products
+- Backend tests: `dotnet test` runs 82 (20 unit + 62 integration, incl. multilingual-data round-trips, POS lookup, checkout, sales history, void, and `RequestValidationTests` for paging/validation rules). Integration tests use `CustomWebApplicationFactory` against a Testing env where the seeder does **not** run, so each test creates its own category/products
 - ⚠️ **Integration tests run on EF Core InMemory, which enforces no FKs and no unique indexes.** Anything whose correctness depends on a DB constraint (tenant FKs, unique SKU/barcode, unique attribute values) is *not* covered by `dotnet test` and must be asserted another way — either explicitly in the test, or via `DbScripts/VerifyTenantIsolation.sql` against real Postgres. A test that "passes" here is not evidence the constraint works.
 
 ## Excel roll-up
-`PMS-Project-Status.xlsx` (repo root) is a formatted roll-up of this note for stakeholders: a Dashboard with overall %, per-module progress and a chart; a Feature Status sheet with one row per feature (85 rows, Backend/Frontend dropdowns, formulas that recalculate); Risks & Caveats; and a Legend. **This note stays the authority** — the workbook is generated from it, so if they disagree, fix this note and regenerate.
+`PMS-Project-Status.xlsx` (repo root) is a formatted roll-up of this note for stakeholders: a Dashboard with overall %, per-module progress and a chart; a Feature Status sheet with one row per feature (87 rows, Backend/Frontend dropdowns, formulas that recalculate); Risks & Caveats; and a Legend. **This note stays the authority** — the workbook is generated from it, so if they disagree, fix this note and regenerate.
 
 ## How to use this note
 Before telling the user or writing code that assumes a feature "already exists," check this table. If you implement or discover a change to any row here, **update this file** — it's the one note in the vault meant to be edited frequently rather than treated as a stable reference.

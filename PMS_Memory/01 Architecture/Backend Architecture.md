@@ -31,7 +31,12 @@ Feature folders under `Features/`, each with `Commands/`, `Queries/`, and valida
 - `InventoryControl/` — AdjustStockCommand, CreateStockTransferCommand, GetInventoryQuery, GetStockableVariantsQuery
 - `Organization/` — GetStoresQuery
 
-Cross-cutting: `Common/Behaviors/ValidationBehavior.cs` (FluentValidation pipeline behavior for MediatR), `Common/Interfaces/` (`ITenantContext`, `IGenericRepository`), `Interfaces/IUnitOfWork.cs`.
+Cross-cutting: `Common/Behaviors/ValidationBehavior.cs` (FluentValidation pipeline behavior for MediatR), `Common/Pagination/` (`IPagedQuery`, `PagedQueryValidator<T>`, `IPaginator`/`Paginator`, `Paging.MaxPageSize = 200`), `Common/Interfaces/` (`ITenantContext`, `IGenericRepository`), `Interfaces/IUnitOfWork.cs`.
+
+**Thin handlers (rule since 2026-10-30, also in CLAUDE.md):**
+- *Validation before the handler* — every request with input has a validator; `ValidationBehavior` runs it before the handler. Checks decidable from the request alone live there (incl. cross-field ones: cash tendered ≥ amount, duplicate SKU/barcode within one product request, attribute key that normalizes to nothing). Handlers only throw for state-dependent rules (not found, SKU taken by another product, insufficient stock, void window…).
+- *Centralized pagination* — paged queries implement `IPagedQuery`; their validators derive from `PagedQueryValidator<T>` (bad page/pageSize → 400 `VALIDATION.GREATER_THAN_OR_EQUAL`/`VALIDATION.BETWEEN`, no more silent clamping); handlers return `IPaginator.PaginateAsync(orderedQuery, request[, load], ct)`. The `load` overload covers custom projections/in-memory mapping (e.g. `ToPosItemsAsync`). Used by `GetProducts`, `GetInventory`, `GetStockTransfers`, `SearchPosItems`, `GetSalesOrders`.
+- Known leftover: `ProductController.UploadMedia` still returns `MEDIA.FILE_MISSING` itself when the multipart has no file part (a binding concern — there is no command to validate without a file).
 
 Feature folders described in the docs but **not yet present in code**: dedicated `Reporting`/`CRM`/`Purchase` feature folders.
 

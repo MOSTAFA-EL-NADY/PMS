@@ -76,6 +76,8 @@ ROWS = [
  ("Foundation", "EF Core + PostgreSQL + migrations", D, NA, NA, "P0", "", "Npgsql, generic repositories, UnitOfWork."),
  ("Foundation", "ApiResponse / PagedResult envelope", D, D, NA, "P0", "", "ApiService unwraps the envelope on the client."),
  ("Foundation", "Centralized exception middleware (coded errors)", D, D, "Yes", "P0", "", "Errors carry codes, never user-facing text; ErrorMessageService translates."),
+ ("Foundation", "Validation pipeline (FluentValidation before every handler)", D, NA, NA, "P0", "", "ValidationBehavior runs each request's validator first; handlers keep only state-dependent rules."),
+ ("Foundation", "Centralized pagination (IPaginator + PagedQueryValidator)", D, NA, NA, "P1", "", "All 5 paged lists; bad page/pageSize is a coded 400 instead of being silently clamped (max 200)."),
  ("Foundation", "Angular standalone shell, routing, lazy loading", NA, D, "Yes", "P0", "", "All authenticated routes are children of ShellComponent."),
 
  ("Auth & Multi-Tenancy", "Tenant registration (Tenant + admin User + Store, one transaction)", D, D, "Yes", "P0", "", "RegisterTenantCommand; ACID."),
@@ -164,7 +166,7 @@ ROWS = [
  ("Offline Sync", "Batch reconciliation endpoint (/pos/sync)", N, N, "", "P2", "POS & Checkout", "Sales taken offline must never be lost."),
 
  ("Platform & Ops", "NgRx state (cart / session / store context)", NA, P, NA, "P2", "", "@ngrx/signals: POS cart + store context done (CartStore). Session is still AuthService."),
- ("Platform & Ops", "Backend test suite (73: 20 unit + 53 integration)", D, NA, NA, "P1", "", "Includes multilingual round-trips, POS lookup, checkout, sales history and void."),
+ ("Platform & Ops", "Backend test suite (82: 20 unit + 62 integration)", D, NA, NA, "P1", "", "Includes multilingual round-trips, POS lookup, checkout, sales history, void and request-validation/paging rules."),
  ("Platform & Ops", "Playwright e2e (16 tests, EN+AR audit)", NA, D, "Yes", "P1", "", "Every route/dialog in both languages + Arabic-data walkthrough incl. taxed and split-tender POS sales, receipt, sales history and void."),
  ("Platform & Ops", "Frontend unit tests (Karma)", NA, N, NA, "P2", "", "None written yet."),
  ("Platform & Ops", "CI/CD workflows", N, N, NA, "P1", "", "Referenced in docs, absent from the repo."),

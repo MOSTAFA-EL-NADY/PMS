@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Pagination;
 using PMS.Domain.Entities;
 using PMS.Domain.Enums;
 using PMS.SharedKernel.Common;
@@ -19,14 +20,16 @@ namespace PMS.Application.Features.ProductManagement.Queries;
 public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedResult<ProductListItemDto>>
 {
     private readonly IGenericRepository<ProductVariant> _variants;
+    private readonly IPaginator _paginator;
 
-    public GetProductsQueryHandler(IGenericRepository<ProductVariant> variants) => _variants = variants;
-
-    public async Task<PagedResult<ProductListItemDto>> Handle(GetProductsQuery request, CancellationToken ct)
+    public GetProductsQueryHandler(IGenericRepository<ProductVariant> variants, IPaginator paginator)
     {
-        var page = request.Page < 1 ? 1 : request.Page;
-        var pageSize = request.PageSize is < 1 or > 200 ? 50 : request.PageSize;
+        _variants = variants;
+        _paginator = paginator;
+    }
 
+    public Task<PagedResult<ProductListItemDto>> Handle(GetProductsQuery request, CancellationToken ct)
+    {
         // Deactivated variants are the "deleted" state and never appear in the catalog.
         var query = _variants.Query().Where(v => v.IsActive);
 
@@ -48,15 +51,11 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
             query = query.Where(v => v.Product!.Status == status);
         }
 
-        var totalCount = await query.CountAsync(ct);
-
-        var rows = await query
+        var rows = query
             // Keep a product's variants together, its default first.
             .OrderBy(v => v.Product!.Name)
             .ThenByDescending(v => v.IsPrimary)
             .ThenBy(v => v.Sku)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
             .Select(v => new
             {
                 ProductId = v.ProductId,
@@ -77,10 +76,10 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
                     .Select(m => new { Key = m.Value!.Attribute!.Key, m.Value!.ValueName }).ToList(),
                 Stock = v.Stocks.Sum(s => (int?)s.QuantityOnHand),
                 ImageUrl = v.Product!.Media.Where(m => m.IsPrimary).Select(m => m.Url).FirstOrDefault()
-            })
-            .ToListAsync(ct);
+            });
 
-        var items = rows.Select(r => new ProductListItemDto
+        return _paginator.PaginateAsync(rows, request,
+            async (page, token) => (await page.ToListAsync(token)).Select(r => new ProductListItemDto
         {
             Id = r.ProductId,
             VariantId = r.VariantId,
@@ -98,8 +97,6 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
                 .ToDictionary(g => g.Key, g => g.First().ValueName),
             Stock = r.Stock,
             ImageUrl = r.ImageUrl
-        }).ToList();
-
-        return new PagedResult<ProductListItemDto>(items, page, pageSize, totalCount);
+        }).ToList(), ct);
     }
 }

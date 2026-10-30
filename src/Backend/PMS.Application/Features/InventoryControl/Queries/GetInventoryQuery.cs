@@ -1,4 +1,5 @@
 using MediatR;
+using PMS.Application.Common.Pagination;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 
@@ -9,4 +10,4 @@ public record GetInventoryQuery(
     string? Category = null,
     string? Status = null,
     int Page = 1,
-    int PageSize = 100) : IRequest<PagedResult<InventoryItemDto>>;
+    int PageSize = 100) : IRequest<PagedResult<InventoryItemDto>>, IPagedQuery;
