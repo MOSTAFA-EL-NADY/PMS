@@ -42,49 +42,26 @@ public class VoidSaleCommandHandler : IRequestHandler<VoidSaleCommand, SalesOrde
                 ?? throw new NotFoundException(ErrorCodes.Sale.NotFound, "Sale not found.");
 
             var now = DateTime.UtcNow;
-            if (order.Status != OrderStatus.Completed)
-                throw new BusinessRuleException(ErrorCodes.Sale.NotVoidable,
-                    $"Only a completed sale can be voided (this one is {order.Status}).",
-                    ("status", order.Status.ToString()));
-            if (SaleVoiding.VoidableUntil(order.Status, order.TransactionDateTime, now) is null)
-                throw new BusinessRuleException(ErrorCodes.Sale.VoidWindowExpired,
-                    $"A sale can only be voided within {SaleVoiding.WindowHours} hours.",
-                    ("hours", SaleVoiding.WindowHours));
+            order.Void(command.UserId, command.Request.Reason, now);
 
             var variantIds = order.Lines.Select(l => l.VariantId).Distinct().ToList();
             var stocks = await _stock.QueryTracked()
                 .Where(s => s.StoreId == order.StoreId && variantIds.Contains(s.VariantId))
                 .ToDictionaryAsync(s => s.VariantId, tx);
+            var movement = new StockMovement(
+                InventoryTransactionType.Void, AuditReferenceTypes.SalesOrder, order.Id, command.UserId, now);
 
             foreach (var line in order.Lines)
             {
                 // The stock row existed at sale time; recreate it only if it has since gone.
                 if (!stocks.TryGetValue(line.VariantId, out var stock))
                 {
-                    stock = new InventoryStock { VariantId = line.VariantId, StoreId = order.StoreId };
+                    stock = InventoryStock.Open(line.VariantId, order.StoreId);
                     await _stock.AddAsync(stock, tx);
                     stocks[line.VariantId] = stock;
                 }
-
-                stock.QuantityOnHand += line.Quantity;
-                await _audit.AddAsync(new InventoryAuditLog
-                {
-                    VariantId = line.VariantId,
-                    StoreId = order.StoreId,
-                    TransactionType = InventoryTransactionType.Void,
-                    QuantityChange = line.Quantity,
-                    BalanceAfter = stock.QuantityOnHand,
-                    ReferenceType = AuditReferenceTypes.SalesOrder,
-                    ReferenceId = order.Id,
-                    UserId = command.UserId,
-                    Timestamp = now
-                }, tx);
+                await _audit.AddAsync(stock.Add(line.Quantity, movement), tx);
             }
-
-            order.Status = OrderStatus.Voided;
-            order.VoidedAt = now;
-            order.VoidedByUserId = command.UserId;
-            order.VoidReason = command.Request.Reason.Trim();
 
             await _uow.SaveChangesAsync(tx);
             return order.Id;

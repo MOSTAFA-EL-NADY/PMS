@@ -9,6 +9,7 @@ using PMS.Application.Features.SalesAndPos.Checkout;
 using PMS.Application.Features.SalesAndPos.GetSalesOrder;
 using PMS.Application.Features.SalesAndPos.GetSalesOrders;
 using PMS.Application.Features.SalesAndPos.ScanPosItem;
+using PMS.Application.Features.SalesAndPos.SyncOfflineSales;
 using PMS.Application.Features.SalesAndPos.SearchPosItems;
 using PMS.Application.Features.SalesAndPos.VoidSale;
 
@@ -50,7 +51,23 @@ public class PosController : ControllerBase
         return Ok(ApiResponse<SalesOrderDto>.Ok(await _sender.Send(new CheckoutCommand(cashierId, request), ct)));
     }
 
-    /// <summary>Sales history, newest first. <c>from</c>/<c>to</c> are UTC; <c>search</c> matches number, product or SKU.</summary>
+    /// <summary>
+    /// Records sales a till rang up while offline (at most <c>SaleLimits.MaxSyncBatchSize</c> per call).
+    /// Each sale is recorded as charged — device prices, tax and time; stock may go negative — in
+    /// its own transaction, and gets the next receipt number of its store. Returns 200 with one
+    /// result per sale: <c>synced</c>, <c>duplicate</c> (already recorded; resending is safe) or
+    /// <c>rejected</c> (with a coded error). 400 only for a malformed batch.
+    /// </summary>
+    [HttpPost("sync")]
+    public async Task<ActionResult<ApiResponse<SyncOfflineSalesResultDto>>> Sync([FromBody] SyncOfflineSalesRequest request, CancellationToken ct)
+    {
+        if (User.GetUserId() is not { } userId)
+            return Unauthorized(ApiResponse<SyncOfflineSalesResultDto>.Fail(ErrorCodes.Auth.InvalidToken, "Invalid token."));
+
+        return Ok(ApiResponse<SyncOfflineSalesResultDto>.Ok(await _sender.Send(new SyncOfflineSalesCommand(userId, request), ct)));
+    }
+
+    /// <summary>Sales history, newest first. <c>from</c>/<c>to</c> are UTC; <c>search</c> matches a receipt number (exact), product or SKU.</summary>
     [HttpGet("orders")]
     public async Task<ActionResult<ApiResponse<PagedResult<SalesOrderSummaryDto>>>> Orders(
         [FromQuery] Guid? storeId, [FromQuery] string? status, [FromQuery] DateTime? from, [FromQuery] DateTime? to,

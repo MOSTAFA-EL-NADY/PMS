@@ -42,6 +42,9 @@ public class CreateStockTransferCommandHandler : IRequestHandler<CreateStockTran
             Status = TransferStatus.Completed,
             Notes = r.Notes
         };
+        var transferOut = new StockMovement(
+            InventoryTransactionType.TransferOut, AuditReferenceTypes.StockTransfer, transfer.Id, null, now);
+        var transferIn = transferOut with { Type = InventoryTransactionType.TransferIn };
 
         foreach (var line in r.Items)
         {
@@ -50,27 +53,13 @@ public class CreateStockTransferCommandHandler : IRequestHandler<CreateStockTran
                 ?? throw new BusinessRuleException(ErrorCodes.Inventory.NotStocked,
                     "Source store has no stock for one of the items.");
 
-            if (source.QuantityOnHand < line.Quantity)
-                throw new BusinessRuleException(ErrorCodes.Inventory.InsufficientStock,
-                    $"Insufficient stock to transfer (have {source.QuantityOnHand}, need {line.Quantity}).",
-                    ("available", source.QuantityOnHand), ("requested", line.Quantity));
-
-            source.QuantityOnHand -= line.Quantity;
-
             var dest = await _stock.QueryTracked()
                 .FirstOrDefaultAsync(s => s.VariantId == line.VariantId && s.StoreId == r.DestinationStoreId, ct);
             if (dest is null)
             {
-                dest = new InventoryStock
-                {
-                    VariantId = line.VariantId,
-                    StoreId = r.DestinationStoreId,
-                    QuantityOnHand = 0,
-                    ReorderPoint = source.ReorderPoint
-                };
+                dest = InventoryStock.Open(line.VariantId, r.DestinationStoreId, source.ReorderPoint);
                 await _stock.AddAsync(dest, ct);
             }
-            dest.QuantityOnHand += line.Quantity;
 
             transfer.Lines.Add(new StockTransferLine
             {
@@ -79,20 +68,8 @@ public class CreateStockTransferCommandHandler : IRequestHandler<CreateStockTran
                 QuantityReceived = line.Quantity
             });
 
-            await _audit.AddAsync(new InventoryAuditLog
-            {
-                VariantId = line.VariantId, StoreId = r.SourceStoreId,
-                TransactionType = InventoryTransactionType.TransferOut,
-                QuantityChange = -line.Quantity, BalanceAfter = source.QuantityOnHand,
-                ReferenceType = AuditReferenceTypes.StockTransfer, ReferenceId = transfer.Id, Timestamp = now
-            }, ct);
-            await _audit.AddAsync(new InventoryAuditLog
-            {
-                VariantId = line.VariantId, StoreId = r.DestinationStoreId,
-                TransactionType = InventoryTransactionType.TransferIn,
-                QuantityChange = line.Quantity, BalanceAfter = dest.QuantityOnHand,
-                ReferenceType = AuditReferenceTypes.StockTransfer, ReferenceId = transfer.Id, Timestamp = now
-            }, ct);
+            await _audit.AddAsync(source.Remove(line.Quantity, transferOut), ct);
+            await _audit.AddAsync(dest.Add(line.Quantity, transferIn), ct);
         }
 
         await _transfers.AddAsync(transfer, ct);

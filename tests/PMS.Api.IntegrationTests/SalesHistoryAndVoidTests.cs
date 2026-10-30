@@ -76,10 +76,14 @@ public class SalesHistoryAndVoidTests : IClassFixture<CustomWebApplicationFactor
         Assert.Equal(new[] { "cash" }, teeRow.PaymentMethods);
         Assert.NotNull(teeRow.VoidableUntil);
 
-        // Product name in Arabic, SKU, and order number prefix (case-insensitive).
+        // Product name in Arabic, SKU (case-insensitive), and receipt number.
         Assert.Equal(tee.Id, Assert.Single((await ListAsync(shop.Client, "search=" + Uri.EscapeDataString("قطن"))).Items).Id);
         Assert.Equal(linen.Id, Assert.Single((await ListAsync(shop.Client, "search=lin-1")).Items).Id);
-        Assert.Contains((await ListAsync(shop.Client, "search=" + linen.Number[..6])).Items, o => o.Id == linen.Id);
+        Assert.Contains((await ListAsync(shop.Client, "search=" + linen.Number)).Items, o => o.Id == linen.Id);
+        // "#n" is that receipt only (the SKU "LIN-1" also contains "1", so a bare "1" would match both).
+        Assert.Equal(("1", "2"), (tee.Number, linen.Number));
+        Assert.Equal(2, (await ListAsync(shop.Client, "search=1")).TotalCount);
+        Assert.Equal(tee.Id, Assert.Single((await ListAsync(shop.Client, "search=" + Uri.EscapeDataString("#1"))).Items).Id);
 
         // Store and date filters.
         var other = await PosTestData.AddStoreAsync(shop.Client, "فرع الإسكندرية");

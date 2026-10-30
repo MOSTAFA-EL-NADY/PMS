@@ -18,7 +18,7 @@ Canonical source: `docs/product_management_schema.md`. This note restates it by 
 
 ## 1. Multi-tenancy & org — ✅ built
 - **Tenants** — TenantID PK, Name, Slug (unique), CurrencyCode, ContactEmail, ContactPhone, IsActive
-- **Stores** — StoreID PK, TenantID FK, Name, Address, IsActive, IsWarehouse
+- **Stores** — StoreID PK, TenantID FK, Name, Address, IsActive, IsWarehouse, **LastReceiptNumber** (per-store receipt counter)
 - **Users** — UserID PK, TenantID FK, StoreID FK (nullable = tenant-wide admin), Username, Email, PasswordHash, RoleID FK, IsActive, PreferredLanguage (`varchar(5)`, default `'en'`; UI language is **per user**, not per tenant — migration `AddUserPreferredLanguage`) — `(TenantID, StoreID)` composite FK
 - **Roles** — RoleID PK, TenantID FK (nullable for system roles), RoleName, IsSystemRole
 - **Permissions** — PermissionID PK, Key (unique), Description — system-wide, not tenant-scoped
@@ -44,7 +44,7 @@ Canonical source: `docs/product_management_schema.md`. This note restates it by 
 - **StockTransferLines** — TransferLineID PK, TenantID FK, TransferID FK, VariantID FK, QuantityRequested, QuantityReceived
 
 ## 4. Sales & POS — ✅ tables built and written by checkout (`AddSalesAndPos`, `AddDefaultTaxRate`)
-- **SalesOrders** ✅ — Id (Guid), TenantID, StoreId (composite FK), CashierUserId (composite FK → Users), CustomerId (nullable, **no FK until CRM**), TransactionDateTime, SubTotal, DiscountTotal, TaxTotal, TotalAmount (`numeric(18,2)`), Status (`OrderStatus`: Completed/PendingSync/Returned/PartiallyReturned/Voided), **VoidedAt, VoidedByUserId (composite FK → Users, nullable), VoidReason `varchar(200)`**, **`xmin` concurrency token** (two tills voiding the same sale → one 409, stock never restored twice) — **no payment method on the header**, see Payments. Indexes (TenantID, TransactionDateTime/StoreId/CustomerId/VoidedByUserId)
+- **SalesOrders** ✅ — Id (Guid), TenantID, StoreId (composite FK), CashierUserId (composite FK → Users), CustomerId (nullable, **no FK until CRM**), **ReceiptNumber `bigint` (sequential per store, unique `(TenantID, StoreId, ReceiptNumber)`)**, TransactionDateTime (device time for offline sales), **SyncedAt (nullable — set only for offline sales)**, SubTotal, DiscountTotal, TaxTotal, TotalAmount (`numeric(18,2)`), Status (`OrderStatus`: Completed/PendingSync/Returned/PartiallyReturned/Voided), **VoidedAt, VoidedByUserId (composite FK → Users, nullable), VoidReason `varchar(200)`**, **`xmin` concurrency token** (two tills voiding the same sale → one 409, stock never restored twice) — **no payment method on the header**, see Payments. Indexes (TenantID, TransactionDateTime/StoreId/CustomerId/VoidedByUserId)
 - **SalesOrderLines** ✅ — Id, TenantID, OrderId (cascade), VariantId (restrict), **snapshots** ProductName/Sku/TaxRatePercent, Quantity, UnitPrice `(18,4)`, LineDiscount, TaxRateId (nullable composite FK), TaxAmount, LineTotal
 - **Payments** ✅ — Id, TenantID, OrderId (cascade), **Method** (`PaymentMethod` enum: Cash/Card/Wallet), Amount, TenderedAmount (cash), Reference, PaidAt — **multiple payments per order** (split tender); the sole place payment method is recorded
 - ~~PaymentMethods~~ — **not built by decision (2026-10-03)**: payment method is a fixed code enum, not a table
@@ -91,7 +91,7 @@ PostgreSQL uses B-tree indexes by default — there's no SQL-Server-style "clust
 
 ## Data consistency rules
 - **POS transaction** = SalesOrders + SalesOrderLines + Payments + InventoryStock update, one ACID transaction (once built)
-- **Inventory update** = optimistic concurrency via `xmin`; conflict → rollback + prompt cashier to re-scan
+- **Inventory update** = optimistic concurrency via `xmin`; conflict → rollback + prompt cashier to re-scan. Stock is never negative **except** after offline sales (`RemoveAllowingShortfall`) — a negative balance is a discrepancy to count
 - **Offline sync** = UUID PKs generated client-side, `OrderStatus = PendingSync`, no ID remapping needed on sync
 - **Returns** = Returns + ReturnLines + refund + loyalty reversal + restock, one transaction (once built)
 - **Reporting** = Daily Sales Summary view, Inventory Valuation table, Profitability view — via SQL views/stored procs, not yet built
@@ -107,5 +107,6 @@ PostgreSQL uses B-tree indexes by default — there's no SQL-Server-style "clust
 8. `AddDefaultTaxRate` — `TaxRates.IsDefault` + filtered unique index `(TenantID) WHERE IsDefault`
 9. `AddSaleVoid` — `SalesOrders.VoidedAt/VoidedByUserId/VoidReason` + composite FK to Users; `xmin` concurrency token on SalesOrders (system column — the migration adds no DDL for it)
 10. `SearchAndOrderingIndexes` — extensions `pg_trgm`, `btree_gin`; trigram GIN indexes on Products `lower(Name)`, ProductVariants `lower(Sku)` and `Barcode` (raw SQL); `Products(TenantID, Name)` replaces `Products(TenantID)`; SalesOrders `(TenantID, StoreId, TransactionDateTime DESC)` replaces `(TenantID, StoreId)`, `(TenantID, TransactionDateTime)` becomes DESC
+11. `ReceiptNumbersAndOfflineSync` — `Stores.LastReceiptNumber bigint` (receipt counter), `SalesOrders.ReceiptNumber` (backfilled per store in date order) + unique index `(TenantID, StoreId, ReceiptNumber)`, `SalesOrders.SyncedAt`
 
 No migrations yet for Returns, CRM, Purchasing, Discounts, or Pricing/Promotions tables.

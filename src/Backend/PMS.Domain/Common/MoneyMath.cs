@@ -1,7 +1,7 @@
-using PMS.Domain.Common;
-namespace PMS.Application.Features.SalesAndPos.Common;
+namespace PMS.Domain.Common;
 
-internal static class SaleMath
+/// <summary>Rounding rules for stored money amounts.</summary>
+public static class MoneyMath
 {
     /// <summary>Currency rounding for every stored amount: 2 decimals, halves away from zero.</summary>
     public static decimal Round(decimal amount) => Math.Round(amount, DecimalPrecision.MoneyScale, MidpointRounding.AwayFromZero);

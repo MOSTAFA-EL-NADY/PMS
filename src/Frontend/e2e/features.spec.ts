@@ -304,7 +304,7 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
 
     const success = page.locator('.success-screen');
     await expect(success).toContainText(ar('pos.success'));
-    await expect(success.locator('.success-order')).toHaveText(/[0-9A-F]{8}/);
+    await expect(success.locator('.success-order')).toHaveText(/\d+/);
     await expect(success).toContainText('342.00');
     await expect(success.locator('.success-change')).toContainText('58.00');
     await page.getByRole('button', { name: ar('pos.newTransaction') }).click();
@@ -335,12 +335,13 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     const success = page.locator('.success-screen');
     await expect(success).toContainText(ar('pos.success'));
     await expect(success).toContainText('171.00');
-    const splitNumber = (await success.locator('.success-order').innerText()).match(/[0-9A-F]{8}/)![0];
+    // Arabic shows "طلب رقم 2" (no "#"); receipts and the history list show "#2".
+    const splitNumber = '#' + (await success.locator('.success-order').innerText()).match(/\d+/)![0];
 
     // The printed receipt is English whatever the UI language; product names print as entered.
     const receipt = success.locator('.receipt-print');
     await expect(receipt).toHaveAttribute('lang', 'en');
-    await expect(receipt).toContainText(`#${splitNumber}`);
+    await expect(receipt).toContainText(splitNumber);
     await expect(receipt).toContainText(product);
     for (const text of ['Receipt', 'Cashier', 'TOTAL', 'Cash', 'Card (AUTH-77)', '171.00', 'Thank you']) {
       await expect(receipt).toContainText(text);
@@ -354,7 +355,8 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await expect(rows(page)).toHaveCount(2);
     await expect(rows(page).first()).toContainText(splitNumber);
     await expect(rows(page).first()).toContainText(`${ar('sales.payment.cash')} · ${ar('sales.payment.card')}`);
-    await page.getByPlaceholder(ar('sales.history.searchPlaceholder')).fill(splitNumber.toLowerCase());
+    // "#n" matches that receipt number only.
+    await page.getByPlaceholder(ar('sales.history.searchPlaceholder')).fill(splitNumber);
     await expect(rows(page)).toHaveCount(1);
     await page.getByPlaceholder(ar('sales.history.searchPlaceholder')).fill('قطن');
     await expect(rows(page)).toHaveCount(2);

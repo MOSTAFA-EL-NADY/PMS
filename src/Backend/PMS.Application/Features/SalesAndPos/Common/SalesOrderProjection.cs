@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using PMS.Domain.Entities;
 using PMS.Domain.Enums;
@@ -15,6 +16,7 @@ internal static class SalesOrderProjection
             .Select(o => new
             {
                 o.Id,
+                o.ReceiptNumber,
                 o.StoreId,
                 Store = o.Store!.Name,
                 Cashier = o.Cashier!.Username,
@@ -60,7 +62,7 @@ internal static class SalesOrderProjection
         return new SalesOrderDto
         {
             Id = row.Id,
-            Number = DisplayNumber(row.Id),
+            Number = row.ReceiptNumber.ToString(CultureInfo.InvariantCulture),
             StoreId = row.StoreId,
             Store = row.Store,
             Cashier = row.Cashier,
@@ -71,7 +73,7 @@ internal static class SalesOrderProjection
             TaxTotal = row.TaxTotal,
             TotalAmount = row.TotalAmount,
             ChangeDue = payments.Sum(p => p.Change),
-            VoidableUntil = SaleVoiding.VoidableUntil(row.Status, row.TransactionDateTime, DateTime.UtcNow),
+            VoidableUntil = SalesOrder.VoidableUntil(row.Status, row.TransactionDateTime, DateTime.UtcNow),
             VoidedAt = row.VoidedAt,
             VoidedBy = row.VoidedBy,
             VoidReason = row.VoidReason,
@@ -79,16 +81,4 @@ internal static class SalesOrderProjection
             Payments = payments
         };
     }
-
-    /// <summary>
-    /// Short number for receipts. Derived from the id rather than a counter because offline
-    /// devices create orders without a server round-trip. The LAST 8 hex digits: ids are UUIDv7,
-    /// whose leading digits are a timestamp shared by every sale in the same ~65 seconds.
-    /// </summary>
-    public static string DisplayNumber(Guid id) => id.ToString("N")[^DisplayNumberLength..].ToUpperInvariant();
-
-    public const int DisplayNumberLength = 8;
-
-    /// <summary>Where the display number starts in the id's 36-char text form (hyphenated).</summary>
-    public const int DisplayNumberOffset = 36 - DisplayNumberLength;
 }

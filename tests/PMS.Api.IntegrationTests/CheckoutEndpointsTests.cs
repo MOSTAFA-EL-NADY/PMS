@@ -87,7 +87,7 @@ public class CheckoutEndpointsTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(455.99m, order.TotalAmount);
         Assert.Equal(44.01m, order.ChangeDue);
         Assert.Equal("Completed", order.Status);
-        Assert.Equal(8, order.Number.Length);
+        Assert.Equal("1", order.Number); // first sale of the store
         Assert.Equal(shop.Auth.User.Username, order.Cashier);
 
         var tee = order.Lines.Single(l => l.Sku == "TEE-S");
@@ -284,18 +284,24 @@ public class CheckoutEndpointsTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
-    public async Task ServerIds_AreUuidV7_AndBackToBackSales_GetDistinctNumbers()
+    public async Task ReceiptNumbers_AreSequentialPerStore_AndIdsAreUuidV7()
     {
-        // v7 ids lead with a timestamp, so the display number must come from the random tail —
-        // otherwise every sale in the same ~65 seconds would print the same number.
         var shop = await SeedAsync(taxPercent: null);
-        var sale = () => CheckoutOkAsync(shop.Client, Pay(Cart(shop, ("TEE-S", 1)),
-            new CheckoutPaymentRequest { Method = "cash", Amount = 150 }));
+        var otherStore = await PosTestData.AddStoreAsync(shop.Client, "فرع المعادي");
+        await PosTestData.StockAsync(shop.Client, shop.Variants["TEE-S"], otherStore, 5);
+        CheckoutRequest OneTee(Guid storeId)
+        {
+            var cart = Pay(Cart(shop, ("TEE-S", 1)), new CheckoutPaymentRequest { Method = "cash", Amount = 150 });
+            cart.StoreId = storeId;
+            return cart;
+        }
 
-        var first = await sale();
-        var second = await sale();
+        var first = await CheckoutOkAsync(shop.Client, OneTee(shop.StoreId));
+        var second = await CheckoutOkAsync(shop.Client, OneTee(shop.StoreId));
+        var elsewhere = await CheckoutOkAsync(shop.Client, OneTee(otherStore));
 
+        Assert.Equal(("1", "2"), (first.Number, second.Number));
+        Assert.Equal("1", elsewhere.Number); // each store counts on its own
         Assert.Equal(7, first.Id.Version);
-        Assert.NotEqual(first.Number, second.Number);
     }
 }

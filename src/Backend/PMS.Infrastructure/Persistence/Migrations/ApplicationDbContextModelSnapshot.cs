@@ -469,6 +469,9 @@ namespace PMS.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<long>("ReceiptNumber")
+                        .HasColumnType("bigint");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
@@ -478,6 +481,9 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("SubTotal")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime?>("SyncedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<decimal>("TaxTotal")
                         .HasPrecision(18, 2)
@@ -522,6 +528,9 @@ namespace PMS.Infrastructure.Persistence.Migrations
                         .IsDescending(false, true);
 
                     b.HasIndex("TenantID", "VoidedByUserId");
+
+                    b.HasIndex("TenantID", "StoreId", "ReceiptNumber")
+                        .IsUnique();
 
                     b.HasIndex("TenantID", "StoreId", "TransactionDateTime")
                         .IsDescending(false, false, true);
@@ -693,6 +702,9 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("IsWarehouse")
                         .HasColumnType("boolean");
+
+                    b.Property<long>("LastReceiptNumber")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("Name")
                         .IsRequired()

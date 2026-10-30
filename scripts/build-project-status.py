@@ -78,14 +78,15 @@ ROWS = [
  ("Foundation", "Centralized exception middleware (coded errors)", D, D, "Yes", "P0", "", "Errors carry codes, never user-facing text; ErrorMessageService translates."),
  ("Foundation", "Validation pipeline (FluentValidation before every handler)", D, NA, NA, "P0", "", "ValidationBehavior runs each request's validator first; handlers keep only state-dependent rules."),
  ("Foundation", "Shared constants (no hard-coded values)", D, D, NA, "P1", "", "Field lengths shared by EF + validators, decimal precision, paging defaults, limits, UI timings and page sizes each defined once (Domain/Application/SharedKernel + frontend app-constants.ts)."),
- ("Foundation", "Search & ordering indexes + UUIDv7 keys", D, D, NA, "P1", "", "Migration SearchAndOrderingIndexes: pg_trgm/btree_gin trigram GIN indexes for product name/SKU/barcode search (via VariantSearch UNION shape), (TenantID, Name) and newest-first sales history indexes. Ids are time-ordered UUIDv7 on server and POS. Sale number = last 8 hex of the id."),
+ ("Foundation", "Search & ordering indexes + UUIDv7 keys", D, D, NA, "P1", "", "Migration SearchAndOrderingIndexes: pg_trgm/btree_gin trigram GIN indexes for product name/SKU/barcode search (via VariantSearch UNION shape), (TenantID, Name) and newest-first sales history indexes. Ids are time-ordered UUIDv7 on server and POS."),
+ ("Foundation", "Domain behavior for sales and stock", D, NA, NA, "P1", "", "SalesOrder (lines/totals, payments, void rules) and InventoryStock (add/remove/adjust, each returning its audit row) own their invariants; DomainException carries an ErrorCodes value (400). Unit-tested. Public setters remain."),
  ("Foundation", "Centralized pagination (IPaginator + PagedQueryValidator)", D, D, NA, "P1", "", "Every list endpoint (9, incl. stores/categories/stockable/media lookups); bad page/pageSize is a coded 400 (max 200). Frontend pickers read all pages via ApiService.getAll()."),
  ("Foundation", "Angular standalone shell, routing, lazy loading", NA, D, "Yes", "P0", "", "All authenticated routes are children of ShellComponent."),
 
  ("Auth & Multi-Tenancy", "Tenant registration (Tenant + admin User + Store, one transaction)", D, D, "Yes", "P0", "", "RegisterTenantCommand; ACID."),
  ("Auth & Multi-Tenancy", "Login + JWT", D, D, "Yes", "P0", "", ""),
  ("Auth & Multi-Tenancy", "/me endpoint + route guard", D, D, "Yes", "P0", "", ""),
- ("Auth & Multi-Tenancy", "EF global query filters + TenantID interceptor", D, NA, NA, "P0", "", "Auto-filters every query; stamps TenantID on insert."),
+ ("Auth & Multi-Tenancy", "EF global query filters + TenantID interceptor", D, NA, NA, "P0", "", "Filters applied by looping over every ITenantScoped entity (none can be forgotten). Interceptor stamps TenantID and fails closed: no tenant-less insert, no cross-tenant insert, no tenant change."),
  ("Auth & Multi-Tenancy", "Composite tenant FKs (DB-level isolation)", D, NA, NA, "P0", "", "17 composite FKs. Verified by cross-tenant insert rejection (23503)."),
  ("Auth & Multi-Tenancy", "Refresh tokens", N, N, "", "P1", "", "Cross-cutting gap."),
  ("Auth & Multi-Tenancy", "Password reset / forgot password", N, N, "", "P1", "", "Cross-cutting gap."),
@@ -118,6 +119,7 @@ ROWS = [
  ("POS & Checkout", "Payment capture (cash / card / wallet)", D, D, "Yes", "P0", "", "Fixed method codes (no PaymentMethods table, by decision); cash change."),
  ("POS & Checkout", "Split tender (e.g. part cash, part card)", D, D, "Yes", "P1", "", "Add partial payments in the payment dialog, pay the rest with another method."),
  ("POS & Checkout", "Sale completion + Sale ID + stock decrement", D, D, "Yes", "P0", "", "One explicit transaction: order + payments + stock + Sale audit rows. Idempotent client order id; 409 on concurrent last-unit sales, UI retries once. Verified on PostgreSQL."),
+ ("POS & Checkout", "Sequential per-store receipt numbers", D, D, "Yes", "P0", "", "SalesOrders.ReceiptNumber from Stores.LastReceiptNumber via atomic UPDATE ... RETURNING in the sale transaction; unique per store; existing sales backfilled. History search: #42 = receipt only."),
  ("POS & Checkout", "Default tax rate (one per tenant, tax-exclusive)", D, D, "Yes", "P0", "", "GET/PUT /api/tax-rate/default; Settings > Taxes. Lines snapshot the rate."),
  ("POS & Checkout", "Sales history (search, filters, sale detail)", D, D, "Yes", "P1", "", "GET /api/pos/orders (paged; store/status/date filters; number, product or SKU search in any language). /sales screen."),
  ("POS & Checkout", "Void a completed sale", D, D, "Yes", "P1", "", "One transaction: restock + Void audit rows, order kept as Voided with who/when/reason. Completed only, within 24h (no tenant time zone yet). Any signed-in user can void until RBAC exists."),
@@ -165,10 +167,11 @@ ROWS = [
  ("Localization (EN/AR)", "i18n key-parity check (npm run i18n:check)", NA, D, NA, "P1", "", "Fails if en/ar keys differ or an ErrorCode has no translation."),
 
  ("Offline Sync", "IndexedDB local sale queue", N, N, "", "P2", "POS & Checkout", ""),
- ("Offline Sync", "Batch reconciliation endpoint (/pos/sync)", N, N, "", "P2", "POS & Checkout", "Sales taken offline must never be lost."),
+ ("Offline Sync", "Batch reconciliation endpoint (/pos/sync)", D, NA, "Yes", "P2", "", "Records sales as charged (device price/tax/time), one transaction per sale oldest first, stock may go negative (reported as shortfall), idempotent by device id, per-sale coded rejections. 6 integration tests."),
+ ("Offline Sync", "Offline receipt (provisional number until sync)", N, N, "", "P2", "IndexedDB local sale queue", "Server receipt numbers only exist after sync."),
 
  ("Platform & Ops", "NgRx state (cart / session / store context)", NA, P, NA, "P2", "", "@ngrx/signals: POS cart + store context done (CartStore). Session is still AuthService."),
- ("Platform & Ops", "Backend test suite (87: 20 unit + 67 integration, real PostgreSQL)", D, NA, NA, "P1", "", "Runs on PostgreSQL (Testcontainers or PMS_TEST_POSTGRES), fresh DB per test class. Includes DB-integrity tests (tenant filters, cross-tenant FK), a concurrent-checkout race, multilingual round-trips, POS lookup, checkout, sales history, void, request-validation/paging rules and the inventory status filter."),
+ ("Platform & Ops", "Backend test suite (106: 30 unit + 76 integration, real PostgreSQL)", D, NA, NA, "P1", "", "Runs on PostgreSQL (Testcontainers or PMS_TEST_POSTGRES), fresh DB per test class. Includes domain-rule unit tests, offline sync, receipt numbering, DB-integrity tests (tenant filters, fail-closed interceptor, cross-tenant FK), a concurrent-checkout race, multilingual round-trips, POS lookup, checkout, sales history, void, request-validation/paging rules and the inventory status filter."),
  ("Platform & Ops", "Playwright e2e (16 tests, EN+AR audit)", NA, D, "Yes", "P1", "", "Every route/dialog in both languages + Arabic-data walkthrough incl. taxed and split-tender POS sales, receipt, sales history and void."),
  ("Platform & Ops", "Frontend unit tests (Karma)", NA, N, NA, "P2", "", "None written yet."),
  ("Platform & Ops", "CI workflow (build, tests, i18n, e2e)", D, D, NA, "P1", "", ".github/workflows/ci.yml: backend build + tests (Testcontainers Postgres), frontend i18n:check + build, Playwright e2e on a Postgres service. Not yet run on GitHub."),
@@ -178,6 +181,12 @@ ROWS = [
 ]
 
 RISKS = [
+ ("Offline sales can leave stock negative", "Low", "Accepted",
+  "A sale made offline is recorded even if the server thinks the stock is gone; the store's on-hand goes below zero.",
+  "By design (sales are never lost). The sync result lists the short SKUs; a stock count corrects them. Surface negative stock in Inventory."),
+ ("Receipt numbering serializes sales per store", "Low", "Accepted",
+  "Each sale locks its store's counter row until its transaction commits, so two tills at the same store commit one after the other.",
+  "Fine at till speeds (the lock is held for milliseconds). Revisit only if one store has many concurrent tills."),
  ("Secrets in source control", "High", "Open",
   "The PostgreSQL password sits in plaintext in appsettings.Development.json.",
   "Move to user-secrets / environment variables before any shared or production deployment."),

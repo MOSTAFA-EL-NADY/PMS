@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Interfaces;
@@ -46,25 +47,20 @@ public class ApplicationDbContext : DbContext
         modelBuilder.HasPostgresExtension("btree_gin");
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
 
-        // Global tenant isolation filters (every ITenantScoped entity).
-        modelBuilder.Entity<Store>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
-        modelBuilder.Entity<Role>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
-        modelBuilder.Entity<User>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
-        modelBuilder.Entity<InventoryStock>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
-        modelBuilder.Entity<InventoryAuditLog>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
-        modelBuilder.Entity<StockTransfer>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
-        modelBuilder.Entity<StockTransferLine>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
-        modelBuilder.Entity<Category>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
-        modelBuilder.Entity<ProductAttribute>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
-        modelBuilder.Entity<ProductAttributeValue>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
-        modelBuilder.Entity<Product>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
-        modelBuilder.Entity<ProductVariant>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
-        modelBuilder.Entity<VariantAttributeMap>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
-        modelBuilder.Entity<ProductMedia>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
-        modelBuilder.Entity<TaxRate>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
-        modelBuilder.Entity<SalesOrder>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
-        modelBuilder.Entity<SalesOrderLine>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
-        modelBuilder.Entity<Payment>().HasQueryFilter(e => e.TenantID == CurrentTenantId);
+        // Tenant isolation: EVERY ITenantScoped entity gets `TenantID == CurrentTenantId`, found by
+        // reflection so a new entity can't be forgotten. The filter reads CurrentTenantId off this
+        // context instance, so EF parameterizes it per query rather than baking in one tenant.
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes()
+                     .Where(e => typeof(ITenantScoped).IsAssignableFrom(e.ClrType) && e.BaseType is null))
+        {
+            var entity = Expression.Parameter(entityType.ClrType, "e");
+            var filter = Expression.Lambda(
+                Expression.Equal(
+                    Expression.Property(entity, nameof(ITenantScoped.TenantID)),
+                    Expression.Property(Expression.Constant(this), nameof(CurrentTenantId))),
+                entity);
+            modelBuilder.Entity(entityType.ClrType).HasQueryFilter(filter);
+        }
 
         base.OnModelCreating(modelBuilder);
     }

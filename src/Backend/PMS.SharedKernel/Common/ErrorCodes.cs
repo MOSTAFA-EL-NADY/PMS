@@ -105,6 +105,14 @@ public static class ErrorCodes
         public const string NotVoidable = "SALE.NOT_VOIDABLE";
         /// <summary>The void window has passed — take a return instead. Param: hours.</summary>
         public const string VoidWindowExpired = "SALE.VOID_WINDOW_EXPIRED";
+        /// <summary>An offline sale names a variant that doesn't exist (for this tenant). Param: variantId.</summary>
+        public const string UnknownItem = "SALE.UNKNOWN_ITEM";
+        /// <summary>An offline sale names a cashier who isn't a user of this tenant.</summary>
+        public const string UnknownCashier = "SALE.UNKNOWN_CASHIER";
+        /// <summary>Too many offline sales in one sync request. Param: max.</summary>
+        public const string SyncBatchTooLarge = "SALE.SYNC_BATCH_TOO_LARGE";
+        /// <summary>The same sale id appears twice in one sync request.</summary>
+        public const string SyncDuplicateId = "SALE.SYNC_DUPLICATE_ID";
     }
 
     public static class Payment

@@ -4,19 +4,20 @@ using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Features.SalesAndPos.Common;
 using PMS.Application.Interfaces;
+using PMS.Domain.Common;
 using PMS.Domain.Entities;
 using PMS.Domain.Enums;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
-using PMS.Domain.Common;
 
 namespace PMS.Application.Features.SalesAndPos.Checkout;
 
 /// <summary>
-/// Sells the cart in ONE explicit transaction: order + lines + payments, stock decrement at the
-/// store (xmin optimistic concurrency → 409 if two tills sell the last unit at once) and a `Sale`
-/// audit row per line. Prices and tax come from the server, never the client: each line is
-/// priced at the variant's selling price and taxed at the tenant's default rate (tax-exclusive).
+/// Sells the cart in ONE explicit transaction: order + lines + payments, the store's next receipt
+/// number, stock decrement (xmin optimistic concurrency → 409 if two tills sell the last unit at
+/// once) and a `Sale` audit row per line. Prices and tax come from the server, never the client:
+/// each line is priced at the variant's selling price and taxed at the tenant's default rate
+/// (tax-exclusive). Sales rung up offline go through SyncOfflineSales instead.
 /// </summary>
 public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrderDto>
 {
@@ -26,15 +27,17 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
     private readonly IGenericRepository<InventoryAuditLog> _audit;
     private readonly IGenericRepository<TaxRate> _taxRates;
     private readonly IGenericRepository<Store> _stores;
+    private readonly IReceiptNumberAllocator _receiptNumbers;
     private readonly IUnitOfWork _uow;
 
     public CheckoutCommandHandler(
         IGenericRepository<SalesOrder> orders, IGenericRepository<ProductVariant> variants,
         IGenericRepository<InventoryStock> stock, IGenericRepository<InventoryAuditLog> audit,
-        IGenericRepository<TaxRate> taxRates, IGenericRepository<Store> stores, IUnitOfWork uow)
+        IGenericRepository<TaxRate> taxRates, IGenericRepository<Store> stores,
+        IReceiptNumberAllocator receiptNumbers, IUnitOfWork uow)
     {
         _orders = orders; _variants = variants; _stock = stock; _audit = audit;
-        _taxRates = taxRates; _stores = stores; _uow = uow;
+        _taxRates = taxRates; _stores = stores; _receiptNumbers = receiptNumbers; _uow = uow;
     }
 
     public async Task<SalesOrderDto> Handle(CheckoutCommand command, CancellationToken ct)
@@ -83,85 +86,38 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
                 TransactionDateTime = now,
                 Status = OrderStatus.Completed
             };
+            var movement = new StockMovement(
+                InventoryTransactionType.Sale, AuditReferenceTypes.SalesOrder, order.Id, command.CashierUserId, now);
 
             foreach (var (variantId, quantity) in wanted)
             {
                 var variant = variants[variantId];
                 var stock = stocks.GetValueOrDefault(variantId);
+                // Checked here as well as in Remove() so the cashier is told WHICH item is short.
                 var available = stock?.QuantityOnHand ?? 0;
                 if (stock is null || available < quantity)
                     throw new BusinessRuleException(ErrorCodes.Sale.InsufficientStock,
                         $"Only {available} of '{variant.Sku}' in stock (requested {quantity}).",
                         ("sku", variant.Sku), ("available", available), ("requested", quantity));
 
-                var net = SaleMath.Round(variant.SellingPrice * quantity);
-                var tax = SaleMath.Tax(net, taxRate?.RatePercent ?? 0);
-                order.Lines.Add(new SalesOrderLine
-                {
-                    VariantId = variantId,
-                    ProductName = variant.Name,
-                    Sku = variant.Sku,
-                    Quantity = quantity,
-                    UnitPrice = variant.SellingPrice,
-                    TaxRateId = taxRate?.Id,
-                    TaxRatePercent = taxRate?.RatePercent ?? 0,
-                    TaxAmount = tax,
-                    LineTotal = net + tax
-                });
-
-                stock.QuantityOnHand -= quantity;
-                await _audit.AddAsync(new InventoryAuditLog
-                {
-                    VariantId = variantId,
-                    StoreId = r.StoreId,
-                    TransactionType = InventoryTransactionType.Sale,
-                    QuantityChange = -quantity,
-                    BalanceAfter = stock.QuantityOnHand,
-                    ReferenceType = AuditReferenceTypes.SalesOrder,
-                    ReferenceId = order.Id,
-                    UserId = command.CashierUserId,
-                    Timestamp = now
-                }, tx);
+                order.AddLine(variantId, variant.Name, variant.Sku, quantity, variant.SellingPrice,
+                    taxRate?.Id, taxRate?.RatePercent ?? 0);
+                await _audit.AddAsync(stock.Remove(quantity, movement), tx);
             }
 
-            order.SubTotal = order.Lines.Sum(l => l.LineTotal - l.TaxAmount);
-            order.TaxTotal = order.Lines.Sum(l => l.TaxAmount);
-            order.DiscountTotal = 0;
-            order.TotalAmount = order.SubTotal + order.TaxTotal;
+            foreach (var p in r.Payments)
+            {
+                PaymentMethodCodes.TryParse(p.Method, out var method); // validated already
+                order.AddPayment(method, p.Amount, p.TenderedAmount, p.Reference, now);
+            }
+            order.EnsureFullyPaid();
 
-            AddPayments(order, r.Payments, now);
-
+            order.ReceiptNumber = await _receiptNumbers.NextAsync(order.StoreId, tx);
             await _orders.AddAsync(order, tx);
             await _uow.SaveChangesAsync(tx);
             return order.Id;
         }, ct);
 
         return (await _orders.Query().FindDtoAsync(orderId, ct))!;
-    }
-
-    private static void AddPayments(SalesOrder order, List<CheckoutPaymentRequest> requested, DateTime now)
-    {
-        foreach (var p in requested)
-        {
-            PaymentMethodCodes.TryParse(p.Method, out var method); // validated already
-            var amount = SaleMath.Round(p.Amount);
-            // Tendered >= amount is enforced by the validator.
-            decimal? tendered = method == PaymentMethod.Cash ? SaleMath.Round(p.TenderedAmount ?? amount) : null;
-
-            order.Payments.Add(new Payment
-            {
-                Method = method,
-                Amount = amount,
-                TenderedAmount = tendered,
-                Reference = string.IsNullOrWhiteSpace(p.Reference) ? null : p.Reference.Trim(),
-                PaidAt = now
-            });
-        }
-
-        var paid = order.Payments.Sum(p => p.Amount);
-        if (paid != order.TotalAmount)
-            throw new BusinessRuleException(ErrorCodes.Payment.AmountMismatch,
-                $"Payments total {paid} but the order total is {order.TotalAmount}.",
-                ("expected", order.TotalAmount), ("paid", paid));
     }
 }

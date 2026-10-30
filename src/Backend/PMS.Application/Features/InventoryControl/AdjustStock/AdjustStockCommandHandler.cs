@@ -34,32 +34,13 @@ public class AdjustStockCommandHandler : IRequestHandler<AdjustStockCommand, int
 
         if (stock is null)
         {
-            stock = new InventoryStock
-            {
-                VariantId = r.VariantId,
-                StoreId = r.StoreId,
-                QuantityOnHand = 0,
-                ReorderPoint = 15
-            };
+            stock = InventoryStock.Open(r.VariantId, r.StoreId);
             await _stock.AddAsync(stock, ct);
         }
 
-        stock.QuantityOnHand += r.QuantityChange;
-        if (stock.QuantityOnHand < 0)
-            throw new BusinessRuleException(ErrorCodes.Inventory.NegativeStock,
-                "Adjustment would result in negative stock.");
-
-        await _audit.AddAsync(new InventoryAuditLog
-        {
-            VariantId = r.VariantId,
-            StoreId = r.StoreId,
-            TransactionType = InventoryTransactionType.Adjustment,
-            QuantityChange = r.QuantityChange,
-            BalanceAfter = stock.QuantityOnHand,
-            ReferenceType = AuditReferenceTypes.Adjustment,
-            Reason = r.Reason,
-            Timestamp = DateTime.UtcNow
-        }, ct);
+        var movement = new StockMovement(
+            InventoryTransactionType.Adjustment, AuditReferenceTypes.Adjustment, null, null, DateTime.UtcNow, r.Reason);
+        await _audit.AddAsync(stock.Adjust(r.QuantityChange, movement), ct);
 
         // SaveChanges enforces optimistic concurrency (xmin) on InventoryStock.
         await _uow.SaveChangesAsync(ct);

@@ -12,6 +12,8 @@ public class UnitOfWork : IUnitOfWork
 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => _db.SaveChangesAsync(cancellationToken);
 
+    public void DiscardChanges() => _db.ChangeTracker.Clear();
+
     public async Task<T> ExecuteInTransactionAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken = default)
     {
         // Via the execution strategy so this keeps working if connection retries are enabled later.

@@ -1,3 +1,4 @@
+using System.Globalization;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Interfaces;
@@ -13,6 +14,9 @@ namespace PMS.Application.Features.SalesAndPos.GetSalesOrders;
 public class GetSalesOrdersQueryHandler
     : IRequestHandler<GetSalesOrdersQuery, PagedResult<SalesOrderSummaryDto>>
 {
+    /// <summary>How receipts show their number ("#42"); searching with it matches the number only.</summary>
+    private const string ReceiptPrefix = "#";
+
     private readonly IGenericRepository<SalesOrder> _orders;
     private readonly IPaginator _paginator;
 
@@ -39,9 +43,15 @@ public class GetSalesOrdersQueryHandler
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var term = request.Search.Trim().ToLower();
-            // The display number is the last 8 hex digits of the id (see SalesOrderProjection).
-            query = query.Where(o => o.Id.ToString().Substring(SalesOrderProjection.DisplayNumberOffset).StartsWith(term)
-                || o.Lines.Any(l => l.ProductName.ToLower().Contains(term) || l.Sku.ToLower().Contains(term)));
+            // "#42" is receipt 42 and nothing else. A bare whole number may be a receipt number
+            // (exact) or part of a product name / SKU; any other text matches product or SKU.
+            var receiptOnly = term.StartsWith(ReceiptPrefix);
+            var digits = receiptOnly ? term[ReceiptPrefix.Length..] : term;
+            var receiptNumber = long.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : (long?)null;
+            query = receiptOnly
+                ? query.Where(o => o.ReceiptNumber == receiptNumber)
+                : query.Where(o => o.ReceiptNumber == receiptNumber
+                    || o.Lines.Any(l => l.ProductName.ToLower().Contains(term) || l.Sku.ToLower().Contains(term)));
         }
 
         var rows = query
@@ -49,6 +59,7 @@ public class GetSalesOrdersQueryHandler
             .Select(o => new
             {
                 o.Id,
+                o.ReceiptNumber,
                 o.StoreId,
                 Store = o.Store!.Name,
                 Cashier = o.Cashier!.Username,
@@ -64,7 +75,7 @@ public class GetSalesOrdersQueryHandler
             async (page, token) => (await page.ToListAsync(token)).Select(o => new SalesOrderSummaryDto
         {
             Id = o.Id,
-            Number = SalesOrderProjection.DisplayNumber(o.Id),
+            Number = o.ReceiptNumber.ToString(CultureInfo.InvariantCulture),
             StoreId = o.StoreId,
             Store = o.Store,
             Cashier = o.Cashier,
@@ -73,7 +84,7 @@ public class GetSalesOrdersQueryHandler
             ItemCount = o.ItemCount,
             TotalAmount = o.TotalAmount,
             PaymentMethods = o.Methods.OrderBy(m => m).Select(PaymentMethodCodes.ToCode).ToList(),
-            VoidableUntil = SaleVoiding.VoidableUntil(o.Status, o.TransactionDateTime, now)
+            VoidableUntil = SalesOrder.VoidableUntil(o.Status, o.TransactionDateTime, now)
         }).ToList(), ct);
     }
 }

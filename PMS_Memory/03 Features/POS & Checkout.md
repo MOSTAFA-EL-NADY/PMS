@@ -5,7 +5,7 @@ status: done
 
 # POS & Checkout
 
-**Status: 🟢 POS stage done (steps 1–4)** — scan/search, NgRx cart, taxed checkout with split tender, English printed receipt, sales history and void, all on the real API. Belongs to other modules, not built: discounts/promos ([[Pricing, Discounts & Promotions]]), hold/park (needs `Reserved`), email/SMS receipts, payment gateway, customer on a sale ([[CRM & Loyalty]]), offline mode ([[Offline Sync]]).
+**Status: 🟢 POS stage done (steps 1–4)** — scan/search, NgRx cart, taxed checkout with split tender, English printed receipt, sales history and void, all on the real API. Belongs to other modules, not built: discounts/promos ([[Pricing, Discounts & Promotions]]), hold/park (needs `Reserved`), email/SMS receipts, payment gateway, customer on a sale ([[CRM & Loyalty]]), offline mode ([[Offline Sync]] — backend `POST /api/pos/sync` done, frontend queue not).
 
 ## Spec (from `docs/PMS Rules.md`, `product_management_user_flow.md`)
 Fast, intuitive checkout: barcode/SKU scan (with variant-selection modal when needed) → cart with qty +/- → optional discount/promo → payment (cash/card/wallet, large buttons) → PAID + Sale ID → digital receipt (email/SMS). See [[Core User Flows]] Flow 1 for the full step table.
@@ -49,10 +49,11 @@ Offline: if connectivity drops mid-transaction, POS stays functional, sale is fl
   - prices from the variant's `SellingPrice` and tax from the default rate — **never from the client** (request has only variant ids, quantities, payments)
   - duplicate cart lines are merged; only sellable items (`SALE.ITEM_NOT_SELLABLE` otherwise)
   - stock checked and decremented at the store (`SALE.INSUFFICIENT_STOCK` with `sku/available/requested`), one `InventoryAuditLog` `Sale` row per line (`ReferenceType = "SalesOrder"`, `UserId` = cashier)
+  - the rules live on the entities: `SalesOrder.AddLine/AddPayment/EnsureFullyPaid/Void` keep totals and status consistent; `InventoryStock.Remove/Add/Adjust/RemoveAllowingShortfall` enforce stock rules and **return the audit row** for each movement (see [[Backend Architecture]])
   - payments: method codes `cash`/`card`/`wallet` (`PAYMENT.INVALID_METHOD`), split tender, must equal the total exactly (`PAYMENT.AMOUNT_MISMATCH` with `expected/paid`), cash `tenderedAmount` ≥ amount (`PAYMENT.TENDER_TOO_LOW`) → change; tendered only for cash (`PAYMENT.TENDER_NOT_CASH`); `PAYMENT.REQUIRED`, `SALE.EMPTY_CART`
   - **idempotent**: an optional client `id`; resending the same id returns the original order (safe retries; offline sync later)
   - **concurrency:** two tills selling the last units → losers get **409 `COMMON.CONCURRENCY_CONFLICT`** (xmin). Verified on Postgres: 8 simultaneous sales of 3 units → exactly 3 sold, 5 × 409, stock 0, no oversell. **The POS UI must retry a 409 once with the same order id.**
-- **`GET /api/pos/orders/{id}`** — receipt data (`SalesOrderDto`: lines with snapshots, payments with change, `changeDue`, status code, short `number` = **last** 8 hex of the id since offline devices can't use a server counter — ids are UUIDv7, whose leading hex is a timestamp shared by every sale in ~65 s; history search matches the number's prefix. Orders created before UUIDv7 now show a different number than their printed receipt). 404 `SALE.NOT_FOUND`.
+- **`GET /api/pos/orders/{id}`** — receipt data (`SalesOrderDto`: lines with snapshots, payments with change, `changeDue`, status code, `number` = the **receipt number**: sequential per store (`SalesOrders.ReceiptNumber`, unique per tenant+store), taken from `Stores.LastReceiptNumber` with one atomic `UPDATE … RETURNING` inside the sale's transaction (`IReceiptNumberAllocator`) — the store row stays locked until commit, so receipt numbering serializes per store. Offline sales get theirs at sync. History search: `#42` = receipt 42 only; a bare number matches the receipt number or a product/SKU containing it. Migration `ReceiptNumbersAndOfflineSync` backfilled existing sales in date order per store). 404 `SALE.NOT_FOUND`.
 - Discounts are **not** applied yet (`DiscountTotal = 0`) — they arrive with [[Pricing, Discounts & Promotions]].
 - Tests: `CheckoutEndpointsTests` (9) + Postgres smoke/race tests. 69 backend tests passing.
 

@@ -117,7 +117,11 @@
       "INSUFFICIENT_STOCK": "Not enough stock for \"{{ sku }}\" (available {{ available }}, requested {{ requested }}).",
       "NOT_FOUND": "Sale not found.",
       "NOT_VOIDABLE": "This sale can no longer be voided: it has already been voided or returned.",
-      "VOID_WINDOW_EXPIRED": "A sale can only be voided within {{ hours }} hours. Process a return instead."
+      "VOID_WINDOW_EXPIRED": "A sale can only be voided within {{ hours }} hours. Process a return instead.",
+      "UNKNOWN_ITEM": "An offline sale contains an item that does not exist.",
+      "UNKNOWN_CASHIER": "An offline sale was recorded by a cashier who is not a user of this account.",
+      "SYNC_BATCH_TOO_LARGE": "Too many offline sales at once. Send at most {{ max }} per sync.",
+      "SYNC_DUPLICATE_ID": "The same offline sale was sent twice in one sync."
     },
     "PAYMENT": {
       "REQUIRED": "Add at least one payment.",
@@ -462,7 +466,7 @@
     },
     "history": {
       "title": "Sales History",
-      "searchPlaceholder": "Search by order number, product or SKU…",
+      "searchPlaceholder": "Search by receipt number (#42), product or SKU…",
       "period": "Period",
       "periods": {
         "today": "Today",

@@ -8,4 +8,10 @@ public static class SaleLimits
 
     /// <summary>Highest tax rate a tenant can set, in percent.</summary>
     public const decimal MaxTaxRatePercent = 100m;
+
+    /// <summary>Most offline sales one sync request may carry; a device with more sends several.</summary>
+    public const int MaxSyncBatchSize = 100;
+
+    /// <summary>How far ahead of the server clock an offline sale's time may be (device clock drift).</summary>
+    public const int SyncClockSkewMinutes = 5;
 }

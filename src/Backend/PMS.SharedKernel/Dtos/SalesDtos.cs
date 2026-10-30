@@ -1,3 +1,5 @@
+using PMS.SharedKernel.Common;
+
 namespace PMS.SharedKernel.Dtos;
 
 // ---- Checkout request ----
@@ -46,7 +48,7 @@ public class CheckoutPaymentRequest
 public class SalesOrderDto
 {
     public Guid Id { get; set; }
-    /// <summary>Short display number for receipts and the success screen (derived from the id).</summary>
+    /// <summary>Receipt number, sequential per store ("1", "2"…). What receipts print.</summary>
     public string Number { get; set; } = string.Empty;
     public Guid StoreId { get; set; }
     public string Store { get; set; } = string.Empty;
@@ -108,6 +110,76 @@ public class SalesOrderSummaryDto
     /// <summary>Distinct method codes used (`cash`, `card`, `wallet`).</summary>
     public List<string> PaymentMethods { get; set; } = new();
     public DateTime? VoidableUntil { get; set; }
+}
+
+// ---- Offline sync ----
+
+/// <summary>
+/// Sales rung up while the till was offline, sent once it reconnects. Unlike checkout, the server
+/// records them AS THEY HAPPENED: the prices and tax the customer was charged, the device's sale
+/// time, and stock taken out even if that leaves it negative. Each sale is recorded (or rejected)
+/// on its own, so one bad sale never blocks the rest.
+/// </summary>
+public class SyncOfflineSalesRequest
+{
+    public List<OfflineSaleRequest> Sales { get; set; } = new();
+}
+
+public class OfflineSaleRequest
+{
+    /// <summary>Generated on the device (UUIDv7). The idempotency key: resending a sale is safe.</summary>
+    public Guid Id { get; set; }
+    public Guid StoreId { get; set; }
+    /// <summary>Who rang it up; defaults to the user syncing.</summary>
+    public Guid? CashierUserId { get; set; }
+    public Guid? CustomerId { get; set; }
+    /// <summary>When the sale happened, by the device clock (UTC).</summary>
+    public DateTime TransactionDateTime { get; set; }
+    public List<OfflineSaleLineRequest> Lines { get; set; } = new();
+    public List<CheckoutPaymentRequest> Payments { get; set; } = new();
+}
+
+/// <summary>One line as charged at the till. Name and SKU are snapshotted from the catalog at sync.</summary>
+public class OfflineSaleLineRequest
+{
+    public Guid VariantId { get; set; }
+    public int Quantity { get; set; }
+    /// <summary>Unit price charged, tax-exclusive.</summary>
+    public decimal UnitPrice { get; set; }
+    /// <summary>Tax rate applied, in percent (0 = untaxed).</summary>
+    public decimal TaxRatePercent { get; set; }
+    /// <summary>The rate's id, if the device knew it. Ignored if that rate no longer exists.</summary>
+    public Guid? TaxRateId { get; set; }
+}
+
+/// <summary>Outcome codes of one offline sale (<see cref="OfflineSaleResultDto.Status"/>).</summary>
+public static class OfflineSaleStatuses
+{
+    /// <summary>Recorded now.</summary>
+    public const string Synced = "synced";
+    /// <summary>Already recorded by an earlier sync — safe to drop from the device.</summary>
+    public const string Duplicate = "duplicate";
+    /// <summary>Not recorded; see Error. Keep it on the device and show it to a manager.</summary>
+    public const string Rejected = "rejected";
+}
+
+public class SyncOfflineSalesResultDto
+{
+    /// <summary>One result per sale sent, in the order they were recorded (oldest first).</summary>
+    public List<OfflineSaleResultDto> Results { get; set; } = new();
+}
+
+public class OfflineSaleResultDto
+{
+    public Guid Id { get; set; }
+    /// <summary>A <see cref="OfflineSaleStatuses"/> code.</summary>
+    public string Status { get; set; } = string.Empty;
+    /// <summary>Receipt number the server gave the sale (synced and duplicate).</summary>
+    public string? Number { get; set; }
+    /// <summary>SKUs whose stock went negative because of this sale — the discrepancy to count and correct.</summary>
+    public List<string> StockShortfalls { get; set; } = new();
+    /// <summary>Why it was rejected (a translatable code with params).</summary>
+    public ApiError? Error { get; set; }
 }
 
 /// <summary>Voids a completed sale: stock goes back, the order is kept with status Voided.</summary>
