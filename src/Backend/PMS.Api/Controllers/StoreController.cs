@@ -19,9 +19,11 @@ public class StoreController : ControllerBase
 
     /// <summary>Active stores by default; the management screen asks for inactive ones too.</summary>
     [HttpGet]
-    public async Task<ActionResult<ApiResponse<List<StoreDto>>>> Get(
-        [FromQuery] bool includeInactive = false, CancellationToken ct = default)
-        => Ok(ApiResponse<List<StoreDto>>.Ok(await _sender.Send(new GetStoresQuery(includeInactive), ct)));
+    public async Task<ActionResult<ApiResponse<PagedResult<StoreDto>>>> Get(
+        [FromQuery] bool includeInactive = false, [FromQuery] int page = 1, [FromQuery] int pageSize = 50,
+        CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<StoreDto>>.Ok(
+            await _sender.Send(new GetStoresQuery(includeInactive, page, pageSize), ct)));
 
     [HttpPost]
     public async Task<ActionResult<ApiResponse<Guid>>> Create([FromBody] SaveStoreRequest request, CancellationToken ct)

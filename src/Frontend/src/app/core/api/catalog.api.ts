@@ -42,7 +42,7 @@ export class ProductsApi {
   }
 
   media(productId: string): Observable<ProductMedia[]> {
-    return this.api.get<ProductMedia[]>(`product/${productId}/media`);
+    return this.api.getAll<ProductMedia>(`product/${productId}/media`);
   }
 
   uploadMedia(productId: string, file: File): Observable<ProductMedia> {
@@ -65,7 +65,7 @@ export class CategoriesApi {
   private api = inject(ApiService);
 
   list(): Observable<CategoryDto[]> {
-    return this.api.get<CategoryDto[]>('category');
+    return this.api.getAll<CategoryDto>('category');
   }
 
   create(name: string): Observable<string> {

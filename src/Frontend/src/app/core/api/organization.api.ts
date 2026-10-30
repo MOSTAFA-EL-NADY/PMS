@@ -9,7 +9,7 @@ export class StoresApi {
 
   /** Active stores only unless includeInactive is set — pickers should never offer a closed store. */
   list(includeInactive = false): Observable<Store[]> {
-    return this.api.get<Store[]>('store', { includeInactive });
+    return this.api.getAll<Store>('store', { includeInactive });
   }
 
   create(request: SaveStoreRequest): Observable<string> {

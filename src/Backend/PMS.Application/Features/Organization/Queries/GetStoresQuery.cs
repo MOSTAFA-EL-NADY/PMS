@@ -1,11 +1,14 @@
 using MediatR;
+using PMS.Application.Common.Pagination;
+using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 
 namespace PMS.Application.Features.Organization.Queries;
 
 /// <summary>
-/// Stores for the current tenant, alphabetical. Defaults to active-only so that
-/// store pickers (inventory, transfers, POS) never offer a deactivated store;
-/// the management screen passes <c>IncludeInactive: true</c>.
+/// Stores for the current tenant, alphabetical, one page at a time. Defaults to active-only so
+/// that store pickers (inventory, transfers, POS) never offer a deactivated store; the
+/// management screen passes <c>IncludeInactive: true</c>.
 /// </summary>
-public record GetStoresQuery(bool IncludeInactive = false) : IRequest<List<StoreDto>>;
+public record GetStoresQuery(bool IncludeInactive = false, int Page = 1, int PageSize = 50)
+    : IRequest<PagedResult<StoreDto>>, IPagedQuery;

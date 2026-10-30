@@ -1,28 +1,37 @@
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Pagination;
 using PMS.Domain.Entities;
+using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 
 namespace PMS.Application.Features.InventoryControl.Queries;
 
-public class GetStockableVariantsQueryHandler : IRequestHandler<GetStockableVariantsQuery, List<StockableVariantDto>>
+public class GetStockableVariantsQueryHandler
+    : IRequestHandler<GetStockableVariantsQuery, PagedResult<StockableVariantDto>>
 {
     private readonly IGenericRepository<ProductVariant> _variants;
+    private readonly IPaginator _paginator;
 
-    public GetStockableVariantsQueryHandler(IGenericRepository<ProductVariant> variants) => _variants = variants;
-
-    public async Task<List<StockableVariantDto>> Handle(GetStockableVariantsQuery request, CancellationToken ct)
+    public GetStockableVariantsQueryHandler(IGenericRepository<ProductVariant> variants, IPaginator paginator)
     {
-        return await _variants.Query()
+        _variants = variants;
+        _paginator = paginator;
+    }
+
+    public Task<PagedResult<StockableVariantDto>> Handle(GetStockableVariantsQuery request, CancellationToken ct)
+    {
+        var variants = _variants.Query()
             .Where(v => v.IsActive && !v.Stocks.Any(s => s.StoreId == request.StoreId))
             .OrderBy(v => v.Product!.Name)
+            .ThenBy(v => v.Sku)
             .Select(v => new StockableVariantDto
             {
                 VariantId = v.Id,
                 ProductName = v.Product!.Name,
                 Sku = v.Sku
-            })
-            .ToListAsync(ct);
+            });
+
+        return _paginator.PaginateAsync(variants, request, ct);
     }
 }

@@ -13,7 +13,7 @@ internal static class PosTestData
     public static async Task CreateCategoryAsync(HttpClient client)
     {
         (await client.PostAsJsonAsync("/api/category", new { name = Category })).EnsureSuccessStatusCode();
-        var categoryId = (await client.GetFromJsonAsync<ApiResponse<List<CategoryDto>>>("/api/category"))!.Data!
+        var categoryId = (await client.GetFromJsonAsync<ApiResponse<PagedResult<CategoryDto>>>("/api/category"))!.Data!.Items
             .Single(c => c.Name == Category).Id;
         (await client.PostAsJsonAsync($"/api/category/{categoryId}/attributes", new { key = "مقاس", label = "المقاس" }))
             .EnsureSuccessStatusCode();
@@ -27,12 +27,12 @@ internal static class PosTestData
     }
 
     public static async Task<Guid> MainStoreIdAsync(HttpClient client)
-        => (await client.GetFromJsonAsync<ApiResponse<List<StoreDto>>>("/api/store"))!.Data!.First().Id;
+        => (await client.GetFromJsonAsync<ApiResponse<PagedResult<StoreDto>>>("/api/store"))!.Data!.Items.First().Id;
 
     public static async Task<Guid> AddStoreAsync(HttpClient client, string name)
     {
         (await client.PostAsJsonAsync("/api/store", new SaveStoreRequest { Name = name })).EnsureSuccessStatusCode();
-        return (await client.GetFromJsonAsync<ApiResponse<List<StoreDto>>>("/api/store"))!.Data!.Single(s => s.Name == name).Id;
+        return (await client.GetFromJsonAsync<ApiResponse<PagedResult<StoreDto>>>("/api/store"))!.Data!.Items.Single(s => s.Name == name).Id;
     }
 
     /// <summary>SKU → variant id for every listed variant (including drafts).</summary>

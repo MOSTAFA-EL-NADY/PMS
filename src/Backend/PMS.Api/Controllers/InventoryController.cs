@@ -27,8 +27,10 @@ public class InventoryController : ControllerBase
     }
 
     [HttpGet("stockable")]
-    public async Task<ActionResult<ApiResponse<List<StockableVariantDto>>>> Stockable([FromQuery] Guid storeId, CancellationToken ct)
-        => Ok(ApiResponse<List<StockableVariantDto>>.Ok(await _sender.Send(new GetStockableVariantsQuery(storeId), ct)));
+    public async Task<ActionResult<ApiResponse<PagedResult<StockableVariantDto>>>> Stockable(
+        [FromQuery] Guid storeId, [FromQuery] int page = 1, [FromQuery] int pageSize = 50, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<StockableVariantDto>>.Ok(
+            await _sender.Send(new GetStockableVariantsQuery(storeId, page, pageSize), ct)));
 
     [HttpPost("adjust")]
     public async Task<ActionResult<ApiResponse<int>>> Adjust([FromBody] AdjustStockRequest request, CancellationToken ct)

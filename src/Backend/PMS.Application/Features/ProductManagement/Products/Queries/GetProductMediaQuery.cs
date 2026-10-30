@@ -1,6 +1,10 @@
 using MediatR;
+using PMS.Application.Common.Pagination;
+using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 
 namespace PMS.Application.Features.ProductManagement.Queries;
 
-public record GetProductMediaQuery(Guid ProductId) : IRequest<List<ProductMediaDto>>;
+/// <summary>A product's images, primary first, one page at a time.</summary>
+public record GetProductMediaQuery(Guid ProductId, int Page = 1, int PageSize = 50)
+    : IRequest<PagedResult<ProductMediaDto>>, IPagedQuery;

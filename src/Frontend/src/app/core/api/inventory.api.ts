@@ -44,6 +44,6 @@ export class InventoryApi {
   }
 
   stockableVariants(storeId: string): Observable<StockableVariant[]> {
-    return this.api.get<StockableVariant[]>('inventory/stockable', { storeId });
+    return this.api.getAll<StockableVariant>('inventory/stockable', { storeId });
   }
 }

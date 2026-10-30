@@ -71,7 +71,7 @@ public class RequestValidationTests : IClassFixture<CustomWebApplicationFactory>
     {
         var (client, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
         await PosTestData.CreateCategoryAsync(client);
-        var categoryId = (await client.GetFromJsonAsync<ApiResponse<List<CategoryDto>>>("/api/category"))!.Data!.First().Id;
+        var categoryId = (await client.GetFromJsonAsync<ApiResponse<PagedResult<CategoryDto>>>("/api/category"))!.Data!.Items.First().Id;
 
         var error = await FailsAsync(client.PostAsJsonAsync($"/api/category/{categoryId}/attributes", new { key = "!!!", label = "شيء" }));
 

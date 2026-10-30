@@ -77,7 +77,7 @@ ROWS = [
  ("Foundation", "ApiResponse / PagedResult envelope", D, D, NA, "P0", "", "ApiService unwraps the envelope on the client."),
  ("Foundation", "Centralized exception middleware (coded errors)", D, D, "Yes", "P0", "", "Errors carry codes, never user-facing text; ErrorMessageService translates."),
  ("Foundation", "Validation pipeline (FluentValidation before every handler)", D, NA, NA, "P0", "", "ValidationBehavior runs each request's validator first; handlers keep only state-dependent rules."),
- ("Foundation", "Centralized pagination (IPaginator + PagedQueryValidator)", D, NA, NA, "P1", "", "All 5 paged lists; bad page/pageSize is a coded 400 instead of being silently clamped (max 200)."),
+ ("Foundation", "Centralized pagination (IPaginator + PagedQueryValidator)", D, D, NA, "P1", "", "Every list endpoint (9, incl. stores/categories/stockable/media lookups); bad page/pageSize is a coded 400 (max 200). Frontend pickers read all pages via ApiService.getAll()."),
  ("Foundation", "Angular standalone shell, routing, lazy loading", NA, D, "Yes", "P0", "", "All authenticated routes are children of ShellComponent."),
 
  ("Auth & Multi-Tenancy", "Tenant registration (Tenant + admin User + Store, one transaction)", D, D, "Yes", "P0", "", "RegisterTenantCommand; ACID."),
@@ -100,7 +100,7 @@ ROWS = [
  ("Product Catalog", "Barcode / QR generator", N, N, "", "P2", "", "BarcodeGeneratorService described in docs, not wired."),
  ("Product Catalog", "Seasonal / trend tagging", N, N, "", "P3", "", ""),
 
- ("Inventory", "Stock list, KPIs and filters", D, D, "Yes", "P0", "", ""),
+ ("Inventory", "Stock list, KPIs and filters", D, D, "Yes", "P0", "", "Status filter (in-stock/low/out) now applied server-side; it was accepted but ignored before."),
  ("Inventory", "Stock adjust + immutable audit log", D, D, "Yes", "P0", "", ""),
  ("Inventory", "Stock transfers between stores", D, D, "Yes", "P1", "", "Atomic: source decrement + dest increment + audit in one SaveChanges."),
  ("Inventory", "Transfer history view", D, D, "Yes", "P1", "", "Paged, store filter, expandable line items."),
@@ -166,7 +166,7 @@ ROWS = [
  ("Offline Sync", "Batch reconciliation endpoint (/pos/sync)", N, N, "", "P2", "POS & Checkout", "Sales taken offline must never be lost."),
 
  ("Platform & Ops", "NgRx state (cart / session / store context)", NA, P, NA, "P2", "", "@ngrx/signals: POS cart + store context done (CartStore). Session is still AuthService."),
- ("Platform & Ops", "Backend test suite (82: 20 unit + 62 integration)", D, NA, NA, "P1", "", "Includes multilingual round-trips, POS lookup, checkout, sales history, void and request-validation/paging rules."),
+ ("Platform & Ops", "Backend test suite (84: 20 unit + 64 integration)", D, NA, NA, "P1", "", "Includes multilingual round-trips, POS lookup, checkout, sales history, void, request-validation/paging rules and the inventory status filter."),
  ("Platform & Ops", "Playwright e2e (16 tests, EN+AR audit)", NA, D, "Yes", "P1", "", "Every route/dialog in both languages + Arabic-data walkthrough incl. taxed and split-tender POS sales, receipt, sales history and void."),
  ("Platform & Ops", "Frontend unit tests (Karma)", NA, N, NA, "P2", "", "None written yet."),
  ("Platform & Ops", "CI/CD workflows", N, N, NA, "P1", "", "Referenced in docs, absent from the repo."),

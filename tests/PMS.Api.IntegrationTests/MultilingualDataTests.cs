@@ -61,14 +61,14 @@ public class MultilingualDataTests : IClassFixture<CustomWebApplicationFactory>
         var (client, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
 
         (await client.PostAsJsonAsync("/api/category", new { name = category })).EnsureSuccessStatusCode();
-        var categories = (await client.GetFromJsonAsync<ApiResponse<List<CategoryDto>>>("/api/category"))!.Data!;
+        var categories = (await client.GetFromJsonAsync<ApiResponse<PagedResult<CategoryDto>>>("/api/category"))!.Data!.Items;
         var categoryId = categories.Single(c => c.Name == category).Id;
 
         var addAttribute = await client.PostAsJsonAsync($"/api/category/{categoryId}/attributes",
             new { key = attributeKey, label = attributeLabel });
         Assert.Equal(HttpStatusCode.OK, addAttribute.StatusCode);
 
-        categories = (await client.GetFromJsonAsync<ApiResponse<List<CategoryDto>>>("/api/category"))!.Data!;
+        categories = (await client.GetFromJsonAsync<ApiResponse<PagedResult<CategoryDto>>>("/api/category"))!.Data!.Items;
         var attribute = Assert.Single(categories.Single(c => c.Name == category).Attributes);
         Assert.Equal(attributeKey, attribute.Key);
         Assert.Equal(attributeLabel, attribute.Label);
@@ -121,7 +121,7 @@ public class MultilingualDataTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(ErrorCodes.Store.NameTaken, error.Code);
         Assert.Equal("فرع المعادي", error.Params!["name"]!.ToString());
 
-        var stores = (await client.GetFromJsonAsync<ApiResponse<List<StoreDto>>>("/api/store"))!.Data!;
+        var stores = (await client.GetFromJsonAsync<ApiResponse<PagedResult<StoreDto>>>("/api/store"))!.Data!.Items;
         Assert.Contains(stores, s => s.Name == "فرع المعادي" && s.Address == "القاهرة");
     }
 }

@@ -125,8 +125,8 @@ public class ProductEndpointsTests : IClassFixture<CustomWebApplicationFactory>
         var (client, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
         await client.PostAsJsonAsync("/api/category", new { name = "Trousers" });
 
-        var category = (await client.GetFromJsonAsync<ApiResponse<List<CategoryDto>>>("/api/category"))!
-            .Data!.Single(c => c.Name == "Trousers");
+        var category = (await client.GetFromJsonAsync<ApiResponse<PagedResult<CategoryDto>>>("/api/category"))!
+            .Data!.Items.Single(c => c.Name == "Trousers");
         await client.PostAsJsonAsync($"/api/category/{category.Id}/attributes", new { key = "size", label = "Size" });
         await client.PostAsJsonAsync($"/api/category/{category.Id}/attributes", new { key = "type", label = "Type" });
         await client.PostAsJsonAsync($"/api/category/{category.Id}/attributes", new { key = "color", label = "Color" });
@@ -253,8 +253,8 @@ public class ProductEndpointsTests : IClassFixture<CustomWebApplicationFactory>
         var (client, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
         await client.PostAsJsonAsync("/api/category", new { name = "Tees" });
 
-        var category = (await client.GetFromJsonAsync<ApiResponse<List<CategoryDto>>>("/api/category"))!
-            .Data!.Single(c => c.Name == "Tees");
+        var category = (await client.GetFromJsonAsync<ApiResponse<PagedResult<CategoryDto>>>("/api/category"))!
+            .Data!.Items.Single(c => c.Name == "Tees");
         await client.PostAsJsonAsync($"/api/category/{category.Id}/attributes", new { key = "size", label = "Size" });
         await client.PostAsJsonAsync($"/api/category/{category.Id}/attributes", new { key = "color", label = "Color" });
 
@@ -336,9 +336,9 @@ public class ProductEndpointsTests : IClassFixture<CustomWebApplicationFactory>
         await clientA.PostAsJsonAsync("/api/category", new { name = "OnlyA" });
 
         var (clientB, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
-        var bCategories = await clientB.GetFromJsonAsync<ApiResponse<List<CategoryDto>>>("/api/category");
+        var bCategories = await clientB.GetFromJsonAsync<ApiResponse<PagedResult<CategoryDto>>>("/api/category");
 
         Assert.NotNull(bCategories);
-        Assert.DoesNotContain(bCategories!.Data!, c => c.Name == "OnlyA");
+        Assert.DoesNotContain(bCategories!.Data!.Items, c => c.Name == "OnlyA");
     }
 }

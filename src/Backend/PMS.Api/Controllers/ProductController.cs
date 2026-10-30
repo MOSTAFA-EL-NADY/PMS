@@ -59,8 +59,10 @@ public class ProductController : ControllerBase
     // ---- Media ----
 
     [HttpGet("{id:guid}/media")]
-    public async Task<ActionResult<ApiResponse<List<ProductMediaDto>>>> GetMedia(Guid id, CancellationToken ct)
-        => Ok(ApiResponse<List<ProductMediaDto>>.Ok(await _sender.Send(new GetProductMediaQuery(id), ct)));
+    public async Task<ActionResult<ApiResponse<PagedResult<ProductMediaDto>>>> GetMedia(
+        Guid id, [FromQuery] int page = 1, [FromQuery] int pageSize = 50, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<ProductMediaDto>>.Ok(
+            await _sender.Send(new GetProductMediaQuery(id, page, pageSize), ct)));
 
     [HttpPost("{id:guid}/media")]
     [RequestSizeLimit(10 * 1024 * 1024)]

@@ -21,8 +21,9 @@ public class CategoryController : ControllerBase
     public CategoryController(ISender sender) => _sender = sender;
 
     [HttpGet]
-    public async Task<ActionResult<ApiResponse<List<CategoryDto>>>> Get(CancellationToken ct)
-        => Ok(ApiResponse<List<CategoryDto>>.Ok(await _sender.Send(new GetCategoriesQuery(), ct)));
+    public async Task<ActionResult<ApiResponse<PagedResult<CategoryDto>>>> Get(
+        [FromQuery] int page = 1, [FromQuery] int pageSize = 50, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<CategoryDto>>.Ok(await _sender.Send(new GetCategoriesQuery(page, pageSize), ct)));
 
     [HttpPost]
     public async Task<ActionResult<ApiResponse<Guid>>> Create([FromBody] CreateCategoryRequest request, CancellationToken ct)

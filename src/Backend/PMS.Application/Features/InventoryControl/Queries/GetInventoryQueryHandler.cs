@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Common.Pagination;
+using PMS.Application.Features.InventoryControl.Common;
 using PMS.Domain.Entities;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
@@ -34,6 +35,9 @@ public class GetInventoryQueryHandler : IRequestHandler<GetInventoryQuery, Paged
         if (!string.IsNullOrWhiteSpace(request.Category) && request.Category != "All")
             query = query.Where(s => s.Variant!.Product!.Category!.Name == request.Category);
 
+        if (!string.IsNullOrWhiteSpace(request.Status) && request.Status != "All")
+            query = query.WhereStatus(request.Status);
+
         var rows = query
             .OrderBy(s => s.Variant!.Product!.Name)
             .Select(s => new
@@ -60,7 +64,7 @@ public class GetInventoryQueryHandler : IRequestHandler<GetInventoryQuery, Paged
             async (page, token) => (await page.ToListAsync(token)).Select(r =>
         {
             var available = r.QuantityOnHand - r.Reserved;
-            var status = r.QuantityOnHand <= 0 ? "out" : r.QuantityOnHand <= r.ReorderPoint ? "low" : "in-stock";
+            var status = StockStatusCodes.For(r.QuantityOnHand, r.ReorderPoint);
             return new InventoryItemDto
             {
                 Id = r.Id,

@@ -50,6 +50,7 @@ This is flatter than the docs describe (`docs/product_management_structure.md` e
 
 ## Real vs. mock data
 - `core/api/` + `core/models/` = real HTTP integration for **catalog** (`catalog.api.ts`), **inventory** (`inventory.api.ts`), **stores** (`organization.api.ts`), **POS, sales history/void + tax rate** (`pos.api.ts`) and auth/preferences (`auth.service.ts`).
+- Every API list is paged. Pickers that need the whole set (stores, categories, stockable variants, product media) use `ApiService.getAll()`, which reads page 1 at the max page size (200) and fetches any remaining pages in parallel — so the client methods still return plain arrays.
 - `core/services/static-data.service.ts` = mock/static data, still the source for **dashboard, reports, customers, purchases, suppliers, pricing, returns, users, settings (except Taxes)**.
 - See [[Implementation Status]] for the authoritative per-feature breakdown.
 

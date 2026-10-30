@@ -1,20 +1,26 @@
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Pagination;
 using PMS.Domain.Entities;
+using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 
 namespace PMS.Application.Features.ProductManagement.Queries;
 
-public class GetCategoriesQueryHandler : IRequestHandler<GetCategoriesQuery, List<CategoryDto>>
+public class GetCategoriesQueryHandler : IRequestHandler<GetCategoriesQuery, PagedResult<CategoryDto>>
 {
     private readonly IGenericRepository<Category> _categories;
+    private readonly IPaginator _paginator;
 
-    public GetCategoriesQueryHandler(IGenericRepository<Category> categories) => _categories = categories;
-
-    public async Task<List<CategoryDto>> Handle(GetCategoriesQuery request, CancellationToken ct)
+    public GetCategoriesQueryHandler(IGenericRepository<Category> categories, IPaginator paginator)
     {
-        return await _categories.Query()
+        _categories = categories;
+        _paginator = paginator;
+    }
+
+    public Task<PagedResult<CategoryDto>> Handle(GetCategoriesQuery request, CancellationToken ct)
+    {
+        var categories = _categories.Query()
             .OrderBy(c => c.Name)
             .Select(c => new CategoryDto
             {
@@ -24,7 +30,8 @@ public class GetCategoriesQueryHandler : IRequestHandler<GetCategoriesQuery, Lis
                     .OrderBy(a => a.Label)
                     .Select(a => new AttributeDto { Key = a.Key, Label = a.Label })
                     .ToList()
-            })
-            .ToListAsync(ct);
+            });
+
+        return _paginator.PaginateAsync(categories, request, ct);
     }
 }
