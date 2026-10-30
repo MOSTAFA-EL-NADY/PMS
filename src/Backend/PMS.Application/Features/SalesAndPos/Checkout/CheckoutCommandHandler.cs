@@ -76,7 +76,7 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
             var now = DateTime.UtcNow;
             var order = new SalesOrder
             {
-                Id = r.Id ?? Guid.NewGuid(),
+                Id = r.Id ?? Guid.CreateVersion7(),
                 StoreId = r.StoreId,
                 CashierUserId = command.CashierUserId,
                 CustomerId = r.CustomerId,

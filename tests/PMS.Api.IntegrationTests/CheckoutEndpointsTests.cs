@@ -282,4 +282,20 @@ public class CheckoutEndpointsTests : IClassFixture<CustomWebApplicationFactory>
             Assert.Contains(r.StatusCode, new[] { HttpStatusCode.Conflict, HttpStatusCode.BadRequest }));
         Assert.Equal(3 - sold, await PosTestData.OnHandAsync(shop.Client, "LIN-1", shop.StoreId));
     }
+
+    [Fact]
+    public async Task ServerIds_AreUuidV7_AndBackToBackSales_GetDistinctNumbers()
+    {
+        // v7 ids lead with a timestamp, so the display number must come from the random tail —
+        // otherwise every sale in the same ~65 seconds would print the same number.
+        var shop = await SeedAsync(taxPercent: null);
+        var sale = () => CheckoutOkAsync(shop.Client, Pay(Cart(shop, ("TEE-S", 1)),
+            new CheckoutPaymentRequest { Method = "cash", Amount = 150 }));
+
+        var first = await sale();
+        var second = await sale();
+
+        Assert.Equal(7, first.Id.Version);
+        Assert.NotEqual(first.Number, second.Number);
+    }
 }

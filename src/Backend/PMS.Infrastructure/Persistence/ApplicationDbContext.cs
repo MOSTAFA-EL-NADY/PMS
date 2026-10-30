@@ -40,6 +40,10 @@ public class ApplicationDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // pg_trgm: trigram GIN indexes for substring search; btree_gin: lets those indexes lead
+        // with TenantID, so a search only visits the current tenant's rows.
+        modelBuilder.HasPostgresExtension("pg_trgm");
+        modelBuilder.HasPostgresExtension("btree_gin");
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
 
         // Global tenant isolation filters (every ITenantScoped entity).

@@ -78,6 +78,7 @@ ROWS = [
  ("Foundation", "Centralized exception middleware (coded errors)", D, D, "Yes", "P0", "", "Errors carry codes, never user-facing text; ErrorMessageService translates."),
  ("Foundation", "Validation pipeline (FluentValidation before every handler)", D, NA, NA, "P0", "", "ValidationBehavior runs each request's validator first; handlers keep only state-dependent rules."),
  ("Foundation", "Shared constants (no hard-coded values)", D, D, NA, "P1", "", "Field lengths shared by EF + validators, decimal precision, paging defaults, limits, UI timings and page sizes each defined once (Domain/Application/SharedKernel + frontend app-constants.ts)."),
+ ("Foundation", "Search & ordering indexes + UUIDv7 keys", D, D, NA, "P1", "", "Migration SearchAndOrderingIndexes: pg_trgm/btree_gin trigram GIN indexes for product name/SKU/barcode search (via VariantSearch UNION shape), (TenantID, Name) and newest-first sales history indexes. Ids are time-ordered UUIDv7 on server and POS. Sale number = last 8 hex of the id."),
  ("Foundation", "Centralized pagination (IPaginator + PagedQueryValidator)", D, D, NA, "P1", "", "Every list endpoint (9, incl. stores/categories/stockable/media lookups); bad page/pageSize is a coded 400 (max 200). Frontend pickers read all pages via ApiService.getAll()."),
  ("Foundation", "Angular standalone shell, routing, lazy loading", NA, D, "Yes", "P0", "", "All authenticated routes are children of ShellComponent."),
 

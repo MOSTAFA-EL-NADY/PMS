@@ -39,8 +39,8 @@ public class GetSalesOrdersQueryHandler
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var term = request.Search.Trim().ToLower();
-            // The display number is the first 8 hex digits of the id (see SalesOrderProjection).
-            query = query.Where(o => o.Id.ToString().StartsWith(term)
+            // The display number is the last 8 hex digits of the id (see SalesOrderProjection).
+            query = query.Where(o => o.Id.ToString().Substring(SalesOrderProjection.DisplayNumberOffset).StartsWith(term)
                 || o.Lines.Any(l => l.ProductName.ToLower().Contains(term) || l.Sku.ToLower().Contains(term)));
         }
 

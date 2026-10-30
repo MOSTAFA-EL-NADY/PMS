@@ -53,8 +53,9 @@ public class SalesOrderConfiguration : IEntityTypeConfiguration<SalesOrder>
             .HasPrincipalKey(u => new { u.TenantID, u.Id })
             .OnDelete(DeleteBehavior.Restrict);
 
-        b.HasIndex(x => new { x.TenantID, x.TransactionDateTime });
-        b.HasIndex(x => new { x.TenantID, x.StoreId });
+        // Sales history: newest first, for all stores or one store (also serves the Store FK).
+        b.HasIndex(x => new { x.TenantID, x.TransactionDateTime }).IsDescending(false, true);
+        b.HasIndex(x => new { x.TenantID, x.StoreId, x.TransactionDateTime }).IsDescending(false, false, true);
         b.HasIndex(x => new { x.TenantID, x.CustomerId });
     }
 }

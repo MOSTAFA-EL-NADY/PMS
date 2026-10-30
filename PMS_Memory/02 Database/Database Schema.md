@@ -13,7 +13,7 @@ Canonical source: `docs/product_management_schema.md`. This note restates it by 
 - Single currency per tenant (`Tenants.CurrencyCode`)
 - Mutable entities: `CreatedAt`/`UpdatedAt` + concurrency token where contention-prone
 - Master data uses `IsActive` for soft deactivation, not hard deletes
-- Actual code: **all PKs are `Guid`**, not the bigint-identity/UUID split the doc originally specified
+- Actual code: **all PKs are `Guid`**, not the bigint-identity/UUID split the doc originally specified. New ids are **UUIDv7** (`Guid.CreateVersion7()` in `AuditableEntity`; `uuidv7()` in `shared/utils/uuid.ts` for POS order ids) — time-ordered, so inserts append to the PK B-tree instead of splitting random pages. Rows created before this keep their v4 ids
 - **Text is user data in any language** (UTF-8). Never store translated labels or display text — store **codes** for statuses/types/reasons and let the UI translate them. See [[Localization]]
 
 ## 1. Multi-tenancy & org — ✅ built
@@ -74,8 +74,10 @@ Written by `CheckoutCommand` in one transaction together with `InventoryStock` a
 |---|---|---|
 | Tenants | Slug (unique) | fast tenant resolution |
 | ProductVariants | (TenantID, SKU) unique, (TenantID, Barcode) unique | POS scan lookup, per tenant |
+| ProductVariants | GIN `(TenantID, lower(Sku) gin_trgm_ops)`, GIN `(TenantID, Barcode gin_trgm_ops)` | substring search (POS search, product list) |
+| Products | (TenantID, Name); GIN `(TenantID, lower(Name) gin_trgm_ops)` | name-sorted lists; substring search |
 | InventoryStock | (TenantID, VariantID, StoreID) unique | one row per variant/store |
-| SalesOrders | (TenantID, TransactionDateTime), (TenantID, StoreID), (TenantID, CustomerID) | dashboards, history |
+| SalesOrders | (TenantID, TransactionDateTime DESC), (TenantID, StoreID, TransactionDateTime DESC), (TenantID, CustomerID) | sales history newest-first, all stores / one store (the latter also serves the Store FK) |
 | SalesOrderLines | (TenantID, OrderID), (TenantID, VariantID) | order retrieval, product performance |
 | Customers | (TenantID, Phone), (TenantID, Email) | checkout lookup |
 | Attributes | (TenantID, CategoryID) | attribute UI per category |
@@ -84,6 +86,8 @@ Written by `CheckoutCommand` in one transaction together with `InventoryStock` a
 | Returns | (TenantID, OriginalOrderID) | locate returns against an order |
 
 PostgreSQL uses B-tree indexes by default — there's no SQL-Server-style "clustered index" concept here.
+
+**Trigram search indexes** (extensions `pg_trgm` + `btree_gin`, both declared in `ApplicationDbContext`): EF can't model expression indexes, so the three GIN indexes are raw SQL in the `SearchAndOrderingIndexes` migration — they don't appear in the model snapshot. Queries must use `lower(col) LIKE '%term%'` (what `x.ToLower().Contains(term)` translates to) to hit them. ⚠️ An `OR` spanning Products and ProductVariants (name OR sku) can use **none** of them — search goes through `VariantSearch.MatchingSearch` (`Application/Common`), which emits `Id IN (name-branch UNION sku/barcode-branch)`. Measured at 50k variants/tenant: 70 ms (parallel seq scans) → 7.8 ms (all three trigram indexes). No standalone `TenantID` indexes on tables whose other indexes / `(TenantID, Id)` alternate key already lead with it.
 
 ## Data consistency rules
 - **POS transaction** = SalesOrders + SalesOrderLines + Payments + InventoryStock update, one ACID transaction (once built)
@@ -102,5 +106,6 @@ PostgreSQL uses B-tree indexes by default — there's no SQL-Server-style "clust
 7. `AddSalesAndPos` — SalesOrders, SalesOrderLines, Payments, TaxRates (+ `(TenantID, Id)` unique key on Users for the cashier FK)
 8. `AddDefaultTaxRate` — `TaxRates.IsDefault` + filtered unique index `(TenantID) WHERE IsDefault`
 9. `AddSaleVoid` — `SalesOrders.VoidedAt/VoidedByUserId/VoidReason` + composite FK to Users; `xmin` concurrency token on SalesOrders (system column — the migration adds no DDL for it)
+10. `SearchAndOrderingIndexes` — extensions `pg_trgm`, `btree_gin`; trigram GIN indexes on Products `lower(Name)`, ProductVariants `lower(Sku)` and `Barcode` (raw SQL); `Products(TenantID, Name)` replaces `Products(TenantID)`; SalesOrders `(TenantID, StoreId, TransactionDateTime DESC)` replaces `(TenantID, StoreId)`, `(TenantID, TransactionDateTime)` becomes DESC
 
 No migrations yet for Returns, CRM, Purchasing, Discounts, or Pricing/Promotions tables.

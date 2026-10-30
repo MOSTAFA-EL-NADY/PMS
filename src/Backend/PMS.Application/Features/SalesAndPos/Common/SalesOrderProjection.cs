@@ -82,7 +82,13 @@ internal static class SalesOrderProjection
 
     /// <summary>
     /// Short number for receipts. Derived from the id rather than a counter because offline
-    /// devices create orders without a server round-trip.
+    /// devices create orders without a server round-trip. The LAST 8 hex digits: ids are UUIDv7,
+    /// whose leading digits are a timestamp shared by every sale in the same ~65 seconds.
     /// </summary>
-    public static string DisplayNumber(Guid id) => id.ToString("N")[..8].ToUpperInvariant();
+    public static string DisplayNumber(Guid id) => id.ToString("N")[^DisplayNumberLength..].ToUpperInvariant();
+
+    public const int DisplayNumberLength = 8;
+
+    /// <summary>Where the display number starts in the id's 36-char text form (hyphenated).</summary>
+    public const int DisplayNumberOffset = 36 - DisplayNumberLength;
 }

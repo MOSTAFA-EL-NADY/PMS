@@ -20,6 +20,8 @@ namespace PMS.Infrastructure.Persistence.Migrations
                 .HasAnnotation("ProductVersion", "10.0.8")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gin");
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("PMS.Domain.Entities.Category", b =>
@@ -243,9 +245,9 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantID");
-
                     b.HasIndex("TenantID", "CategoryId");
+
+                    b.HasIndex("TenantID", "Name");
 
                     b.ToTable("Products", (string)null);
                 });
@@ -516,11 +518,13 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantID", "CustomerId");
 
-                    b.HasIndex("TenantID", "StoreId");
-
-                    b.HasIndex("TenantID", "TransactionDateTime");
+                    b.HasIndex("TenantID", "TransactionDateTime")
+                        .IsDescending(false, true);
 
                     b.HasIndex("TenantID", "VoidedByUserId");
+
+                    b.HasIndex("TenantID", "StoreId", "TransactionDateTime")
+                        .IsDescending(false, false, true);
 
                     b.ToTable("SalesOrders", (string)null);
                 });

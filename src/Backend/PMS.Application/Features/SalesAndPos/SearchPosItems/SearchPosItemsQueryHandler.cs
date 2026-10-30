@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Common.Pagination;
 using PMS.Application.Features.SalesAndPos.Common;
+using PMS.Application.Common;
 using PMS.Domain.Entities;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
@@ -27,18 +28,8 @@ public class SearchPosItemsQueryHandler : IRequestHandler<SearchPosItemsQuery, P
     {
         await PosStores.EnsureSellingStoreAsync(_stores, request.StoreId, ct);
 
-        var query = _variants.Query().Sellable();
-
-        if (!string.IsNullOrWhiteSpace(request.Search))
-        {
-            // Lower-casing is a no-op for scripts without case (Arabic, CJK), so any-language
-            // names match as typed.
-            var term = request.Search.Trim().ToLower();
-            query = query.Where(v =>
-                v.Product!.Name.ToLower().Contains(term) ||
-                v.Sku.ToLower().Contains(term) ||
-                (v.Barcode != null && v.Barcode.Contains(term)));
-        }
+        var query = _variants.Query().Sellable()
+            .MatchingSearch(_variants.Query(), request.Search, includeBarcode: true);
 
         if (!string.IsNullOrWhiteSpace(request.Category))
             query = query.Where(v => v.Product!.Category!.Name == request.Category);

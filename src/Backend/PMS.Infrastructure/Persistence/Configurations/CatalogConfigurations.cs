@@ -101,8 +101,12 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
             .HasForeignKey(x => new { x.TenantID, x.CategoryId })
             .HasPrincipalKey(c => new { c.TenantID, c.Id })
             .OnDelete(DeleteBehavior.Restrict);
-        b.HasIndex(x => x.TenantID);
+        // Catalog and POS lists sort by name. (A standalone TenantID index would be redundant:
+        // every index here and the (TenantID, Id) alternate key already lead with TenantID.)
+        b.HasIndex(x => new { x.TenantID, x.Name });
         b.HasIndex(x => new { x.TenantID, x.CategoryId });
+        // Substring search on lower("Name") uses a trigram GIN index created in the
+        // SearchAndOrderingIndexes migration (EF can't model expression indexes).
     }
 }
 
@@ -123,6 +127,8 @@ public class ProductVariantConfiguration : IEntityTypeConfiguration<ProductVaria
         // Per-tenant uniqueness (different tenants may reuse the same SKU/Barcode).
         b.HasIndex(x => new { x.TenantID, x.Sku }).IsUnique();
         b.HasIndex(x => new { x.TenantID, x.Barcode }).IsUnique().HasFilter("\"Barcode\" IS NOT NULL");
+        // Substring search on lower("Sku") and "Barcode": trigram GIN indexes in the
+        // SearchAndOrderingIndexes migration.
     }
 }
 

@@ -32,15 +32,8 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
     public Task<PagedResult<ProductListItemDto>> Handle(GetProductsQuery request, CancellationToken ct)
     {
         // Deactivated variants are the "deleted" state and never appear in the catalog.
-        var query = _variants.Query().Where(v => v.IsActive);
-
-        if (!string.IsNullOrWhiteSpace(request.Search))
-        {
-            var term = request.Search.Trim().ToLower();
-            query = query.Where(v =>
-                v.Product!.Name.ToLower().Contains(term) ||
-                v.Sku.ToLower().Contains(term));
-        }
+        var query = _variants.Query().Where(v => v.IsActive)
+            .MatchingSearch(_variants.Query(), request.Search, includeBarcode: false);
 
         if (ListFilters.IsSet(request.Category))
             query = query.Where(v => v.Product!.Category!.Name == request.Category);

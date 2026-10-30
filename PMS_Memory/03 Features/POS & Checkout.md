@@ -52,7 +52,7 @@ Offline: if connectivity drops mid-transaction, POS stays functional, sale is fl
   - payments: method codes `cash`/`card`/`wallet` (`PAYMENT.INVALID_METHOD`), split tender, must equal the total exactly (`PAYMENT.AMOUNT_MISMATCH` with `expected/paid`), cash `tenderedAmount` ≥ amount (`PAYMENT.TENDER_TOO_LOW`) → change; tendered only for cash (`PAYMENT.TENDER_NOT_CASH`); `PAYMENT.REQUIRED`, `SALE.EMPTY_CART`
   - **idempotent**: an optional client `id`; resending the same id returns the original order (safe retries; offline sync later)
   - **concurrency:** two tills selling the last units → losers get **409 `COMMON.CONCURRENCY_CONFLICT`** (xmin). Verified on Postgres: 8 simultaneous sales of 3 units → exactly 3 sold, 5 × 409, stock 0, no oversell. **The POS UI must retry a 409 once with the same order id.**
-- **`GET /api/pos/orders/{id}`** — receipt data (`SalesOrderDto`: lines with snapshots, payments with change, `changeDue`, status code, short `number` = first 8 hex of the id since offline devices can't use a server counter). 404 `SALE.NOT_FOUND`.
+- **`GET /api/pos/orders/{id}`** — receipt data (`SalesOrderDto`: lines with snapshots, payments with change, `changeDue`, status code, short `number` = **last** 8 hex of the id since offline devices can't use a server counter — ids are UUIDv7, whose leading hex is a timestamp shared by every sale in ~65 s; history search matches the number's prefix. Orders created before UUIDv7 now show a different number than their printed receipt). 404 `SALE.NOT_FOUND`.
 - Discounts are **not** applied yet (`DiscountTotal = 0`) — they arrive with [[Pricing, Discounts & Promotions]].
 - Tests: `CheckoutEndpointsTests` (9) + Postgres smoke/race tests. 69 backend tests passing.
 
