@@ -1,11 +1,12 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using PMS.Application.Features.Organization.Commands;
-using PMS.Application.Features.Organization.Queries;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 using PMS.Application.Common.Pagination;
+using PMS.Application.Features.Organization.CreateStore;
+using PMS.Application.Features.Organization.GetStores;
+using PMS.Application.Features.Organization.UpdateStore;
 
 namespace PMS.Api.Controllers;
 

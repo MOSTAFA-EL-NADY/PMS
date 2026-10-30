@@ -37,7 +37,7 @@ Offline: if connectivity drops mid-transaction, POS stays functional, sale is fl
   - `SalesOrder.CustomerId` is a nullable column with **no FK yet** (Customers table comes with CRM).
   - **Payment method is a fixed code enum** `PaymentMethod { Cash, Card, Wallet }` on `Payments.Method` — **no `PaymentMethods` table** (product decision, 2026-10-03). `Payment.TenderedAmount` (cash handed over) and `Reference` (card/wallet terminal id).
   - `OrderStatus` now `Completed, PendingSync, Returned, PartiallyReturned, Voided` (append-only to keep stored ints stable).
-- **Endpoints** (`PosController`, `[Authorize]`, handlers in `Features/SalesAndPos/Queries/`):
+- **Endpoints** (`PosController`, `[Authorize]`, one folder per use case under `Features/SalesAndPos/` (`ScanPosItem/`, `SearchPosItems/`, …)):
   - `GET /api/pos/items/scan?storeId&code` — exact barcode, or case-insensitive SKU (barcode wins). 404 `POS.ITEM_NOT_FOUND` (param `code`).
   - `GET /api/pos/items?storeId&search&category&page&pageSize` — paged grid; search by name (any language), SKU or barcode.
   - Both return `PosItemDto` with **stock at that store** (`onHand`, `stockStatus` code `in-stock`/`low`/`out` — same thresholds as inventory) and attribute values. Only **sellable** items: active variant of an active, non-draft product (`PosItemProjection.Sellable`). Inactive or other-tenant store → 404 `STORE.NOT_FOUND`.

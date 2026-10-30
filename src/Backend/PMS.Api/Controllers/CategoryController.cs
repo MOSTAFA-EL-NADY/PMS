@@ -1,11 +1,14 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using PMS.Application.Features.ProductManagement.Commands;
-using PMS.Application.Features.ProductManagement.Queries;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 using PMS.Application.Common.Pagination;
+using PMS.Application.Features.ProductManagement.AddAttribute;
+using PMS.Application.Features.ProductManagement.CreateCategory;
+using PMS.Application.Features.ProductManagement.DeleteCategory;
+using PMS.Application.Features.ProductManagement.GetCategories;
+using PMS.Application.Features.ProductManagement.RemoveAttribute;
 
 namespace PMS.Api.Controllers;
 

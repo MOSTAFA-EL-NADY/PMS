@@ -43,11 +43,13 @@ dotnet run --project src/Backend/PMS.Api  # Start API (Kestrel)
 
 ```
 PMS.Domain          → Entities, ValueObjects (Money), Enums (OrderStatus), ITenantScoped interface
-PMS.Application     → CQRS with MediatR: Features/{ProductManagement,InventoryControl,SalesAndPos}/{Commands,Queries,Handlers}
+PMS.Application     → CQRS with MediatR, one folder per use case: Features/<Feature>/<UseCase>/ (+ Features/<Feature>/Common/)
 PMS.Infrastructure  → ApplicationDbContext (EF Core/Npgsql), Generic Repositories, BarcodeGeneratorService, PaymentGatewayAdapter
 PMS.SharedKernel    → Shared DTOs (ProductVariantDTO, SaleTransactionDTO) — no business logic
 PMS.Api             → Controllers (Pos, Inventory, Product, Report, User), Program.cs
 ```
+
+**Use-case folders (vertical slices):** every command/query lives in its own folder under its feature, holding **everything that use case needs** — e.g. `Features/ProductManagement/CreateCategory/` contains `CreateCategoryCommand.cs`, `CreateCategoryCommandHandler.cs`, `CreateCategoryCommandValidator.cs`, and any mapping/helper used only by it. Files are named after their class. Namespace = folder (`PMS.Application.Features.ProductManagement.CreateCategory`). Code shared by several use cases of a feature goes in `Features/<Feature>/Common/`; code shared across features in `PMS.Application/Common/`. No `Commands/`, `Queries/` or `Handlers/` folders.
 
 **Dependency flow:** Api → Application → Domain ← Infrastructure → Domain  
 Controllers dispatch MediatR commands/queries only — no business logic in controllers.  

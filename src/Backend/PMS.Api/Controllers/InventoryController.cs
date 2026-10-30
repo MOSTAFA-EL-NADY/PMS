@@ -1,11 +1,15 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using PMS.Application.Features.InventoryControl.Commands;
-using PMS.Application.Features.InventoryControl.Queries;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 using PMS.Application.Common.Pagination;
+using PMS.Application.Features.InventoryControl.AdjustStock;
+using PMS.Application.Features.InventoryControl.CreateStockTransfer;
+using PMS.Application.Features.InventoryControl.GetInventory;
+using PMS.Application.Features.InventoryControl.GetStockTransfers;
+using PMS.Application.Features.InventoryControl.GetStockableVariants;
+using PMS.Application.Features.InventoryControl.SetReorderPoint;
 
 namespace PMS.Api.Controllers;
 

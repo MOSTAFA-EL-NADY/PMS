@@ -1,12 +1,19 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using PMS.Application.Features.ProductManagement.Commands;
-using PMS.Application.Features.ProductManagement.Queries;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 using PMS.Application.Common.Pagination;
 using PMS.SharedKernel.Settings;
+using PMS.Application.Features.ProductManagement.CreateProduct;
+using PMS.Application.Features.ProductManagement.DeleteProduct;
+using PMS.Application.Features.ProductManagement.DeleteProductMedia;
+using PMS.Application.Features.ProductManagement.GetProductById;
+using PMS.Application.Features.ProductManagement.GetProductMedia;
+using PMS.Application.Features.ProductManagement.GetProducts;
+using PMS.Application.Features.ProductManagement.SetPrimaryProductMedia;
+using PMS.Application.Features.ProductManagement.UpdateProduct;
+using PMS.Application.Features.ProductManagement.UploadProductMedia;
 
 namespace PMS.Api.Controllers;
 

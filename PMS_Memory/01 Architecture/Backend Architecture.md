@@ -24,12 +24,12 @@ Controllers, currently:
 Also: `ProgramDiExtensions.cs` (DI wiring), `Middleware/ExceptionHandlingMiddleware.cs` (centralized exception handling → unified `ApiResponse<T>`), `Services/HttpTenantContext.cs` (resolves tenant from the HTTP/JWT context).
 
 ### PMS.Application — CQRS via MediatR
-Feature folders under `Features/`, each with `Commands/`, `Queries/`, and validators alongside commands:
-- `ProductManagement/Products/` — Create/Update/Delete commands, GetProducts/GetProductById queries
-- `ProductManagement/Categories/` — Create/Delete category, Add/RemoveAttribute commands, GetCategories query
-- `Identity/` — RegisterTenantCommand, LoginCommand, GetCurrentUserQuery
-- `InventoryControl/` — AdjustStockCommand, CreateStockTransferCommand, GetInventoryQuery, GetStockableVariantsQuery
-- `Organization/` — GetStoresQuery
+**One folder per use case** (vertical slices, since 2026-10-30): `Features/<Feature>/<UseCase>/` holds that use case's command/query, handler, validator and any helper only it uses; namespace = folder. Shared code: `Features/<Feature>/Common/`. (Replaced the old `Commands/`/`Queries/` folders and `ProductManagement/{Products,Categories}` split.)
+- `Identity/` — `Login`, `RegisterTenant` (+ `AccountRules`), `UpdateMyPreferences`, `GetCurrentUser`
+- `Organization/` — `CreateStore`, `UpdateStore`, `GetStores`
+- `ProductManagement/` — `CreateCategory`, `DeleteCategory`, `AddAttribute`, `RemoveAttribute`, `GetCategories`, `CreateProduct`, `UpdateProduct`, `DeleteProduct`, `GetProducts`, `GetProductById`, `UploadProductMedia`, `DeleteProductMedia`, `SetPrimaryProductMedia`, `GetProductMedia`; `Common/` (`AttributeKey`, `ProductVariantSynchronizer`, `SaveProductRequestValidator`)
+- `InventoryControl/` — `AdjustStock`, `CreateStockTransfer`, `SetReorderPoint`, `GetInventory`, `GetStockTransfers`, `GetStockableVariants`; `Common/StockStatusCodes`
+- `SalesAndPos/` — `Checkout`, `VoidSale`, `SetDefaultTaxRate`, `GetDefaultTaxRate`, `GetSalesOrder`, `GetSalesOrders`, `ScanPosItem`, `SearchPosItems`; `Common/` (projections, `SaleMath`, `SaleVoiding`, `SaleLimits`, `PaymentMethodCodes`, `PosStores`)
 
 Cross-cutting: `Common/Behaviors/ValidationBehavior.cs` (FluentValidation pipeline behavior for MediatR), `Common/Pagination/` (`IPagedQuery`, `PagedQueryValidator<T>`, `IPaginator`/`Paginator`, `Paging.MaxPageSize = 200`), `Common/Interfaces/` (`ITenantContext`, `IGenericRepository`), `Interfaces/IUnitOfWork.cs`.
 

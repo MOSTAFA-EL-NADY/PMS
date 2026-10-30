@@ -2,10 +2,12 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PMS.Api.Extensions;
-using PMS.Application.Features.Identity.Commands;
-using PMS.Application.Features.Identity.Queries;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
+using PMS.Application.Features.Identity.GetCurrentUser;
+using PMS.Application.Features.Identity.Login;
+using PMS.Application.Features.Identity.RegisterTenant;
+using PMS.Application.Features.Identity.UpdateMyPreferences;
 
 namespace PMS.Api.Controllers;
 

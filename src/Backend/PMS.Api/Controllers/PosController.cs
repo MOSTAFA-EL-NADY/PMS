@@ -2,11 +2,15 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PMS.Api.Extensions;
-using PMS.Application.Features.SalesAndPos.Commands;
-using PMS.Application.Features.SalesAndPos.Queries;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 using PMS.Application.Common.Pagination;
+using PMS.Application.Features.SalesAndPos.Checkout;
+using PMS.Application.Features.SalesAndPos.GetSalesOrder;
+using PMS.Application.Features.SalesAndPos.GetSalesOrders;
+using PMS.Application.Features.SalesAndPos.ScanPosItem;
+using PMS.Application.Features.SalesAndPos.SearchPosItems;
+using PMS.Application.Features.SalesAndPos.VoidSale;
 
 namespace PMS.Api.Controllers;
 
