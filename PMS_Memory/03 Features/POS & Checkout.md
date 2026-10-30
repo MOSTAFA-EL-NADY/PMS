@@ -1,11 +1,11 @@
 ---
 tags: [feature, pos, checkout]
-status: not-started-backend
+status: done
 ---
 
 # POS & Checkout
 
-**Status: 🟢 core sale flow done end to end (steps 1–3)** — scan/search, NgRx cart, taxed checkout and success screen on the real API. Not built yet: receipt print view, void, discounts, offline mode. `features/pos/pos.component.ts` reads from `StaticDataService`. This is the highest-priority gap — POS is the product's primary value prop and is supposed to load first (see [[Frontend Architecture]]).
+**Status: 🟢 POS stage done (steps 1–4)** — scan/search, NgRx cart, taxed checkout with split tender, English printed receipt, sales history and void, all on the real API. Belongs to other modules, not built: discounts/promos ([[Pricing, Discounts & Promotions]]), hold/park (needs `Reserved`), email/SMS receipts, payment gateway, customer on a sale ([[CRM & Loyalty]]), offline mode ([[Offline Sync]]).
 
 ## Spec (from `docs/PMS Rules.md`, `product_management_user_flow.md`)
 Fast, intuitive checkout: barcode/SKU scan (with variant-selection modal when needed) → cart with qty +/- → optional discount/promo → payment (cash/card/wallet, large buttons) → PAID + Sale ID → digital receipt (email/SMS). See [[Core User Flows]] Flow 1 for the full step table.
@@ -73,9 +73,20 @@ Offline: if connectivity drops mid-transaction, POS stays functional, sale is fl
 - Data text uses `unicode-bidi: plaintext` + page-direction alignment so English names read correctly inside Arabic tiles (and vice versa).
 - Root cause of the old "cart not visible" bug: the flex catalog column had no `min-width: 0`, so the non-wrapping row of 13 category pills widened it past the viewport.
 
+## Step 4 — ✅ done (2026-10-30): sales history, receipt, void, split tender
+- **`GET /api/pos/orders`** (`GetSalesOrdersQuery`) — paged, newest first; filters `storeId`, `status` (code, case-insensitive; unknown ignored), `from`/`to` (UTC); `search` = order-number prefix **or** product name/SKU on any line (any language). Returns `SalesOrderSummaryDto` (number, store, cashier, item count, total, distinct payment method codes, `voidableUntil`).
+- **`POST /api/pos/orders/{id}/void`** (`VoidSaleCommand`, body `{ reason }`) — **one explicit transaction**: every line's quantity back to the store's `InventoryStock`, one `InventoryAuditLog` row per line with the new **`Void`** type (`ReferenceType = "SalesOrder"`), order kept with status `Voided` + `VoidedAt/VoidedByUserId/VoidReason`. `xmin` on `SalesOrders` → concurrent voids get 409, never a double restock.
+  - **Rules:** only `Completed` sales (`SALE.NOT_VOIDABLE`, param `status`); only within **24 hours** of the sale (`SALE.VOID_WINDOW_EXPIRED`, param `hours`) — later corrections are returns; reason required (≤200, any language); 404 `SALE.NOT_FOUND` incl. other tenants.
+  - **Why 24h, not "same business day":** tenants have no time zone, so the server can't tell where a business day ends. `SaleVoiding.WindowHours` is the one place to change it; switch to a business-day rule once `Tenants.TimeZone` exists.
+  - **Any signed-in user can void** — there are no permission checks yet ([[Multi-Store & RBAC]]). No money moves: the cashier hands cash back / reverses the card manually (no gateway).
+  - `SalesOrderDto` now carries `voidableUntil`, `voidedAt`, `voidedBy`, `voidReason`.
+- **Frontend `/sales`** (`features/sales/`, sidebar under POS) — filters (search, period today/7d/30d/all, store, status), prev/next paging, detail dialog (lines, totals, payments, void banner), **Print receipt**, **Void sale** with a required reason (only shown while `voidableUntil` is set).
+- **Printed receipt** (`features/pos/receipt/`) — English-only by decision; hidden on screen, printed through a throwaway iframe with an 80 mm light stylesheet (independent of the dark theme and RTL page). Print from the POS success screen or any sale in history; voided sales print `*** VOIDED ***` with the reason.
+- **Split tender in the POS** — enter less than what's left and "Add" it as a partial payment, then pay the rest with another method (card/wallet amount defaults to the remainder). Partial payments can be removed before completing.
+- Tests: `SalesHistoryAndVoidTests` (4) → 73 backend tests (20 unit + 53 integration). Playwright: features spec does a split sale (cash + card), checks the English receipt, searches history, voids a sale with an Arabic reason and checks stock; localization audit covers `/sales`, sale detail, void form, voided sale and the split-tender dialog → 16 e2e tests passing. The order-number prefix search (`Id::text LIKE`) and the migration run against real PostgreSQL in e2e; concurrent voids (xmin) are not covered by a test — InMemory ignores xmin.
+
 ## Next steps
-4. Receipt (English-only print view) and void.
-5. Tests: backend + Playwright POS flow with Arabic data.
+- POS stage complete. Follow-ups live in other modules: [[Returns & Refunds]] (after the void window), [[Pricing, Discounts & Promotions]], [[Offline Sync]].
 
 ## Localization
 The mock POS screen is already fully en/ar (cart, totals, payment modal, success screen). When the real POS is built, follow the [[Localization]] checklist, plus:

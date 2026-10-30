@@ -29,6 +29,7 @@ const TECHNICAL: RegExp[] = [
   /[\w.+-]+@[\w-]+(\.[\w-]+)+/g,                 // emails
   /\bhttps?:\/\/\S+/g,                            // urls
   /#?\b[A-Z]{2,}(-[\w؀-ۿ]+)+/g,         // ids / SKUs: #POS-0421, PO-2024001, TSH-CLS-001
+  /#?\b[0-9A-F]{8}\b/g,                           // sale numbers: first 8 hex digits of the order id
   /\b[A-Z][a-z]+\/[A-Za-z_]+\b/g,                 // IANA time zones: America/New_York
   /\b[A-Z]{3}\b/g,                                // ISO currency codes: USD, EGP
   /\b(SKU|PMS|SMS|F4|JPG|PNG|WebP|GIF|MB|Microsoft 365|English)\b/g,
@@ -46,10 +47,8 @@ export interface ScanOptions {
 export async function findUntranslated(page: Page, lang: Lang, options: ScanOptions = {}): Promise<Finding[]> {
   const raw = await page.evaluate(() => {
     const items: { where: string; text: string }[] = [];
-    const visible = (el: Element) => {
-      const style = getComputedStyle(el);
-      return style.visibility !== 'hidden' && style.display !== 'none';
-    };
+    // checkVisibility also covers hidden ancestors (e.g. the print-only, English receipt).
+    const visible = (el: Element) => el.checkVisibility({ visibilityProperty: true });
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
       const node = walker.currentNode as Text;

@@ -54,6 +54,9 @@ export interface Payment {
   paidAt: string;
 }
 
+/** Order status code from the API, translated as `sales.status.<code>`. */
+export type OrderStatusCode = 'Completed' | 'PendingSync' | 'Returned' | 'PartiallyReturned' | 'Voided';
+
 export interface SalesOrder {
   id: string;
   number: string;
@@ -61,14 +64,44 @@ export interface SalesOrder {
   store: string;
   cashier: string;
   transactionDateTime: string;
-  status: string;
+  status: OrderStatusCode;
   subTotal: number;
   discountTotal: number;
   taxTotal: number;
   totalAmount: number;
   changeDue: number;
+  /** Last moment it can still be voided; null once it can't. */
+  voidableUntil?: string | null;
+  voidedAt?: string | null;
+  voidedBy?: string | null;
+  voidReason?: string | null;
   lines: SalesOrderLine[];
   payments: Payment[];
+}
+
+export interface SalesOrderSummary {
+  id: string;
+  number: string;
+  storeId: string;
+  store: string;
+  cashier: string;
+  transactionDateTime: string;
+  status: OrderStatusCode;
+  itemCount: number;
+  totalAmount: number;
+  paymentMethods: PaymentMethodCode[];
+  voidableUntil?: string | null;
+}
+
+export interface SalesOrderFilter {
+  storeId?: string;
+  status?: OrderStatusCode;
+  /** UTC ISO instants. */
+  from?: string;
+  to?: string;
+  search?: string;
+  page?: number;
+  pageSize?: number;
 }
 
 export interface TaxRate {

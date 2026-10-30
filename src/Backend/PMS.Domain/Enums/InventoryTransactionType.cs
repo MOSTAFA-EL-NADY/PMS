@@ -7,5 +7,7 @@ public enum InventoryTransactionType
     Sale = 2,
     Return = 3,
     TransferOut = 4,
-    TransferIn = 5
+    TransferIn = 5,
+    /// <summary>Stock put back when a completed sale is voided.</summary>
+    Void = 6
 }

@@ -39,12 +39,12 @@ Canonical source: `docs/product_management_schema.md`. This note restates it by 
 
 ## 3. Inventory — ✅ built
 - **InventoryStock** — StockID PK, TenantID FK, VariantID FK, StoreID FK, QuantityOnHand, Reserved, ReorderPoint, **concurrency token** (`xmin`) — unique `(TenantID, VariantID, StoreID)`. `Reserved` is always 0 today (will be set by future sales logic).
-- **InventoryAuditLog** — LogID PK, TenantID FK, VariantID FK, StoreID FK, TransactionType enum, QuantityChange, BalanceAfter, ReferenceType, ReferenceID, Timestamp, UserID FK — immutable. `InventoryTransactionType` enum defines Sale/Return/Receipt/Adjustment/Transfer types, but **only Adjustment and Transfer entries are actually produced so far** — Sale/Return/Receipt wiring waits on POS/Returns/Purchasing.
+- **InventoryAuditLog** — LogID PK, TenantID FK, VariantID FK, StoreID FK, TransactionType enum, QuantityChange, BalanceAfter, ReferenceType, ReferenceID, Timestamp, UserID FK — immutable. `InventoryTransactionType` enum: Adjustment/Receipt/Sale/Return/TransferOut/TransferIn/**Void** (6, appended). Produced so far: Adjustment, Transfer, **Sale** (checkout) and **Void** (stock put back when a sale is voided). Return/Receipt wait on Returns/Purchasing.
 - **StockTransfers** — TransferID PK, TenantID FK, SourceStoreID FK, DestinationStoreID FK, TransferDate, Status
 - **StockTransferLines** — TransferLineID PK, TenantID FK, TransferID FK, VariantID FK, QuantityRequested, QuantityReceived
 
 ## 4. Sales & POS — ✅ tables built and written by checkout (`AddSalesAndPos`, `AddDefaultTaxRate`)
-- **SalesOrders** ✅ — Id (Guid), TenantID, StoreId (composite FK), CashierUserId (composite FK → Users), CustomerId (nullable, **no FK until CRM**), TransactionDateTime, SubTotal, DiscountTotal, TaxTotal, TotalAmount (`numeric(18,2)`), Status (`OrderStatus`: Completed/PendingSync/Returned/PartiallyReturned/Voided) — **no payment method on the header**, see Payments. Indexes (TenantID, TransactionDateTime/StoreId/CustomerId)
+- **SalesOrders** ✅ — Id (Guid), TenantID, StoreId (composite FK), CashierUserId (composite FK → Users), CustomerId (nullable, **no FK until CRM**), TransactionDateTime, SubTotal, DiscountTotal, TaxTotal, TotalAmount (`numeric(18,2)`), Status (`OrderStatus`: Completed/PendingSync/Returned/PartiallyReturned/Voided), **VoidedAt, VoidedByUserId (composite FK → Users, nullable), VoidReason `varchar(200)`**, **`xmin` concurrency token** (two tills voiding the same sale → one 409, stock never restored twice) — **no payment method on the header**, see Payments. Indexes (TenantID, TransactionDateTime/StoreId/CustomerId/VoidedByUserId)
 - **SalesOrderLines** ✅ — Id, TenantID, OrderId (cascade), VariantId (restrict), **snapshots** ProductName/Sku/TaxRatePercent, Quantity, UnitPrice `(18,4)`, LineDiscount, TaxRateId (nullable composite FK), TaxAmount, LineTotal
 - **Payments** ✅ — Id, TenantID, OrderId (cascade), **Method** (`PaymentMethod` enum: Cash/Card/Wallet), Amount, TenderedAmount (cash), Reference, PaidAt — **multiple payments per order** (split tender); the sole place payment method is recorded
 - ~~PaymentMethods~~ — **not built by decision (2026-10-03)**: payment method is a fixed code enum, not a table
@@ -52,7 +52,7 @@ Canonical source: `docs/product_management_schema.md`. This note restates it by 
 - **Discounts** — DiscountID PK, TenantID FK, OrderID FK, PromotionID FK nullable, Scope (Order/Line), LineID FK nullable, DiscountAmount, Reason
 - **Promotions** — PromotionID PK, TenantID FK, Name, Type, StartDate, EndDate, DiscountValue, RuleConditions (JSON)
 
-Written by `CheckoutCommand` in one transaction together with `InventoryStock` and `InventoryAuditLog` (`Sale` rows). See [[POS & Checkout]]. `SaleTransactionDto` is still an empty scaffold (superseded by `SalesOrderDto`).
+Written by `CheckoutCommand` in one transaction together with `InventoryStock` and `InventoryAuditLog` (`Sale` rows). `VoidSaleCommand` reverses it in one transaction (status Voided + restock + `Void` audit rows); the order row is kept. See [[POS & Checkout]]. `SaleTransactionDto` is still an empty scaffold (superseded by `SalesOrderDto`).
 
 ## 5. Returns & refunds — ❌ not built
 - **Returns** — ReturnID PK (UUID), TenantID FK, OriginalOrderID FK, StoreID FK, UserID FK, ReturnDateTime, RefundTotal, RefundMethodID FK (→ PaymentMethods), Status
@@ -101,5 +101,6 @@ PostgreSQL uses B-tree indexes by default — there's no SQL-Server-style "clust
 6. `AddUserPreferredLanguage` — `Users.PreferredLanguage varchar(5) NOT NULL DEFAULT 'en'` (per-user UI language)
 7. `AddSalesAndPos` — SalesOrders, SalesOrderLines, Payments, TaxRates (+ `(TenantID, Id)` unique key on Users for the cashier FK)
 8. `AddDefaultTaxRate` — `TaxRates.IsDefault` + filtered unique index `(TenantID) WHERE IsDefault`
+9. `AddSaleVoid` — `SalesOrders.VoidedAt/VoidedByUserId/VoidReason` + composite FK to Users; `xmin` concurrency token on SalesOrders (system column — the migration adds no DDL for it)
 
 No migrations yet for Returns, CRM, Purchasing, Discounts, or Pricing/Promotions tables.

@@ -59,6 +59,12 @@ public class SalesOrderDto
     public decimal TotalAmount { get; set; }
     /// <summary>Total cash change handed back.</summary>
     public decimal ChangeDue { get; set; }
+    /// <summary>Last moment the sale can still be voided; null once it can't (voided, returned…).</summary>
+    public DateTime? VoidableUntil { get; set; }
+    public DateTime? VoidedAt { get; set; }
+    public string? VoidedBy { get; set; }
+    /// <summary>User text, any language.</summary>
+    public string? VoidReason { get; set; }
     public List<SalesOrderLineDto> Lines { get; set; } = new();
     public List<PaymentDto> Payments { get; set; } = new();
 }
@@ -83,6 +89,32 @@ public class PaymentDto
     public decimal Change { get; set; }
     public string? Reference { get; set; }
     public DateTime PaidAt { get; set; }
+}
+
+// ---- Sales history ----
+
+/// <summary>One row of the sales list. Status and payment methods are codes.</summary>
+public class SalesOrderSummaryDto
+{
+    public Guid Id { get; set; }
+    public string Number { get; set; } = string.Empty;
+    public Guid StoreId { get; set; }
+    public string Store { get; set; } = string.Empty;
+    public string Cashier { get; set; } = string.Empty;
+    public DateTime TransactionDateTime { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public int ItemCount { get; set; }
+    public decimal TotalAmount { get; set; }
+    /// <summary>Distinct method codes used (`cash`, `card`, `wallet`).</summary>
+    public List<string> PaymentMethods { get; set; } = new();
+    public DateTime? VoidableUntil { get; set; }
+}
+
+/// <summary>Voids a completed sale: stock goes back, the order is kept with status Voided.</summary>
+public class VoidSaleRequest
+{
+    /// <summary>Required. User text, any language.</summary>
+    public string Reason { get; set; } = string.Empty;
 }
 
 // ---- Tax ----

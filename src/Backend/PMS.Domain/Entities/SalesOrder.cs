@@ -20,9 +20,15 @@ public class SalesOrder : AuditableEntity, ITenantScoped
     public decimal TaxTotal { get; set; }
     public decimal TotalAmount { get; set; }
     public OrderStatus Status { get; set; } = OrderStatus.Completed;
+    /// <summary>Set when the sale is voided (stock restored, order kept as a record).</summary>
+    public DateTime? VoidedAt { get; set; }
+    public Guid? VoidedByUserId { get; set; }
+    /// <summary>Why the cashier voided it. User text, any language.</summary>
+    public string? VoidReason { get; set; }
 
     public Store? Store { get; set; }
     public User? Cashier { get; set; }
+    public User? VoidedBy { get; set; }
     public ICollection<SalesOrderLine> Lines { get; set; } = new List<SalesOrderLine>();
     public ICollection<Payment> Payments { get; set; } = new List<Payment>();
 }

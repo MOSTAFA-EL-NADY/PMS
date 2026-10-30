@@ -19,7 +19,8 @@ core/
 features/
   auth/         login/, register/
   dashboard/    dashboard.component.ts
-  pos/          pos.component.ts               (real API: scan, grid, checkout) + state/cart.store.ts (NgRx SignalStore) + state/sale-math.ts
+  pos/          pos.component.ts               (real API: scan, grid, checkout, split tender) + state/cart.store.ts (NgRx SignalStore) + state/sale-math.ts + receipt/receipt.component.ts (English-only printed receipt)
+  sales/        sales.component.ts             (real API: sales history, sale detail, reprint, void) — route `/sales`
   catalog/
     products/   products.component.ts          (real API via catalog.api.ts)
   inventory/    inventory.component.ts          (real API via inventory.api.ts)
@@ -48,7 +49,7 @@ This is flatter than the docs describe (`docs/product_management_structure.md` e
 - **`@ngrx/signals` is installed** and used for the POS: `features/pos/state/cart.store.ts` (`CartStore`, root-provided SignalStore — cart lines, store context, tax rate, client order id). Session is still `AuthService` (signals); other features use plain services + signals. New cross-screen state should follow the `CartStore` pattern.
 
 ## Real vs. mock data
-- `core/api/` + `core/models/` = real HTTP integration for **catalog** (`catalog.api.ts`), **inventory** (`inventory.api.ts`), **stores** (`organization.api.ts`), **POS + tax rate** (`pos.api.ts`) and auth/preferences (`auth.service.ts`).
+- `core/api/` + `core/models/` = real HTTP integration for **catalog** (`catalog.api.ts`), **inventory** (`inventory.api.ts`), **stores** (`organization.api.ts`), **POS, sales history/void + tax rate** (`pos.api.ts`) and auth/preferences (`auth.service.ts`).
 - `core/services/static-data.service.ts` = mock/static data, still the source for **dashboard, reports, customers, purchases, suppliers, pricing, returns, users, settings (except Taxes)**.
 - See [[Implementation Status]] for the authoritative per-feature breakdown.
 

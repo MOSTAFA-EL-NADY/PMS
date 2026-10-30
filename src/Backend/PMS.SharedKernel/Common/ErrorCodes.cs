@@ -101,6 +101,10 @@ public static class ErrorCodes
         /// <summary>Params: sku, available, requested.</summary>
         public const string InsufficientStock = "SALE.INSUFFICIENT_STOCK";
         public const string NotFound = "SALE.NOT_FOUND";
+        /// <summary>Only a Completed sale can be voided. Param: status (order status code).</summary>
+        public const string NotVoidable = "SALE.NOT_VOIDABLE";
+        /// <summary>The void window has passed — take a return instead. Param: hours.</summary>
+        public const string VoidWindowExpired = "SALE.VOID_WINDOW_EXPIRED";
     }
 
     public static class Payment

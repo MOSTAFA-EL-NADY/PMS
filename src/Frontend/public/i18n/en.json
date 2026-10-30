@@ -115,7 +115,9 @@
       "EMPTY_CART": "The cart is empty. Add at least one item.",
       "ITEM_NOT_SELLABLE": "An item in the cart is no longer available for sale. Remove it and try again.",
       "INSUFFICIENT_STOCK": "Not enough stock for \"{{ sku }}\" (available {{ available }}, requested {{ requested }}).",
-      "NOT_FOUND": "Sale not found."
+      "NOT_FOUND": "Sale not found.",
+      "NOT_VOIDABLE": "This sale can no longer be voided: it has already been voided or returned.",
+      "VOID_WINDOW_EXPIRED": "A sale can only be voided within {{ hours }} hours. Process a return instead."
     },
     "PAYMENT": {
       "REQUIRED": "Add at least one payment.",
@@ -164,6 +166,7 @@
   "nav": {
     "dashboard": "Dashboard",
     "pos": "POS",
+    "sales": "Sales",
     "products": "Products",
     "inventory": "Inventory",
     "customers": "Customers",
@@ -447,12 +450,51 @@
     "status": {
       "Completed": "Completed",
       "Pending": "Pending",
-      "Returned": "Returned"
+      "Returned": "Returned",
+      "PendingSync": "Pending sync",
+      "PartiallyReturned": "Partially returned",
+      "Voided": "Voided"
     },
     "payment": {
       "cash": "Cash",
       "card": "Card",
       "wallet": "Wallet"
+    },
+    "history": {
+      "title": "Sales History",
+      "searchPlaceholder": "Search by order number, product or SKU…",
+      "period": "Period",
+      "periods": {
+        "today": "Today",
+        "week": "Last 7 days",
+        "month": "Last 30 days",
+        "all": "All time"
+      },
+      "allStores": "All stores",
+      "allStatuses": "All statuses",
+      "cashier": "Cashier",
+      "items": "Items",
+      "view": "View",
+      "empty": "No sales in this period.",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {{ page }} of {{ pages }} · {{ total }} sales",
+      "detailTitle": "Sale details",
+      "product": "Product",
+      "unitPrice": "Unit price",
+      "tax": "Tax",
+      "printReceipt": "Print receipt"
+    },
+    "void": {
+      "action": "Void sale",
+      "warning": "Voiding puts every item back in stock and marks the sale as voided. Hand the money back to the customer yourself — no payment is reversed automatically.",
+      "reason": "Reason",
+      "reasonPlaceholder": "e.g. Customer changed their mind",
+      "reasonRequired": "Enter a reason for voiding this sale.",
+      "confirm": "Void sale",
+      "voiding": "Voiding…",
+      "voidedBanner": "This sale was voided",
+      "voidedBy": "Voided by {{ user }} on {{ date }}"
     }
   },
   "reports": {
@@ -654,6 +696,15 @@
     "currentSale": "Current sale",
     "itemsInSale": "{{ count }} items",
     "inCart": "{{ count }} in this sale",
-    "viewSale": "View current sale"
+    "viewSale": "View current sale",
+    "printReceipt": "Print receipt",
+    "split": {
+      "remaining": "Remaining",
+      "applied": "Payments added",
+      "remove": "Remove {{ method }} payment of {{ amount }}",
+      "amount": "Amount",
+      "hint": "Add this payment, then take the remaining {{ rest }} with another method.",
+      "add": "Add {{ amount }}"
+    }
   }
 }

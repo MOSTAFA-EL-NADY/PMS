@@ -74,7 +74,7 @@ public/i18n/{en,ar}.json     Translations · e2e/ Playwright suite · scripts/ch
 
 Routing is in `app.routes.ts`. All authenticated routes are children of `ShellComponent` (sidebar + topbar layout). Routes use `loadComponent()` for lazy loading. Default route → `/dashboard`.
 
-**Current state:** Auth, products/categories, inventory, stores, the **POS** (scan, NgRx cart, checkout) and Settings → Taxes use the real API; dashboard, reports, customers, purchases, suppliers, pricing, returns, users and the rest of settings still read `StaticDataService` mock data. The **whole UI is localized (English + Arabic RTL)** — see below.
+**Current state:** Auth, products/categories, inventory, stores, the **POS** (scan, NgRx cart, checkout, split tender, printed receipt), **Sales history + void** and Settings → Taxes use the real API; dashboard, reports, customers, purchases, suppliers, pricing, returns, users and the rest of settings still read `StaticDataService` mock data. The **whole UI is localized (English + Arabic RTL)** — see below.
 
 ---
 

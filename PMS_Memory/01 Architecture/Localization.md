@@ -15,7 +15,7 @@ PMS is **bilingual: English and Arabic (RTL)**. Every screen, message, status an
 | API messages | **Codes only.** The API returns `{ code, devMessage, field?, params? }`; the UI translates `code`. `devMessage` is English, for logs/Swagger only — never shown |
 | Data | **No data translation.** Names, categories, attribute keys/values, SKUs, store names… are stored and shown exactly as typed, in any script |
 | Whose language | **Per user** (`Users.PreferredLanguage`), not per tenant. Before sign-in: last choice on the device → browser language |
-| Receipts | **Printed receipts are English-only** (when POS is built) |
+| Receipts | **Printed receipts are English-only** — `features/pos/receipt/receipt.component.ts` is the one template with literal English labels (hidden on screen, printed via an iframe, `lang="en" dir="ltr"`, formatted with `LocaleFormatService.receiptMoney/receiptDate`). Product/store names still print as entered |
 | Reports | Follow the **user's** language |
 | Digits | Arabic UI uses **Western digits** (`ar-EG-u-nu-latn`) — SKUs, prices and totals read the same everywhere |
 | Currency | One per tenant (`Tenants.CurrencyCode`), sent to the UI as `user.currencyCode` |
@@ -62,7 +62,7 @@ A feature isn't done until all of these hold:
 - [ ] `npm run e2e` and `dotnet test` pass.
 
 ## Feature-specific localization notes (for upcoming work)
-- [[POS & Checkout]] — on-screen POS fully localized; **printed receipts English-only**; amounts via `money`; payment methods as codes (`cash`/`card`/`wallet`).
+- [[POS & Checkout]] — on-screen POS + Sales history fully localized; **printed receipts English-only** (built); amounts via `money`; payment methods as codes (`cash`/`card`/`wallet`); order status as codes (`sales.status.*`); void errors `SALE.NOT_VOIDABLE`, `SALE.VOID_WINDOW_EXPIRED` (param `hours`). The e2e scanner ignores text under hidden ancestors (`checkVisibility`) and treats 8-hex sale numbers as technical tokens.
 - [[Reports & Analytics]] — reports render in the user's language; server-generated exports (PDF/Excel) need their own translation strategy because the "codes only" rule has no UI to resolve codes.
 - [[Returns & Refunds]] — reasons and conditions are codes (`returns.reasons.*`, `returns.conditions.*`).
 - [[CRM & Loyalty]] — customer names any-language; phone numbers rendered LTR; tiers as codes.

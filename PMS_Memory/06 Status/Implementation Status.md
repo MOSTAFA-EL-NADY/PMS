@@ -25,7 +25,7 @@ tags:
 | [[Product Catalog]] | 🟢 | 🟢 | core CRUD + media + variant matrix done; barcode generator still a gap |
 | [[Multi-Tenancy]] (auth/register/login) | 🟢 | 🟢 | |
 | [[Inventory Management]] | 🟢 | 🟢 | reorder *alerts* and bulk import still missing; transfer history + reorder-point editing done |
-| [[POS & Checkout]] | 🟢 | 🟢 | core sale flow done: item scan/search, NgRx cart, **checkout** (one transaction, server-side pricing + tenant default tax, split tender, idempotent, 409 + auto-retry), success screen, Settings → Taxes. Not built: receipt print view, void, discounts, offline |
+| [[POS & Checkout]] | 🟢 | 🟢 | **POS stage done**: scan/search, NgRx cart, checkout (one transaction, server-side pricing + tenant default tax, idempotent, 409 + auto-retry), **split tender in the UI**, **English printed receipt** (POS success + reprint), **sales history** (`/sales`), **void** (24h window, restock + `Void` audit, reason required), Settings → Taxes. Other modules: discounts, hold/park, email/SMS receipts, gateway, offline |
 | [[Pricing, Discounts & Promotions]] | 🔴 | 🟠 | |
 | [[Returns & Refunds]] | 🔴 | 🟠 | |
 | [[CRM & Loyalty]] | 🔴 | 🟠 | |
@@ -45,25 +45,26 @@ tags:
 - Product variants: done — full size×color matrix with per-variant SKU/barcode/pricing, generator UI, and deactivate-on-omit (see [[Product Catalog]])
 - Product media: done — upload/delete/set-primary via `IFileStorageService` (local disk today, blob later); images only attachable after the product is saved
 - Product edit: no multi-store initial stock on create (Barcode field is now in the modal, with per-tenant uniqueness validated in the Create/Update handlers)
-- Inventory: `Reserved` always 0 (waits on [[POS & Checkout]] to reserve stock) — transfer history and ReorderPoint editing are now done
+- Inventory: `Reserved` always 0 (sales decrement stock directly; reserving needs a hold/park feature) — transfer history and ReorderPoint editing are now done
 - Stores: done — list/create/edit/deactivate at `/stores`; no hard delete by design (deactivate instead)
 - Schema hardening: done — composite tenant FKs are **enforced at the DB level** as of migration `CompositeTenantForeignKeys` (17 FKs, verified by cross-tenant insert rejection; see [[Multi-Tenancy]])
-- `InventoryAuditLog` has Sale/Return/Receipt transaction types defined in the enum, but only Adjustment/Transfer entries are actually produced so far
+- `InventoryAuditLog`: Adjustment, Transfer, Sale and Void entries are produced; Return/Receipt are defined but wait on Returns/Purchasing
+- Void: any signed-in user can void (no permission checks yet); window is 24h, not a business day, because tenants have no time zone
 
 ## Cross-cutting / operational gaps
 - Payment gateway integration — `PaymentGatewayAdapter` is a placeholder
-- Receipt generation (print/email/SMS)
+- Receipt email/SMS (printing is done, English-only)
 - Refresh tokens, password reset / forgot-password
 - Secrets management — **DB password is currently plaintext in `appsettings.Development.json`** — flag this if touching config, don't commit real secrets alongside it
 - File storage is **local disk** (`LocalFileStorageService` → `wwwroot/uploads/`, gitignored) — deliberate offline-first choice; blob storage means a new `IFileStorageService` implementation and nothing else
 - CI/CD workflows — referenced in docs (`.github/workflows/`) but not present in the repo
 - Frontend unit tests (Karma) — none written yet
-- **E2E (Playwright, `src/Frontend/e2e`)**: 15 tests (incl. Settings → Taxes and a real taxed POS sale with Arabic data) — a localization audit that renders every route + dialog in en and ar and fails on untranslated text or raw keys (data allow-listed), a scanner self-test, and an Arabic-data walkthrough of every implemented feature (register, categories/attributes, product variant matrix, stores, inventory add/adjust/transfer/history/reorder, translated server+client errors, per-user language across reload and re-login). Runs against the real API + Postgres; creates throwaway `e2e-*@example.test` tenants in the dev DB
-- Backend tests: `dotnet test` runs 69 (20 unit + 49 integration, incl. multilingual-data round-trips, POS lookup and checkout). Integration tests use `CustomWebApplicationFactory` against a Testing env where the seeder does **not** run, so each test creates its own category/products
+- **E2E (Playwright, `src/Frontend/e2e`)**: 16 tests (incl. Settings → Taxes, a real taxed POS sale, a split-tender sale + English receipt + sales history + void, all with Arabic data) — a localization audit that renders every route + dialog in en and ar and fails on untranslated text or raw keys (data allow-listed), a scanner self-test, and an Arabic-data walkthrough of every implemented feature (register, categories/attributes, product variant matrix, stores, inventory add/adjust/transfer/history/reorder, translated server+client errors, per-user language across reload and re-login). Runs against the real API + Postgres; creates throwaway `e2e-*@example.test` tenants in the dev DB
+- Backend tests: `dotnet test` runs 73 (20 unit + 53 integration, incl. multilingual-data round-trips, POS lookup, checkout, sales history and void). Integration tests use `CustomWebApplicationFactory` against a Testing env where the seeder does **not** run, so each test creates its own category/products
 - ⚠️ **Integration tests run on EF Core InMemory, which enforces no FKs and no unique indexes.** Anything whose correctness depends on a DB constraint (tenant FKs, unique SKU/barcode, unique attribute values) is *not* covered by `dotnet test` and must be asserted another way — either explicitly in the test, or via `DbScripts/VerifyTenantIsolation.sql` against real Postgres. A test that "passes" here is not evidence the constraint works.
 
 ## Excel roll-up
-`PMS-Project-Status.xlsx` (repo root) is a formatted roll-up of this note for stakeholders: a Dashboard with overall %, per-module progress and a chart; a Feature Status sheet with one row per feature (79 rows, Backend/Frontend dropdowns, formulas that recalculate); Risks & Caveats; and a Legend. **This note stays the authority** — the workbook is generated from it, so if they disagree, fix this note and regenerate.
+`PMS-Project-Status.xlsx` (repo root) is a formatted roll-up of this note for stakeholders: a Dashboard with overall %, per-module progress and a chart; a Feature Status sheet with one row per feature (85 rows, Backend/Frontend dropdowns, formulas that recalculate); Risks & Caveats; and a Legend. **This note stays the authority** — the workbook is generated from it, so if they disagree, fix this note and regenerate.
 
 ## How to use this note
 Before telling the user or writing code that assumes a feature "already exists," check this table. If you implement or discover a change to any row here, **update this file** — it's the one note in the vault meant to be edited frequently rather than treated as a stable reference.

@@ -16,7 +16,7 @@ Controllers, currently:
 - `InventoryController` — `GET /` (paged list), `GET /stockable`, `POST /adjust`, `POST /transfer`
 - `StoreController` — store listing
 - `UserController`, `ReportController` — **stub/minimal**, no real logic yet
-- `PosController` — `GET /api/pos/items/scan`, `GET /api/pos/items`, `POST /api/pos/checkout`, `GET /api/pos/orders/{id}` — see [[POS & Checkout]]
+- `PosController` — `GET /api/pos/items/scan`, `GET /api/pos/items`, `POST /api/pos/checkout`, `GET /api/pos/orders` (paged sales history), `GET /api/pos/orders/{id}`, `POST /api/pos/orders/{id}/void` — see [[POS & Checkout]]
 - `TaxRateController` — `GET`/`PUT /api/tax-rate/default` (the tenant's single default rate)
 - `Extensions/ClaimsPrincipalExtensions.GetUserId()` — signed-in user id from the JWT (used by Auth and Pos controllers)
 - **Explicit transactions:** `IUnitOfWork.ExecuteInTransactionAsync(work)` — real transaction on PostgreSQL (via the execution strategy), pass-through on InMemory. Use it for Sales, Returns and Stock Adjustments
@@ -33,7 +33,7 @@ Feature folders under `Features/`, each with `Commands/`, `Queries/`, and valida
 
 Cross-cutting: `Common/Behaviors/ValidationBehavior.cs` (FluentValidation pipeline behavior for MediatR), `Common/Interfaces/` (`ITenantContext`, `IGenericRepository`), `Interfaces/IUnitOfWork.cs`.
 
-Feature folders described in the docs but **not yet present in code**: `SalesAndPos`, dedicated `Reporting`/`CRM`/`Purchase` feature folders.
+Feature folders described in the docs but **not yet present in code**: dedicated `Reporting`/`CRM`/`Purchase` feature folders.
 
 ### PMS.Domain — entities, enums, value objects
 Key entities (all inherit `AuditableEntity` + implement `ITenantScoped`, all use **Guid PKs** — see note below): `Tenant`, `Store`, `User`, `Role`, `Category`, `ProductAttribute`, `ProductAttributeValue`, `Product`, `ProductVariant`, `VariantAttributeMap`, `ProductMedia`, `InventoryStock`, `InventoryAuditLog`.

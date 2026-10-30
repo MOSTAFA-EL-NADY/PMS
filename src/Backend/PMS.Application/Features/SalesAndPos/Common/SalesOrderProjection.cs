@@ -24,6 +24,9 @@ internal static class SalesOrderProjection
                 o.DiscountTotal,
                 o.TaxTotal,
                 o.TotalAmount,
+                o.VoidedAt,
+                VoidedBy = o.VoidedBy != null ? o.VoidedBy.Username : null,
+                o.VoidReason,
                 Lines = o.Lines.OrderBy(l => l.ProductName).ThenBy(l => l.Sku).Select(l => new SalesOrderLineDto
                 {
                     VariantId = l.VariantId,
@@ -68,6 +71,10 @@ internal static class SalesOrderProjection
             TaxTotal = row.TaxTotal,
             TotalAmount = row.TotalAmount,
             ChangeDue = payments.Sum(p => p.Change),
+            VoidableUntil = SaleVoiding.VoidableUntil(row.Status, row.TransactionDateTime, DateTime.UtcNow),
+            VoidedAt = row.VoidedAt,
+            VoidedBy = row.VoidedBy,
+            VoidReason = row.VoidReason,
             Lines = row.Lines,
             Payments = payments
         };

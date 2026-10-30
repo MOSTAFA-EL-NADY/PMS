@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
 import { PagedResult } from '../models/catalog.models';
-import { CheckoutRequest, PosItem, SalesOrder, TaxRate } from '../models/pos.models';
+import { CheckoutRequest, PosItem, SalesOrder, SalesOrderFilter, SalesOrderSummary, TaxRate } from '../models/pos.models';
 
 @Injectable({ providedIn: 'root' })
 export class PosApi {
@@ -30,6 +30,20 @@ export class PosApi {
 
   order(id: string): Observable<SalesOrder> {
     return this.api.get<SalesOrder>(`pos/orders/${id}`);
+  }
+
+  /** Sales history, newest first. */
+  orders(filter: SalesOrderFilter = {}): Observable<PagedResult<SalesOrderSummary>> {
+    return this.api.get<PagedResult<SalesOrderSummary>>('pos/orders', {
+      ...filter,
+      page: filter.page ?? 1,
+      pageSize: filter.pageSize ?? 25,
+    });
+  }
+
+  /** Voids a completed sale: stock goes back, the order stays as Voided. */
+  voidOrder(id: string, reason: string): Observable<SalesOrder> {
+    return this.api.post<SalesOrder>(`pos/orders/${id}/void`, { reason });
   }
 }
 

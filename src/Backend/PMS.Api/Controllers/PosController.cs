@@ -45,6 +45,27 @@ public class PosController : ControllerBase
         return Ok(ApiResponse<SalesOrderDto>.Ok(await _sender.Send(new CheckoutCommand(cashierId, request), ct)));
     }
 
+    /// <summary>Sales history, newest first. <c>from</c>/<c>to</c> are UTC; <c>search</c> matches number, product or SKU.</summary>
+    [HttpGet("orders")]
+    public async Task<ActionResult<ApiResponse<PagedResult<SalesOrderSummaryDto>>>> Orders(
+        [FromQuery] Guid? storeId, [FromQuery] string? status, [FromQuery] DateTime? from, [FromQuery] DateTime? to,
+        [FromQuery] string? search, [FromQuery] int page = 1, [FromQuery] int pageSize = 50, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<SalesOrderSummaryDto>>.Ok(
+            await _sender.Send(new GetSalesOrdersQuery(storeId, status, from, to, search, page, pageSize), ct)));
+
+    /// <summary>
+    /// Voids a completed sale (one transaction: stock restored, Void audit rows, order kept as Voided).
+    /// 400 <c>SALE.NOT_VOIDABLE</c> / <c>SALE.VOID_WINDOW_EXPIRED</c>; 409 if voided concurrently.
+    /// </summary>
+    [HttpPost("orders/{id:guid}/void")]
+    public async Task<ActionResult<ApiResponse<SalesOrderDto>>> Void(Guid id, [FromBody] VoidSaleRequest request, CancellationToken ct)
+    {
+        if (User.GetUserId() is not { } userId)
+            return Unauthorized(ApiResponse<SalesOrderDto>.Fail(ErrorCodes.Auth.InvalidToken, "Invalid token."));
+
+        return Ok(ApiResponse<SalesOrderDto>.Ok(await _sender.Send(new VoidSaleCommand(id, userId, request), ct)));
+    }
+
     /// <summary>One sale with lines and payments — for the receipt and success screen.</summary>
     [HttpGet("orders/{id:guid}")]
     public async Task<ActionResult<ApiResponse<SalesOrderDto>>> Order(Guid id, CancellationToken ct)

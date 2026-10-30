@@ -10,7 +10,7 @@ import { Finding, findUntranslated, watchConsole } from './support/scanner';
  */
 
 const AUTHED_ROUTES = [
-  '/dashboard', '/pos', '/products', '/inventory', '/customers', '/reports', '/purchases',
+  '/dashboard', '/pos', '/sales', '/products', '/inventory', '/customers', '/reports', '/purchases',
   '/suppliers', '/pricing', '/returns', '/users', '/settings', '/categories', '/stores',
 ];
 
@@ -153,6 +153,33 @@ for (const lang of LANGS) {
       await page.getByRole('button', { name: tr(lang, 'pos.exact') }).click();
       await page.getByRole('button', { name: tr(lang, 'pos.completeSale') }).click();
       findings['/pos › success'] = await scan();
+      await page.getByRole('button', { name: tr(lang, 'pos.newTransaction') }).click();
+
+      // POS: split tender (part cash, rest by card).
+      await page.locator('.product-tile:not(.out)').first().click();
+      await page.locator('.pay-btn').click();
+      await page.locator('.cash-input').fill('1');
+      findings['/pos › split entry'] = await scan();
+      await page.locator('.modal-split').click();
+      await page.locator('.pm-btn').nth(1).click();
+      findings['/pos › split card'] = await scan();
+      await page.getByRole('button', { name: tr(lang, 'pos.completeSale') }).click();
+      await expect(page.locator('.success-screen')).toBeVisible();
+
+      // Sales history: list, detail, void form, voided sale.
+      await page.goto('/sales');
+      await settle(page);
+      await page.locator('.sale-row').first().click();
+      await expect(page.locator('.sale-detail .detail-totals')).toBeVisible();
+      findings['/sales › detail'] = await scan();
+      await page.locator('.void-start').click();
+      await page.locator('.sale-detail .btn-danger').click();
+      findings['/sales › void form'] = await scan();
+      const reason = other === 'ar' ? 'صنف خاطئ' : 'Wrong item';
+      await page.locator('#void-reason').fill(reason);
+      await page.locator('.sale-detail .btn-danger').click();
+      await expect(page.locator('.void-banner')).toBeVisible();
+      findings['/sales › voided'] = await scan({ data: [reason] });
 
       expect(report(findings)).toEqual([]);
       expect(problems).toEqual([]);

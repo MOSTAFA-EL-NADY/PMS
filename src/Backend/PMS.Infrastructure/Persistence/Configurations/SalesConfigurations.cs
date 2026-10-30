@@ -33,6 +33,10 @@ public class SalesOrderConfiguration : IEntityTypeConfiguration<SalesOrder>
         b.Property(x => x.DiscountTotal).HasPrecision(18, 2);
         b.Property(x => x.TaxTotal).HasPrecision(18, 2);
         b.Property(x => x.TotalAmount).HasPrecision(18, 2);
+        b.Property(x => x.VoidReason).HasMaxLength(200);
+        // xmin: two tills voiding the same sale at once — one wins, the other gets 409, so stock
+        // is never restored twice.
+        b.Property<uint>("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
 
         // Restrict: sales are financial records — stores/users are deactivated, never deleted.
         b.HasOne(x => x.Store).WithMany()
@@ -41,6 +45,10 @@ public class SalesOrderConfiguration : IEntityTypeConfiguration<SalesOrder>
             .OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.Cashier).WithMany()
             .HasForeignKey(x => new { x.TenantID, x.CashierUserId })
+            .HasPrincipalKey(u => new { u.TenantID, u.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.VoidedBy).WithMany()
+            .HasForeignKey(x => new { x.TenantID, x.VoidedByUserId })
             .HasPrincipalKey(u => new { u.TenantID, u.Id })
             .OnDelete(DeleteBehavior.Restrict);
 

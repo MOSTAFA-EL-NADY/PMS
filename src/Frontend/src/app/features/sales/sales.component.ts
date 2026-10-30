@@ -1,0 +1,174 @@
+import { Component, DestroyRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
+import { StoresApi } from '../../core/api/organization.api';
+import { PosApi } from '../../core/api/pos.api';
+import { ErrorMessageService } from '../../core/i18n/error-message.service';
+import { Store } from '../../core/models/inventory.models';
+import { OrderStatusCode, SalesOrder, SalesOrderSummary } from '../../core/models/pos.models';
+import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
+import { ReceiptComponent } from '../pos/receipt/receipt.component';
+
+type Period = 'today' | 'week' | 'month' | 'all';
+
+const PAGE_SIZE = 25;
+
+/** Sales history: find a sale, look at it, reprint its receipt or void it. */
+@Component({
+  selector: 'app-sales',
+  standalone: true,
+  imports: [FormsModule, TranslocoDirective, ReceiptComponent, ...LOCALE_PIPES],
+  templateUrl: './sales.component.html',
+  styleUrl: './sales.component.scss'
+})
+export class SalesComponent implements OnInit {
+  private posApi = inject(PosApi);
+  private storesApi = inject(StoresApi);
+  private errors = inject(ErrorMessageService);
+  private transloco = inject(TranslocoService);
+  private destroyRef = inject(DestroyRef);
+
+  @ViewChild(ReceiptComponent) private receipt?: ReceiptComponent;
+
+  readonly periods: Period[] = ['today', 'week', 'month', 'all'];
+  readonly statuses: OrderStatusCode[] = ['Completed', 'Voided'];
+
+  stores = signal<Store[]>([]);
+  orders = signal<SalesOrderSummary[]>([]);
+  totalCount = signal(0);
+  page = signal(1);
+  loading = signal(false);
+  error = signal<string | null>(null);
+
+  search = '';
+  storeId = '';
+  status: OrderStatusCode | '' = '';
+  period = signal<Period>('today');
+
+  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.totalCount() / PAGE_SIZE)));
+
+  // ---- detail / void ----
+  selected = signal<SalesOrder | null>(null);
+  detailLoading = signal(false);
+  detailError = signal<string | null>(null);
+  voiding = signal(false);
+  voidReason = '';
+  voidSaving = signal(false);
+  voidError = signal<string | null>(null);
+
+  private load$ = new Subject<number>();
+
+  ngOnInit(): void {
+    this.storesApi.list(true).subscribe({ next: stores => this.stores.set(stores) });
+
+    this.load$.pipe(
+      debounceTime(200),
+      switchMap(page => {
+        this.loading.set(true);
+        this.error.set(null);
+        return this.posApi.orders({
+          storeId: this.storeId || undefined,
+          status: this.status || undefined,
+          from: this.periodStart(),
+          search: this.search.trim() || undefined,
+          page,
+          pageSize: PAGE_SIZE,
+        }).pipe(catchError(e => { this.error.set(this.errors.message(e)); return of(null); }));
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(result => {
+      this.loading.set(false);
+      if (!result) return;
+      this.orders.set(result.items);
+      this.totalCount.set(result.totalCount);
+      this.page.set(result.page);
+    });
+
+    this.reload();
+  }
+
+  setPeriod(period: Period): void {
+    this.period.set(period);
+    this.reload();
+  }
+
+  /** Any filter change starts again from page 1. */
+  reload(): void {
+    this.load$.next(1);
+  }
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.pageCount()) return;
+    this.load$.next(page);
+  }
+
+  open(order: SalesOrderSummary): void {
+    this.selected.set(null);
+    this.closeVoid();
+    this.detailError.set(null);
+    this.detailLoading.set(true);
+    this.posApi.order(order.id).subscribe({
+      next: o => { this.selected.set(o); this.detailLoading.set(false); },
+      error: e => { this.detailError.set(this.errors.message(e)); this.detailLoading.set(false); },
+    });
+  }
+
+  closeDetail(): void {
+    this.selected.set(null);
+    this.detailError.set(null);
+    this.detailLoading.set(false);
+    this.closeVoid();
+  }
+
+  get detailOpen(): boolean {
+    return this.detailLoading() || !!this.selected() || !!this.detailError();
+  }
+
+  print(): void {
+    this.receipt?.print();
+  }
+
+  startVoid(): void {
+    this.voidReason = '';
+    this.voidError.set(null);
+    this.voiding.set(true);
+  }
+
+  closeVoid(): void {
+    this.voiding.set(false);
+    this.voidError.set(null);
+  }
+
+  confirmVoid(): void {
+    const order = this.selected();
+    if (!order || this.voidSaving()) return;
+    const reason = this.voidReason.trim();
+    if (!reason) { this.voidError.set(this.transloco.translate('sales.void.reasonRequired')); return; }
+
+    this.voidSaving.set(true);
+    this.voidError.set(null);
+    this.posApi.voidOrder(order.id, reason).subscribe({
+      next: voided => {
+        this.voidSaving.set(false);
+        this.voiding.set(false);
+        this.selected.set(voided);
+        this.load$.next(this.page());
+      },
+      error: e => { this.voidSaving.set(false); this.voidError.set(this.errors.message(e)); },
+    });
+  }
+
+  /** Start of the selected period in the user's local time, sent as a UTC instant. */
+  private periodStart(): string | undefined {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    switch (this.period()) {
+      case 'today': return start.toISOString();
+      case 'week': start.setDate(start.getDate() - 6); return start.toISOString();
+      case 'month': start.setDate(start.getDate() - 29); return start.toISOString();
+      default: return undefined;
+    }
+  }
+}
