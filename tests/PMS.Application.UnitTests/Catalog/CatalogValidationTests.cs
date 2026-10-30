@@ -1,6 +1,6 @@
-using PMS.Application.Features.ProductManagement.Commands;
 using PMS.Application.Features.ProductManagement.Common;
 using PMS.SharedKernel.Dtos;
+using PMS.Application.Features.ProductManagement.CreateProduct;
 
 namespace PMS.Application.UnitTests.Catalog;
 

@@ -2,6 +2,7 @@ import { computed } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { PosItem } from '../../../core/models/pos.models';
 import { lineTax, round2 } from './sale-math';
+import { uuidv7 } from '../../../shared/utils/uuid';
 
 export interface CartLine {
   variantId: string;
@@ -47,7 +48,7 @@ export const CartStore = signalStore(
     storeId: readStoreId(),
     lines: [],
     taxRatePercent: 0,
-    orderId: crypto.randomUUID(),
+    orderId: uuidv7(),
   }),
   withComputed(({ lines, taxRatePercent }) => {
     const nets = computed(() => lines().map(l => round2(l.unitPrice * l.quantity)));
@@ -120,7 +121,7 @@ export const CartStore = signalStore(
 
     /** After a successful sale: empty cart and a fresh id for the next one. */
     completeSale(): void {
-      patchState(store, { lines: [], orderId: crypto.randomUUID() });
+      patchState(store, { lines: [], orderId: uuidv7() });
     },
   })),
 );

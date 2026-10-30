@@ -1,0 +1,72 @@
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using PMS.Application.Common.Exceptions;
+using PMS.Application.Common.Interfaces;
+using PMS.Application.Features.SalesAndPos.Common;
+using PMS.Application.Interfaces;
+using PMS.Domain.Entities;
+using PMS.Domain.Enums;
+using PMS.SharedKernel.Common;
+using PMS.SharedKernel.Dtos;
+using PMS.Domain.Common;
+
+namespace PMS.Application.Features.SalesAndPos.VoidSale;
+
+/// <summary>
+/// Voids a completed sale in ONE explicit transaction: every line's quantity goes back to the
+/// store's stock with a `Void` audit row, and the order is kept (status Voided, who, when, why).
+/// Both the order and the stock rows carry xmin, so two tills voiding at once can't restock twice.
+/// Money handed back is outside the system: there is no payment gateway to refund through yet.
+/// </summary>
+public class VoidSaleCommandHandler : IRequestHandler<VoidSaleCommand, SalesOrderDto>
+{
+    private readonly IGenericRepository<SalesOrder> _orders;
+    private readonly IGenericRepository<InventoryStock> _stock;
+    private readonly IGenericRepository<InventoryAuditLog> _audit;
+    private readonly IUnitOfWork _uow;
+
+    public VoidSaleCommandHandler(
+        IGenericRepository<SalesOrder> orders, IGenericRepository<InventoryStock> stock,
+        IGenericRepository<InventoryAuditLog> audit, IUnitOfWork uow)
+    {
+        _orders = orders; _stock = stock; _audit = audit; _uow = uow;
+    }
+
+    public async Task<SalesOrderDto> Handle(VoidSaleCommand command, CancellationToken ct)
+    {
+        await _uow.ExecuteInTransactionAsync(async tx =>
+        {
+            var order = await _orders.QueryTracked()
+                .Include(o => o.Lines)
+                .FirstOrDefaultAsync(o => o.Id == command.OrderId, tx)
+                ?? throw new NotFoundException(ErrorCodes.Sale.NotFound, "Sale not found.");
+
+            var now = DateTime.UtcNow;
+            order.Void(command.UserId, command.Request.Reason, now);
+
+            var variantIds = order.Lines.Select(l => l.VariantId).Distinct().ToList();
+            var stocks = await _stock.QueryTracked()
+                .Where(s => s.StoreId == order.StoreId && variantIds.Contains(s.VariantId))
+                .ToDictionaryAsync(s => s.VariantId, tx);
+            var movement = new StockMovement(
+                InventoryTransactionType.Void, AuditReferenceTypes.SalesOrder, order.Id, command.UserId, now);
+
+            foreach (var line in order.Lines)
+            {
+                // The stock row existed at sale time; recreate it only if it has since gone.
+                if (!stocks.TryGetValue(line.VariantId, out var stock))
+                {
+                    stock = InventoryStock.Open(line.VariantId, order.StoreId);
+                    await _stock.AddAsync(stock, tx);
+                    stocks[line.VariantId] = stock;
+                }
+                await _audit.AddAsync(stock.Add(line.Quantity, movement), tx);
+            }
+
+            await _uow.SaveChangesAsync(tx);
+            return order.Id;
+        }, ct);
+
+        return (await _orders.Query().FindDtoAsync(command.OrderId, ct))!;
+    }
+}

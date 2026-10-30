@@ -13,12 +13,12 @@ Canonical source: `docs/product_management_schema.md`. This note restates it by 
 - Single currency per tenant (`Tenants.CurrencyCode`)
 - Mutable entities: `CreatedAt`/`UpdatedAt` + concurrency token where contention-prone
 - Master data uses `IsActive` for soft deactivation, not hard deletes
-- Actual code: **all PKs are `Guid`**, not the bigint-identity/UUID split the doc originally specified
+- Actual code: **all PKs are `Guid`**, not the bigint-identity/UUID split the doc originally specified. New ids are **UUIDv7** (`Guid.CreateVersion7()` in `AuditableEntity`; `uuidv7()` in `shared/utils/uuid.ts` for POS order ids) — time-ordered, so inserts append to the PK B-tree instead of splitting random pages. Rows created before this keep their v4 ids
 - **Text is user data in any language** (UTF-8). Never store translated labels or display text — store **codes** for statuses/types/reasons and let the UI translate them. See [[Localization]]
 
 ## 1. Multi-tenancy & org — ✅ built
 - **Tenants** — TenantID PK, Name, Slug (unique), CurrencyCode, ContactEmail, ContactPhone, IsActive
-- **Stores** — StoreID PK, TenantID FK, Name, Address, IsActive, IsWarehouse
+- **Stores** — StoreID PK, TenantID FK, Name, Address, IsActive, IsWarehouse, **LastReceiptNumber** (per-store receipt counter)
 - **Users** — UserID PK, TenantID FK, StoreID FK (nullable = tenant-wide admin), Username, Email, PasswordHash, RoleID FK, IsActive, PreferredLanguage (`varchar(5)`, default `'en'`; UI language is **per user**, not per tenant — migration `AddUserPreferredLanguage`) — `(TenantID, StoreID)` composite FK
 - **Roles** — RoleID PK, TenantID FK (nullable for system roles), RoleName, IsSystemRole
 - **Permissions** — PermissionID PK, Key (unique), Description — system-wide, not tenant-scoped
@@ -39,12 +39,12 @@ Canonical source: `docs/product_management_schema.md`. This note restates it by 
 
 ## 3. Inventory — ✅ built
 - **InventoryStock** — StockID PK, TenantID FK, VariantID FK, StoreID FK, QuantityOnHand, Reserved, ReorderPoint, **concurrency token** (`xmin`) — unique `(TenantID, VariantID, StoreID)`. `Reserved` is always 0 today (will be set by future sales logic).
-- **InventoryAuditLog** — LogID PK, TenantID FK, VariantID FK, StoreID FK, TransactionType enum, QuantityChange, BalanceAfter, ReferenceType, ReferenceID, Timestamp, UserID FK — immutable. `InventoryTransactionType` enum defines Sale/Return/Receipt/Adjustment/Transfer types, but **only Adjustment and Transfer entries are actually produced so far** — Sale/Return/Receipt wiring waits on POS/Returns/Purchasing.
+- **InventoryAuditLog** — LogID PK, TenantID FK, VariantID FK, StoreID FK, TransactionType enum, QuantityChange, BalanceAfter, ReferenceType, ReferenceID, Timestamp, UserID FK — immutable. `InventoryTransactionType` enum: Adjustment/Receipt/Sale/Return/TransferOut/TransferIn/**Void** (6, appended). Produced so far: Adjustment, Transfer, **Sale** (checkout) and **Void** (stock put back when a sale is voided). Return/Receipt wait on Returns/Purchasing.
 - **StockTransfers** — TransferID PK, TenantID FK, SourceStoreID FK, DestinationStoreID FK, TransferDate, Status
 - **StockTransferLines** — TransferLineID PK, TenantID FK, TransferID FK, VariantID FK, QuantityRequested, QuantityReceived
 
 ## 4. Sales & POS — ✅ tables built and written by checkout (`AddSalesAndPos`, `AddDefaultTaxRate`)
-- **SalesOrders** ✅ — Id (Guid), TenantID, StoreId (composite FK), CashierUserId (composite FK → Users), CustomerId (nullable, **no FK until CRM**), TransactionDateTime, SubTotal, DiscountTotal, TaxTotal, TotalAmount (`numeric(18,2)`), Status (`OrderStatus`: Completed/PendingSync/Returned/PartiallyReturned/Voided) — **no payment method on the header**, see Payments. Indexes (TenantID, TransactionDateTime/StoreId/CustomerId)
+- **SalesOrders** ✅ — Id (Guid), TenantID, StoreId (composite FK), CashierUserId (composite FK → Users), CustomerId (nullable, **no FK until CRM**), **ReceiptNumber `bigint` (sequential per store, unique `(TenantID, StoreId, ReceiptNumber)`)**, TransactionDateTime (device time for offline sales), **SyncedAt (nullable — set only for offline sales)**, SubTotal, DiscountTotal, TaxTotal, TotalAmount (`numeric(18,2)`), Status (`OrderStatus`: Completed/PendingSync/Returned/PartiallyReturned/Voided), **VoidedAt, VoidedByUserId (composite FK → Users, nullable), VoidReason `varchar(200)`**, **`xmin` concurrency token** (two tills voiding the same sale → one 409, stock never restored twice) — **no payment method on the header**, see Payments. Indexes (TenantID, TransactionDateTime/StoreId/CustomerId/VoidedByUserId)
 - **SalesOrderLines** ✅ — Id, TenantID, OrderId (cascade), VariantId (restrict), **snapshots** ProductName/Sku/TaxRatePercent, Quantity, UnitPrice `(18,4)`, LineDiscount, TaxRateId (nullable composite FK), TaxAmount, LineTotal
 - **Payments** ✅ — Id, TenantID, OrderId (cascade), **Method** (`PaymentMethod` enum: Cash/Card/Wallet), Amount, TenderedAmount (cash), Reference, PaidAt — **multiple payments per order** (split tender); the sole place payment method is recorded
 - ~~PaymentMethods~~ — **not built by decision (2026-10-03)**: payment method is a fixed code enum, not a table
@@ -52,7 +52,7 @@ Canonical source: `docs/product_management_schema.md`. This note restates it by 
 - **Discounts** — DiscountID PK, TenantID FK, OrderID FK, PromotionID FK nullable, Scope (Order/Line), LineID FK nullable, DiscountAmount, Reason
 - **Promotions** — PromotionID PK, TenantID FK, Name, Type, StartDate, EndDate, DiscountValue, RuleConditions (JSON)
 
-Written by `CheckoutCommand` in one transaction together with `InventoryStock` and `InventoryAuditLog` (`Sale` rows). See [[POS & Checkout]]. `SaleTransactionDto` is still an empty scaffold (superseded by `SalesOrderDto`).
+Written by `CheckoutCommand` in one transaction together with `InventoryStock` and `InventoryAuditLog` (`Sale` rows). `VoidSaleCommand` reverses it in one transaction (status Voided + restock + `Void` audit rows); the order row is kept. See [[POS & Checkout]]. `SaleTransactionDto` is still an empty scaffold (superseded by `SalesOrderDto`).
 
 ## 5. Returns & refunds — ❌ not built
 - **Returns** — ReturnID PK (UUID), TenantID FK, OriginalOrderID FK, StoreID FK, UserID FK, ReturnDateTime, RefundTotal, RefundMethodID FK (→ PaymentMethods), Status
@@ -74,8 +74,10 @@ Written by `CheckoutCommand` in one transaction together with `InventoryStock` a
 |---|---|---|
 | Tenants | Slug (unique) | fast tenant resolution |
 | ProductVariants | (TenantID, SKU) unique, (TenantID, Barcode) unique | POS scan lookup, per tenant |
+| ProductVariants | GIN `(TenantID, lower(Sku) gin_trgm_ops)`, GIN `(TenantID, Barcode gin_trgm_ops)` | substring search (POS search, product list) |
+| Products | (TenantID, Name); GIN `(TenantID, lower(Name) gin_trgm_ops)` | name-sorted lists; substring search |
 | InventoryStock | (TenantID, VariantID, StoreID) unique | one row per variant/store |
-| SalesOrders | (TenantID, TransactionDateTime), (TenantID, StoreID), (TenantID, CustomerID) | dashboards, history |
+| SalesOrders | (TenantID, TransactionDateTime DESC), (TenantID, StoreID, TransactionDateTime DESC), (TenantID, CustomerID) | sales history newest-first, all stores / one store (the latter also serves the Store FK) |
 | SalesOrderLines | (TenantID, OrderID), (TenantID, VariantID) | order retrieval, product performance |
 | Customers | (TenantID, Phone), (TenantID, Email) | checkout lookup |
 | Attributes | (TenantID, CategoryID) | attribute UI per category |
@@ -85,9 +87,11 @@ Written by `CheckoutCommand` in one transaction together with `InventoryStock` a
 
 PostgreSQL uses B-tree indexes by default — there's no SQL-Server-style "clustered index" concept here.
 
+**Trigram search indexes** (extensions `pg_trgm` + `btree_gin`, both declared in `ApplicationDbContext`): EF can't model expression indexes, so the three GIN indexes are raw SQL in the `SearchAndOrderingIndexes` migration — they don't appear in the model snapshot. Queries must use `lower(col) LIKE '%term%'` (what `x.ToLower().Contains(term)` translates to) to hit them. ⚠️ An `OR` spanning Products and ProductVariants (name OR sku) can use **none** of them — search goes through `VariantSearch.MatchingSearch` (`Application/Common`), which emits `Id IN (name-branch UNION sku/barcode-branch)`. Measured at 50k variants/tenant: 70 ms (parallel seq scans) → 7.8 ms (all three trigram indexes). No standalone `TenantID` indexes on tables whose other indexes / `(TenantID, Id)` alternate key already lead with it.
+
 ## Data consistency rules
 - **POS transaction** = SalesOrders + SalesOrderLines + Payments + InventoryStock update, one ACID transaction (once built)
-- **Inventory update** = optimistic concurrency via `xmin`; conflict → rollback + prompt cashier to re-scan
+- **Inventory update** = optimistic concurrency via `xmin`; conflict → rollback + prompt cashier to re-scan. Stock is never negative **except** after offline sales (`RemoveAllowingShortfall`) — a negative balance is a discrepancy to count
 - **Offline sync** = UUID PKs generated client-side, `OrderStatus = PendingSync`, no ID remapping needed on sync
 - **Returns** = Returns + ReturnLines + refund + loyalty reversal + restock, one transaction (once built)
 - **Reporting** = Daily Sales Summary view, Inventory Valuation table, Profitability view — via SQL views/stored procs, not yet built
@@ -101,5 +105,8 @@ PostgreSQL uses B-tree indexes by default — there's no SQL-Server-style "clust
 6. `AddUserPreferredLanguage` — `Users.PreferredLanguage varchar(5) NOT NULL DEFAULT 'en'` (per-user UI language)
 7. `AddSalesAndPos` — SalesOrders, SalesOrderLines, Payments, TaxRates (+ `(TenantID, Id)` unique key on Users for the cashier FK)
 8. `AddDefaultTaxRate` — `TaxRates.IsDefault` + filtered unique index `(TenantID) WHERE IsDefault`
+9. `AddSaleVoid` — `SalesOrders.VoidedAt/VoidedByUserId/VoidReason` + composite FK to Users; `xmin` concurrency token on SalesOrders (system column — the migration adds no DDL for it)
+10. `SearchAndOrderingIndexes` — extensions `pg_trgm`, `btree_gin`; trigram GIN indexes on Products `lower(Name)`, ProductVariants `lower(Sku)` and `Barcode` (raw SQL); `Products(TenantID, Name)` replaces `Products(TenantID)`; SalesOrders `(TenantID, StoreId, TransactionDateTime DESC)` replaces `(TenantID, StoreId)`, `(TenantID, TransactionDateTime)` becomes DESC
+11. `ReceiptNumbersAndOfflineSync` — `Stores.LastReceiptNumber bigint` (receipt counter), `SalesOrders.ReceiptNumber` (backfilled per store in date order) + unique index `(TenantID, StoreId, ReceiptNumber)`, `SalesOrders.SyncedAt`
 
 No migrations yet for Returns, CRM, Purchasing, Discounts, or Pricing/Promotions tables.

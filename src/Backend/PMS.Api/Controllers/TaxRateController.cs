@@ -1,10 +1,10 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using PMS.Application.Features.SalesAndPos.Commands;
-using PMS.Application.Features.SalesAndPos.Queries;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
+using PMS.Application.Features.SalesAndPos.GetDefaultTaxRate;
+using PMS.Application.Features.SalesAndPos.SetDefaultTaxRate;
 
 namespace PMS.Api.Controllers;
 

@@ -5,6 +5,7 @@ import { CategoriesComponent } from '../categories/categories.component';
 import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { TaxRateApi } from '../../../core/api/pos.api';
+import { FIELD_LENGTHS } from '../../../core/config/app-constants';
 
 @Component({ selector:'app-settings', standalone:true, imports:[FormsModule, CategoriesComponent, TranslocoDirective], templateUrl:'./settings.component.html', styleUrl:'./settings.component.scss' })
 export class SettingsComponent implements OnInit {
@@ -25,6 +26,7 @@ export class SettingsComponent implements OnInit {
   ];
 
   readonly currencies = ['USD', 'EUR', 'GBP', 'EGP', 'SAR', 'AED'];
+  readonly fieldLengths = FIELD_LENGTHS;
 
   storeName = 'Downtown Store';
   /** The tenant's default tax rate — real API; applied to every sale (prices are tax-exclusive). */

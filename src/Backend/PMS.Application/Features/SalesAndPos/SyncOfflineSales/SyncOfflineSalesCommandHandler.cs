@@ -1,0 +1,184 @@
+using System.Globalization;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using PMS.Application.Common.Exceptions;
+using PMS.Application.Common.Interfaces;
+using PMS.Application.Features.SalesAndPos.Common;
+using PMS.Application.Interfaces;
+using PMS.Domain.Common;
+using PMS.Domain.Entities;
+using PMS.Domain.Enums;
+using PMS.SharedKernel.Common;
+using PMS.SharedKernel.Dtos;
+
+namespace PMS.Application.Features.SalesAndPos.SyncOfflineSales;
+
+/// <summary>
+/// Records offline sales, each in its OWN transaction, oldest first (so receipt numbers follow
+/// the order the sales happened). The sale already took place, so nothing is re-priced or
+/// re-checked against today's catalog: lines keep the price and tax charged, inactive items are
+/// fine, and stock is taken out even below zero — the shortfall is reported back. A sale is
+/// rejected only when it can't be recorded at all (unknown store, item or cashier; payments that
+/// don't add up); the device keeps rejected sales. Resending is safe: known ids are "duplicate".
+/// </summary>
+public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCommand, SyncOfflineSalesResultDto>
+{
+    private readonly IGenericRepository<SalesOrder> _orders;
+    private readonly IGenericRepository<ProductVariant> _variants;
+    private readonly IGenericRepository<InventoryStock> _stock;
+    private readonly IGenericRepository<InventoryAuditLog> _audit;
+    private readonly IGenericRepository<TaxRate> _taxRates;
+    private readonly IGenericRepository<Store> _stores;
+    private readonly IGenericRepository<User> _users;
+    private readonly IReceiptNumberAllocator _receiptNumbers;
+    private readonly IUnitOfWork _uow;
+
+    public SyncOfflineSalesCommandHandler(
+        IGenericRepository<SalesOrder> orders, IGenericRepository<ProductVariant> variants,
+        IGenericRepository<InventoryStock> stock, IGenericRepository<InventoryAuditLog> audit,
+        IGenericRepository<TaxRate> taxRates, IGenericRepository<Store> stores, IGenericRepository<User> users,
+        IReceiptNumberAllocator receiptNumbers, IUnitOfWork uow)
+    {
+        _orders = orders; _variants = variants; _stock = stock; _audit = audit; _taxRates = taxRates;
+        _stores = stores; _users = users; _receiptNumbers = receiptNumbers; _uow = uow;
+    }
+
+    public async Task<SyncOfflineSalesResultDto> Handle(SyncOfflineSalesCommand command, CancellationToken ct)
+    {
+        var result = new SyncOfflineSalesResultDto();
+        foreach (var sale in command.Request.Sales.OrderBy(s => AsUtc(s.TransactionDateTime)))
+            result.Results.Add(await SyncAsync(sale, command.UserId, ct));
+        return result;
+    }
+
+    private async Task<OfflineSaleResultDto> SyncAsync(OfflineSaleRequest sale, Guid userId, CancellationToken ct)
+    {
+        if (await ReceiptNumberOfAsync(sale.Id, ct) is { } known)
+            return Outcome(sale.Id, OfflineSaleStatuses.Duplicate, known);
+
+        try
+        {
+            var (number, shortfalls) = await _uow.ExecuteInTransactionAsync(tx => RecordAsync(sale, userId, tx), ct);
+            var synced = Outcome(sale.Id, OfflineSaleStatuses.Synced, number);
+            synced.StockShortfalls = shortfalls;
+            return synced;
+        }
+        catch (AppException ex)
+        {
+            return Rejected(sale.Id, ex.Code, ex.Message, ex.Params);
+        }
+        catch (DomainException ex)
+        {
+            return Rejected(sale.Id, ex.Code, ex.Message, ex.Params);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // A till sold the same item at the same moment. Nothing was saved; resend later.
+            return Rejected(sale.Id, ErrorCodes.Common.ConcurrencyConflict, "Stock changed concurrently; resend this sale.", null);
+        }
+        catch (DbUpdateException)
+        {
+            // Most likely another sync of the same sale won the race to insert it.
+            _uow.DiscardChanges();
+            if (await ReceiptNumberOfAsync(sale.Id, ct) is { } inserted)
+                return Outcome(sale.Id, OfflineSaleStatuses.Duplicate, inserted);
+            throw;
+        }
+    }
+
+    private async Task<(long Number, List<string> Shortfalls)> RecordAsync(OfflineSaleRequest sale, Guid userId, CancellationToken tx)
+    {
+        // Deactivated stores, users and items are fine: they were live when the sale happened.
+        if (!await _stores.Query().AnyAsync(s => s.Id == sale.StoreId, tx))
+            throw new NotFoundException(ErrorCodes.Store.NotFound, "Store not found.");
+
+        var cashierId = sale.CashierUserId ?? userId;
+        if (!await _users.Query().AnyAsync(u => u.Id == cashierId, tx))
+            throw new BusinessRuleException(ErrorCodes.Sale.UnknownCashier, "The sale's cashier is not a user of this tenant.");
+
+        var variantIds = sale.Lines.Select(l => l.VariantId).Distinct().ToList();
+        var variants = await _variants.Query()
+            .Where(v => variantIds.Contains(v.Id))
+            .Select(v => new { v.Id, v.Sku, Name = v.Product!.Name })
+            .ToDictionaryAsync(v => v.Id, tx);
+        foreach (var id in variantIds.Where(id => !variants.ContainsKey(id)))
+            throw new BusinessRuleException(ErrorCodes.Sale.UnknownItem, $"Variant {id} does not exist.", ("variantId", id));
+
+        var requestedRates = sale.Lines.Where(l => l.TaxRateId.HasValue).Select(l => l.TaxRateId!.Value).Distinct().ToList();
+        var knownRates = (await _taxRates.Query().Where(t => requestedRates.Contains(t.Id)).Select(t => t.Id).ToListAsync(tx)).ToHashSet();
+
+        var stocks = await _stock.QueryTracked()
+            .Where(s => s.StoreId == sale.StoreId && variantIds.Contains(s.VariantId))
+            .ToDictionaryAsync(s => s.VariantId, tx);
+
+        var now = DateTime.UtcNow;
+        var order = new SalesOrder
+        {
+            Id = sale.Id,
+            StoreId = sale.StoreId,
+            CashierUserId = cashierId,
+            CustomerId = sale.CustomerId,
+            TransactionDateTime = AsUtc(sale.TransactionDateTime),
+            SyncedAt = now,
+            Status = OrderStatus.Completed
+        };
+        // Audited at sync time: that is when the balance actually changed in the system.
+        var movement = new StockMovement(InventoryTransactionType.Sale, AuditReferenceTypes.SalesOrder, order.Id, cashierId, now);
+        var shortfalls = new List<string>();
+
+        foreach (var line in sale.Lines)
+        {
+            var variant = variants[line.VariantId];
+            order.AddLine(line.VariantId, variant.Name, variant.Sku, line.Quantity, line.UnitPrice,
+                line.TaxRateId is { } rateId && knownRates.Contains(rateId) ? rateId : null, line.TaxRatePercent);
+
+            if (!stocks.TryGetValue(line.VariantId, out var stock))
+            {
+                stock = InventoryStock.Open(line.VariantId, sale.StoreId);
+                await _stock.AddAsync(stock, tx);
+                stocks[line.VariantId] = stock;
+            }
+            await _audit.AddAsync(stock.RemoveAllowingShortfall(line.Quantity, movement), tx);
+            if (stock.QuantityOnHand < 0 && !shortfalls.Contains(variant.Sku))
+                shortfalls.Add(variant.Sku);
+        }
+
+        foreach (var p in sale.Payments)
+        {
+            PaymentMethodCodes.TryParse(p.Method, out var method); // validated already
+            order.AddPayment(method, p.Amount, p.TenderedAmount, p.Reference, order.TransactionDateTime);
+        }
+        order.EnsureFullyPaid();
+
+        order.ReceiptNumber = await _receiptNumbers.NextAsync(order.StoreId, tx);
+        await _orders.AddAsync(order, tx);
+        await _uow.SaveChangesAsync(tx);
+        return (order.ReceiptNumber, shortfalls);
+    }
+
+    private Task<long?> ReceiptNumberOfAsync(Guid orderId, CancellationToken ct)
+        => _orders.Query().Where(o => o.Id == orderId).Select(o => (long?)o.ReceiptNumber).FirstOrDefaultAsync(ct);
+
+    private OfflineSaleResultDto Rejected(Guid id, string code, string devMessage, IReadOnlyDictionary<string, object?>? parameters)
+    {
+        // The failed sale's entities are still tracked; the next sale must not save them.
+        _uow.DiscardChanges();
+        return new OfflineSaleResultDto
+        {
+            Id = id,
+            Status = OfflineSaleStatuses.Rejected,
+            Error = new ApiError { Code = code, DevMessage = devMessage, Params = parameters }
+        };
+    }
+
+    private static OfflineSaleResultDto Outcome(Guid id, string status, long number)
+        => new() { Id = id, Status = status, Number = number.ToString(CultureInfo.InvariantCulture) };
+
+    /// <summary>Device times arrive as UTC; one without a zone is taken as UTC, a local one converted.</summary>
+    private static DateTime AsUtc(DateTime value) => value.Kind switch
+    {
+        DateTimeKind.Utc => value,
+        DateTimeKind.Local => value.ToUniversalTime(),
+        _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
+    };
+}

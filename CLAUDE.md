@@ -43,11 +43,13 @@ dotnet run --project src/Backend/PMS.Api  # Start API (Kestrel)
 
 ```
 PMS.Domain          → Entities, ValueObjects (Money), Enums (OrderStatus), ITenantScoped interface
-PMS.Application     → CQRS with MediatR: Features/{ProductManagement,InventoryControl,SalesAndPos}/{Commands,Queries,Handlers}
+PMS.Application     → CQRS with MediatR, one folder per use case: Features/<Feature>/<UseCase>/ (+ Features/<Feature>/Common/)
 PMS.Infrastructure  → ApplicationDbContext (EF Core/Npgsql), Generic Repositories, BarcodeGeneratorService, PaymentGatewayAdapter
 PMS.SharedKernel    → Shared DTOs (ProductVariantDTO, SaleTransactionDTO) — no business logic
 PMS.Api             → Controllers (Pos, Inventory, Product, Report, User), Program.cs
 ```
+
+**Use-case folders (vertical slices):** every command/query lives in its own folder under its feature, holding **everything that use case needs** — e.g. `Features/ProductManagement/CreateCategory/` contains `CreateCategoryCommand.cs`, `CreateCategoryCommandHandler.cs`, `CreateCategoryCommandValidator.cs`, and any mapping/helper used only by it. Files are named after their class. Namespace = folder (`PMS.Application.Features.ProductManagement.CreateCategory`). Code shared by several use cases of a feature goes in `Features/<Feature>/Common/`; code shared across features in `PMS.Application/Common/`. No `Commands/`, `Queries/` or `Handlers/` folders.
 
 **Dependency flow:** Api → Application → Domain ← Infrastructure → Domain  
 Controllers dispatch MediatR commands/queries only — no business logic in controllers.  
@@ -74,7 +76,7 @@ public/i18n/{en,ar}.json     Translations · e2e/ Playwright suite · scripts/ch
 
 Routing is in `app.routes.ts`. All authenticated routes are children of `ShellComponent` (sidebar + topbar layout). Routes use `loadComponent()` for lazy loading. Default route → `/dashboard`.
 
-**Current state:** Auth, products/categories, inventory, stores, the **POS** (scan, NgRx cart, checkout) and Settings → Taxes use the real API; dashboard, reports, customers, purchases, suppliers, pricing, returns, users and the rest of settings still read `StaticDataService` mock data. The **whole UI is localized (English + Arabic RTL)** — see below.
+**Current state:** Auth, products/categories, inventory, stores, the **POS** (scan, NgRx cart, checkout, split tender, printed receipt), **Sales history + void** and Settings → Taxes use the real API; dashboard, reports, customers, purchases, suppliers, pricing, returns, users and the rest of settings still read `StaticDataService` mock data. The **whole UI is localized (English + Arabic RTL)** — see below.
 
 ---
 
@@ -127,6 +129,8 @@ PMS is bilingual. **No feature is done until it is fully localized.** Full refer
 - Optimistic concurrency on `InventoryStock` (EF Core concurrency token)
 - Centralized exception middleware — never expose stack traces; return unified `ApiResponse<T>` whose errors carry **codes** (see Localization)
 - FluentValidation for all commands; Serilog + Seq for structured logging
+- **Thin handlers (SRP) — validation runs before the handler.** Every command/query that takes input has a FluentValidation validator, executed by the MediatR pipeline (`Common/Behaviors/ValidationBehavior`) before the handler. Anything decidable from the request alone (required, ranges, formats, cross-field checks like cash tendered ≥ amount, duplicates within the request) belongs in the validator with `.WithErrorCode(...)` + `.WithState(...)` params — never an `if … throw` in the handler. Handlers only enforce rules that need state (DB lookups, stock, uniqueness against other rows) via `BusinessRuleException`/`NotFoundException`.
+- **Pagination is centralized.** A paged query implements `IPagedQuery` (`Common/Pagination`), its validator derives from `PagedQueryValidator<T>` (page ≥ 1, pageSize 1–`Paging.MaxPageSize` = 200 → coded 400, never silently clamped), and its handler builds the filtered, **ordered** query and returns `IPaginator.PaginateAsync(...)`. Handlers never call `Count`/`Skip`/`Take` for paging or construct `PagedResult` themselves. **Every** list endpoint is paged — lookups too (stores, categories, stockable variants, product media); frontend pickers that need the whole set read it with `ApiService.getAll()`, which walks the pages.
 
 **Frontend:**
 - Standalone components only (no NgModules)
@@ -136,6 +140,13 @@ PMS is bilingual. **No feature is done until it is fully localized.** Full refer
 - Every screen localized (en/ar, RTL) — no hard-coded UI strings, locale pipes for all numbers/dates/money (see Localization)
 
 ---
+
+**No hard-coded values (both sides):** a tunable number or repeated literal is defined **once** as a named constant and referenced everywhere — never written inline (`int pageSize = 50`, `MaximumLength(200)`, `debounceTime(250)`, `maxlength="100"`, `!= "All"`). Changing it must mean editing one line. Where they live:
+- `PMS.Domain/Common/FieldLengths` — text lengths, used by **both** EF `HasMaxLength` and validators `MaximumLength` (they must never disagree); `DecimalPrecision` — `HasPrecision` + money rounding scale; `AuditReferenceTypes` — audit `ReferenceType` values.
+- `PMS.Application/Common/Pagination/Paging` — `FirstPage`, `DefaultPageSize`, per-list defaults, `MaxPageSize`; used as controller and query defaults. `Common/ListFilters` — the `"All"` filter sentinel (`ListFilters.IsSet`). Feature limits next to the feature (`SaleLimits`, `SaleVoiding.WindowHours`, `AccountRules`).
+- `PMS.SharedKernel/Settings` — `UploadLimits` (compile-time limits) and the `*Settings` classes (values that belong in configuration).
+- Frontend `src/app/core/config/app-constants.ts` — page sizes, input `maxlength`s, timings, POS quick-cash steps, money scale. Values that mirror a backend constant say so in a comment; change both together.
+- Exempt: 0/1 used as plain arithmetic or "non-negative" checks, HTTP status codes, CSS, translation text, and test data.
 
 ## Database Indexes (Critical for POS Performance)
 

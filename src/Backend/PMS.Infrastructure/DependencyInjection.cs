@@ -30,6 +30,7 @@ public static class DependencyInjection
 
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IReceiptNumberAllocator, ReceiptNumberAllocator>();
 
         services.AddSingleton(jwtSettings);
         services.AddScoped<IPasswordHasher, PasswordHasher>();

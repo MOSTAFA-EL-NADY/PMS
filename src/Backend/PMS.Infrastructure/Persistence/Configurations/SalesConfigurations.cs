@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PMS.Domain.Entities;
+using PMS.Domain.Common;
 
 namespace PMS.Infrastructure.Persistence.Configurations;
 
@@ -14,8 +15,8 @@ public class TaxRateConfiguration : IEntityTypeConfiguration<TaxRate>
     {
         b.ToTable("TaxRates");
         b.HasKey(x => x.Id);
-        b.Property(x => x.Name).IsRequired().HasMaxLength(100);
-        b.Property(x => x.RatePercent).HasPrecision(7, 4);
+        b.Property(x => x.Name).IsRequired().HasMaxLength(FieldLengths.TaxRateName);
+        b.Property(x => x.RatePercent).HasPrecision(DecimalPrecision.RateDigits, DecimalPrecision.RateScale);
         b.HasIndex(x => new { x.TenantID, x.Name }).IsUnique();
         // One default rate per tenant.
         b.HasIndex(x => x.TenantID).IsUnique().HasFilter("\"IsDefault\"");
@@ -29,10 +30,14 @@ public class SalesOrderConfiguration : IEntityTypeConfiguration<SalesOrder>
         b.ToTable("SalesOrders");
         b.HasKey(x => x.Id);
         b.Property(x => x.Status).HasConversion<int>();
-        b.Property(x => x.SubTotal).HasPrecision(18, 2);
-        b.Property(x => x.DiscountTotal).HasPrecision(18, 2);
-        b.Property(x => x.TaxTotal).HasPrecision(18, 2);
-        b.Property(x => x.TotalAmount).HasPrecision(18, 2);
+        b.Property(x => x.SubTotal).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
+        b.Property(x => x.DiscountTotal).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
+        b.Property(x => x.TaxTotal).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
+        b.Property(x => x.TotalAmount).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
+        b.Property(x => x.VoidReason).HasMaxLength(FieldLengths.VoidReason);
+        // xmin: two tills voiding the same sale at once — one wins, the other gets 409, so stock
+        // is never restored twice.
+        b.Property<uint>("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
 
         // Restrict: sales are financial records — stores/users are deactivated, never deleted.
         b.HasOne(x => x.Store).WithMany()
@@ -43,9 +48,16 @@ public class SalesOrderConfiguration : IEntityTypeConfiguration<SalesOrder>
             .HasForeignKey(x => new { x.TenantID, x.CashierUserId })
             .HasPrincipalKey(u => new { u.TenantID, u.Id })
             .OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.VoidedBy).WithMany()
+            .HasForeignKey(x => new { x.TenantID, x.VoidedByUserId })
+            .HasPrincipalKey(u => new { u.TenantID, u.Id })
+            .OnDelete(DeleteBehavior.Restrict);
 
-        b.HasIndex(x => new { x.TenantID, x.TransactionDateTime });
-        b.HasIndex(x => new { x.TenantID, x.StoreId });
+        // Receipt numbers are sequential per store and never repeat (see ReceiptNumberAllocator).
+        b.HasIndex(x => new { x.TenantID, x.StoreId, x.ReceiptNumber }).IsUnique();
+        // Sales history: newest first, for all stores or one store (also serves the Store FK).
+        b.HasIndex(x => new { x.TenantID, x.TransactionDateTime }).IsDescending(false, true);
+        b.HasIndex(x => new { x.TenantID, x.StoreId, x.TransactionDateTime }).IsDescending(false, false, true);
         b.HasIndex(x => new { x.TenantID, x.CustomerId });
     }
 }
@@ -56,13 +68,13 @@ public class SalesOrderLineConfiguration : IEntityTypeConfiguration<SalesOrderLi
     {
         b.ToTable("SalesOrderLines");
         b.HasKey(x => x.Id);
-        b.Property(x => x.ProductName).IsRequired().HasMaxLength(200);
-        b.Property(x => x.Sku).IsRequired().HasMaxLength(64);
-        b.Property(x => x.UnitPrice).HasPrecision(18, 4);
-        b.Property(x => x.LineDiscount).HasPrecision(18, 2);
-        b.Property(x => x.TaxRatePercent).HasPrecision(7, 4);
-        b.Property(x => x.TaxAmount).HasPrecision(18, 2);
-        b.Property(x => x.LineTotal).HasPrecision(18, 2);
+        b.Property(x => x.ProductName).IsRequired().HasMaxLength(FieldLengths.ProductName);
+        b.Property(x => x.Sku).IsRequired().HasMaxLength(FieldLengths.Sku);
+        b.Property(x => x.UnitPrice).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.PriceScale);
+        b.Property(x => x.LineDiscount).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
+        b.Property(x => x.TaxRatePercent).HasPrecision(DecimalPrecision.RateDigits, DecimalPrecision.RateScale);
+        b.Property(x => x.TaxAmount).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
+        b.Property(x => x.LineTotal).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
 
         b.HasOne(x => x.Order).WithMany(o => o.Lines)
             .HasForeignKey(x => new { x.TenantID, x.OrderId })
@@ -91,9 +103,9 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         b.ToTable("Payments");
         b.HasKey(x => x.Id);
         b.Property(x => x.Method).HasConversion<int>();
-        b.Property(x => x.Amount).HasPrecision(18, 2);
-        b.Property(x => x.TenderedAmount).HasPrecision(18, 2);
-        b.Property(x => x.Reference).HasMaxLength(100);
+        b.Property(x => x.Amount).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
+        b.Property(x => x.TenderedAmount).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
+        b.Property(x => x.Reference).HasMaxLength(FieldLengths.PaymentReference);
 
         b.HasOne(x => x.Order).WithMany(o => o.Payments)
             .HasForeignKey(x => new { x.TenantID, x.OrderId })

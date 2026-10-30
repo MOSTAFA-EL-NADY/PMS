@@ -13,6 +13,9 @@ export default defineConfig({
   // Specs share a dev database and build on each other's tenants only within a file.
   fullyParallel: false,
   workers: 1,
+  // CI starts the API and dev server cold; one retry absorbs first-load timing, and the report
+  // still marks the test "flaky" so it stays visible.
+  retries: process.env['CI'] ? 1 : 0,
   timeout: 90_000,
   expect: { timeout: 10_000 },
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'e2e-report' }]],

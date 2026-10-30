@@ -9,6 +9,7 @@ import {
   ProductMedia,
   SaveProductRequest,
 } from '../models/catalog.models';
+import { PAGE_SIZES } from '../config/app-constants';
 
 @Injectable({ providedIn: 'root' })
 export class ProductsApi {
@@ -21,7 +22,7 @@ export class ProductsApi {
       category: opts.category,
       status: opts.status,
       page: opts.page ?? 1,
-      pageSize: opts.pageSize ?? 100,
+      pageSize: opts.pageSize ?? PAGE_SIZES.products,
     });
   }
 
@@ -42,7 +43,7 @@ export class ProductsApi {
   }
 
   media(productId: string): Observable<ProductMedia[]> {
-    return this.api.get<ProductMedia[]>(`product/${productId}/media`);
+    return this.api.getAll<ProductMedia>(`product/${productId}/media`);
   }
 
   uploadMedia(productId: string, file: File): Observable<ProductMedia> {
@@ -65,7 +66,7 @@ export class CategoriesApi {
   private api = inject(ApiService);
 
   list(): Observable<CategoryDto[]> {
-    return this.api.get<CategoryDto[]>('category');
+    return this.api.getAll<CategoryDto>('category');
   }
 
   create(name: string): Observable<string> {

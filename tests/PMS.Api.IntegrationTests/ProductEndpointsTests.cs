@@ -125,8 +125,8 @@ public class ProductEndpointsTests : IClassFixture<CustomWebApplicationFactory>
         var (client, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
         await client.PostAsJsonAsync("/api/category", new { name = "Trousers" });
 
-        var category = (await client.GetFromJsonAsync<ApiResponse<List<CategoryDto>>>("/api/category"))!
-            .Data!.Single(c => c.Name == "Trousers");
+        var category = (await client.GetFromJsonAsync<ApiResponse<PagedResult<CategoryDto>>>("/api/category"))!
+            .Data!.Items.Single(c => c.Name == "Trousers");
         await client.PostAsJsonAsync($"/api/category/{category.Id}/attributes", new { key = "size", label = "Size" });
         await client.PostAsJsonAsync($"/api/category/{category.Id}/attributes", new { key = "type", label = "Type" });
         await client.PostAsJsonAsync($"/api/category/{category.Id}/attributes", new { key = "color", label = "Color" });
@@ -253,8 +253,8 @@ public class ProductEndpointsTests : IClassFixture<CustomWebApplicationFactory>
         var (client, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
         await client.PostAsJsonAsync("/api/category", new { name = "Tees" });
 
-        var category = (await client.GetFromJsonAsync<ApiResponse<List<CategoryDto>>>("/api/category"))!
-            .Data!.Single(c => c.Name == "Tees");
+        var category = (await client.GetFromJsonAsync<ApiResponse<PagedResult<CategoryDto>>>("/api/category"))!
+            .Data!.Items.Single(c => c.Name == "Tees");
         await client.PostAsJsonAsync($"/api/category/{category.Id}/attributes", new { key = "size", label = "Size" });
         await client.PostAsJsonAsync($"/api/category/{category.Id}/attributes", new { key = "color", label = "Color" });
 
@@ -294,8 +294,7 @@ public class ProductEndpointsTests : IClassFixture<CustomWebApplicationFactory>
         // The assertions above are NOT enough on their own: with the bug, each variant gets its
         // own duplicate ProductAttributeValue row and the projection still reads back "S"/"White".
         // The real symptom is the row count — 4 distinct values (S, M, White, Black), not 8.
-        // (The unique index that catches this in PostgreSQL is not enforced by EF InMemory,
-        //  which is why this has to be asserted explicitly.)
+        // (The unique index would also reject it in PostgreSQL; asserted here so the intent is explicit.)
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var valueNames = await db.ProductAttributeValues
@@ -336,9 +335,9 @@ public class ProductEndpointsTests : IClassFixture<CustomWebApplicationFactory>
         await clientA.PostAsJsonAsync("/api/category", new { name = "OnlyA" });
 
         var (clientB, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
-        var bCategories = await clientB.GetFromJsonAsync<ApiResponse<List<CategoryDto>>>("/api/category");
+        var bCategories = await clientB.GetFromJsonAsync<ApiResponse<PagedResult<CategoryDto>>>("/api/category");
 
         Assert.NotNull(bCategories);
-        Assert.DoesNotContain(bCategories!.Data!, c => c.Name == "OnlyA");
+        Assert.DoesNotContain(bCategories!.Data!.Items, c => c.Name == "OnlyA");
     }
 }

@@ -12,12 +12,10 @@ public class UnitOfWork : IUnitOfWork
 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => _db.SaveChangesAsync(cancellationToken);
 
+    public void DiscardChanges() => _db.ChangeTracker.Clear();
+
     public async Task<T> ExecuteInTransactionAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken = default)
     {
-        // The InMemory provider (integration tests) has no transactions and throws on Begin.
-        if (!_db.Database.IsRelational())
-            return await work(cancellationToken);
-
         // Via the execution strategy so this keeps working if connection retries are enabled later.
         var strategy = _db.Database.CreateExecutionStrategy();
         return await strategy.ExecuteAsync(async ct =>

@@ -1,11 +1,11 @@
 ---
 tags: [feature, pos, checkout]
-status: not-started-backend
+status: done
 ---
 
 # POS & Checkout
 
-**Status: 🟢 core sale flow done end to end (steps 1–3)** — scan/search, NgRx cart, taxed checkout and success screen on the real API. Not built yet: receipt print view, void, discounts, offline mode. `features/pos/pos.component.ts` reads from `StaticDataService`. This is the highest-priority gap — POS is the product's primary value prop and is supposed to load first (see [[Frontend Architecture]]).
+**Status: 🟢 POS stage done (steps 1–4)** — scan/search, NgRx cart, taxed checkout with split tender, English printed receipt, sales history and void, all on the real API. Belongs to other modules, not built: discounts/promos ([[Pricing, Discounts & Promotions]]), hold/park (needs `Reserved`), email/SMS receipts, payment gateway, customer on a sale ([[CRM & Loyalty]]), offline mode ([[Offline Sync]] — backend `POST /api/pos/sync` done, frontend queue not).
 
 ## Spec (from `docs/PMS Rules.md`, `product_management_user_flow.md`)
 Fast, intuitive checkout: barcode/SKU scan (with variant-selection modal when needed) → cart with qty +/- → optional discount/promo → payment (cash/card/wallet, large buttons) → PAID + Sale ID → digital receipt (email/SMS). See [[Core User Flows]] Flow 1 for the full step table.
@@ -37,7 +37,7 @@ Offline: if connectivity drops mid-transaction, POS stays functional, sale is fl
   - `SalesOrder.CustomerId` is a nullable column with **no FK yet** (Customers table comes with CRM).
   - **Payment method is a fixed code enum** `PaymentMethod { Cash, Card, Wallet }` on `Payments.Method` — **no `PaymentMethods` table** (product decision, 2026-10-03). `Payment.TenderedAmount` (cash handed over) and `Reference` (card/wallet terminal id).
   - `OrderStatus` now `Completed, PendingSync, Returned, PartiallyReturned, Voided` (append-only to keep stored ints stable).
-- **Endpoints** (`PosController`, `[Authorize]`, handlers in `Features/SalesAndPos/Queries/`):
+- **Endpoints** (`PosController`, `[Authorize]`, one folder per use case under `Features/SalesAndPos/` (`ScanPosItem/`, `SearchPosItems/`, …)):
   - `GET /api/pos/items/scan?storeId&code` — exact barcode, or case-insensitive SKU (barcode wins). 404 `POS.ITEM_NOT_FOUND` (param `code`).
   - `GET /api/pos/items?storeId&search&category&page&pageSize` — paged grid; search by name (any language), SKU or barcode.
   - Both return `PosItemDto` with **stock at that store** (`onHand`, `stockStatus` code `in-stock`/`low`/`out` — same thresholds as inventory) and attribute values. Only **sellable** items: active variant of an active, non-draft product (`PosItemProjection.Sellable`). Inactive or other-tenant store → 404 `STORE.NOT_FOUND`.
@@ -49,10 +49,11 @@ Offline: if connectivity drops mid-transaction, POS stays functional, sale is fl
   - prices from the variant's `SellingPrice` and tax from the default rate — **never from the client** (request has only variant ids, quantities, payments)
   - duplicate cart lines are merged; only sellable items (`SALE.ITEM_NOT_SELLABLE` otherwise)
   - stock checked and decremented at the store (`SALE.INSUFFICIENT_STOCK` with `sku/available/requested`), one `InventoryAuditLog` `Sale` row per line (`ReferenceType = "SalesOrder"`, `UserId` = cashier)
+  - the rules live on the entities: `SalesOrder.AddLine/AddPayment/EnsureFullyPaid/Void` keep totals and status consistent; `InventoryStock.Remove/Add/Adjust/RemoveAllowingShortfall` enforce stock rules and **return the audit row** for each movement (see [[Backend Architecture]])
   - payments: method codes `cash`/`card`/`wallet` (`PAYMENT.INVALID_METHOD`), split tender, must equal the total exactly (`PAYMENT.AMOUNT_MISMATCH` with `expected/paid`), cash `tenderedAmount` ≥ amount (`PAYMENT.TENDER_TOO_LOW`) → change; tendered only for cash (`PAYMENT.TENDER_NOT_CASH`); `PAYMENT.REQUIRED`, `SALE.EMPTY_CART`
   - **idempotent**: an optional client `id`; resending the same id returns the original order (safe retries; offline sync later)
   - **concurrency:** two tills selling the last units → losers get **409 `COMMON.CONCURRENCY_CONFLICT`** (xmin). Verified on Postgres: 8 simultaneous sales of 3 units → exactly 3 sold, 5 × 409, stock 0, no oversell. **The POS UI must retry a 409 once with the same order id.**
-- **`GET /api/pos/orders/{id}`** — receipt data (`SalesOrderDto`: lines with snapshots, payments with change, `changeDue`, status code, short `number` = first 8 hex of the id since offline devices can't use a server counter). 404 `SALE.NOT_FOUND`.
+- **`GET /api/pos/orders/{id}`** — receipt data (`SalesOrderDto`: lines with snapshots, payments with change, `changeDue`, status code, `number` = the **receipt number**: sequential per store (`SalesOrders.ReceiptNumber`, unique per tenant+store), taken from `Stores.LastReceiptNumber` with one atomic `UPDATE … RETURNING` inside the sale's transaction (`IReceiptNumberAllocator`) — the store row stays locked until commit, so receipt numbering serializes per store. Offline sales get theirs at sync. History search: `#42` = receipt 42 only; a bare number matches the receipt number or a product/SKU containing it. Migration `ReceiptNumbersAndOfflineSync` backfilled existing sales in date order per store). 404 `SALE.NOT_FOUND`.
 - Discounts are **not** applied yet (`DiscountTotal = 0`) — they arrive with [[Pricing, Discounts & Promotions]].
 - Tests: `CheckoutEndpointsTests` (9) + Postgres smoke/race tests. 69 backend tests passing.
 
@@ -73,9 +74,20 @@ Offline: if connectivity drops mid-transaction, POS stays functional, sale is fl
 - Data text uses `unicode-bidi: plaintext` + page-direction alignment so English names read correctly inside Arabic tiles (and vice versa).
 - Root cause of the old "cart not visible" bug: the flex catalog column had no `min-width: 0`, so the non-wrapping row of 13 category pills widened it past the viewport.
 
+## Step 4 — ✅ done (2026-10-30): sales history, receipt, void, split tender
+- **`GET /api/pos/orders`** (`GetSalesOrdersQuery`) — paged, newest first; filters `storeId`, `status` (code, case-insensitive; unknown ignored), `from`/`to` (UTC); `search` = order-number prefix **or** product name/SKU on any line (any language). Returns `SalesOrderSummaryDto` (number, store, cashier, item count, total, distinct payment method codes, `voidableUntil`).
+- **`POST /api/pos/orders/{id}/void`** (`VoidSaleCommand`, body `{ reason }`) — **one explicit transaction**: every line's quantity back to the store's `InventoryStock`, one `InventoryAuditLog` row per line with the new **`Void`** type (`ReferenceType = "SalesOrder"`), order kept with status `Voided` + `VoidedAt/VoidedByUserId/VoidReason`. `xmin` on `SalesOrders` → concurrent voids get 409, never a double restock.
+  - **Rules:** only `Completed` sales (`SALE.NOT_VOIDABLE`, param `status`); only within **24 hours** of the sale (`SALE.VOID_WINDOW_EXPIRED`, param `hours`) — later corrections are returns; reason required (≤200, any language); 404 `SALE.NOT_FOUND` incl. other tenants.
+  - **Why 24h, not "same business day":** tenants have no time zone, so the server can't tell where a business day ends. `SaleVoiding.WindowHours` is the one place to change it; switch to a business-day rule once `Tenants.TimeZone` exists.
+  - **Any signed-in user can void** — there are no permission checks yet ([[Multi-Store & RBAC]]). No money moves: the cashier hands cash back / reverses the card manually (no gateway).
+  - `SalesOrderDto` now carries `voidableUntil`, `voidedAt`, `voidedBy`, `voidReason`.
+- **Frontend `/sales`** (`features/sales/`, sidebar under POS) — filters (search, period today/7d/30d/all, store, status), prev/next paging, detail dialog (lines, totals, payments, void banner), **Print receipt**, **Void sale** with a required reason (only shown while `voidableUntil` is set).
+- **Printed receipt** (`features/pos/receipt/`) — English-only by decision; hidden on screen, printed through a throwaway iframe with an 80 mm light stylesheet (independent of the dark theme and RTL page). Print from the POS success screen or any sale in history; voided sales print `*** VOIDED ***` with the reason.
+- **Split tender in the POS** — enter less than what's left and "Add" it as a partial payment, then pay the rest with another method (card/wallet amount defaults to the remainder). Partial payments can be removed before completing.
+- Tests: `SalesHistoryAndVoidTests` (4) → 73 backend tests (20 unit + 53 integration). Playwright: features spec does a split sale (cash + card), checks the English receipt, searches history, voids a sale with an Arabic reason and checks stock; localization audit covers `/sales`, sale detail, void form, voided sale and the split-tender dialog → 16 e2e tests passing. The order-number prefix search (`Id::text LIKE`) and the migration run against real PostgreSQL in e2e; integration tests now run on real PostgreSQL, and `ConcurrentTills_NeverOversell` fires 6 simultaneous checkouts at 3 units (xmin → 409 / insufficient stock, stock never negative). Concurrent voids still have no dedicated test.
+
 ## Next steps
-4. Receipt (English-only print view) and void.
-5. Tests: backend + Playwright POS flow with Arabic data.
+- POS stage complete. Follow-ups live in other modules: [[Returns & Refunds]] (after the void window), [[Pricing, Discounts & Promotions]], [[Offline Sync]].
 
 ## Localization
 The mock POS screen is already fully en/ar (cart, totals, payment modal, success screen). When the real POS is built, follow the [[Localization]] checklist, plus:

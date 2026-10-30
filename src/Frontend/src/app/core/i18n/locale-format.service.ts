@@ -88,21 +88,31 @@ export class LocaleFormatService {
     return this.numberFormatter({ style: 'currency', currency }).format(value);
   }
 
-  private dateFormatter(style: DateStyle): Intl.DateTimeFormat {
-    const key = `d|${this.locale}|${style}`;
+  // Printed receipts are English-only (product decision), whatever the cashier's UI language.
+
+  receiptMoney(value: number): string {
+    return this.numberFormatter({ style: 'currency', currency: this.currency }, INTL_LOCALES.en).format(value);
+  }
+
+  receiptDate(value: string): string {
+    return this.dateFormatter('dateTime', INTL_LOCALES.en).format(new Date(value));
+  }
+
+  private dateFormatter(style: DateStyle, locale = this.locale): Intl.DateTimeFormat {
+    const key = `d|${locale}|${style}`;
     let formatter = this.cache.get(key) as Intl.DateTimeFormat | undefined;
     if (!formatter) {
-      formatter = new Intl.DateTimeFormat(this.locale, DATE_OPTIONS[style]);
+      formatter = new Intl.DateTimeFormat(locale, DATE_OPTIONS[style]);
       this.cache.set(key, formatter);
     }
     return formatter;
   }
 
-  private numberFormatter(options: Intl.NumberFormatOptions): Intl.NumberFormat {
-    const key = `n|${this.locale}|${JSON.stringify(options)}`;
+  private numberFormatter(options: Intl.NumberFormatOptions, locale = this.locale): Intl.NumberFormat {
+    const key = `n|${locale}|${JSON.stringify(options)}`;
     let formatter = this.cache.get(key) as Intl.NumberFormat | undefined;
     if (!formatter) {
-      formatter = new Intl.NumberFormat(this.locale, options);
+      formatter = new Intl.NumberFormat(locale, options);
       this.cache.set(key, formatter);
     }
     return formatter;

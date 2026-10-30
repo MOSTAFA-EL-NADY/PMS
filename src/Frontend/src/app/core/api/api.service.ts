@@ -1,7 +1,9 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, OperatorFunction, catchError, map, throwError } from 'rxjs';
+import { Observable, OperatorFunction, catchError, forkJoin, map, of, switchMap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { PagedResult } from '../models/catalog.models';
+import { PAGE_SIZES } from '../config/app-constants';
 
 /**
  * One backend failure. `code` is a translation key (e.g. `PRODUCT.SKU_TAKEN`) resolved in the UI
@@ -48,6 +50,21 @@ export class ApiService {
     return this.http
       .get<ApiResponse<T>>(this.url(path), { params: this.toParams(params) })
       .pipe(this.handle<T>());
+  }
+
+  /**
+   * Every item of a paged list endpoint, for pickers that need the whole set (stores, categories…).
+   * Every list on the API is paged (max 200 per page), so this reads page 1, then any remaining
+   * pages in parallel, and concatenates them in order.
+   */
+  getAll<T>(path: string, params?: Record<string, string | number | boolean | undefined>): Observable<T[]> {
+    const page = (n: number) => this.get<PagedResult<T>>(path, { ...params, page: n, pageSize: PAGE_SIZES.max });
+    return page(1).pipe(
+      switchMap(first => first.totalPages <= 1
+        ? of(first.items)
+        : forkJoin(Array.from({ length: first.totalPages - 1 }, (_, i) => page(i + 2))).pipe(
+            map(rest => [first.items, ...rest.map(r => r.items)].flat()))),
+    );
   }
 
   post<T>(path: string, body: unknown): Observable<T> {

@@ -304,7 +304,7 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
 
     const success = page.locator('.success-screen');
     await expect(success).toContainText(ar('pos.success'));
-    await expect(success.locator('.success-order')).toHaveText(/[0-9A-F]{8}/);
+    await expect(success.locator('.success-order')).toHaveText(/\d+/);
     await expect(success).toContainText('342.00');
     await expect(success.locator('.success-change')).toContainText('58.00');
     await page.getByRole('button', { name: ar('pos.newTransaction') }).click();
@@ -313,6 +313,75 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     // Stock went down at the store: the grid now shows 33.
     await scanBar.fill('تيشيرت');
     await expect(page.locator('.product-tile:not(.out)', { hasText: product }).first().locator('.tile-stock')).toHaveText('33');
+  });
+
+  test('POS: split payment, English receipt, sales history and void', async () => {
+    const scanBar = page.getByPlaceholder(ar('pos.scanPlaceholder'));
+    await scanBar.fill(stockedSku);
+    await scanBar.press('Enter');
+    await expect(page.locator('.cart-item')).toHaveCount(1);
+
+    // 150 + 14% = 171.00: 100 cash, the rest by card.
+    await page.keyboard.press('F4');
+    await page.locator('.cash-input').fill('100');
+    await expect(page.locator('.split-hint')).toContainText('71.00');
+    await page.getByRole('button', { name: ar('pos.split.add', { amount: '' }).trim() }).click();
+    await expect(page.locator('.applied-payment')).toHaveCount(1);
+    await expect(page.locator('.remaining-due')).toContainText('71.00');
+    await page.getByRole('radio', { name: ar('sales.payment.card') }).click();
+    await page.getByLabel(ar('pos.reference')).fill('AUTH-77');
+    await page.getByRole('button', { name: ar('pos.completeSale') }).click();
+
+    const success = page.locator('.success-screen');
+    await expect(success).toContainText(ar('pos.success'));
+    await expect(success).toContainText('171.00');
+    // Arabic shows "طلب رقم 2" (no "#"); receipts and the history list show "#2".
+    const splitNumber = '#' + (await success.locator('.success-order').innerText()).match(/\d+/)![0];
+
+    // The printed receipt is English whatever the UI language; product names print as entered.
+    const receipt = success.locator('.receipt-print');
+    await expect(receipt).toHaveAttribute('lang', 'en');
+    await expect(receipt).toContainText(splitNumber);
+    await expect(receipt).toContainText(product);
+    for (const text of ['Receipt', 'Cashier', 'TOTAL', 'Cash', 'Card (AUTH-77)', '171.00', 'Thank you']) {
+      await expect(receipt).toContainText(text);
+    }
+    await page.getByRole('button', { name: ar('pos.printReceipt') }).click();
+    await page.getByRole('button', { name: ar('pos.newTransaction') }).click();
+
+    // Sales history: today's two sales, newest first, searchable by Arabic product name.
+    await page.getByRole('link', { name: ar('nav.sales') }).click();
+    await expect(page.getByRole('heading', { name: ar('sales.history.title') })).toBeVisible();
+    await expect(rows(page)).toHaveCount(2);
+    await expect(rows(page).first()).toContainText(splitNumber);
+    await expect(rows(page).first()).toContainText(`${ar('sales.payment.cash')} · ${ar('sales.payment.card')}`);
+    // "#n" matches that receipt number only.
+    await page.getByPlaceholder(ar('sales.history.searchPlaceholder')).fill(splitNumber);
+    await expect(rows(page)).toHaveCount(1);
+    await page.getByPlaceholder(ar('sales.history.searchPlaceholder')).fill('قطن');
+    await expect(rows(page)).toHaveCount(2);
+
+    // Void the earlier 342.00 cash sale (2 units): a reason is required, then stock goes back.
+    const cashSale = rows(page).filter({ hasText: '342.00' });
+    await cashSale.click();
+    await expect(modal(page)).toContainText(product);
+    await page.getByRole('button', { name: ar('sales.void.action') }).click();
+    await page.getByRole('button', { name: ar('sales.void.confirm') }).click();
+    await expect(modal(page).getByRole('alert')).toHaveText(ar('sales.void.reasonRequired'));
+    await page.getByLabel(ar('sales.void.reason')).fill('العميل غيّر رأيه');
+    await page.getByRole('button', { name: ar('sales.void.confirm') }).click();
+
+    await expect(modal(page).locator('.void-banner')).toContainText(ar('sales.void.voidedBanner'));
+    await expect(modal(page).locator('.void-banner')).toContainText('العميل غيّر رأيه');
+    await expect(page.getByRole('button', { name: ar('sales.void.action') })).toHaveCount(0);
+    await expect(modal(page).locator('.receipt-print')).toContainText('*** VOIDED ***');
+    await page.locator('.modal-close').click();
+    await expect(cashSale.locator('.badge')).toHaveText(ar('sales.status.Voided'));
+
+    // 35 stocked − 2 − 1 sold + 2 voided = 34.
+    await page.getByRole('link', { name: ar('nav.pos') }).click();
+    await page.getByPlaceholder(ar('pos.scanPlaceholder')).fill('تيشيرت');
+    await expect(page.locator('.product-tile:not(.out)', { hasText: product }).first().locator('.tile-stock')).toHaveText('34');
   });
 
   test('switching to English is saved per user; data stays as entered', async () => {

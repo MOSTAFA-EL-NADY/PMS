@@ -1,10 +1,14 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using PMS.Application.Features.ProductManagement.Commands;
-using PMS.Application.Features.ProductManagement.Queries;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
+using PMS.Application.Common.Pagination;
+using PMS.Application.Features.ProductManagement.AddAttribute;
+using PMS.Application.Features.ProductManagement.CreateCategory;
+using PMS.Application.Features.ProductManagement.DeleteCategory;
+using PMS.Application.Features.ProductManagement.GetCategories;
+using PMS.Application.Features.ProductManagement.RemoveAttribute;
 
 namespace PMS.Api.Controllers;
 
@@ -21,8 +25,9 @@ public class CategoryController : ControllerBase
     public CategoryController(ISender sender) => _sender = sender;
 
     [HttpGet]
-    public async Task<ActionResult<ApiResponse<List<CategoryDto>>>> Get(CancellationToken ct)
-        => Ok(ApiResponse<List<CategoryDto>>.Ok(await _sender.Send(new GetCategoriesQuery(), ct)));
+    public async Task<ActionResult<ApiResponse<PagedResult<CategoryDto>>>> Get(
+        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<CategoryDto>>.Ok(await _sender.Send(new GetCategoriesQuery(page, pageSize), ct)));
 
     [HttpPost]
     public async Task<ActionResult<ApiResponse<Guid>>> Create([FromBody] CreateCategoryRequest request, CancellationToken ct)

@@ -16,30 +16,42 @@ Controllers, currently:
 - `InventoryController` — `GET /` (paged list), `GET /stockable`, `POST /adjust`, `POST /transfer`
 - `StoreController` — store listing
 - `UserController`, `ReportController` — **stub/minimal**, no real logic yet
-- `PosController` — `GET /api/pos/items/scan`, `GET /api/pos/items`, `POST /api/pos/checkout`, `GET /api/pos/orders/{id}` — see [[POS & Checkout]]
+- `PosController` — `GET /api/pos/items/scan`, `GET /api/pos/items`, `POST /api/pos/checkout`, `GET /api/pos/orders` (paged sales history), `GET /api/pos/orders/{id}`, `POST /api/pos/orders/{id}/void` — see [[POS & Checkout]]
 - `TaxRateController` — `GET`/`PUT /api/tax-rate/default` (the tenant's single default rate)
 - `Extensions/ClaimsPrincipalExtensions.GetUserId()` — signed-in user id from the JWT (used by Auth and Pos controllers)
-- **Explicit transactions:** `IUnitOfWork.ExecuteInTransactionAsync(work)` — real transaction on PostgreSQL (via the execution strategy), pass-through on InMemory. Use it for Sales, Returns and Stock Adjustments
+- **Explicit transactions:** `IUnitOfWork.ExecuteInTransactionAsync(work)` — real transaction on PostgreSQL (via the execution strategy). Use it for Sales, Returns and Stock Adjustments
 
 Also: `ProgramDiExtensions.cs` (DI wiring), `Middleware/ExceptionHandlingMiddleware.cs` (centralized exception handling → unified `ApiResponse<T>`), `Services/HttpTenantContext.cs` (resolves tenant from the HTTP/JWT context).
 
 ### PMS.Application — CQRS via MediatR
-Feature folders under `Features/`, each with `Commands/`, `Queries/`, and validators alongside commands:
-- `ProductManagement/Products/` — Create/Update/Delete commands, GetProducts/GetProductById queries
-- `ProductManagement/Categories/` — Create/Delete category, Add/RemoveAttribute commands, GetCategories query
-- `Identity/` — RegisterTenantCommand, LoginCommand, GetCurrentUserQuery
-- `InventoryControl/` — AdjustStockCommand, CreateStockTransferCommand, GetInventoryQuery, GetStockableVariantsQuery
-- `Organization/` — GetStoresQuery
+**One folder per use case** (vertical slices, since 2026-10-30): `Features/<Feature>/<UseCase>/` holds that use case's command/query, handler, validator and any helper only it uses; namespace = folder. Shared code: `Features/<Feature>/Common/`. (Replaced the old `Commands/`/`Queries/` folders and `ProductManagement/{Products,Categories}` split.)
+- `Identity/` — `Login`, `RegisterTenant` (+ `AccountRules`), `UpdateMyPreferences`, `GetCurrentUser`
+- `Organization/` — `CreateStore`, `UpdateStore`, `GetStores`
+- `ProductManagement/` — `CreateCategory`, `DeleteCategory`, `AddAttribute`, `RemoveAttribute`, `GetCategories`, `CreateProduct`, `UpdateProduct`, `DeleteProduct`, `GetProducts`, `GetProductById`, `UploadProductMedia`, `DeleteProductMedia`, `SetPrimaryProductMedia`, `GetProductMedia`; `Common/` (`AttributeKey`, `ProductVariantSynchronizer`, `SaveProductRequestValidator`)
+- `InventoryControl/` — `AdjustStock`, `CreateStockTransfer`, `SetReorderPoint`, `GetInventory`, `GetStockTransfers`, `GetStockableVariants`; `Common/StockStatusCodes`
+- `SalesAndPos/` — `Checkout`, `VoidSale`, `SetDefaultTaxRate`, `GetDefaultTaxRate`, `GetSalesOrder`, `GetSalesOrders`, `ScanPosItem`, `SearchPosItems`; `Common/` (projections, `SaleMath`, `SaleVoiding`, `SaleLimits`, `PaymentMethodCodes`, `PosStores`)
 
-Cross-cutting: `Common/Behaviors/ValidationBehavior.cs` (FluentValidation pipeline behavior for MediatR), `Common/Interfaces/` (`ITenantContext`, `IGenericRepository`), `Interfaces/IUnitOfWork.cs`.
+Cross-cutting: `Common/Behaviors/ValidationBehavior.cs` (FluentValidation pipeline behavior for MediatR), `Common/Pagination/` (`IPagedQuery`, `PagedQueryValidator<T>`, `IPaginator`/`Paginator`, `Paging.MaxPageSize = 200`), `Common/Interfaces/` (`ITenantContext`, `IGenericRepository`), `Interfaces/IUnitOfWork.cs`.
 
-Feature folders described in the docs but **not yet present in code**: `SalesAndPos`, dedicated `Reporting`/`CRM`/`Purchase` feature folders.
+**Thin handlers (rule since 2026-10-30, also in CLAUDE.md):**
+- *Validation before the handler* — every request with input has a validator; `ValidationBehavior` runs it before the handler. Checks decidable from the request alone live there (incl. cross-field ones: cash tendered ≥ amount, duplicate SKU/barcode within one product request, attribute key that normalizes to nothing). Handlers only throw for state-dependent rules (not found, SKU taken by another product, insufficient stock, void window…).
+- *Centralized pagination* — paged queries implement `IPagedQuery`; their validators derive from `PagedQueryValidator<T>` (bad page/pageSize → 400 `VALIDATION.GREATER_THAN_OR_EQUAL`/`VALIDATION.BETWEEN`, no more silent clamping); handlers return `IPaginator.PaginateAsync(orderedQuery, request[, load], ct)`. The `load` overload covers custom projections/in-memory mapping (e.g. `ToPosItemsAsync`). Used by **every list query**: `GetProducts`, `GetInventory`, `GetStockTransfers`, `SearchPosItems`, `GetSalesOrders`, `GetStores`, `GetCategories`, `GetStockableVariants`, `GetProductMedia` (the last four returned plain lists until 2026-10-30; `GET /api/store`, `/api/category`, `/api/inventory/stockable`, `/api/product/{id}/media` now take `page`/`pageSize`, default 50, and return `PagedResult`).
+- *No hard-coded values* (rule since 2026-10-30, also in CLAUDE.md) — `Domain/Common/FieldLengths` (shared by EF `HasMaxLength` and validators, so DB and validation can't disagree; also closed gaps: attribute key/label, adjust reason, transfer notes, register full name/store name/email now validated), `Domain/Common/DecimalPrecision` (`HasPrecision` + `MoneyMath` rounding), `Domain/Common/AuditReferenceTypes`, `Application/Common/Pagination/Paging` (controller + query defaults), `Application/Common/ListFilters` (`"All"` sentinel), `SaleLimits`, `AccountRules`, `SharedKernel/Settings/UploadLimits`, `JwtSettings.ClockSkewMinutes`. Swapping the literals changed no column (an empty throwaway migration confirmed it). Leftover: `Domain/Entities/User.PreferredLanguage` still defaults to `"en"` because Domain can't reference `SupportedLanguages` (SharedKernel).
+- Known leftover: `ProductController.UploadMedia` still returns `MEDIA.FILE_MISSING` itself when the multipart has no file part (a binding concern — there is no command to validate without a file).
+
+Feature folders described in the docs but **not yet present in code**: dedicated `Reporting`/`CRM`/`Purchase` feature folders.
 
 ### PMS.Domain — entities, enums, value objects
 Key entities (all inherit `AuditableEntity` + implement `ITenantScoped`, all use **Guid PKs** — see note below): `Tenant`, `Store`, `User`, `Role`, `Category`, `ProductAttribute`, `ProductAttributeValue`, `Product`, `ProductVariant`, `VariantAttributeMap`, `ProductMedia`, `InventoryStock`, `InventoryAuditLog`.
 
 - `ITenantScoped` — interface marking `TenantID` property, used by the global query filter and the save-changes interceptor
-- `AuditableEntity` (`Domain/Common/`) — base class, presumably `CreatedAt`/`UpdatedAt`
+- `AuditableEntity` (`Domain/Common/`) — base class: `Id` (UUIDv7), `CreatedAt`/`UpdatedAt`
+- **Domain behavior (since 2026-10-30)** — the sale and stock invariants live on the entities, not in handlers:
+  - `SalesOrder.AddLine/AddPayment/EnsureFullyPaid/Void/VoidableUntil` (+ `VoidWindowHours`) — totals always follow the lines, tenders must match the total, void only Completed sales inside the window
+  - `InventoryStock.Add/Remove/RemoveAllowingShortfall/Adjust` (+ `Open`, `DefaultReorderPoint`) — each takes a `StockMovement` (type, reference, user, time, reason) and **returns the `InventoryAuditLog` row** with the balance after, so no movement goes unaudited
+  - `MoneyMath` (`Domain/Common`, was `SaleMath`) — currency rounding + tax
+  - Violations throw `DomainException(code, devMessage, params)` with an `ErrorCodes` value → the exception middleware returns **400** like `BusinessRuleException`. Domain therefore references **SharedKernel** (codes only).
+  - Handlers still do what needs the database (lookups, the receipt counter, which-item-is-short messages). Entities keep public setters (EF, seeder and tests use initializers) — the methods are the supported path, not yet enforced by private setters. Unit-tested in `tests/PMS.Application.UnitTests/Domain`.
 - Enums: `OrderStatus`, `ProductStatus`, `InventoryTransactionType`
 - ValueObjects: `Money` (present); `DiscountRule` described in docs but not yet in code
 

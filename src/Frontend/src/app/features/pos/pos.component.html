@@ -132,13 +132,30 @@
             <div class="modal-title">{{ t('pos.payment') }}</div>
             <div style="font-size:13px;color:var(--text-muted)">{{ t('pos.totalDue') }}</div>
             <div style="font-size:28px;font-weight:700;font-variant-numeric:tabular-nums">{{ cart.total() | money }}</div>
+            @if (payments().length) {
+              <div class="remaining-due">{{ t('pos.split.remaining') }} <strong>{{ remaining | money }}</strong></div>
+            }
           </div>
           <button class="modal-close" (click)="closePayment()" [disabled]="completing()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </div>
         <div class="modal-body">
+          @if (payments().length) {
+            <ul class="applied-payments" [attr.aria-label]="t('pos.split.applied')">
+              @for (p of payments(); track $index) {
+                <li class="applied-payment">
+                  <span>{{ t('sales.payment.' + p.method) }}@if (p.reference) { <span class="applied-ref" dir="ltr">{{ p.reference }}</span> }</span>
+                  <strong>{{ p.amount | money }}</strong>
+                  <button type="button" class="applied-remove" (click)="removePayment($index)" [disabled]="completing()"
+                          [attr.aria-label]="t('pos.split.remove', { method: t('sales.payment.' + p.method), amount: (p.amount | money) })">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
           <div class="payment-methods" role="radiogroup" [attr.aria-label]="t('sales.paymentMethod')">
             @for (m of paymentMethods; track m) {
-              <button type="button" class="pm-btn" role="radio" [attr.aria-checked]="method()===m" [class.selected]="method()===m" (click)="method.set(m)">
+              <button type="button" class="pm-btn" role="radio" [attr.aria-checked]="method()===m" [class.selected]="method()===m" (click)="selectMethod(m)">
                 {{ t('sales.payment.' + m) }}
               </button>
             }
@@ -154,7 +171,7 @@
                 @for (amt of quickAmounts(); track amt) {
                   <button type="button" class="quick-amt" (click)="tendered=amt">{{ amt | money }}</button>
                 }
-                <button type="button" class="quick-amt" (click)="tendered=cart.total()">{{ t('pos.exact') }}</button>
+                <button type="button" class="quick-amt" (click)="tendered=remaining">{{ t('pos.exact') }}</button>
               </div>
               <div class="change-due">
                 <span>{{ t('pos.changeDue') }}</span>
@@ -163,14 +180,28 @@
             </div>
           } @else {
             <div class="form-group">
-              <label class="form-label" for="payment-reference">{{ t('pos.reference') }}</label>
-              <input id="payment-reference" class="form-input" [(ngModel)]="reference" [placeholder]="t('pos.referencePlaceholder')" maxlength="100" dir="ltr">
+              <label class="form-label" for="payment-amount">{{ t('pos.split.amount') }}</label>
+              <div class="cash-input-wrap">
+                <span class="currency-sign">{{ currencySymbol }}</span>
+                <input id="payment-amount" type="number" class="cash-input" [(ngModel)]="amount" min="0" step="0.01"
+                       [placeholder]="(remaining | appNumber:2)" dir="ltr">
+              </div>
             </div>
+            <div class="form-group">
+              <label class="form-label" for="payment-reference">{{ t('pos.reference') }}</label>
+              <input id="payment-reference" class="form-input" [(ngModel)]="reference" [placeholder]="t('pos.referencePlaceholder')" [maxlength]="fieldLengths.paymentReference" dir="ltr">
+            </div>
+          }
+          @if (canAddPayment) {
+            <div class="split-hint">{{ t('pos.split.hint', { rest: ((remaining - entryAmount) | money) }) }}</div>
           }
           @if (paymentError()) { <div class="error-msg" role="alert" style="color:var(--color-error);margin-top:12px">{{ paymentError() }}</div> }
         </div>
         <div class="modal-footer">
           <button type="button" class="modal-cancel" (click)="closePayment()" [disabled]="completing()">{{ t('common.cancel') }}</button>
+          @if (canAddPayment) {
+            <button type="button" class="modal-split" (click)="addPayment()">{{ t('pos.split.add', { amount: (entryAmount | money) }) }}</button>
+          }
           <button type="button" class="modal-complete" (click)="complete()" [disabled]="!canComplete">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
             {{ completing() ? t('pos.completing') : t('pos.completeSale') }}
@@ -189,6 +220,11 @@
               <div class="success-change"><span>{{ t('pos.changeDue') }}</span><strong>{{ lastOrder()!.changeDue | money }}</strong></div>
             }
           </div>
+          <app-receipt [order]="lastOrder()" />
+          <button type="button" class="print-btn" (click)="printReceipt()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            {{ t('pos.printReceipt') }}
+          </button>
           <button type="button" class="new-txn-btn" (click)="newTransaction()">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             {{ t('pos.newTransaction') }}

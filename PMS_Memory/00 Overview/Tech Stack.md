@@ -33,7 +33,8 @@ Source: `docs/product_management_tech_stack.md`, `CLAUDE.md`.
 - Real HTTP API for auth, catalog (products/categories), inventory and stores; the remaining screens still read `StaticDataService` mock data
 
 ## Testing
-- Backend: xUnit — unit tests + integration tests via `CustomWebApplicationFactory` (EF Core InMemory)
+- Backend: xUnit — unit tests + integration tests via `CustomWebApplicationFactory` on **real PostgreSQL** (Testcontainers, or the server in `PMS_TEST_POSTGRES`); a fresh migrated DB per test class
+- CI: `.github/workflows/ci.yml` — backend build + tests, frontend `i18n:check` + production build, then Playwright e2e against a Postgres service
 - Frontend: **Playwright** e2e (`npm run e2e`) against the real API + PostgreSQL — localization audit of every screen in en/ar and feature walkthroughs; `npm run i18n:check` for translation-key parity
 
 ## Offline strategy (POS)

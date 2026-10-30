@@ -1,10 +1,15 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using PMS.Application.Features.InventoryControl.Commands;
-using PMS.Application.Features.InventoryControl.Queries;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
+using PMS.Application.Common.Pagination;
+using PMS.Application.Features.InventoryControl.AdjustStock;
+using PMS.Application.Features.InventoryControl.CreateStockTransfer;
+using PMS.Application.Features.InventoryControl.GetInventory;
+using PMS.Application.Features.InventoryControl.GetStockTransfers;
+using PMS.Application.Features.InventoryControl.GetStockableVariants;
+using PMS.Application.Features.InventoryControl.SetReorderPoint;
 
 namespace PMS.Api.Controllers;
 
@@ -20,15 +25,17 @@ public class InventoryController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<ApiResponse<PagedResult<InventoryItemDto>>>> Get(
         [FromQuery] string? search, [FromQuery] string? category, [FromQuery] string? status,
-        [FromQuery] int page = 1, [FromQuery] int pageSize = 100, CancellationToken ct = default)
+        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.InventoryPageSize, CancellationToken ct = default)
     {
         var result = await _sender.Send(new GetInventoryQuery(search, category, status, page, pageSize), ct);
         return Ok(ApiResponse<PagedResult<InventoryItemDto>>.Ok(result));
     }
 
     [HttpGet("stockable")]
-    public async Task<ActionResult<ApiResponse<List<StockableVariantDto>>>> Stockable([FromQuery] Guid storeId, CancellationToken ct)
-        => Ok(ApiResponse<List<StockableVariantDto>>.Ok(await _sender.Send(new GetStockableVariantsQuery(storeId), ct)));
+    public async Task<ActionResult<ApiResponse<PagedResult<StockableVariantDto>>>> Stockable(
+        [FromQuery] Guid storeId, [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<StockableVariantDto>>.Ok(
+            await _sender.Send(new GetStockableVariantsQuery(storeId, page, pageSize), ct)));
 
     [HttpPost("adjust")]
     public async Task<ActionResult<ApiResponse<int>>> Adjust([FromBody] AdjustStockRequest request, CancellationToken ct)
@@ -46,7 +53,7 @@ public class InventoryController : ControllerBase
 
     [HttpGet("transfers")]
     public async Task<ActionResult<ApiResponse<PagedResult<StockTransferDto>>>> Transfers(
-        [FromQuery] Guid? storeId, [FromQuery] int page = 1, [FromQuery] int pageSize = 50,
+        [FromQuery] Guid? storeId, [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize,
         CancellationToken ct = default)
     {
         var result = await _sender.Send(new GetStockTransfersQuery(storeId, page, pageSize), ct);

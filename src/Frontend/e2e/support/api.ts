@@ -66,10 +66,10 @@ export async function seedCatalog(session: Session, data: { category: string; pr
   };
   await ok(api.post('category', { data: { name: data.category } }));
   await ok(api.post('product', { data: { name: data.product, category: data.category, sku: data.sku, price: 120, cost: 50, status: 'active' } }));
-  const stores = await (await ok(api.get('store'))).json() as { data: { id: string }[] };
+  const stores = (await (await ok(api.get('store'))).json() as { data: { items: { id: string }[] } }).data.items;
   await ok(api.post('store', { data: { name: `${data.category} 2`, isWarehouse: true, isActive: true } }));
-  const stockable = await (await ok(api.get(`inventory/stockable?storeId=${stores.data[0].id}`))).json() as
-    { data: { variantId: string }[] };
-  await ok(api.post('inventory/adjust', { data: { variantId: stockable.data[0].variantId, storeId: stores.data[0].id, quantityChange: 30, reason: 'seed' } }));
+  const stockable = (await (await ok(api.get(`inventory/stockable?storeId=${stores[0].id}`))).json() as
+    { data: { items: { variantId: string }[] } }).data.items;
+  await ok(api.post('inventory/adjust', { data: { variantId: stockable[0].variantId, storeId: stores[0].id, quantityChange: 30, reason: 'seed' } }));
   await api.dispose();
 }

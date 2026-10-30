@@ -20,6 +20,8 @@ namespace PMS.Infrastructure.Persistence.Migrations
                 .HasAnnotation("ProductVersion", "10.0.8")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gin");
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("PMS.Domain.Entities.Category", b =>
@@ -243,9 +245,9 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantID");
-
                     b.HasIndex("TenantID", "CategoryId");
+
+                    b.HasIndex("TenantID", "Name");
 
                     b.ToTable("Products", (string)null);
                 });
@@ -467,6 +469,9 @@ namespace PMS.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<long>("ReceiptNumber")
+                        .HasColumnType("bigint");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
@@ -476,6 +481,9 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("SubTotal")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime?>("SyncedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<decimal>("TaxTotal")
                         .HasPrecision(18, 2)
@@ -494,15 +502,38 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("VoidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("VoidedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id");
 
                     b.HasIndex("TenantID", "CashierUserId");
 
                     b.HasIndex("TenantID", "CustomerId");
 
-                    b.HasIndex("TenantID", "StoreId");
+                    b.HasIndex("TenantID", "TransactionDateTime")
+                        .IsDescending(false, true);
 
-                    b.HasIndex("TenantID", "TransactionDateTime");
+                    b.HasIndex("TenantID", "VoidedByUserId");
+
+                    b.HasIndex("TenantID", "StoreId", "ReceiptNumber")
+                        .IsUnique();
+
+                    b.HasIndex("TenantID", "StoreId", "TransactionDateTime")
+                        .IsDescending(false, false, true);
 
                     b.ToTable("SalesOrders", (string)null);
                 });
@@ -671,6 +702,9 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("IsWarehouse")
                         .HasColumnType("boolean");
+
+                    b.Property<long>("LastReceiptNumber")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -981,9 +1015,17 @@ namespace PMS.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("PMS.Domain.Entities.User", "VoidedBy")
+                        .WithMany()
+                        .HasForeignKey("TenantID", "VoidedByUserId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Cashier");
 
                     b.Navigation("Store");
+
+                    b.Navigation("VoidedBy");
                 });
 
             modelBuilder.Entity("PMS.Domain.Entities.SalesOrderLine", b =>

@@ -1,0 +1,28 @@
+using FluentValidation;
+using PMS.Application.Features.SalesAndPos.Common;
+using PMS.SharedKernel.Common;
+
+namespace PMS.Application.Features.SalesAndPos.Checkout;
+
+public class CheckoutCommandValidator : AbstractValidator<CheckoutCommand>
+{
+    public CheckoutCommandValidator()
+    {
+        RuleFor(x => x.CashierUserId).NotEmpty();
+        RuleFor(x => x.Request.StoreId).NotEmpty();
+
+        RuleFor(x => x.Request.Lines).NotEmpty()
+            .WithMessage("The cart is empty.")
+            .WithErrorCode(ErrorCodes.Sale.EmptyCart);
+        RuleForEach(x => x.Request.Lines).ChildRules(line =>
+        {
+            line.RuleFor(l => l.VariantId).NotEmpty();
+            line.RuleFor(l => l.Quantity).GreaterThan(0).LessThanOrEqualTo(SaleLimits.MaxLineQuantity);
+        });
+
+        RuleFor(x => x.Request.Payments).NotEmpty()
+            .WithMessage("At least one payment is required.")
+            .WithErrorCode(ErrorCodes.Payment.Required);
+        RuleForEach(x => x.Request.Payments).SetValidator(new PaymentRequestValidator());
+    }
+}

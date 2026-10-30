@@ -11,17 +11,20 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ErrorMessageService } from '../../core/i18n/error-message.service';
 import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import { Store } from '../../core/models/inventory.models';
-import { CheckoutRequest, PaymentMethodCode, PosItem, SalesOrder } from '../../core/models/pos.models';
+import { CheckoutPaymentRequest, CheckoutRequest, PaymentMethodCode, PosItem, SalesOrder } from '../../core/models/pos.models';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 import { environment } from '../../../environments/environment';
+import { ReceiptComponent } from './receipt/receipt.component';
 import { CartStore } from './state/cart.store';
+import { round2 } from './state/sale-math';
+import { FIELD_LENGTHS, POS_QUICK_CASH_MAX_BUTTONS, POS_QUICK_CASH_STEPS, UI_TIMINGS } from '../../core/config/app-constants';
 
 const ALL = 'All';
 
 @Component({
   selector: 'app-pos',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ...LOCALE_PIPES],
+  imports: [FormsModule, TranslocoDirective, ReceiptComponent, ...LOCALE_PIPES],
   templateUrl: './pos.component.html',
   styleUrl: './pos.component.scss'
 })
@@ -38,8 +41,10 @@ export class PosComponent implements OnInit, AfterViewInit {
   private destroyRef = inject(DestroyRef);
 
   @ViewChild('scanInput') private scanInput?: ElementRef<HTMLInputElement>;
+  @ViewChild(ReceiptComponent) private receipt?: ReceiptComponent;
 
   readonly paymentMethods: PaymentMethodCode[] = ['cash', 'card', 'wallet'];
+  readonly fieldLengths = FIELD_LENGTHS;
 
   stores = signal<Store[]>([]);
   categories = signal<string[]>([ALL]);
@@ -63,9 +68,16 @@ export class PosComponent implements OnInit, AfterViewInit {
   private noticeTimer?: ReturnType<typeof setTimeout>;
 
   // ---- payment ----
+  // A sale can be split across tenders: each partial payment is "added" to `payments`, and the
+  // entry being typed pays the rest. With no partials it's the familiar single-tender flow.
   showPayment = signal(false);
   method = signal<PaymentMethodCode>('cash');
+  /** Payments already added towards the total (split tender). */
+  payments = signal<CheckoutPaymentRequest[]>([]);
+  /** Cash handed over for the current entry. */
   tendered: number | null = null;
+  /** Card/wallet amount for the current entry; empty means "the rest". */
+  amount: number | null = null;
   reference = '';
   completing = signal(false);
   paymentError = signal<string | null>(null);
@@ -73,13 +85,28 @@ export class PosComponent implements OnInit, AfterViewInit {
 
   get currencySymbol(): string { return this.format.currencySymbol; }
 
+  get remaining(): number {
+    return round2(this.cart.total() - this.payments().reduce((sum, p) => sum + p.amount, 0));
+  }
+
+  /** What the current entry applies to the sale (never more than what's left). */
+  get entryAmount(): number {
+    const offered = this.method() === 'cash' ? this.tendered ?? 0 : this.amount ?? this.remaining;
+    return round2(Math.max(0, Math.min(offered, this.remaining)));
+  }
+
   get change(): number {
-    return this.method() === 'cash' && this.tendered ? Math.max(0, this.tendered - this.cart.total()) : 0;
+    return this.method() === 'cash' && this.tendered ? round2(Math.max(0, this.tendered - this.remaining)) : 0;
+  }
+
+  /** The entry covers only part of what's left: it can be added and another tender takes the rest. */
+  get canAddPayment(): boolean {
+    return !this.completing() && this.entryAmount > 0 && this.entryAmount < this.remaining;
   }
 
   get canComplete(): boolean {
     if (this.completing() || this.cart.isEmpty()) return false;
-    return this.method() !== 'cash' || (this.tendered ?? 0) >= this.cart.total();
+    return this.remaining <= 0 || this.entryAmount >= this.remaining;
   }
 
   ngOnInit(): void {
@@ -87,7 +114,7 @@ export class PosComponent implements OnInit, AfterViewInit {
     this.categoriesApi.list().subscribe({ next: cats => this.categories.set([ALL, ...cats.map(c => c.name)]) });
 
     this.search$.pipe(
-      debounceTime(250),
+      debounceTime(UI_TIMINGS.posSearchDebounceMs),
       switchMap(() => {
         const storeId = this.cart.storeId();
         if (!storeId) return of(null);
@@ -195,12 +222,28 @@ export class PosComponent implements OnInit, AfterViewInit {
   openPayment(): void {
     if (this.cart.isEmpty() || this.showPayment()) return;
     this.saleOpen.set(false);
-    this.method.set('cash');
-    this.tendered = null;
-    this.reference = '';
+    this.payments.set([]);
+    this.resetEntry();
     this.paymentError.set(null);
     this.lastOrder.set(null);
     this.showPayment.set(true);
+  }
+
+  selectMethod(method: PaymentMethodCode): void {
+    this.method.set(method);
+    this.paymentError.set(null);
+  }
+
+  /** Adds the current entry as a partial payment; the next tender pays the rest. */
+  addPayment(): void {
+    if (!this.canAddPayment) return;
+    this.payments.update(list => [...list, this.entryPayment(this.entryAmount)]);
+    this.resetEntry();
+  }
+
+  removePayment(index: number): void {
+    this.payments.update(list => list.filter((_, i) => i !== index));
+    this.paymentError.set(null);
   }
 
   closePayment(): void {
@@ -209,27 +252,21 @@ export class PosComponent implements OnInit, AfterViewInit {
   }
 
   quickAmounts(): number[] {
-    const total = this.cart.total();
-    return [...new Set([Math.ceil(total / 10) * 10, Math.ceil(total / 50) * 50, Math.ceil(total / 100) * 100])]
-      .filter(a => a >= total).slice(0, 3);
+    const total = this.remaining;
+    return [...new Set(POS_QUICK_CASH_STEPS.map(step => Math.ceil(total / step) * step))]
+      .filter(a => a >= total).slice(0, POS_QUICK_CASH_MAX_BUTTONS);
   }
 
   complete(): void {
     const storeId = this.cart.storeId();
     if (!this.canComplete || !storeId) return;
 
-    const total = this.cart.total();
-    const method = this.method();
+    const remaining = this.remaining;
     const request: CheckoutRequest = {
       id: this.cart.orderId(),
       storeId,
       lines: this.cart.lines().map(l => ({ variantId: l.variantId, quantity: l.quantity })),
-      payments: [{
-        method,
-        amount: total,
-        tenderedAmount: method === 'cash' ? this.tendered ?? total : undefined,
-        reference: method !== 'cash' && this.reference.trim() ? this.reference.trim() : undefined,
-      }],
+      payments: remaining > 0 ? [...this.payments(), this.entryPayment(remaining)] : this.payments(),
     };
 
     this.completing.set(true);
@@ -254,6 +291,10 @@ export class PosComponent implements OnInit, AfterViewInit {
     });
   }
 
+  printReceipt(): void {
+    this.receipt?.print();
+  }
+
   newTransaction(): void {
     this.lastOrder.set(null);
     this.showPayment.set(false);
@@ -269,10 +310,25 @@ export class PosComponent implements OnInit, AfterViewInit {
     return Object.values(values).join(' / ');
   }
 
+  /** The current entry as a payment of `amount`. Cash keeps what was handed over, for the change. */
+  private entryPayment(amount: number): CheckoutPaymentRequest {
+    const method = this.method();
+    return method === 'cash'
+      ? { method, amount, tenderedAmount: Math.max(amount, this.tendered ?? amount) }
+      : { method, amount, reference: this.reference.trim() || undefined };
+  }
+
+  private resetEntry(): void {
+    this.method.set('cash');
+    this.tendered = null;
+    this.amount = null;
+    this.reference = '';
+  }
+
   private markAdded(variantId: string): void {
     this.justAdded.set(variantId);
     clearTimeout(this.justAddedTimer);
-    this.justAddedTimer = setTimeout(() => this.justAdded.set(null), 600);
+    this.justAddedTimer = setTimeout(() => this.justAdded.set(null), UI_TIMINGS.addedHighlightMs);
   }
 
   private refreshItems(): void {
@@ -282,7 +338,7 @@ export class PosComponent implements OnInit, AfterViewInit {
   private flash(message: string): void {
     this.notice.set(message);
     clearTimeout(this.noticeTimer);
-    this.noticeTimer = setTimeout(() => this.notice.set(null), 4000);
+    this.noticeTimer = setTimeout(() => this.notice.set(null), UI_TIMINGS.noticeMs);
   }
 
   private focusScan(): void {

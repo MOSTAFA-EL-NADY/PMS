@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using PMS.Application.Features.InventoryControl.Common;
 using PMS.Domain.Entities;
 using PMS.Domain.Enums;
 using PMS.SharedKernel.Dtos;
@@ -54,7 +55,7 @@ internal static class PosItemProjection
                 Price = r.SellingPrice,
                 OnHand = onHand,
                 // Same thresholds as the inventory screen.
-                StockStatus = onHand <= 0 ? "out" : onHand <= reorderPoint ? "low" : "in-stock",
+                StockStatus = StockStatusCodes.For(onHand, reorderPoint),
                 AttributeValues = r.Attrs.GroupBy(a => a.Key).ToDictionary(g => g.Key, g => g.First().ValueName),
                 ImageUrl = r.ImageUrl
             };

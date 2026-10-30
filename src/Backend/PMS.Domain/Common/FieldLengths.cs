@@ -1,0 +1,51 @@
+namespace PMS.Domain.Common;
+
+/// <summary>
+/// Maximum text lengths, shared by the EF column definitions and the request validators so the
+/// database and validation can never disagree. Change a value here (and add a migration when a
+/// column changes) — never write the number anywhere else.
+/// </summary>
+public static class FieldLengths
+{
+    // Tenancy & identity
+    public const int TenantName = 200;
+    public const int TenantSlug = 100;
+    public const int CurrencyCode = 3; // ISO 4217
+    public const int Email = 256;
+    public const int Phone = 40;
+    public const int RoleName = 50;
+    public const int Username = 150;
+    public const int PasswordHash = 512;
+    public const int LanguageCode = 5;
+
+    // Organization
+    public const int StoreName = 200;
+    public const int Address = 500;
+
+    // Catalog
+    public const int CategoryName = 100;
+    public const int AttributeKey = 50;
+    public const int AttributeLabel = 100;
+    public const int AttributeValue = 100;
+    /// <summary>Also the length of the product name snapshotted on each sale line.</summary>
+    public const int ProductName = 200;
+    public const int ProductDescription = 2000;
+    /// <summary>Also the length of the SKU snapshotted on each sale line.</summary>
+    public const int Sku = 64;
+    public const int Barcode = 64;
+    public const int MediaUrl = 1000;
+    public const int MediaType = 50;
+
+    // Inventory
+    public const int TransferNotes = 500;
+    public const int AuditReason = 500;
+    public const int AuditReferenceType = 50;
+
+    // Sales
+    public const int TaxRateName = 100;
+    public const int PaymentReference = 100;
+    public const int VoidReason = 200;
+
+    /// <summary>Free-text search terms on list endpoints.</summary>
+    public const int SearchTerm = 200;
+}

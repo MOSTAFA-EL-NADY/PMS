@@ -2,10 +2,16 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PMS.Api.Extensions;
-using PMS.Application.Features.SalesAndPos.Commands;
-using PMS.Application.Features.SalesAndPos.Queries;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
+using PMS.Application.Common.Pagination;
+using PMS.Application.Features.SalesAndPos.Checkout;
+using PMS.Application.Features.SalesAndPos.GetSalesOrder;
+using PMS.Application.Features.SalesAndPos.GetSalesOrders;
+using PMS.Application.Features.SalesAndPos.ScanPosItem;
+using PMS.Application.Features.SalesAndPos.SyncOfflineSales;
+using PMS.Application.Features.SalesAndPos.SearchPosItems;
+using PMS.Application.Features.SalesAndPos.VoidSale;
 
 namespace PMS.Api.Controllers;
 
@@ -28,7 +34,7 @@ public class PosController : ControllerBase
     [HttpGet("items")]
     public async Task<ActionResult<ApiResponse<PagedResult<PosItemDto>>>> Items(
         [FromQuery] Guid storeId, [FromQuery] string? search, [FromQuery] string? category,
-        [FromQuery] int page = 1, [FromQuery] int pageSize = 60, CancellationToken ct = default)
+        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.PosGridPageSize, CancellationToken ct = default)
         => Ok(ApiResponse<PagedResult<PosItemDto>>.Ok(
             await _sender.Send(new SearchPosItemsQuery(storeId, search, category, page, pageSize), ct)));
 
@@ -43,6 +49,43 @@ public class PosController : ControllerBase
             return Unauthorized(ApiResponse<SalesOrderDto>.Fail(ErrorCodes.Auth.InvalidToken, "Invalid token."));
 
         return Ok(ApiResponse<SalesOrderDto>.Ok(await _sender.Send(new CheckoutCommand(cashierId, request), ct)));
+    }
+
+    /// <summary>
+    /// Records sales a till rang up while offline (at most <c>SaleLimits.MaxSyncBatchSize</c> per call).
+    /// Each sale is recorded as charged — device prices, tax and time; stock may go negative — in
+    /// its own transaction, and gets the next receipt number of its store. Returns 200 with one
+    /// result per sale: <c>synced</c>, <c>duplicate</c> (already recorded; resending is safe) or
+    /// <c>rejected</c> (with a coded error). 400 only for a malformed batch.
+    /// </summary>
+    [HttpPost("sync")]
+    public async Task<ActionResult<ApiResponse<SyncOfflineSalesResultDto>>> Sync([FromBody] SyncOfflineSalesRequest request, CancellationToken ct)
+    {
+        if (User.GetUserId() is not { } userId)
+            return Unauthorized(ApiResponse<SyncOfflineSalesResultDto>.Fail(ErrorCodes.Auth.InvalidToken, "Invalid token."));
+
+        return Ok(ApiResponse<SyncOfflineSalesResultDto>.Ok(await _sender.Send(new SyncOfflineSalesCommand(userId, request), ct)));
+    }
+
+    /// <summary>Sales history, newest first. <c>from</c>/<c>to</c> are UTC; <c>search</c> matches a receipt number (exact), product or SKU.</summary>
+    [HttpGet("orders")]
+    public async Task<ActionResult<ApiResponse<PagedResult<SalesOrderSummaryDto>>>> Orders(
+        [FromQuery] Guid? storeId, [FromQuery] string? status, [FromQuery] DateTime? from, [FromQuery] DateTime? to,
+        [FromQuery] string? search, [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<SalesOrderSummaryDto>>.Ok(
+            await _sender.Send(new GetSalesOrdersQuery(storeId, status, from, to, search, page, pageSize), ct)));
+
+    /// <summary>
+    /// Voids a completed sale (one transaction: stock restored, Void audit rows, order kept as Voided).
+    /// 400 <c>SALE.NOT_VOIDABLE</c> / <c>SALE.VOID_WINDOW_EXPIRED</c>; 409 if voided concurrently.
+    /// </summary>
+    [HttpPost("orders/{id:guid}/void")]
+    public async Task<ActionResult<ApiResponse<SalesOrderDto>>> Void(Guid id, [FromBody] VoidSaleRequest request, CancellationToken ct)
+    {
+        if (User.GetUserId() is not { } userId)
+            return Unauthorized(ApiResponse<SalesOrderDto>.Fail(ErrorCodes.Auth.InvalidToken, "Invalid token."));
+
+        return Ok(ApiResponse<SalesOrderDto>.Ok(await _sender.Send(new VoidSaleCommand(id, userId, request), ct)));
     }
 
     /// <summary>One sale with lines and payments — for the receipt and success screen.</summary>

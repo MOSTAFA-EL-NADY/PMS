@@ -1,3 +1,4 @@
+using PMS.Domain.Common;
 using System.Text.Json;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -42,6 +43,12 @@ public class ExceptionHandlingMiddleware
         {
             _logger.LogWarning(ex, "Business rule violation: {Code}", ex.Code);
             await WriteAsync(context, StatusCodes.Status400BadRequest, ToResponse(ex));
+        }
+        catch (DomainException ex)
+        {
+            _logger.LogWarning(ex, "Domain rule violation: {Code}", ex.Code);
+            await WriteAsync(context, StatusCodes.Status400BadRequest,
+                ApiResponse<object>.Fail(new[] { new ApiError { Code = ex.Code, DevMessage = ex.Message, Params = ex.Params } }));
         }
         catch (DbUpdateConcurrencyException ex)
         {

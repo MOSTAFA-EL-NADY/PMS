@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using PMS.Domain.Entities;
 using PMS.Domain.Enums;
@@ -15,6 +16,7 @@ internal static class SalesOrderProjection
             .Select(o => new
             {
                 o.Id,
+                o.ReceiptNumber,
                 o.StoreId,
                 Store = o.Store!.Name,
                 Cashier = o.Cashier!.Username,
@@ -24,6 +26,9 @@ internal static class SalesOrderProjection
                 o.DiscountTotal,
                 o.TaxTotal,
                 o.TotalAmount,
+                o.VoidedAt,
+                VoidedBy = o.VoidedBy != null ? o.VoidedBy.Username : null,
+                o.VoidReason,
                 Lines = o.Lines.OrderBy(l => l.ProductName).ThenBy(l => l.Sku).Select(l => new SalesOrderLineDto
                 {
                     VariantId = l.VariantId,
@@ -57,7 +62,7 @@ internal static class SalesOrderProjection
         return new SalesOrderDto
         {
             Id = row.Id,
-            Number = DisplayNumber(row.Id),
+            Number = row.ReceiptNumber.ToString(CultureInfo.InvariantCulture),
             StoreId = row.StoreId,
             Store = row.Store,
             Cashier = row.Cashier,
@@ -68,14 +73,12 @@ internal static class SalesOrderProjection
             TaxTotal = row.TaxTotal,
             TotalAmount = row.TotalAmount,
             ChangeDue = payments.Sum(p => p.Change),
+            VoidableUntil = SalesOrder.VoidableUntil(row.Status, row.TransactionDateTime, DateTime.UtcNow),
+            VoidedAt = row.VoidedAt,
+            VoidedBy = row.VoidedBy,
+            VoidReason = row.VoidReason,
             Lines = row.Lines,
             Payments = payments
         };
     }
-
-    /// <summary>
-    /// Short number for receipts. Derived from the id rather than a counter because offline
-    /// devices create orders without a server round-trip.
-    /// </summary>
-    public static string DisplayNumber(Guid id) => id.ToString("N")[..8].ToUpperInvariant();
 }

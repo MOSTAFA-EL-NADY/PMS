@@ -1,0 +1,123 @@
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using PMS.Application.Common.Exceptions;
+using PMS.Application.Common.Interfaces;
+using PMS.Application.Features.SalesAndPos.Common;
+using PMS.Application.Interfaces;
+using PMS.Domain.Common;
+using PMS.Domain.Entities;
+using PMS.Domain.Enums;
+using PMS.SharedKernel.Common;
+using PMS.SharedKernel.Dtos;
+
+namespace PMS.Application.Features.SalesAndPos.Checkout;
+
+/// <summary>
+/// Sells the cart in ONE explicit transaction: order + lines + payments, the store's next receipt
+/// number, stock decrement (xmin optimistic concurrency → 409 if two tills sell the last unit at
+/// once) and a `Sale` audit row per line. Prices and tax come from the server, never the client:
+/// each line is priced at the variant's selling price and taxed at the tenant's default rate
+/// (tax-exclusive). Sales rung up offline go through SyncOfflineSales instead.
+/// </summary>
+public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrderDto>
+{
+    private readonly IGenericRepository<SalesOrder> _orders;
+    private readonly IGenericRepository<ProductVariant> _variants;
+    private readonly IGenericRepository<InventoryStock> _stock;
+    private readonly IGenericRepository<InventoryAuditLog> _audit;
+    private readonly IGenericRepository<TaxRate> _taxRates;
+    private readonly IGenericRepository<Store> _stores;
+    private readonly IReceiptNumberAllocator _receiptNumbers;
+    private readonly IUnitOfWork _uow;
+
+    public CheckoutCommandHandler(
+        IGenericRepository<SalesOrder> orders, IGenericRepository<ProductVariant> variants,
+        IGenericRepository<InventoryStock> stock, IGenericRepository<InventoryAuditLog> audit,
+        IGenericRepository<TaxRate> taxRates, IGenericRepository<Store> stores,
+        IReceiptNumberAllocator receiptNumbers, IUnitOfWork uow)
+    {
+        _orders = orders; _variants = variants; _stock = stock; _audit = audit;
+        _taxRates = taxRates; _stores = stores; _receiptNumbers = receiptNumbers; _uow = uow;
+    }
+
+    public async Task<SalesOrderDto> Handle(CheckoutCommand command, CancellationToken ct)
+    {
+        var r = command.Request;
+
+        // Idempotent retry: the same client order id never sells twice.
+        if (r.Id is { } existingId && await _orders.Query().AnyAsync(o => o.Id == existingId, ct))
+            return (await _orders.Query().FindDtoAsync(existingId, ct))!;
+
+        await PosStores.EnsureSellingStoreAsync(_stores, r.StoreId, ct);
+
+        // The cart may list a variant twice; sell it as one line.
+        var wanted = r.Lines
+            .GroupBy(l => l.VariantId)
+            .Select(g => (VariantId: g.Key, Quantity: g.Sum(l => l.Quantity)))
+            .ToList();
+        var variantIds = wanted.Select(w => w.VariantId).ToList();
+
+        var orderId = await _uow.ExecuteInTransactionAsync(async tx =>
+        {
+            var variants = await _variants.Query().Sellable()
+                .Where(v => variantIds.Contains(v.Id))
+                .Select(v => new { v.Id, v.Sku, v.SellingPrice, Name = v.Product!.Name })
+                .ToDictionaryAsync(v => v.Id, tx);
+            if (variants.Count != variantIds.Count)
+                throw new BusinessRuleException(ErrorCodes.Sale.ItemNotSellable,
+                    "An item in the cart is no longer available for sale.");
+
+            var taxRate = await _taxRates.Query()
+                .Where(t => t.IsDefault && t.IsActive)
+                .Select(t => new { t.Id, t.RatePercent })
+                .FirstOrDefaultAsync(tx);
+
+            var stocks = await _stock.QueryTracked()
+                .Where(s => s.StoreId == r.StoreId && variantIds.Contains(s.VariantId))
+                .ToDictionaryAsync(s => s.VariantId, tx);
+
+            var now = DateTime.UtcNow;
+            var order = new SalesOrder
+            {
+                Id = r.Id ?? Guid.CreateVersion7(),
+                StoreId = r.StoreId,
+                CashierUserId = command.CashierUserId,
+                CustomerId = r.CustomerId,
+                TransactionDateTime = now,
+                Status = OrderStatus.Completed
+            };
+            var movement = new StockMovement(
+                InventoryTransactionType.Sale, AuditReferenceTypes.SalesOrder, order.Id, command.CashierUserId, now);
+
+            foreach (var (variantId, quantity) in wanted)
+            {
+                var variant = variants[variantId];
+                var stock = stocks.GetValueOrDefault(variantId);
+                // Checked here as well as in Remove() so the cashier is told WHICH item is short.
+                var available = stock?.QuantityOnHand ?? 0;
+                if (stock is null || available < quantity)
+                    throw new BusinessRuleException(ErrorCodes.Sale.InsufficientStock,
+                        $"Only {available} of '{variant.Sku}' in stock (requested {quantity}).",
+                        ("sku", variant.Sku), ("available", available), ("requested", quantity));
+
+                order.AddLine(variantId, variant.Name, variant.Sku, quantity, variant.SellingPrice,
+                    taxRate?.Id, taxRate?.RatePercent ?? 0);
+                await _audit.AddAsync(stock.Remove(quantity, movement), tx);
+            }
+
+            foreach (var p in r.Payments)
+            {
+                PaymentMethodCodes.TryParse(p.Method, out var method); // validated already
+                order.AddPayment(method, p.Amount, p.TenderedAmount, p.Reference, now);
+            }
+            order.EnsureFullyPaid();
+
+            order.ReceiptNumber = await _receiptNumbers.NextAsync(order.StoreId, tx);
+            await _orders.AddAsync(order, tx);
+            await _uow.SaveChangesAsync(tx);
+            return order.Id;
+        }, ct);
+
+        return (await _orders.Query().FindDtoAsync(orderId, ct))!;
+    }
+}

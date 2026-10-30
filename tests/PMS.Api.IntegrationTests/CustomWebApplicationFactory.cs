@@ -1,48 +1,69 @@
-using System.Linq;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using PMS.Infrastructure.Persistence;
-using PMS.Infrastructure.Persistence.Interceptors;
+using Testcontainers.PostgreSql;
 
 namespace PMS.Api.IntegrationTests;
 
 /// <summary>
-/// Boots the real API pipeline but swaps PostgreSQL for an isolated EF Core InMemory database,
-/// so catalog endpoints can be tested without a live Postgres instance.
+/// Boots the real API pipeline against a real PostgreSQL database — so transactions, xmin
+/// concurrency, unique/filtered indexes, CHECK constraints and composite tenant FKs are all
+/// enforced exactly as in production.
+///
+/// Each factory (i.e. each test class) gets its own freshly migrated database, dropped on dispose.
+/// The server comes from the <c>PMS_TEST_POSTGRES</c> environment variable when set (a server-level
+/// connection string, e.g. a local Postgres or a CI service container); otherwise one
+/// Testcontainers Postgres is started per test run and shared by every factory.
 /// </summary>
-public class CustomWebApplicationFactory : WebApplicationFactory<Program>
+public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly string _dbName = $"pms-tests-{Guid.NewGuid()}";
+    public const string ServerConnectionVariable = "PMS_TEST_POSTGRES";
+    private const string PostgresImage = "postgres:17-alpine";
+
+    private static readonly Lazy<Task<string>> Server = new(StartServerAsync);
+
+    private readonly string _databaseName = $"pms_test_{Guid.NewGuid():N}";
+    private string _connectionString = string.Empty;
+
+    /// <summary>Connection string of this factory's database (for tests that need raw SQL).</summary>
+    public string ConnectionString => _connectionString;
+
+    public async Task InitializeAsync()
+    {
+        var server = await Server.Value;
+        _connectionString = new NpgsqlConnectionStringBuilder(server) { Database = _databaseName }.ConnectionString;
+
+        // First access to Services builds the host with the connection string set above.
+        using var scope = Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        // "Testing" env skips the dev-only migrate+seed block in Program.cs (InMemory can't migrate).
+        // "Testing" env skips the dev-only migrate+seed block in Program.cs; InitializeAsync migrates.
         builder.UseEnvironment("Testing");
+        builder.UseSetting("ConnectionStrings:Postgres", _connectionString);
+    }
 
-        // Program.cs requires a 'Postgres' connection string at startup; the actual provider is
-        // replaced with InMemory below, so any non-empty value satisfies the guard.
-        builder.UseSetting("ConnectionStrings:Postgres", "Host=localhost;Database=test;Username=test;Password=test");
+    async Task IAsyncLifetime.DisposeAsync()
+    {
+        using (var scope = Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.EnsureDeletedAsync();
+        await base.DisposeAsync();
+    }
 
-        builder.ConfigureTestServices(services =>
-        {
-            // Remove the Npgsql-backed DbContext registrations, including EF 10's
-            // IDbContextOptionsConfiguration<> descriptor that carries UseNpgsql.
-            var toRemove = services.Where(d =>
-                d.ServiceType == typeof(ApplicationDbContext) ||
-                (d.ServiceType.FullName?.Contains("DbContextOptions") ?? false) ||
-                (d.ServiceType.FullName?.Contains("IDbContextOptionsConfiguration") ?? false))
-                .ToList();
-            foreach (var d in toRemove) services.Remove(d);
+    private static async Task<string> StartServerAsync()
+    {
+        var configured = Environment.GetEnvironmentVariable(ServerConnectionVariable);
+        if (!string.IsNullOrWhiteSpace(configured))
+            return configured;
 
-            // Keep the tenant interceptor so TenantID is stamped on insert (as in production).
-            services.AddDbContext<ApplicationDbContext>((sp, options) =>
-            {
-                options.UseInMemoryDatabase(_dbName);
-                options.AddInterceptors(sp.GetRequiredService<TenantSaveChangesInterceptor>());
-            });
-        });
+        // Not disposed explicitly: Testcontainers' reaper removes it when the test process exits.
+        var container = new PostgreSqlBuilder().WithImage(PostgresImage).Build();
+        await container.StartAsync();
+        return container.GetConnectionString();
     }
 }
