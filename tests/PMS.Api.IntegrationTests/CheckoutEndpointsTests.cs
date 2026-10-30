@@ -11,8 +11,8 @@ namespace PMS.Api.IntegrationTests;
 
 /// <summary>
 /// POS checkout: server-side pricing and tax (tenant default rate, tax-exclusive), payments,
-/// stock decrement + audit, idempotency, and every failure path as a translatable code.
-/// NOTE: InMemory doesn't enforce the xmin concurrency token, so the two-tills race is not covered here.
+/// stock decrement + audit, idempotency, concurrent tills (xmin), and every failure path as a
+/// translatable code.
 /// </summary>
 public class CheckoutEndpointsTests : IClassFixture<CustomWebApplicationFactory>
 {
@@ -262,5 +262,24 @@ public class CheckoutEndpointsTests : IClassFixture<CustomWebApplicationFactory>
         var invalid = await client.PutAsJsonAsync("/api/tax-rate/default", new SetDefaultTaxRateRequest { Name = "VAT", RatePercent = 150 });
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
         Assert.Equal(ErrorCodes.Validation.Between, (await invalid.Content.ReadFromJsonAsync<ApiResponse<object>>())!.Errors!.Single().Code);
+    }
+
+    [Fact]
+    public async Task ConcurrentTills_NeverOversell()
+    {
+        // LIN-1 has 3 in stock; 6 tills each sell one at the same moment. Losers get a coded error
+        // (409 from the xmin token, or 400 insufficient stock) — stock never goes negative.
+        var shop = await SeedAsync(taxPercent: 14);
+        const int tills = 6;
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, tills).Select(_ =>
+            shop.Client.PostAsJsonAsync("/api/pos/checkout", Pay(Cart(shop, ("LIN-1", 1)),
+                new CheckoutPaymentRequest { Method = "cash", Amount = 113.99m }))));
+
+        var sold = responses.Count(r => r.IsSuccessStatusCode);
+        Assert.InRange(sold, 1, 3);
+        Assert.All(responses.Where(r => !r.IsSuccessStatusCode), r =>
+            Assert.Contains(r.StatusCode, new[] { HttpStatusCode.Conflict, HttpStatusCode.BadRequest }));
+        Assert.Equal(3 - sold, await PosTestData.OnHandAsync(shop.Client, "LIN-1", shop.StoreId));
     }
 }

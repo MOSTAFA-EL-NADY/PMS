@@ -39,9 +39,9 @@ Global query filters + composite tenant FKs are **layered defenses**, not either
 
 ## Verifying isolation
 
-⚠️ **The test suite cannot cover any of this.** `CustomWebApplicationFactory` swaps PostgreSQL for **EF Core InMemory**, which enforces neither foreign keys nor unique indexes — an isolation test written there would pass vacuously whether or not the constraints exist.
+`dotnet test` covers this against **real PostgreSQL** (each test class gets its own migrated database — see [[Backend Architecture]]). `DatabaseIntegrityTests` asserts that every `ITenantScoped` entity has a tenant query filter and that PostgreSQL rejects a cross-tenant FK (`23503`).
 
-Verify against a real database with `PMS.Infrastructure/DbScripts/VerifyTenantIsolation.sql`:
+To audit an existing database (e.g. the dev DB) use `PMS.Infrastructure/DbScripts/VerifyTenantIsolation.sql`:
 1. lists the composite FKs (expect 17),
 2. counts existing cross-tenant rows (expect 0 everywhere),
 3. attempts a cross-tenant insert — **the foreign-key violation is the pass.**

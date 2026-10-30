@@ -294,8 +294,7 @@ public class ProductEndpointsTests : IClassFixture<CustomWebApplicationFactory>
         // The assertions above are NOT enough on their own: with the bug, each variant gets its
         // own duplicate ProductAttributeValue row and the projection still reads back "S"/"White".
         // The real symptom is the row count — 4 distinct values (S, M, White, Black), not 8.
-        // (The unique index that catches this in PostgreSQL is not enforced by EF InMemory,
-        //  which is why this has to be asserted explicitly.)
+        // (The unique index would also reject it in PostgreSQL; asserted here so the intent is explicit.)
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var valueNames = await db.ProductAttributeValues

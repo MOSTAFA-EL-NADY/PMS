@@ -11,8 +11,7 @@ namespace PMS.Api.IntegrationTests;
 
 /// <summary>
 /// User data may be in any language: names, categories, attribute keys and values, SKUs and
-/// store names round-trip unchanged, and search works on them. (InMemory provider — collation
-/// and DB-level behaviour are covered by the Playwright suite against Postgres.)
+/// store names round-trip unchanged through PostgreSQL, and search works on them.
 /// </summary>
 public class MultilingualDataTests : IClassFixture<CustomWebApplicationFactory>
 {

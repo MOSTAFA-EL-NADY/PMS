@@ -12,7 +12,6 @@ namespace PMS.Api.IntegrationTests;
 /// <summary>
 /// Sales history (filters, search, tenant isolation) and voiding a sale (restock + Void audit,
 /// status/window rules, reason required). Data is Arabic to prove search works in any script.
-/// NOTE: InMemory doesn't enforce xmin, so two tills voiding at once is not covered here.
 /// </summary>
 public class SalesHistoryAndVoidTests : IClassFixture<CustomWebApplicationFactory>
 {

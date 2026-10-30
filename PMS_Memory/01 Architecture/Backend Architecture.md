@@ -19,7 +19,7 @@ Controllers, currently:
 - `PosController` — `GET /api/pos/items/scan`, `GET /api/pos/items`, `POST /api/pos/checkout`, `GET /api/pos/orders` (paged sales history), `GET /api/pos/orders/{id}`, `POST /api/pos/orders/{id}/void` — see [[POS & Checkout]]
 - `TaxRateController` — `GET`/`PUT /api/tax-rate/default` (the tenant's single default rate)
 - `Extensions/ClaimsPrincipalExtensions.GetUserId()` — signed-in user id from the JWT (used by Auth and Pos controllers)
-- **Explicit transactions:** `IUnitOfWork.ExecuteInTransactionAsync(work)` — real transaction on PostgreSQL (via the execution strategy), pass-through on InMemory. Use it for Sales, Returns and Stock Adjustments
+- **Explicit transactions:** `IUnitOfWork.ExecuteInTransactionAsync(work)` — real transaction on PostgreSQL (via the execution strategy). Use it for Sales, Returns and Stock Adjustments
 
 Also: `ProgramDiExtensions.cs` (DI wiring), `Middleware/ExceptionHandlingMiddleware.cs` (centralized exception handling → unified `ApiResponse<T>`), `Services/HttpTenantContext.cs` (resolves tenant from the HTTP/JWT context).
 
