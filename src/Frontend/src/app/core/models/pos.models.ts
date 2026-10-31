@@ -1,3 +1,5 @@
+import { ApiError } from '../api/api.service';
+
 /** Mirrors PMS.SharedKernel PosDtos/SalesDtos. Codes (stockStatus, status, method) are translated by the UI. */
 
 export type StockStatus = 'in-stock' | 'low' | 'out';
@@ -108,4 +110,39 @@ export interface TaxRate {
   id: string;
   name: string;
   ratePercent: number;
+}
+
+// ---- Offline sync (mirrors SalesDtos "Offline sync") ----
+
+/** One line as charged at the till; the server keeps these prices and tax. */
+export interface OfflineSaleLineRequest {
+  variantId: string;
+  quantity: number;
+  unitPrice: number;
+  taxRatePercent: number;
+  taxRateId?: string | null;
+}
+
+export interface OfflineSaleRequest {
+  /** The device order id — resending it is safe. */
+  id: string;
+  storeId: string;
+  cashierUserId?: string;
+  /** Device clock, UTC ISO. */
+  transactionDateTime: string;
+  lines: OfflineSaleLineRequest[];
+  payments: CheckoutPaymentRequest[];
+}
+
+/** `synced` / `duplicate` (already recorded — drop it) / `rejected` (keep it, show `error`). */
+export type OfflineSaleStatus = 'synced' | 'duplicate' | 'rejected';
+
+export interface OfflineSaleResult {
+  id: string;
+  status: OfflineSaleStatus;
+  /** Receipt number the server gave the sale. */
+  number?: string | null;
+  /** SKUs this sale took below zero — stock to count and correct. */
+  stockShortfalls: string[];
+  error?: ApiError | null;
 }

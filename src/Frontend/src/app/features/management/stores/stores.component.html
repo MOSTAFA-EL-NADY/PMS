@@ -70,7 +70,7 @@
 
 <!-- Add/Edit Store Modal -->
 @if (showModal && editing) {
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&closeModal()">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeModal() : null">
     <div class="modal-panel">
       <div class="modal-header">
         <div class="modal-title">{{ t(editing.id ? 'stores.editTitle' : 'stores.addTitle') }}</div>

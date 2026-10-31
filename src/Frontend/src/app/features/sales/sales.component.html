@@ -94,7 +94,7 @@
 
 <!-- Sale detail -->
 @if (detailOpen) {
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&!voidSaving()&&closeDetail()">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&!voidSaving() ? closeDetail() : null">
     <div class="modal-panel sale-detail" role="dialog" aria-modal="true" [attr.aria-label]="t('sales.history.detailTitle')">
       <div class="modal-header">
         <div>

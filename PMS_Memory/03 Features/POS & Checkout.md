@@ -5,7 +5,7 @@ status: done
 
 # POS & Checkout
 
-**Status: 🟢 POS stage done (steps 1–4)** — scan/search, NgRx cart, taxed checkout with split tender, English printed receipt, sales history and void, all on the real API. Belongs to other modules, not built: discounts/promos ([[Pricing, Discounts & Promotions]]), hold/park (needs `Reserved`), email/SMS receipts, payment gateway, customer on a sale ([[CRM & Loyalty]]), offline mode ([[Offline Sync]] — backend `POST /api/pos/sync` done, frontend queue not).
+**Status: 🟢 POS stage done (steps 1–4)** — scan/search, NgRx cart, taxed checkout with split tender, English printed receipt, sales history and void, all on the real API. Belongs to other modules, not built: discounts/promos ([[Pricing, Discounts & Promotions]]), hold/park (needs `Reserved`), email/SMS receipts, payment gateway, customer on a sale ([[CRM & Loyalty]]), offline app start (service worker — [[Offline Sync]]; offline selling + sync are done).
 
 ## Spec (from `docs/PMS Rules.md`, `product_management_user_flow.md`)
 Fast, intuitive checkout: barcode/SKU scan (with variant-selection modal when needed) → cart with qty +/- → optional discount/promo → payment (cash/card/wallet, large buttons) → PAID + Sale ID → digital receipt (email/SMS). See [[Core User Flows]] Flow 1 for the full step table.
@@ -86,6 +86,13 @@ Offline: if connectivity drops mid-transaction, POS stays functional, sale is fl
 - **Split tender in the POS** — enter less than what's left and "Add" it as a partial payment, then pay the rest with another method (card/wallet amount defaults to the remainder). Partial payments can be removed before completing.
 - Tests: `SalesHistoryAndVoidTests` (4) → 73 backend tests (20 unit + 53 integration). Playwright: features spec does a split sale (cash + card), checks the English receipt, searches history, voids a sale with an Arabic reason and checks stock; localization audit covers `/sales`, sale detail, void form, voided sale and the split-tender dialog → 16 e2e tests passing. The order-number prefix search (`Id::text LIKE`) and the migration run against real PostgreSQL in e2e; integration tests now run on real PostgreSQL, and `ConcurrentTills_NeverOversell` fires 6 simultaneous checkouts at 3 units (xmin → 409 / insufficient stock, stock never negative). Concurrent voids still have no dedicated test.
 
+## Full-cycle e2e + fixes (2026-10-31)
+- **`e2e/pos.spec.ts`** — 22 serial tests, English UI, one fresh tenant: categories, a product with 4 variants (EAN-13 barcode, **QR payload** `https://shop.test/p/TEE-WHT?lot=…`, never-stocked, non-sellable), a second product/category, a second store, stock via Inventory → Add Item, 10% tax — all through the UI. Then: store context, category pills, search (name / partial barcode / no match), scans typed like a keyboard-wedge scanner (EAN-13, QR matched verbatim, case-insensitive SKU, unknown / retired / out-of-stock codes), **a burst of back-to-back scans**, stock caps on +/tile/scan, − removes at 1, totals (44.50 + 4.45 = 48.95), cart surviving navigation, F4/Esc/Cancel, quick cash + Exact + partial cash, cash sale with change, receipt text and the iframe print call, card with reference, **cash + wallet + card split** with a payment removed, Clear sale, store switch (cart resets, per-store stock, choice remembered across reload), **another till selling the last unit** (`SALE.INSUFFICIENT_STOCK` shown, cart kept, fixed and completed), sales history search + void with restock checked on POS and Inventory, and the narrow-screen sale drawer. Shared locators moved to `e2e/support/ui.ts`.
+- **Fixed: scan bar race** — `scan()` cleared the bar when the lookup *returned*, so a scanner's next code was appended to / wiped by the previous one. The bar now clears on Enter; a scan that adds nothing puts its code back (unless the cashier has typed on).
+- **Fixed: checkboxes/radios inside every modal could not be toggled** — backdrop handlers `(click)="$event.target===$event.currentTarget&&close()"` evaluate to `false` for clicks inside the panel and Angular then calls `preventDefault()`. All 12 backdrops (products, inventory ×5, categories, stores, users, POS payment, pricing, sales) now use `cond ? close() : null`. Visible e.g. in the variant *Sellable* checkbox, the default-variant radio and the store *Warehouse* checkbox.
+- **Offline mode (2026-10-31):** the POS keeps selling without a connection (local catalog snapshot, queued sales, offline receipt) and syncs on reconnect — details in [[Offline Sync]].
+- QR scanning means a QR **hardware** scanner in keyboard-wedge mode (same path as barcodes). There is no camera-based scanning in the app.
+
 ## Next steps
 - POS stage complete. Follow-ups live in other modules: [[Returns & Refunds]] (after the void window), [[Pricing, Discounts & Promotions]], [[Offline Sync]].
 
@@ -96,7 +103,7 @@ The mock POS screen is already fully en/ar (cart, totals, payment modal, success
 - Payment methods travel as codes (`cash` / `card` / `wallet` → `sales.payment.*`); order status as codes (`sales.status.*`).
 - Every checkout failure (insufficient stock, payment declined, voided order…) gets an `ErrorCodes` constant + `errors.*` translations.
 - Barcode/SKU search must match data typed in any script (product names may be Arabic).
-- Add the POS flow (scan → pay → success, one error path) to `e2e/features.spec.ts`.
+- POS flow covered in Arabic by `e2e/features.spec.ts` and end to end in English by `e2e/pos.spec.ts`.
 
 ## Related
 [[Core User Flows]] · [[Database Schema]] · [[Offline Sync]] · [[Inventory Management]] · [[Localization]] · [[Implementation Status]]

@@ -654,3 +654,35 @@ kbd {
   cursor: pointer;
   &:hover { background: rgba(139, 92, 246, 0.2); }
 }
+
+// ---- Offline mode ----
+.net-badge {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--color-warning-subtle);
+  color: var(--color-warning);
+  font-size: 13px;
+  font-weight: 600;
+}
+.queue-chip {
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  cursor: pointer;
+  &.attention { border-color: var(--color-error); color: var(--color-error); }
+}
+.offline-banner {
+  margin: 0 20px 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-subtle);
+  color: var(--color-warning);
+  font-size: 13px;
+}
+.success-offline { font-size: 13px; color: var(--color-warning); margin: -16px 0 20px; max-width: 420px; margin-inline: auto; }

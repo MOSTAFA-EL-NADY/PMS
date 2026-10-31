@@ -1,8 +1,9 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { TopbarComponent } from '../topbar/topbar.component';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { ParticleCanvasComponent } from '../particle-canvas/particle-canvas.component';
+import { OfflineSalesService } from '../../../core/offline/offline-sales.service';
 
 @Component({
   selector: 'app-shell',
@@ -22,4 +23,9 @@ import { ParticleCanvasComponent } from '../particle-canvas/particle-canvas.comp
     .app-body { display: flex; min-height: 100vh; position: relative; z-index: 2; }
   `]
 })
-export class ShellComponent {}
+export class ShellComponent {
+  constructor() {
+    // Sales rung up offline sync from whichever screen is open once the API is reachable.
+    void inject(OfflineSalesService).load();
+  }
+}

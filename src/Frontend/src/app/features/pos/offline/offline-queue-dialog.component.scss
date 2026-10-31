@@ -1,0 +1,15 @@
+.queue-empty { color: var(--text-muted); font-size: 13px; }
+.queue-sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+.queue-table td { vertical-align: top; }
+.queue-error { color: var(--color-error); font-size: 12px; margin-top: 4px; }
+.queue-section { margin: 20px 0 8px; font-weight: 600; font-size: 14px; }
+.synced-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  li { display: flex; flex-wrap: wrap; gap: 12px; }
+}

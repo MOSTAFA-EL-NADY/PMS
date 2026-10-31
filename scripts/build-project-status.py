@@ -114,7 +114,7 @@ ROWS = [
  ("Inventory", "Unit conversion (cases/packs to pieces)", N, N, "", "P3", "", ""),
  ("Inventory", "Reserved quantity (stock committed to a sale)", N, NA, "", "P2", "", "Sales now decrement stock directly at checkout; Reserved (held/parked carts) is still always 0."),
 
- ("POS & Checkout", "Barcode / SKU scan to cart", D, D, "Yes", "P0", "", "GET /api/pos/items/scan (exact barcode, case-insensitive SKU) + paged item grid with per-store stock; any-language search."),
+ ("POS & Checkout", "Barcode / SKU scan to cart", D, D, "Yes", "P0", "", "GET /api/pos/items/scan (exact barcode, case-insensitive SKU) + paged item grid with per-store stock; any-language search. QR = hardware scanner in wedge mode (no camera scan). Scan bar clears on Enter so back-to-back scans never merge."),
  ("POS & Checkout", "Cart management (quantities, line edits)", NA, D, "Yes", "P0", "", "NgRx SignalStore (CartStore); quantity capped at store stock. Sale column always visible; drawer + sticky sale bar below 1100px."),
  ("POS & Checkout", "Payment capture (cash / card / wallet)", D, D, "Yes", "P0", "", "Fixed method codes (no PaymentMethods table, by decision); cash change."),
  ("POS & Checkout", "Split tender (e.g. part cash, part card)", D, D, "Yes", "P1", "", "Add partial payments in the payment dialog, pay the rest with another method."),
@@ -166,13 +166,15 @@ ROWS = [
  ("Localization (EN/AR)", "Any-language user data (Unicode-safe)", D, D, "Yes", "P0", "", "No a-z regexes; multilingual round-trip tests."),
  ("Localization (EN/AR)", "i18n key-parity check (npm run i18n:check)", NA, D, NA, "P1", "", "Fails if en/ar keys differ or an ErrorCode has no translation."),
 
- ("Offline Sync", "IndexedDB local sale queue", N, N, "", "P2", "POS & Checkout", ""),
+ ("Offline Sync", "IndexedDB local sale queue + auto sync", NA, D, "Yes", "P2", "", "core/offline: sales saved to IndexedDB, synced oldest first in batches of 100 on reconnect / every 15 s / on demand; network failure mid-checkout falls back to the queue under the same id (server answers duplicate if it had it). Rejected sales kept with the translated reason + resend. 5 e2e tests; manually verified with the API stopped (2026-10-31)."),
+ ("Offline Sync", "Offline catalog snapshot + stock estimate", NA, D, "Yes", "P2", "", "Items with stock per store, stores, categories and tax rate cached while online; offline search/scan run locally; stock = snapshot minus queued sales. Shortfalls reported after sync."),
+ ("Offline Sync", "App loads with no connection (service worker)", N, N, "", "P2", "", "Not built: the open POS keeps working offline, but reloading or opening the app offline fails until the app shell and i18n files are cached by a service worker."),
  ("Offline Sync", "Batch reconciliation endpoint (/pos/sync)", D, NA, "Yes", "P2", "", "Records sales as charged (device price/tax/time), one transaction per sale oldest first, stock may go negative (reported as shortfall), idempotent by device id, per-sale coded rejections. 6 integration tests."),
- ("Offline Sync", "Offline receipt (provisional number until sync)", N, N, "", "P2", "IndexedDB local sale queue", "Server receipt numbers only exist after sync."),
+ ("Offline Sync", "Offline receipt (provisional number until sync)", NA, D, "Yes", "P2", "", "Success screen + printed receipt show 'Offline ref' (last 8 hex of the device id) and *** OFFLINE SALE ***; the queue dialog shows the real #n once synced."),
 
  ("Platform & Ops", "NgRx state (cart / session / store context)", NA, P, NA, "P2", "", "@ngrx/signals: POS cart + store context done (CartStore). Session is still AuthService."),
  ("Platform & Ops", "Backend test suite (106: 30 unit + 76 integration, real PostgreSQL)", D, NA, NA, "P1", "", "Runs on PostgreSQL (Testcontainers or PMS_TEST_POSTGRES), fresh DB per test class. Includes domain-rule unit tests, offline sync, receipt numbering, DB-integrity tests (tenant filters, fail-closed interceptor, cross-tenant FK), a concurrent-checkout race, multilingual round-trips, POS lookup, checkout, sales history, void, request-validation/paging rules and the inventory status filter."),
- ("Platform & Ops", "Playwright e2e (16 tests, EN+AR audit)", NA, D, "Yes", "P1", "", "Every route/dialog in both languages + Arabic-data walkthrough incl. taxed and split-tender POS sales, receipt, sales history and void."),
+ ("Platform & Ops", "Playwright e2e (43 tests, EN+AR audit, full POS cycle + offline)", NA, D, "Yes", "P1", "", "Every route/dialog in both languages + Arabic-data walkthrough; pos.spec.ts runs the whole POS cycle in English (catalog setup, EAN-13/QR/SKU scans, scanner bursts, all tenders incl. 3-way split, receipt/print, stock race with another till, store switch, history + void, mobile drawer)."),
  ("Platform & Ops", "Frontend unit tests (Karma)", NA, N, NA, "P2", "", "None written yet."),
  ("Platform & Ops", "CI workflow (build, tests, i18n, e2e)", D, D, NA, "P1", "", ".github/workflows/ci.yml: backend build + tests (Testcontainers Postgres), frontend i18n:check + build, Playwright e2e on a Postgres service. Not yet run on GitHub."),
  ("Platform & Ops", "CD (deployment pipeline)", N, N, NA, "P2", "", "No deploy target defined yet."),
@@ -181,6 +183,12 @@ ROWS = [
 ]
 
 RISKS = [
+ ("The till cannot start offline", "Medium", "Open",
+  "There is no service worker: a POS that is already open keeps selling offline, but reloading the tab or opening the app without a connection fails.",
+  "Queued sales are safe in IndexedDB and sync once the app is open online again. Add @angular/service-worker to cache the app shell and i18n files."),
+ ("Unsynced sales live in one browser", "Medium", "Open",
+  "Offline sales are stored in that browser's IndexedDB until synced; clearing site data or switching browser before reconnecting loses them.",
+  "Sync happens automatically within seconds of reconnecting. Train cashiers not to clear browser data; consider a persistent-storage request (navigator.storage.persist)."),
  ("Offline sales can leave stock negative", "Low", "Accepted",
   "A sale made offline is recorded even if the server thinks the stock is gone; the store's on-hand goes below zero.",
   "By design (sales are never lost). The sync result lists the short SKUs; a stock count corrects them. Surface negative stock in Inventory."),
@@ -207,7 +215,7 @@ RISKS = [
   "Schedule alongside user management."),
  ("POS blocks six other modules", "Medium", "Cleared",
   "The POS stage is complete: checkout, split tender, printed receipts, sales history and void all run on the real API.",
-  "Next: Returns (after the void window), user management, then Offline Sync and real reports."),
+  "Next: Returns (after the void window), user management, offline app start (service worker) and real reports."),
  ("Anyone signed in can void a sale", "Medium", "Open",
   "Void has no permission check (no RBAC yet), and it moves no money: refunds are handed back manually because there is no payment gateway.",
   "Gate void behind a permission when granular RBAC lands; reverse card payments through the gateway once integrated."),

@@ -15,7 +15,27 @@
           @for (s of stores(); track s.id) { <option [value]="s.id">{{ s.name }}</option> }
         </select>
       }
+      @if (!connectivity.online()) {
+        <span class="net-badge">{{ t('pos.offline.badge') }}</span>
+      }
+      @if (offlineSales.sales().length || offlineSales.synced().length) {
+        <button type="button" class="queue-chip" [class.attention]="offlineSales.rejected().length > 0" (click)="showQueue.set(true)">
+          @if (offlineSales.syncing()) {
+            {{ t('pos.offline.syncing') }}
+          } @else if (offlineSales.rejected().length) {
+            {{ t('pos.offline.needsAttention', { count: (offlineSales.rejected().length | appNumber) }) }}
+          } @else if (offlineSales.pending().length) {
+            {{ t('pos.offline.waiting', { count: (offlineSales.pending().length | appNumber) }) }}
+          } @else {
+            {{ t('pos.offline.queueTitle') }}
+          }
+        </button>
+      }
     </div>
+
+    @if (!connectivity.online()) {
+      <div class="offline-banner" role="status">{{ t('pos.offline.banner') }}</div>
+    }
 
     @if (notice()) {
       <div class="pos-notice" role="alert">{{ notice() }}</div>
@@ -124,7 +144,7 @@
 
 <!-- ============ Payment ============ -->
 @if (showPayment()) {
-  <div class="modal-overlay open" (click)="$event.target===($event.currentTarget)&&!completing()&&!lastOrder()&&closePayment()">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&!completing()&&!lastOrder() ? closePayment() : null">
     <div class="modal-panel" style="max-width:600px" role="dialog" aria-modal="true" [attr.aria-label]="t('pos.payment')">
       @if (!lastOrder()) {
         <div class="modal-header">
@@ -212,8 +232,14 @@
           <div class="success-check">
             <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
           </div>
-          <div class="success-title">{{ t('pos.success') }}</div>
-          <div class="success-order">{{ t('pos.orderNumber', { id: lastOrder()!.number }) }}</div>
+          @if (lastOrder()!.status === 'PendingSync') {
+            <div class="success-title">{{ t('pos.offline.savedTitle') }}</div>
+            <div class="success-order" dir="ltr">{{ t('pos.offline.reference', { ref: lastOrder()!.number }) }}</div>
+            <div class="success-offline">{{ t('pos.offline.savedHint') }}</div>
+          } @else {
+            <div class="success-title">{{ t('pos.success') }}</div>
+            <div class="success-order">{{ t('pos.orderNumber', { id: lastOrder()!.number }) }}</div>
+          }
           <div class="success-amounts">
             <div><span>{{ t('pos.total') }}</span><strong>{{ lastOrder()!.totalAmount | money }}</strong></div>
             @if (lastOrder()!.changeDue > 0) {
@@ -234,4 +260,7 @@
     </div>
   </div>
 }
+
+<!-- ============ Offline sales on this device ============ -->
+@if (showQueue()) { <app-offline-queue-dialog (closed)="showQueue.set(false)" /> }
 </ng-container>

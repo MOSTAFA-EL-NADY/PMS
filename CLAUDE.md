@@ -2,6 +2,28 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Working Agreement — propose, get confirmation, then implement (MANDATORY)
+
+**Never start implementing before the user has approved the plan.** This applies to every feature, behaviour change, refactor and bug fix that touches code, schema, configuration or dependencies — including bugs you discover yourself while working on something else.
+
+1. **Explore first (read-only).** Reading code, docs and the vault, running existing tests and builds, and reproducing a bug are fine without asking.
+2. **Post a proposal and stop.** Cover, in this order:
+   - **Goal & scope** — what will be built, and what is explicitly *not* in scope.
+   - **Approach** — the chosen strategy, the alternatives considered, and why you recommend this one.
+   - **Code details** — every file to add or change, grouped by layer (Domain / Application use-case folder / Infrastructure / Api / Frontend core / feature / i18n / e2e), with the key types, interfaces, method signatures, endpoint contracts (request, response, error codes) and any entity, table or migration changes. Show short code sketches where the design isn't obvious.
+   - **Data flow & edge cases** — how a request moves through the layers, failure paths, concurrency, multi-tenancy and offline implications.
+   - **Localization** — new translation keys and error codes, RTL impact.
+   - **Tests** — backend unit/integration tests and Playwright e2e scenarios to add.
+   - **Docs** — which vault notes and `PMS-Project-Status.xlsx` rows will change.
+   - **Risks & open questions** — anything the user must decide.
+3. **Wait for an explicit go-ahead** ("go", "approved", "implement it", or similar). A question, a correction or a partial approval is *not* a go-ahead: revise the proposal and ask again. Don't write or edit code while waiting.
+4. **Stay inside the approved plan.** If implementation needs a material change — a different approach, a schema change, a new dependency, files well outside the plan, or a newly found bug that needs fixing — stop, explain, and get confirmation before continuing.
+5. **Report against the plan when done** — what was built, what deviated and why, test results, and what is left.
+
+**Exempt** (no proposal needed): answering questions and explaining code; investigation that changes nothing; running tests or builds; git or PR actions the user asked for; trivial edits the user dictated exactly (a typo, one value, a wording change). When unsure whether something is trivial, treat it as needing a proposal.
+
+---
+
 ## Project Overview
 
 **Product Management System (PMS)** — Multi-tenant SaaS platform for retail POS, inventory, product catalog, reporting, and multi-store operations. Each tenant (client) shares a single deployment with full data isolation via TenantID.

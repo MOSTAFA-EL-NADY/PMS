@@ -38,6 +38,16 @@ export const UI_TIMINGS = {
   printFrameCleanupMs: 60_000,
 } as const;
 
+/** Offline POS (sales queued on the device, synced on reconnect). */
+export const OFFLINE_POS = {
+  /** Sales sent per sync call — mirrors `SaleLimits.MaxSyncBatchSize`. */
+  syncBatchSize: 100,
+  /** While offline, or with sales waiting, how often to try the server again. */
+  retryMs: 15_000,
+  /** Hex characters of the device id printed as an offline sale's provisional reference. */
+  referenceLength: 8,
+} as const;
+
 /** POS quick-cash buttons round the amount due up to these steps (e.g. 10 / 50 / 100). */
 export const POS_QUICK_CASH_STEPS = [10, 50, 100] as const;
 

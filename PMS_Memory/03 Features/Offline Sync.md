@@ -5,7 +5,7 @@ status: in-progress
 
 # Offline Sync
 
-**Status: 🟡 backend contract done, frontend not started.** `POST /api/pos/sync` is built and tested; the Angular side (IndexedDB queue, reconnect listener, offline receipt) is not. POS order ids are already UUIDv7 generated on the device (`shared/utils/uuid.ts`).
+**Status: 🟢 backend + POS frontend done (2026-10-31); 🔴 offline app start (service worker) not built.** An open POS keeps selling with no connection, queues sales in IndexedDB and syncs them on reconnect. Reloading or opening the app offline still fails — there is no service worker yet.
 
 ## Built — `POST /api/pos/sync` (`SyncOfflineSalesCommand`)
 - **Request** `SyncOfflineSalesRequest { sales[] }`, each `OfflineSaleRequest`: device `id` (idempotency key), `storeId`, optional `cashierUserId` (defaults to the syncing user), `customerId`, `transactionDateTime` (device clock, UTC), `lines[]` **as charged** (`variantId, quantity, unitPrice, taxRatePercent, taxRateId?`), `payments[]` (same rules as checkout — shared `PaymentRequestValidator`).
@@ -17,10 +17,20 @@ status: in-progress
 - Line name/SKU are snapshotted from the catalog **at sync time**, not sent by the device.
 - Tests: `OfflineSyncTests` (6).
 
-## Still to build (frontend)
-- IndexedDB queue service; `navigator.onLine` / failed-request detection to switch the POS into offline mode; sync on reconnect in batches of at most 100; keep `rejected` sales and surface them (translated `error.code`) to a manager.
-- **Offline receipt:** the server number doesn't exist yet when an offline sale is printed — print a provisional reference (e.g. last 8 hex of the device id) and show the real `#n` after sync.
-- Local stock estimate for the offline grid; refresh from the server after sync.
+## Built — frontend (2026-10-31)
+- **`core/offline/connectivity.service.ts`** — `online` = browser online **and** API reachable. `connectivityInterceptor` (API URLs only) marks the API unreachable on any status-0 failure and reachable on any answer, so a server that's down counts as offline too.
+- **`core/offline/offline-db.ts`** — tiny IndexedDB wrapper, DB `pms-offline`: store `sales` (key = order id) and `snapshots` (key `<tenantId>:items:<storeId>` / `<tenantId>:meta`).
+- **`core/offline/offline-sales.service.ts`** (root; started by `ShellComponent`, so syncing happens from any screen) — the queue. `enqueue` writes to IndexedDB **before** the sale is shown as done (if it can't, the cashier gets `pos.offline.saveFailed` and nothing is sold). `syncNow` sends pending sales oldest first in batches of `OFFLINE_POS.syncBatchSize` (100, mirrors `SaleLimits.MaxSyncBatchSize`); triggers: reconnect (effect on `online`), every `OFFLINE_POS.retryMs` (15 s), app start, "Sync now". `synced`/`duplicate` → deleted; `rejected` → kept with the `ApiError`, except `COMMON.CONCURRENCY_CONFLICT` which stays pending. A batch-level 400 (one malformed sale) is retried one sale at a time so only that sale is held back. While the network is up but the API isn't answering, the 15 s tick probes `GET tax-rate/default`.
+- **`features/pos/offline/pos-offline-catalog.service.ts`** — snapshot of every sellable item with stock per store (`GET /pos/items` all pages via `PosApi.allItems`), refreshed when the POS opens online, on store switch and after every sync; online sales decrement it locally. Stores, categories and the tax rate are cached as `meta`. Offline **search** (name/SKU/barcode contains, category) and **scan** (exact barcode, else case-insensitive SKU — same rule as the API, same `POS.ITEM_NOT_FOUND` error) run locally. **Stock is an estimate** = snapshot − quantities in queued sales.
+- **POS** — offline badge + banner; grid/scan/tax/stores/categories fall back to the snapshot on a network error; checkout goes to the queue when offline **or when the online checkout fails with a network error** (same order id — if the server had recorded it, sync answers `duplicate`, so it is never sold twice). Success screen: "Sale saved on this device", `Offline ref XXXXXXXX` (last 8 hex of the id, `OFFLINE_POS.referenceLength`). Printed receipt: `Offline ref`, `*** OFFLINE SALE ***`, "Receipt number assigned on sync". A chip shows waiting / needs-attention counts and opens **`OfflineQueueDialogComponent`**: queued sales (reference, time, store, total, state), rejection reason translated at display time, **Send again**, **Sync now**, and sales synced this session with their real `#n` and stock shortfalls. After a sync the POS flashes `pos.offline.synced` / `pos.offline.syncedShortfall` and re-reads stock.
+- **Manually verified (2026-10-31):** the user stopped the API and rang up sales in their own browser — offline badge/banner, local search/scan, stock estimate, offline success screen and receipt, and the queue dialog all worked as designed.
+- Queue records carry `tenantId`; only the signed-in tenant's sales are shown/synced, each with its own `cashierUserId`.
+- **Tests (e2e, `pos.spec.ts`):** sell offline (local search/scan/estimate, cash + card), queue dialog, reconnect → receipt numbers #6/#7 in history; a sale beyond server stock → shortfall notice and stock −2; checkout response lost (`route.fetch` then abort) → queued, probe brings the till back, sync = duplicate, stock taken once; a sale with an unknown item injected into IndexedDB → rejected with `SALE.UNKNOWN_ITEM` translated, Send again keeps it. Localization audit renders the offline POS, offline success and queue in en + ar.
+
+## Still to build
+- **Offline app start:** no service worker — reloading or opening the app offline fails (queued sales are safe and sync next time it opens online). Add `@angular/service-worker` caching the app shell, `public/i18n/{en,ar}.json` and fonts.
+- Offline sales don't appear in Sales history until synced; there is no manager-wide view of rejected sales across devices (only on the device that holds them).
+- No `navigator.storage.persist()` request yet — the browser may evict IndexedDB under storage pressure.
 
 ## Spec
 Each store operates independently offline. Sales taken while offline are never deleted or lost — they're queued locally and reconciled centrally once connectivity returns.
@@ -40,8 +50,8 @@ Offline sales are always treated as valid and are never deleted. Conflicts are e
 - Frontend: an Angular service wrapping IndexedDB for local sale storage, a network-status listener to trigger sync on reconnect, and a queue/retry mechanism for partial-batch failures
 
 ## Localization
-- The service worker must cache `public/i18n/{en,ar}.json` (and the Arabic font) so an offline cashier never sees raw keys.
-- Sync failures for queued sales keep their API **error codes** so they can be shown translated later, in whichever language the user has then.
+- (Not built yet) The service worker must cache `public/i18n/{en,ar}.json` (and the Arabic font) so an offline cashier never sees raw keys.
+- Sync failures for queued sales keep their API **error codes** so they can be shown translated later, in whichever language the user has then. ✅ done — rejections are stored as `ApiError` and translated in the queue dialog. UI keys: `pos.offline.*` (en + ar); the printed offline receipt is English like every receipt.
 - Timestamps of offline sales are stored as ISO/UTC and formatted with `appDate` at display time.
 
 ## Related
