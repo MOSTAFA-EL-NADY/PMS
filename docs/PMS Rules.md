@@ -7,6 +7,10 @@ Stack: .NET 10 Web API (C#) backend, Angular 20 (TypeScript) frontend, PostgreSQ
 Architecture: Clean Architecture, ACID compliance, cloud-agnostic (IIS, Azure, AWS), shared-database multi-tenancy with TenantID isolation.
 Languages: **bilingual UI — English and Arabic (RTL)**, per-user language preference; user data accepted in any language.
 
+## Working Agreement — plan before code
+
+Every feature, behaviour change, refactor or bug fix starts with a written proposal: scope, approach and alternatives, code details per layer (files, types, signatures, endpoint contracts, schema changes), edge cases, localization, tests, docs, and open questions. Implementation starts only after the user explicitly approves it, and any material change to the plan mid-way is confirmed again. Read-only work, questions, test runs, requested git actions and exactly-dictated trivial edits are exempt. Full text: `CLAUDE.md` → "Working Agreement".
+
 ## Features
 
 0. **Multi-Tenancy** — Self-service registration (creates Tenant + admin User + first Store), shared-database isolation via TenantID, EF Core global query filters, JWT-based tenant resolution, tenant-scoped data for all modules

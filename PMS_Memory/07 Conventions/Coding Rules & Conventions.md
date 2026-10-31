@@ -6,6 +6,9 @@ tags: [conventions, rules]
 
 Source: `CLAUDE.md`, `docs/PMS Rules.md`. These are enforced expectations for this codebase, not suggestions — treat violations as bugs to flag.
 
+## Working agreement — plan first (mandatory)
+No feature, behaviour change, refactor or bug fix is implemented until the user has approved a written proposal: goal & scope, approach (with alternatives), code details per layer (files, types, signatures, endpoint contracts, schema/migrations), data flow & edge cases, localization, tests, docs, and open questions. Wait for an explicit go-ahead; a question or correction means revise and ask again. If the plan has to change materially during implementation, stop and re-confirm. Exempt: questions/explanations, read-only investigation, running tests/builds, requested git/PR actions, trivial edits dictated exactly. Full text: `CLAUDE.md` → "Working Agreement".
+
 ## Backend
 - All APIs must be **async**
 - All list queries **must support pagination** — return `ApiResponse<PagedResult<T>>` (`PMS.SharedKernel/Common/`)
