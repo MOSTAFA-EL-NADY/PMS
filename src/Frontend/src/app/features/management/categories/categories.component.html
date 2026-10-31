@@ -118,7 +118,7 @@
 </div>
 
 @if (showAddCategoryModal) {
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&(closeAddCategory())">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? (closeAddCategory()) : null">
     <div class="modal-panel">
       <div class="modal-header">
         <div class="modal-title">{{ t('categories.add') }}</div>

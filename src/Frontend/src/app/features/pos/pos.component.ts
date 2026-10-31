@@ -171,14 +171,12 @@ export class PosComponent implements OnInit, AfterViewInit {
     const code = this.query.trim();
     const storeId = this.cart.storeId();
     if (!code || !storeId) return;
+    // Clear at once: a scanner sends codes back to back, and the next one must not land on this one.
+    this.query = '';
+    this.refreshItems();
     this.posApi.scan(storeId, code).subscribe({
-      next: item => {
-        if (this.addToCart(item)) {
-          this.query = '';
-          this.refreshItems();
-        }
-      },
-      error: e => this.flash(this.errors.message(e)),
+      next: item => { if (!this.addToCart(item)) this.restoreScan(code); },
+      error: e => { this.flash(this.errors.message(e)); this.restoreScan(code); },
     });
   }
 
@@ -333,6 +331,13 @@ export class PosComponent implements OnInit, AfterViewInit {
 
   private refreshItems(): void {
     this.search$.next();
+  }
+
+  /** A scan that added nothing goes back in the bar for the cashier to see — unless they've moved on. */
+  private restoreScan(code: string): void {
+    if (this.query) return;
+    this.query = code;
+    this.refreshItems();
   }
 
   private flash(message: string): void {

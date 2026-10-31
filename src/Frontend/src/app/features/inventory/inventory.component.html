@@ -121,7 +121,7 @@
 
 <!-- Add Item to Stock Modal -->
 @if (addOpen()) {
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&closeAdd()">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeAdd() : null">
     <div class="modal-panel">
       <div class="modal-header">
         <div class="modal-title">{{ t('inventory.add.title') }}</div>
@@ -166,7 +166,7 @@
 
 <!-- Adjust Stock Modal -->
 @if (adjustOpen()) {
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&closeAdjust()">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeAdjust() : null">
     <div class="modal-panel">
       <div class="modal-header">
         <div class="modal-title">{{ t('inventory.adjustStock') }}</div>
@@ -211,7 +211,7 @@
 
 <!-- Transfer Stock Modal -->
 @if (transferOpen()) {
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&closeTransfer()">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeTransfer() : null">
     <div class="modal-panel">
       <div class="modal-header">
         <div class="modal-title">{{ t('inventory.transferStock') }}</div>
@@ -256,7 +256,7 @@
 
 <!-- Reorder Point Modal -->
 @if (reorderOpen()) {
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&closeReorder()">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeReorder() : null">
     <div class="modal-panel">
       <div class="modal-header">
         <div class="modal-title">{{ t('inventory.reorder.title') }}</div>
@@ -288,7 +288,7 @@
 
 <!-- Transfer History Modal -->
 @if (historyOpen()) {
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&closeHistory()">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeHistory() : null">
     <div class="modal-panel" style="max-width:760px">
       <div class="modal-header">
         <div class="modal-title">{{ t('inventory.transferHistory') }}</div>

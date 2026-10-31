@@ -114,7 +114,7 @@ ROWS = [
  ("Inventory", "Unit conversion (cases/packs to pieces)", N, N, "", "P3", "", ""),
  ("Inventory", "Reserved quantity (stock committed to a sale)", N, NA, "", "P2", "", "Sales now decrement stock directly at checkout; Reserved (held/parked carts) is still always 0."),
 
- ("POS & Checkout", "Barcode / SKU scan to cart", D, D, "Yes", "P0", "", "GET /api/pos/items/scan (exact barcode, case-insensitive SKU) + paged item grid with per-store stock; any-language search."),
+ ("POS & Checkout", "Barcode / SKU scan to cart", D, D, "Yes", "P0", "", "GET /api/pos/items/scan (exact barcode, case-insensitive SKU) + paged item grid with per-store stock; any-language search. QR = hardware scanner in wedge mode (no camera scan). Scan bar clears on Enter so back-to-back scans never merge."),
  ("POS & Checkout", "Cart management (quantities, line edits)", NA, D, "Yes", "P0", "", "NgRx SignalStore (CartStore); quantity capped at store stock. Sale column always visible; drawer + sticky sale bar below 1100px."),
  ("POS & Checkout", "Payment capture (cash / card / wallet)", D, D, "Yes", "P0", "", "Fixed method codes (no PaymentMethods table, by decision); cash change."),
  ("POS & Checkout", "Split tender (e.g. part cash, part card)", D, D, "Yes", "P1", "", "Add partial payments in the payment dialog, pay the rest with another method."),
@@ -172,7 +172,7 @@ ROWS = [
 
  ("Platform & Ops", "NgRx state (cart / session / store context)", NA, P, NA, "P2", "", "@ngrx/signals: POS cart + store context done (CartStore). Session is still AuthService."),
  ("Platform & Ops", "Backend test suite (106: 30 unit + 76 integration, real PostgreSQL)", D, NA, NA, "P1", "", "Runs on PostgreSQL (Testcontainers or PMS_TEST_POSTGRES), fresh DB per test class. Includes domain-rule unit tests, offline sync, receipt numbering, DB-integrity tests (tenant filters, fail-closed interceptor, cross-tenant FK), a concurrent-checkout race, multilingual round-trips, POS lookup, checkout, sales history, void, request-validation/paging rules and the inventory status filter."),
- ("Platform & Ops", "Playwright e2e (16 tests, EN+AR audit)", NA, D, "Yes", "P1", "", "Every route/dialog in both languages + Arabic-data walkthrough incl. taxed and split-tender POS sales, receipt, sales history and void."),
+ ("Platform & Ops", "Playwright e2e (38 tests, EN+AR audit, full POS cycle)", NA, D, "Yes", "P1", "", "Every route/dialog in both languages + Arabic-data walkthrough; pos.spec.ts runs the whole POS cycle in English (catalog setup, EAN-13/QR/SKU scans, scanner bursts, all tenders incl. 3-way split, receipt/print, stock race with another till, store switch, history + void, mobile drawer)."),
  ("Platform & Ops", "Frontend unit tests (Karma)", NA, N, NA, "P2", "", "None written yet."),
  ("Platform & Ops", "CI workflow (build, tests, i18n, e2e)", D, D, NA, "P1", "", ".github/workflows/ci.yml: backend build + tests (Testcontainers Postgres), frontend i18n:check + build, Playwright e2e on a Postgres service. Not yet run on GitHub."),
  ("Platform & Ops", "CD (deployment pipeline)", N, N, NA, "P2", "", "No deploy target defined yet."),

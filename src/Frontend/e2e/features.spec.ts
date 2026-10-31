@@ -1,7 +1,8 @@
-import { Browser, Locator, Page, expect, test } from '@playwright/test';
+import { Browser, Page, expect, test } from '@playwright/test';
 import { apiContext, testPassword } from './support/api';
 import { tr } from './support/i18n';
 import { watchConsole } from './support/scanner';
+import { cell, field, modal, rows } from './support/ui';
 
 /**
  * The implemented features, end to end, as an Arabic-speaking admin entering Arabic data:
@@ -21,21 +22,6 @@ const mainStore = 'الفرع الرئيسي';
 const branch = 'فرع المعادي';
 const category = 'ملابس';
 const product = 'تيشيرت قطن';
-
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/** The input/select of a `.form-group` whose label is `label` (or starts with it). */
-function field(scope: Page | Locator, label: string, { exact = true } = {}): Locator {
-  const text = new RegExp(`^\\s*${escape(label)}${exact ? '\\s*$' : ''}`);
-  const page = 'page' in scope ? scope.page() : scope;
-  return scope.locator('.form-group')
-    .filter({ has: page.locator('label.form-label', { hasText: text }) })
-    .locator('input, select').first();
-}
-
-const modal = (page: Page) => page.locator('.modal-panel');
-const rows = (page: Page) => page.locator('.data-table tbody tr');
-const cell = (row: Locator, index: number) => row.locator('td').nth(index);
 
 test.describe.serial('implemented features in Arabic with Arabic data', () => {
   let browser: Browser;

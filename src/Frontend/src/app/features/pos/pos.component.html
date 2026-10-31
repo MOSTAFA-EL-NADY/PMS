@@ -124,7 +124,7 @@
 
 <!-- ============ Payment ============ -->
 @if (showPayment()) {
-  <div class="modal-overlay open" (click)="$event.target===($event.currentTarget)&&!completing()&&!lastOrder()&&closePayment()">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&!completing()&&!lastOrder() ? closePayment() : null">
     <div class="modal-panel" style="max-width:600px" role="dialog" aria-modal="true" [attr.aria-label]="t('pos.payment')">
       @if (!lastOrder()) {
         <div class="modal-header">
