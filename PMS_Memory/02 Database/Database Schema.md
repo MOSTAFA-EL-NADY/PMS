@@ -39,7 +39,7 @@ Canonical source: `docs/product_management_schema.md`. This note restates it by 
 
 ## 3. Inventory — ✅ built
 - **InventoryStock** — StockID PK, TenantID FK, VariantID FK, StoreID FK, QuantityOnHand, Reserved, ReorderPoint, **concurrency token** (`xmin`) — unique `(TenantID, VariantID, StoreID)`. `Reserved` is always 0 today (will be set by future sales logic).
-- **InventoryAuditLog** — LogID PK, TenantID FK, VariantID FK, StoreID FK, TransactionType enum, QuantityChange, BalanceAfter, ReferenceType, ReferenceID, Timestamp, UserID FK — immutable. `InventoryTransactionType` enum: Adjustment/Receipt/Sale/Return/TransferOut/TransferIn/**Void** (6, appended). Produced so far: Adjustment, Transfer, **Sale** (checkout) and **Void** (stock put back when a sale is voided). Return/Receipt wait on Returns/Purchasing.
+- **InventoryAuditLog** — LogID PK, TenantID FK, VariantID FK, StoreID FK, TransactionType enum, QuantityChange, BalanceAfter, ReferenceType, ReferenceID, Timestamp, UserID FK — immutable. `InventoryTransactionType` enum: Adjustment/Receipt/Sale/Return/TransferOut/TransferIn/**Void** (6, appended). Produced so far: Adjustment, Transfer, **Sale** (checkout), **Void** (stock put back when a sale is voided) and **Return** (restocked return lines, `ReferenceType = SalesReturn`). Receipt waits on Purchasing.
 - **StockTransfers** — TransferID PK, TenantID FK, SourceStoreID FK, DestinationStoreID FK, TransferDate, Status
 - **StockTransferLines** — TransferLineID PK, TenantID FK, TransferID FK, VariantID FK, QuantityRequested, QuantityReceived
 
@@ -54,9 +54,12 @@ Canonical source: `docs/product_management_schema.md`. This note restates it by 
 
 Written by `CheckoutCommand` in one transaction together with `InventoryStock` and `InventoryAuditLog` (`Sale` rows). `VoidSaleCommand` reverses it in one transaction (status Voided + restock + `Void` audit rows); the order row is kept. See [[POS & Checkout]]. `SaleTransactionDto` is still an empty scaffold (superseded by `SalesOrderDto`).
 
-## 5. Returns & refunds — ❌ not built
-- **Returns** — ReturnID PK (UUID), TenantID FK, OriginalOrderID FK, StoreID FK, UserID FK, ReturnDateTime, RefundTotal, RefundMethodID FK (→ PaymentMethods), Status
-- **ReturnLines** — ReturnLineID PK (UUID), TenantID FK, ReturnID FK, OriginalLineID FK (→ SalesOrderLines), VariantID FK, Quantity, RefundAmount, Restock (bool — damaged goods may not restock)
+## 5. Returns & refunds — ✅ built (migration `AddSalesReturns`, 2026-10-31)
+- **Returns** (`SalesReturn`) ✅ — Id (Guid, may come from the client), TenantID, OriginalOrderId (composite FK → SalesOrders, Restrict), StoreId (composite FK — where the items came back; may differ from the sale's store), UserId (composite FK → Users), **ReturnNumber `bigint` (sequential per store, unique `(TenantID, StoreId, ReturnNumber)`)**, ReturnDateTime, Reason (`ReturnReason` int), Note `varchar(500)` nullable, RefundMethod (`PaymentMethod` int — **no PaymentMethods table**, by decision), RefundTotal `numeric(18,2)` (CHECK ≥ 0). **No Status column** — returns are final (no approval step). Indexes `(TenantID, OriginalOrderId)`, `(TenantID, ReturnDateTime DESC)`, `(TenantID, UserId)`
+- **ReturnLines** (`SalesReturnLine`) ✅ — Id, TenantID, ReturnId (composite FK, Cascade), OriginalLineId (composite FK → SalesOrderLines, Restrict — adds a `(TenantID, Id)` unique key on SalesOrderLines), VariantId (composite FK), ProductName / Sku (snapshots), Quantity (CHECK > 0), RefundAmount `numeric(18,2)` (CHECK ≥ 0, tax included), Condition (`ReturnCondition` int), Restock (bool). Indexes `(TenantID, ReturnId)`, `(TenantID, OriginalLineId)`, `(TenantID, VariantId)`
+- **SalesOrders.RefundedTotal** `numeric(18,2)` — money refunded so far; changed by every return, so the order's `xmin` serializes returns against one sale. **Stores.LastReturnNumber** `bigint` — return counter (same atomic `UPDATE … RETURNING` as receipts)
+
+Written by `CreateReturnCommand` in one transaction with `InventoryStock` and `InventoryAuditLog` (`Return` rows, `ReferenceType = SalesReturn`) for restocked lines. See [[Returns & Refunds]].
 
 ## 6. CRM — ❌ not built
 - **Customers** — CustomerID PK, TenantID FK, FirstName, LastName, Email, Phone, DateJoined, LoyaltyTierID FK nullable, CurrentLoyaltyPoints (cached balance)
@@ -93,7 +96,7 @@ PostgreSQL uses B-tree indexes by default — there's no SQL-Server-style "clust
 - **POS transaction** = SalesOrders + SalesOrderLines + Payments + InventoryStock update, one ACID transaction (once built)
 - **Inventory update** = optimistic concurrency via `xmin`; conflict → rollback + prompt cashier to re-scan. Stock is never negative **except** after offline sales (`RemoveAllowingShortfall`) — a negative balance is a discrepancy to count
 - **Offline sync** = UUID PKs generated client-side, `OrderStatus = PendingSync`, no ID remapping needed on sync
-- **Returns** = Returns + ReturnLines + refund + loyalty reversal + restock, one transaction (once built)
+- **Returns** = Returns + ReturnLines + refund + restock + sale status, one transaction (built; loyalty reversal waits on CRM)
 - **Reporting** = Daily Sales Summary view, Inventory Valuation table, Profitability view — via SQL views/stored procs, not yet built
 
 ## Migration history (actual)
@@ -108,5 +111,6 @@ PostgreSQL uses B-tree indexes by default — there's no SQL-Server-style "clust
 9. `AddSaleVoid` — `SalesOrders.VoidedAt/VoidedByUserId/VoidReason` + composite FK to Users; `xmin` concurrency token on SalesOrders (system column — the migration adds no DDL for it)
 10. `SearchAndOrderingIndexes` — extensions `pg_trgm`, `btree_gin`; trigram GIN indexes on Products `lower(Name)`, ProductVariants `lower(Sku)` and `Barcode` (raw SQL); `Products(TenantID, Name)` replaces `Products(TenantID)`; SalesOrders `(TenantID, StoreId, TransactionDateTime DESC)` replaces `(TenantID, StoreId)`, `(TenantID, TransactionDateTime)` becomes DESC
 11. `ReceiptNumbersAndOfflineSync` — `Stores.LastReceiptNumber bigint` (receipt counter), `SalesOrders.ReceiptNumber` (backfilled per store in date order) + unique index `(TenantID, StoreId, ReceiptNumber)`, `SalesOrders.SyncedAt`
+12. `AddSalesReturns` — Returns, ReturnLines (composite tenant FKs, CHECK constraints), `SalesOrders.RefundedTotal`, `Stores.LastReturnNumber`, `(TenantID, Id)` unique key on SalesOrderLines
 
-No migrations yet for Returns, CRM, Purchasing, Discounts, or Pricing/Promotions tables.
+No migrations yet for CRM, Purchasing, Discounts, or Pricing/Promotions tables.

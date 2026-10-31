@@ -1,0 +1,80 @@
+import { Component, ElementRef, computed, inject, input } from '@angular/core';
+import { AuthService } from '../../../core/auth/auth.service';
+import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
+import { PaymentMethodCode } from '../../../core/models/pos.models';
+import { ReturnConditionCode, ReturnReasonCode, SalesReturn } from '../../../core/models/return.models';
+import { RECEIPT_METHOD_LABELS, printReceipt } from '../../pos/receipt/print-receipt';
+
+/** Reasons and conditions as printed — slips are English-only, like receipts. */
+const REASON_LABELS: Record<ReturnReasonCode, string> = {
+  wrongSize: 'Wrong size', defective: 'Defective', changedMind: 'Changed mind',
+  wrongItem: 'Wrong item', notAsDescribed: 'Not as described',
+};
+const CONDITION_LABELS: Record<ReturnConditionCode, string> = {
+  good: 'Good', likeNew: 'Like new', damaged: 'Damaged', poor: 'Poor',
+};
+
+/**
+ * The printed return slip: what came back and what was refunded. English-only by product decision,
+ * like the sale receipt (see ReceiptComponent) — it never shows on screen and is marked
+ * `lang="en" dir="ltr"`. Names and the note are data and print as entered.
+ */
+@Component({
+  selector: 'app-return-slip',
+  standalone: true,
+  styles: [':host { display: none; }'],
+  template: `
+    @if (salesReturn(); as r) {
+      <div class="receipt-print" lang="en" dir="ltr">
+        <div class="r-center r-strong">{{ tenantName() }}</div>
+        <div class="r-center">{{ r.store }}</div>
+        <div class="r-rule"></div>
+        <div class="r-center r-strong">*** RETURN ***</div>
+        <div class="r-row"><span>Return</span><span>R-{{ r.number }}</span></div>
+        <div class="r-row"><span>Date</span><span>{{ format.receiptDate(r.returnDateTime) }}</span></div>
+        <div class="r-row"><span>Processed by</span><span>{{ r.user }}</span></div>
+        <div class="r-row"><span>Original receipt</span><span>#{{ r.orderNumber }}</span></div>
+        @if (r.orderStore !== r.store) {
+          <div class="r-row"><span>Sold at</span><span class="r-data">{{ r.orderStore }}</span></div>
+        }
+        <div class="r-row"><span>Sale date</span><span>{{ format.receiptDate(r.orderDateTime) }}</span></div>
+        <div class="r-row"><span>Reason</span><span>{{ reasonLabel(r.reason) }}</span></div>
+        @if (r.note) { <div class="r-row"><span>Note</span><span class="r-data">{{ r.note }}</span></div> }
+        <div class="r-rule"></div>
+        @for (line of r.lines; track line.orderLineId) {
+          <div class="r-line">
+            <div class="r-data">{{ line.productName }}</div>
+            <div class="r-row r-muted">
+              <span>{{ line.sku }} · {{ line.quantity }} · {{ conditionLabel(line.condition) }}@if (!line.restock) { · not restocked }</span>
+              <span>{{ format.receiptMoney(line.refundAmount) }}</span>
+            </div>
+          </div>
+        }
+        <div class="r-rule"></div>
+        <div class="r-row r-strong r-total"><span>REFUND</span><span>{{ format.receiptMoney(r.refundTotal) }}</span></div>
+        <div class="r-row"><span>Refunded as</span><span>{{ methodLabel(r.refundMethod) }}</span></div>
+        <div class="r-rule"></div>
+        <div class="r-center">Items returned: {{ itemCount() }}</div>
+      </div>
+    }
+  `,
+})
+export class ReturnSlipComponent {
+  readonly format = inject(LocaleFormatService);
+  private auth = inject(AuthService);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  salesReturn = input<SalesReturn | null>(null);
+
+  readonly tenantName = computed(() => this.auth.user()?.tenantName ?? '');
+  readonly itemCount = computed(() => (this.salesReturn()?.lines ?? []).reduce((sum, l) => sum + l.quantity, 0));
+
+  reasonLabel(code: ReturnReasonCode): string { return REASON_LABELS[code] ?? code; }
+  conditionLabel(code: ReturnConditionCode): string { return CONDITION_LABELS[code] ?? code; }
+  methodLabel(method: PaymentMethodCode): string { return RECEIPT_METHOD_LABELS[method] ?? method; }
+
+  print(): void {
+    const slip = this.host.nativeElement.querySelector('.receipt-print');
+    if (slip) printReceipt(slip, 'Return');
+  }
+}

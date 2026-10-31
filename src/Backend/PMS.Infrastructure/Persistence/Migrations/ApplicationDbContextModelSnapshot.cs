@@ -472,6 +472,10 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Property<long>("ReceiptNumber")
                         .HasColumnType("bigint");
 
+                    b.Property<decimal>("RefundedTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
@@ -606,6 +610,131 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.ToTable("SalesOrderLines", (string)null);
                 });
 
+            modelBuilder.Entity("PMS.Domain.Entities.SalesReturn", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("OriginalOrderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Reason")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RefundMethod")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("RefundTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime>("ReturnDateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("ReturnNumber")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantID")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantID", "OriginalOrderId");
+
+                    b.HasIndex("TenantID", "ReturnDateTime")
+                        .IsDescending(false, true);
+
+                    b.HasIndex("TenantID", "UserId");
+
+                    b.HasIndex("TenantID", "StoreId", "ReturnNumber")
+                        .IsUnique();
+
+                    b.ToTable("Returns", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Returns_RefundTotal", "\"RefundTotal\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.SalesReturnLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Condition")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OriginalLineId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("RefundAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<bool>("Restock")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("ReturnId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Sku")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("TenantID")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("VariantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantID", "OriginalLineId");
+
+                    b.HasIndex("TenantID", "ReturnId");
+
+                    b.HasIndex("TenantID", "VariantId");
+
+                    b.ToTable("ReturnLines", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ReturnLines_Quantity", "\"Quantity\" > 0");
+
+                            t.HasCheckConstraint("CK_ReturnLines_RefundAmount", "\"RefundAmount\" >= 0");
+                        });
+                });
+
             modelBuilder.Entity("PMS.Domain.Entities.StockTransfer", b =>
                 {
                     b.Property<Guid>("Id")
@@ -704,6 +833,9 @@ namespace PMS.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<long>("LastReceiptNumber")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("LastReturnNumber")
                         .HasColumnType("bigint");
 
                     b.Property<string>("Name")
@@ -1057,6 +1189,66 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Navigation("Variant");
                 });
 
+            modelBuilder.Entity("PMS.Domain.Entities.SalesReturn", b =>
+                {
+                    b.HasOne("PMS.Domain.Entities.SalesOrder", "OriginalOrder")
+                        .WithMany("Returns")
+                        .HasForeignKey("TenantID", "OriginalOrderId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PMS.Domain.Entities.Store", "Store")
+                        .WithMany()
+                        .HasForeignKey("TenantID", "StoreId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PMS.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("TenantID", "UserId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("OriginalOrder");
+
+                    b.Navigation("Store");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.SalesReturnLine", b =>
+                {
+                    b.HasOne("PMS.Domain.Entities.SalesOrderLine", "OriginalLine")
+                        .WithMany("ReturnLines")
+                        .HasForeignKey("TenantID", "OriginalLineId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PMS.Domain.Entities.SalesReturn", "Return")
+                        .WithMany("Lines")
+                        .HasForeignKey("TenantID", "ReturnId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PMS.Domain.Entities.ProductVariant", "Variant")
+                        .WithMany()
+                        .HasForeignKey("TenantID", "VariantId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("OriginalLine");
+
+                    b.Navigation("Return");
+
+                    b.Navigation("Variant");
+                });
+
             modelBuilder.Entity("PMS.Domain.Entities.StockTransfer", b =>
                 {
                     b.HasOne("PMS.Domain.Entities.Store", "DestinationStore")
@@ -1195,6 +1387,18 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Navigation("Lines");
 
                     b.Navigation("Payments");
+
+                    b.Navigation("Returns");
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.SalesOrderLine", b =>
+                {
+                    b.Navigation("ReturnLines");
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.SalesReturn", b =>
+                {
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("PMS.Domain.Entities.StockTransfer", b =>

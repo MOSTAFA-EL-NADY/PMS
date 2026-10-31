@@ -45,6 +45,7 @@ public static class FieldLengths
     public const int TaxRateName = 100;
     public const int PaymentReference = 100;
     public const int VoidReason = 200;
+    public const int ReturnNote = 500;
 
     /// <summary>Free-text search terms on list endpoints.</summary>
     public const int SearchTerm = 200;

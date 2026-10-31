@@ -9,7 +9,7 @@ namespace PMS.Domain.Entities;
 /// remapping). Payment method lives on <see cref="Payment"/> only — an order can be split-tendered.
 ///
 /// Build and change a sale through its methods — <see cref="AddLine"/>, <see cref="AddPayment"/>,
-/// <see cref="EnsureFullyPaid"/>, <see cref="Void"/> — which keep the totals consistent with the
+/// <see cref="EnsureFullyPaid"/>, <see cref="Void"/>, <see cref="Return"/> — which keep the totals consistent with the
 /// lines and enforce the status rules.
 /// </summary>
 public class SalesOrder : AuditableEntity, ITenantScoped
@@ -20,6 +20,9 @@ public class SalesOrder : AuditableEntity, ITenantScoped
     /// server can't tell where a "business day" ends.
     /// </summary>
     public const int VoidWindowHours = 24;
+
+    /// <summary>How long after the sale its items can be returned.</summary>
+    public const int ReturnWindowDays = 30;
 
     public Guid TenantID { get; set; }
     public Guid StoreId { get; set; }
@@ -45,12 +48,15 @@ public class SalesOrder : AuditableEntity, ITenantScoped
     public Guid? VoidedByUserId { get; set; }
     /// <summary>Why the cashier voided it. User text, any language.</summary>
     public string? VoidReason { get; set; }
+    /// <summary>Money refunded so far, across every return of this sale.</summary>
+    public decimal RefundedTotal { get; set; }
 
     public Store? Store { get; set; }
     public User? Cashier { get; set; }
     public User? VoidedBy { get; set; }
     public ICollection<SalesOrderLine> Lines { get; set; } = new List<SalesOrderLine>();
     public ICollection<Payment> Payments { get; set; } = new List<Payment>();
+    public ICollection<SalesReturn> Returns { get; set; } = new List<SalesReturn>();
 
     /// <summary>
     /// Adds a line priced at <paramref name="unitPrice"/> (tax-exclusive) and taxed at
@@ -146,4 +152,99 @@ public class SalesOrder : AuditableEntity, ITenantScoped
         VoidedByUserId = userId;
         VoidReason = reason.Trim();
     }
+
+    /// <summary>Last moment items of this sale can still be returned; null once they can't.</summary>
+    public DateTime? ReturnableUntil(DateTime utcNow) => ReturnableUntil(Status, TransactionDateTime, utcNow);
+
+    /// <summary>Same rule, for projections that only have the columns.</summary>
+    public static DateTime? ReturnableUntil(OrderStatus status, DateTime transactionDateTime, DateTime utcNow)
+    {
+        if (status is not (OrderStatus.Completed or OrderStatus.PartiallyReturned)) return null;
+        var until = transactionDateTime.AddDays(ReturnWindowDays);
+        return until > utcNow ? until : null;
+    }
+
+    /// <summary>
+    /// Records items handed back: builds the return (added to <see cref="Returns"/>), refunds each
+    /// unit at what the customer paid for it (tax included) and moves the status to
+    /// PartiallyReturned or Returned. Needs <see cref="Lines"/> and <see cref="Returns"/> with their
+    /// lines loaded. Refused for a sale that isn't Completed/PartiallyReturned
+    /// (<c>RETURN.SALE_NOT_RETURNABLE</c>), past <see cref="ReturnWindowDays"/>
+    /// (<c>RETURN.WINDOW_EXPIRED</c>), for a line of another sale (<c>RETURN.LINE_NOT_IN_SALE</c>)
+    /// or for more units than are left (<c>RETURN.QUANTITY_EXCEEDS_REMAINING</c>).
+    /// The return number and the restock are the caller's job.
+    /// </summary>
+    public SalesReturn Return(
+        Guid returnId, Guid storeId, Guid userId, ReturnReason reason, string? note,
+        PaymentMethod refundMethod, IReadOnlyCollection<ReturnItem> items, DateTime utcNow)
+    {
+        if (Status is not (OrderStatus.Completed or OrderStatus.PartiallyReturned))
+            throw new DomainException(ErrorCodes.Return.SaleNotReturnable,
+                $"Only a completed sale can take a return (this one is {Status}).",
+                ("status", Status.ToString()));
+        if (ReturnableUntil(utcNow) is null)
+            throw new DomainException(ErrorCodes.Return.WindowExpired,
+                $"Items can only be returned within {ReturnWindowDays} days.",
+                ("days", ReturnWindowDays));
+
+        var salesReturn = new SalesReturn
+        {
+            Id = returnId,
+            OriginalOrderId = Id,
+            StoreId = storeId,
+            UserId = userId,
+            ReturnDateTime = utcNow,
+            Reason = reason,
+            Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim(),
+            RefundMethod = refundMethod
+        };
+
+        foreach (var item in items)
+        {
+            var line = Lines.FirstOrDefault(l => l.Id == item.OrderLineId)
+                ?? throw new DomainException(ErrorCodes.Return.LineNotInSale,
+                    "The returned line is not part of this sale.", ("lineId", item.OrderLineId));
+            if (item.Quantity <= 0)
+                throw new ArgumentOutOfRangeException(nameof(items), item.Quantity, "A return line returns at least one unit.");
+
+            var earlier = Returns.SelectMany(r => r.Lines).Where(l => l.OriginalLineId == line.Id).ToList();
+            var returned = earlier.Sum(l => l.Quantity);
+            var remaining = line.Quantity - returned;
+            if (item.Quantity > remaining)
+                throw new DomainException(ErrorCodes.Return.QuantityExceedsRemaining,
+                    $"Only {remaining} of '{line.Sku}' left to return (requested {item.Quantity}).",
+                    ("sku", line.Sku), ("sold", line.Quantity), ("returned", returned), ("requested", item.Quantity));
+
+            // The last units take whatever is left of the line, so the refunds of a line always
+            // add up to exactly what was paid for it — rounding never leaves a cent behind.
+            var refund = item.Quantity == remaining
+                ? line.LineTotal - earlier.Sum(l => l.RefundAmount)
+                : MoneyMath.Round(line.LineTotal * item.Quantity / line.Quantity);
+
+            salesReturn.Lines.Add(new SalesReturnLine
+            {
+                OriginalLineId = line.Id,
+                VariantId = line.VariantId,
+                ProductName = line.ProductName,
+                Sku = line.Sku,
+                Quantity = item.Quantity,
+                RefundAmount = refund,
+                Condition = item.Condition,
+                Restock = item.Restock
+            });
+        }
+
+        salesReturn.RefundTotal = salesReturn.Lines.Sum(l => l.RefundAmount);
+        Returns.Add(salesReturn);
+        // Always changes the row, so its xmin stops two tills over-returning the same sale at once.
+        RefundedTotal += salesReturn.RefundTotal;
+
+        var allBack = Lines.All(l => Returns.SelectMany(r => r.Lines)
+            .Where(rl => rl.OriginalLineId == l.Id).Sum(rl => rl.Quantity) >= l.Quantity);
+        Status = allBack ? OrderStatus.Returned : OrderStatus.PartiallyReturned;
+        return salesReturn;
+    }
 }
+
+/// <summary>Units of one sale line to hand back, in what condition, and whether they go back into stock.</summary>
+public readonly record struct ReturnItem(Guid OrderLineId, int Quantity, ReturnCondition Condition, bool Restock);

@@ -1,0 +1,203 @@
+<ng-container *transloco="let t">
+<div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? close() : null">
+  <div class="modal-panel return-wizard" role="dialog" aria-modal="true" [attr.aria-label]="t('returns.wizard.title')">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">{{ t('returns.wizard.title') }}</div>
+        @if (sale(); as s) {
+          <div class="td-muted wizard-meta">
+            {{ t('pos.orderNumber', { id: s.number }) }} · {{ s.transactionDateTime | appDate:'dateTime' }} · <span class="data">{{ s.store }}</span>
+          </div>
+        }
+      </div>
+      <button class="modal-close" (click)="close()" [disabled]="busy()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+
+    @if (step() !== 'done') {
+      <ol class="wizard-steps" [attr.aria-label]="t('returns.wizard.steps')">
+        <li [class.active]="step()==='find'" [class.done]="step()!=='find'">{{ t('returns.wizard.stepFind') }}</li>
+        <li [class.active]="step()==='items'" [class.done]="step()==='refund'">{{ t('returns.wizard.stepItems') }}</li>
+        <li [class.active]="step()==='refund'">{{ t('returns.wizard.stepRefund') }}</li>
+      </ol>
+    }
+
+    <div class="modal-body">
+      @if (!connectivity.online() && step() !== 'done') {
+        <div class="wizard-banner warn" role="status">{{ t('returns.wizard.offline') }}</div>
+      }
+
+      @switch (step()) {
+        @case ('find') {
+          <form class="find-form" novalidate (ngSubmit)="find()">
+            <p class="td-muted">{{ t('returns.wizard.findHint') }}</p>
+            <div class="find-fields">
+              <div>
+                <label class="form-label" for="rw-store">{{ t('pos.store') }}</label>
+                <select id="rw-store" name="findStore" class="form-select" [(ngModel)]="findStoreId">
+                  @for (s of stores(); track s.id) { <option [value]="s.id">{{ s.name }}</option> }
+                </select>
+              </div>
+              <div>
+                <label class="form-label" for="rw-receipt">{{ t('returns.wizard.receiptNumber') }}</label>
+                <input id="rw-receipt" name="receipt" class="form-input" dir="ltr" inputmode="numeric" autocomplete="off"
+                       [(ngModel)]="receiptNumber" [placeholder]="t('returns.wizard.receiptPlaceholder')">
+              </div>
+            </div>
+          </form>
+        }
+
+        @case ('items') {
+          @if (sale(); as s) {
+            @if (choices().length) {
+              <div class="items-head">
+                <span class="td-muted">{{ t('returns.wizard.itemsHint') }}</span>
+                <button type="button" class="btn-ghost" (click)="returnAll()">{{ t('returns.wizard.returnAll') }}</button>
+              </div>
+              <div class="table-scroll">
+                <table class="data-table return-lines">
+                  <thead>
+                    <tr>
+                      <th>{{ t('sales.history.product') }}</th>
+                      <th class="num">{{ t('returns.wizard.sold') }}</th>
+                      <th class="num">{{ t('returns.wizard.returnQty') }}</th>
+                      <th>{{ t('returns.condition') }}</th>
+                      <th>{{ t('returns.wizard.restock') }}</th>
+                      <th class="num">{{ t('returns.refund') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (c of choices(); track c.line.id) {
+                      <tr [class.muted-row]="!returnable(c.line)">
+                        <td>
+                          <div class="data strong">{{ c.line.productName }}</div>
+                          <div class="td-muted" dir="ltr">{{ c.line.sku }}</div>
+                          @if (c.line.returnedQuantity > 0) {
+                            <div class="td-muted small">{{ t('returns.wizard.alreadyReturned', { count: (c.line.returnedQuantity | appNumber) }) }}</div>
+                          }
+                        </td>
+                        <td class="num">{{ c.line.quantity | appNumber }}</td>
+                        <td class="num">
+                          @if (returnable(c.line)) {
+                            <input type="number" class="form-input qty-input" min="0" [max]="returnable(c.line)" step="1"
+                                   [ngModel]="c.quantity" (ngModelChange)="setQuantity(c, $event)"
+                                   [attr.aria-label]="t('returns.wizard.returnQtyFor', { product: c.line.productName })">
+                          } @else {
+                            <span class="td-muted">{{ t('returns.wizard.fullyReturned') }}</span>
+                          }
+                        </td>
+                        <td>
+                          <select class="form-select" [ngModel]="c.condition" (ngModelChange)="setCondition(c, $event)"
+                                  [disabled]="!c.quantity" [attr.aria-label]="t('returns.condition')">
+                            @for (k of conditions; track k) { <option [value]="k">{{ t('returns.conditions.' + k) }}</option> }
+                          </select>
+                        </td>
+                        <td>
+                          <label class="check">
+                            <input type="checkbox" [ngModel]="c.restock" (ngModelChange)="setRestock(c, $event)" [disabled]="!c.quantity">
+                            <span>{{ t('returns.wizard.restockShort') }}</span>
+                          </label>
+                        </td>
+                        <td class="num strong">{{ preview(c) | money }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <div class="wizard-total">
+                <span>{{ t('returns.wizard.itemsSelected', { count: (itemCount() | appNumber) }) }}</span>
+                <span>{{ t('returns.wizard.estimatedRefund') }} <strong>{{ refundTotal() | money }}</strong></span>
+              </div>
+            }
+          }
+        }
+
+        @case ('refund') {
+          <form class="refund-form" novalidate (ngSubmit)="confirm()">
+            <div class="refund-grid">
+              <div>
+                <label class="form-label" for="rw-reason">{{ t('returns.wizard.reason') }}</label>
+                <select id="rw-reason" name="reason" class="form-select" [(ngModel)]="reason">
+                  <option value="" disabled>{{ t('returns.wizard.reasonPlaceholder') }}</option>
+                  @for (r of reasons; track r) { <option [value]="r">{{ t('returns.reasons.' + r) }}</option> }
+                </select>
+              </div>
+              <div>
+                <label class="form-label" for="rw-store-back">{{ t('returns.wizard.returnStore') }}</label>
+                <select id="rw-store-back" name="returnStore" class="form-select" [(ngModel)]="returnStoreId">
+                  @for (s of stores(); track s.id) { <option [value]="s.id">{{ s.name }}</option> }
+                </select>
+              </div>
+            </div>
+
+            <label class="form-label" for="rw-note">{{ t('returns.wizard.note') }} <span class="td-muted">({{ t('common.optional') }})</span></label>
+            <textarea id="rw-note" name="note" class="form-input" rows="2" [maxlength]="fieldLengths.returnNote" [(ngModel)]="note"
+                      [placeholder]="t('returns.wizard.notePlaceholder')"></textarea>
+
+            <div class="form-label method-label" id="rw-method">{{ t('returns.wizard.refundMethod') }}</div>
+            <div class="method-pills" role="radiogroup" aria-labelledby="rw-method">
+              @for (m of methods; track m) {
+                <button type="button" class="method-pill" role="radio" [class.active]="refundMethod===m" [attr.aria-checked]="refundMethod===m"
+                        (click)="refundMethod = m">{{ t('sales.payment.' + m) }}</button>
+              }
+            </div>
+
+            <div class="wizard-total">
+              <span>{{ t('returns.wizard.itemsSelected', { count: (itemCount() | appNumber) }) }}</span>
+              <span>{{ t('returns.wizard.estimatedRefund') }} <strong>{{ refundTotal() | money }}</strong></span>
+            </div>
+            <div class="wizard-banner" role="note">{{ t('returns.wizard.refundWarning') }}</div>
+          </form>
+        }
+
+        @case ('done') {
+          @if (result(); as r) {
+            <div class="return-done" role="status">
+              <div class="done-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+              <div class="done-title">{{ t('returns.wizard.doneTitle', { number: r.number }) }}</div>
+              <div class="done-amount">{{ r.refundTotal | money }}</div>
+              <div class="td-muted">{{ t('returns.wizard.doneRefund', { method: t('sales.payment.' + r.refundMethod) }) }}</div>
+            </div>
+            <app-return-slip [salesReturn]="r" />
+          }
+        }
+      }
+
+      @if (error()) { <div class="error-msg" role="alert">{{ error() }}</div> }
+    </div>
+
+    <div class="modal-footer">
+      @switch (step()) {
+        @case ('find') {
+          <button type="button" class="btn-secondary" (click)="close()" [disabled]="busy()">{{ t('common.cancel') }}</button>
+          <button type="button" class="btn-primary" (click)="find()" [disabled]="busy() || !connectivity.online()">
+            {{ busy() ? t('returns.wizard.finding') : t('returns.wizard.find') }}
+          </button>
+        }
+        @case ('items') {
+          @if (order()) {
+            <button type="button" class="btn-secondary" (click)="close()">{{ t('common.cancel') }}</button>
+          } @else {
+            <button type="button" class="btn-secondary" (click)="findAnother()">{{ t('returns.wizard.back') }}</button>
+          }
+          @if (choices().length) {
+            <button type="button" class="btn-primary" (click)="toRefund()">{{ t('returns.wizard.continue') }}</button>
+          }
+        }
+        @case ('refund') {
+          <button type="button" class="btn-secondary" (click)="backToItems()" [disabled]="busy()">{{ t('returns.wizard.back') }}</button>
+          <button type="button" class="btn-primary" (click)="confirm()" [disabled]="busy() || !connectivity.online()">
+            {{ busy() ? t('returns.wizard.processing') : t('returns.wizard.confirm') }}
+          </button>
+        }
+        @case ('done') {
+          <button type="button" class="btn-secondary" (click)="print()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            {{ t('returns.printSlip') }}
+          </button>
+          <button type="button" class="btn-primary" (click)="close()">{{ t('returns.wizard.done') }}</button>
+        }
+      }
+    </div>
+  </div>
+</div>
+</ng-container>

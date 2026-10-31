@@ -370,6 +370,78 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await expect(page.locator('.product-tile:not(.out)', { hasText: product }).first().locator('.tile-stock')).toHaveText('34');
   });
 
+  test('returns: take back the split sale, English return slip, returns list', async () => {
+    await page.getByRole('link', { name: ar('nav.sales') }).click();
+    const splitSale = rows(page).filter({ hasText: '171.00' });
+    await splitSale.click();
+    await page.getByRole('button', { name: ar('sales.history.returnItems') }).click();
+
+    // Items: the condition decides the default for restocking; the cashier can override it.
+    const wizard = page.locator('.return-wizard');
+    await expect(wizard).toContainText(product);
+    await wizard.getByRole('button', { name: ar('returns.wizard.continue') }).click();
+    await expect(wizard.getByRole('alert')).toHaveText(ar('returns.wizard.selectItems'));
+    await wizard.getByLabel(ar('returns.wizard.returnQtyFor', { product })).fill('1');
+    await wizard.getByLabel(ar('returns.condition')).selectOption('damaged');
+    const restock = wizard.getByRole('checkbox', { name: ar('returns.wizard.restockShort') });
+    await expect(restock).not.toBeChecked();
+    await restock.check();
+    await expect(wizard.locator('.wizard-total')).toContainText('171.00');
+    await wizard.getByRole('button', { name: ar('returns.wizard.continue') }).click();
+
+    // Refund: a reason is required; the method defaults to the larger tender (cash), card chosen instead.
+    await wizard.getByRole('button', { name: ar('returns.wizard.confirm') }).click();
+    await expect(wizard.getByRole('alert')).toHaveText(ar('returns.wizard.reasonRequired'));
+    await expect(wizard.getByRole('radio', { name: ar('sales.payment.cash') })).toHaveAttribute('aria-checked', 'true');
+    await wizard.getByLabel(ar('returns.wizard.reason')).selectOption('wrongSize');
+    await wizard.getByLabel(ar('returns.wizard.note')).fill('المقاس صغير');
+    await wizard.getByRole('radio', { name: ar('sales.payment.card') }).click();
+    await wizard.getByRole('button', { name: ar('returns.wizard.confirm') }).click();
+
+    await expect(wizard.locator('.return-done')).toContainText(ar('returns.wizard.doneTitle', { number: '1' }));
+    await expect(wizard.locator('.done-amount')).toContainText('171.00');
+    // The slip is English whatever the UI language; names and the note print as entered.
+    const slip = wizard.locator('.receipt-print');
+    await expect(slip).toHaveAttribute('lang', 'en');
+    for (const text of ['*** RETURN ***', 'R-1', 'Wrong size', 'Damaged', 'REFUND', '171.00', 'Card', product, 'المقاس صغير']) {
+      await expect(slip).toContainText(text);
+    }
+    await wizard.getByRole('button', { name: ar('returns.printSlip') }).click();
+    await wizard.getByRole('button', { name: ar('returns.wizard.done') }).click();
+    await expect(wizard).toHaveCount(0);
+
+    // The sale is now fully returned: refunded total shown, no more returns or voids.
+    await expect(modal(page).locator('.refunded')).toContainText('171.00');
+    await expect(modal(page)).toContainText(ar('sales.history.returnedQty', { count: '1' }));
+    await expect(page.getByRole('button', { name: ar('sales.history.returnItems') })).toHaveCount(0);
+    await page.locator('.modal-close').click();
+    await expect(splitSale.locator('.badge')).toHaveText(ar('sales.status.Returned'));
+
+    // Returns screen: the return, its totals, Arabic search and detail.
+    await page.getByRole('link', { name: ar('nav.returns') }).click();
+    await expect(page.getByRole('heading', { name: ar('returns.title') })).toBeVisible();
+    await expect(rows(page)).toHaveCount(1);
+    await expect(rows(page).first()).toContainText('R-1');
+    await expect(rows(page).first()).toContainText(ar('returns.reasons.wrongSize'));
+    await expect(rows(page).first()).toContainText(ar('sales.payment.card'));
+    await expect(page.locator('.ret-summary')).toContainText('171.00');
+    await page.getByPlaceholder(ar('returns.searchPlaceholder')).fill('قطن');
+    await expect(rows(page)).toHaveCount(1);
+    await page.getByPlaceholder(ar('returns.searchPlaceholder')).fill('R-9');
+    await expect(page.getByText(ar('returns.empty'))).toBeVisible();
+    await page.getByPlaceholder(ar('returns.searchPlaceholder')).fill('');
+    await rows(page).first().click();
+    await expect(modal(page)).toContainText('المقاس صغير');
+    await expect(modal(page)).toContainText(ar('returns.conditions.damaged'));
+    await expect(modal(page)).toContainText(ar('returns.restocked'));
+    await page.locator('.modal-close').click();
+
+    // Restocked: 34 + 1 = 35.
+    await page.getByRole('link', { name: ar('nav.pos') }).click();
+    await page.getByPlaceholder(ar('pos.scanPlaceholder')).fill('تيشيرت');
+    await expect(page.locator('.product-tile:not(.out)', { hasText: product }).first().locator('.tile-stock')).toHaveText('35');
+  });
+
   test('switching to English is saved per user; data stays as entered', async () => {
     await page.getByRole('link', { name: ar('nav.inventory') }).click();
     await page.getByRole('button', { name: ar('language.switchTo', { name: 'English' }) }).click();

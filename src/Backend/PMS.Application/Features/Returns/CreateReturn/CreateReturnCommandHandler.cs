@@ -1,0 +1,109 @@
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using PMS.Application.Common.Exceptions;
+using PMS.Application.Common.Interfaces;
+using PMS.Application.Features.Returns.Common;
+using PMS.Application.Features.SalesAndPos.Common;
+using PMS.Application.Interfaces;
+using PMS.Domain.Common;
+using PMS.Domain.Entities;
+using PMS.Domain.Enums;
+using PMS.SharedKernel.Common;
+using PMS.SharedKernel.Dtos;
+
+namespace PMS.Application.Features.Returns.CreateReturn;
+
+/// <summary>
+/// Takes items back in ONE explicit transaction: the return and its lines (refund worked out by
+/// <see cref="SalesOrder.Return"/>), the store's next return number, the sale's new status and
+/// refunded total, and — for lines marked restock — stock back into the returning store with a
+/// `Return` audit row. The sale row carries xmin, so two tills returning against it at once can't
+/// over-return a line (the loser gets 409). The refund itself is recorded only: there is no
+/// payment gateway to send it through yet.
+/// </summary>
+public class CreateReturnCommandHandler : IRequestHandler<CreateReturnCommand, ReturnDto>
+{
+    private readonly IGenericRepository<SalesOrder> _orders;
+    private readonly IGenericRepository<SalesReturn> _returns;
+    private readonly IGenericRepository<InventoryStock> _stock;
+    private readonly IGenericRepository<InventoryAuditLog> _audit;
+    private readonly IGenericRepository<Store> _stores;
+    private readonly IReceiptNumberAllocator _numbers;
+    private readonly IUnitOfWork _uow;
+
+    public CreateReturnCommandHandler(
+        IGenericRepository<SalesOrder> orders, IGenericRepository<SalesReturn> returns,
+        IGenericRepository<InventoryStock> stock, IGenericRepository<InventoryAuditLog> audit,
+        IGenericRepository<Store> stores, IReceiptNumberAllocator numbers, IUnitOfWork uow)
+    {
+        _orders = orders; _returns = returns; _stock = stock; _audit = audit;
+        _stores = stores; _numbers = numbers; _uow = uow;
+    }
+
+    public async Task<ReturnDto> Handle(CreateReturnCommand command, CancellationToken ct)
+    {
+        var r = command.Request;
+
+        // Idempotent retry: the same client return id never refunds twice.
+        if (r.Id is { } existingId && await _returns.Query().AnyAsync(x => x.Id == existingId, ct))
+            return (await _returns.Query().FindDtoAsync(existingId, ct))!;
+
+        await PosStores.EnsureSellingStoreAsync(_stores, r.StoreId, ct);
+
+        // Codes were checked by the validator.
+        ReturnCodes.TryParse<ReturnReason>(r.Reason, out var reason);
+        PaymentMethodCodes.TryParse(r.RefundMethod, out var refundMethod);
+        var items = r.Lines.Select(l =>
+        {
+            ReturnCodes.TryParse<ReturnCondition>(l.Condition, out var condition);
+            return new ReturnItem(l.OrderLineId, l.Quantity, condition, l.Restock);
+        }).ToList();
+
+        var returnId = await _uow.ExecuteInTransactionAsync(async tx =>
+        {
+            var order = await _orders.QueryTracked()
+                .Include(o => o.Lines)
+                .Include(o => o.Returns).ThenInclude(x => x.Lines)
+                .FirstOrDefaultAsync(o => o.Id == r.OrderId, tx)
+                ?? throw new NotFoundException(ErrorCodes.Sale.NotFound, "Sale not found.");
+
+            var now = DateTime.UtcNow;
+            var salesReturn = order.Return(
+                r.Id ?? Guid.CreateVersion7(), r.StoreId, command.UserId, reason, r.Note, refundMethod, items, now);
+            // Added explicitly: its id is already set, so EF would otherwise take it for an existing row.
+            await _returns.AddAsync(salesReturn, tx);
+            salesReturn.ReturnNumber = await _numbers.NextReturnAsync(r.StoreId, tx);
+
+            var restock = salesReturn.Lines.Where(l => l.Restock)
+                .GroupBy(l => l.VariantId)
+                .Select(g => (VariantId: g.Key, Quantity: g.Sum(l => l.Quantity)))
+                .ToList();
+            if (restock.Count > 0)
+            {
+                var variantIds = restock.Select(x => x.VariantId).ToList();
+                var stocks = await _stock.QueryTracked()
+                    .Where(s => s.StoreId == r.StoreId && variantIds.Contains(s.VariantId))
+                    .ToDictionaryAsync(s => s.VariantId, tx);
+                var movement = new StockMovement(
+                    InventoryTransactionType.Return, AuditReferenceTypes.SalesReturn, salesReturn.Id, command.UserId, now,
+                    ReturnCodes.ToCode(reason));
+
+                foreach (var (variantId, quantity) in restock)
+                {
+                    // The returning store may never have stocked this item.
+                    if (!stocks.TryGetValue(variantId, out var stock))
+                    {
+                        stock = InventoryStock.Open(variantId, r.StoreId);
+                        await _stock.AddAsync(stock, tx);
+                    }
+                    await _audit.AddAsync(stock.Add(quantity, movement), tx);
+                }
+            }
+
+            await _uow.SaveChangesAsync(tx);
+            return salesReturn.Id;
+        }, ct);
+
+        return (await _returns.Query().FindDtoAsync(returnId, ct))!;
+    }
+}

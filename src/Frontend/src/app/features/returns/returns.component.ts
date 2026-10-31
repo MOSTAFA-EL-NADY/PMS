@@ -1,24 +1,151 @@
-import { Component } from '@angular/core';
-import { TranslocoDirective } from '@jsverse/transloco';
-import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
+import { Component, DestroyRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { StaticDataService } from '../../core/services/static-data.service';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { Subject, catchError, debounceTime, forkJoin, of, switchMap } from 'rxjs';
+import { StoresApi } from '../../core/api/organization.api';
+import { ReturnsApi } from '../../core/api/returns.api';
+import { PAGE_SIZES, SALES_PERIOD_DAYS, UI_TIMINGS } from '../../core/config/app-constants';
+import { ErrorMessageService } from '../../core/i18n/error-message.service';
+import { Store } from '../../core/models/inventory.models';
+import { ReturnSummary, ReturnTotals, SalesReturn } from '../../core/models/return.models';
+import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
+import { ReturnSlipComponent } from './return-slip/return-slip.component';
+import { ReturnWizardComponent } from './return-wizard/return-wizard.component';
 
-@Component({ selector:'app-returns', standalone:true, imports: [FormsModule, TranslocoDirective, ...LOCALE_PIPES], templateUrl:'./returns.component.html', styleUrl:'./returns.component.scss' })
-export class ReturnsComponent {
-  searchQuery = '';
-  statusFilter = 'All';
-  statuses = ['All','Pending','Approved','Rejected','Completed'];
-  constructor(public data: StaticDataService) {}
-  get filtered() {
-    return this.data.returns.filter(r => {
-      const matchSearch = !this.searchQuery || r.id.includes(this.searchQuery) || r.orderId.includes(this.searchQuery) || (r.customer ?? '').toLowerCase().includes(this.searchQuery.toLowerCase());
-      const matchStatus = this.statusFilter === 'All' || r.status === this.statusFilter;
-      return matchSearch && matchStatus;
+type Period = 'today' | 'week' | 'month' | 'all';
+
+/** Returns: what came back and what was refunded; the "New return" wizard starts one. */
+@Component({
+  selector: 'app-returns',
+  standalone: true,
+  imports: [FormsModule, TranslocoDirective, ReturnWizardComponent, ReturnSlipComponent, ...LOCALE_PIPES],
+  templateUrl: './returns.component.html',
+  styleUrl: './returns.component.scss'
+})
+export class ReturnsComponent implements OnInit {
+  private returnsApi = inject(ReturnsApi);
+  private storesApi = inject(StoresApi);
+  private errors = inject(ErrorMessageService);
+  private destroyRef = inject(DestroyRef);
+
+  @ViewChild(ReturnSlipComponent) private slip?: ReturnSlipComponent;
+
+  readonly periods: Period[] = ['today', 'week', 'month', 'all'];
+
+  stores = signal<Store[]>([]);
+  returns = signal<ReturnSummary[]>([]);
+  totals = signal<ReturnTotals>({ returnCount: 0, itemCount: 0, refundTotal: 0 });
+  totalCount = signal(0);
+  page = signal(1);
+  loading = signal(false);
+  error = signal<string | null>(null);
+
+  search = '';
+  storeId = '';
+  period = signal<Period>('today');
+
+  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.totalCount() / PAGE_SIZES.returns)));
+
+  wizardOpen = signal(false);
+
+  // ---- detail ----
+  selected = signal<SalesReturn | null>(null);
+  detailLoading = signal(false);
+  detailError = signal<string | null>(null);
+
+  private load$ = new Subject<number>();
+
+  ngOnInit(): void {
+    this.storesApi.list(true).subscribe({ next: stores => this.stores.set(stores) });
+
+    this.load$.pipe(
+      debounceTime(UI_TIMINGS.listReloadDebounceMs),
+      switchMap(page => {
+        this.loading.set(true);
+        this.error.set(null);
+        const filter = {
+          storeId: this.storeId || undefined,
+          from: this.periodStart(),
+          search: this.search.trim() || undefined,
+        };
+        return forkJoin({
+          list: this.returnsApi.list({ ...filter, page }),
+          totals: this.returnsApi.totals(filter),
+        }).pipe(catchError(e => { this.error.set(this.errors.message(e)); return of(null); }));
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(result => {
+      this.loading.set(false);
+      if (!result) return;
+      this.returns.set(result.list.items);
+      this.totalCount.set(result.list.totalCount);
+      this.page.set(result.list.page);
+      this.totals.set(result.totals);
+    });
+
+    this.reload();
+  }
+
+  setPeriod(period: Period): void {
+    this.period.set(period);
+    this.reload();
+  }
+
+  /** Any filter change starts again from page 1. */
+  reload(): void {
+    this.load$.next(1);
+  }
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.pageCount()) return;
+    this.load$.next(page);
+  }
+
+  openWizard(): void {
+    this.wizardOpen.set(true);
+  }
+
+  closeWizard(): void {
+    this.wizardOpen.set(false);
+  }
+
+  /** A return was just recorded: show it in the list (today is where it lands). */
+  onReturned(): void {
+    this.reload();
+  }
+
+  open(row: ReturnSummary): void {
+    this.selected.set(null);
+    this.detailError.set(null);
+    this.detailLoading.set(true);
+    this.returnsApi.get(row.id).subscribe({
+      next: r => { this.selected.set(r); this.detailLoading.set(false); },
+      error: e => { this.detailError.set(this.errors.message(e)); this.detailLoading.set(false); },
     });
   }
-  statusClass(s: string) { return { Pending:'badge-warning', Approved:'badge-info', Rejected:'badge-error', Completed:'badge-success' }[s] ?? ''; }
-  get totalRefunds() { return this.data.returns.reduce((s,r)=>s+r.refundAmount,0); }
-  get pendingCount()   { return this.data.returns.filter(r => r.status === 'Pending').length; }
-  get completedCount() { return this.data.returns.filter(r => r.status === 'Completed').length; }
+
+  closeDetail(): void {
+    this.selected.set(null);
+    this.detailError.set(null);
+    this.detailLoading.set(false);
+  }
+
+  get detailOpen(): boolean {
+    return this.detailLoading() || !!this.selected() || !!this.detailError();
+  }
+
+  print(): void {
+    this.slip?.print();
+  }
+
+  /** Start of the selected period in the user's local time, sent as a UTC instant. */
+  private periodStart(): string | undefined {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const period = this.period();
+    if (period === 'all') return undefined;
+    start.setDate(start.getDate() - (SALES_PERIOD_DAYS[period] - 1));
+    return start.toISOString();
+  }
 }

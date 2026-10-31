@@ -5,52 +5,163 @@
       <div class="breadcrumb"><span>{{ t('nav.groups.commerce') }}</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>{{ t('nav.returns') }}</span></div>
       <h1 class="page-title">{{ t('returns.title') }}</h1>
     </div>
-    <button class="btn-primary">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    <button type="button" class="btn-primary" (click)="openWizard()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       {{ t('returns.new') }}
     </button>
   </div>
 
-  <!-- Summary -->
+  <!-- Totals for the current filters -->
   <div class="ret-summary">
-    <div class="ret-kpi"><div class="ret-val">{{ data.returns.length | appNumber }}</div><div class="ret-lbl">{{ t('returns.kpi.total') }}</div></div>
-    <div class="ret-kpi"><div class="ret-val pending">{{ pendingCount | appNumber }}</div><div class="ret-lbl">{{ t('returns.status.Pending') }}</div></div>
-    <div class="ret-kpi"><div class="ret-val success">{{ completedCount | appNumber }}</div><div class="ret-lbl">{{ t('returns.status.Completed') }}</div></div>
-    <div class="ret-kpi"><div class="ret-val error">{{ totalRefunds | money }}</div><div class="ret-lbl">{{ t('returns.kpi.refunded') }}</div></div>
+    <div class="ret-kpi"><div class="ret-val">{{ totals().returnCount | appNumber }}</div><div class="ret-lbl">{{ t('returns.kpi.total') }}</div></div>
+    <div class="ret-kpi"><div class="ret-val">{{ totals().itemCount | appNumber }}</div><div class="ret-lbl">{{ t('returns.kpi.items') }}</div></div>
+    <div class="ret-kpi"><div class="ret-val error">{{ totals().refundTotal | money }}</div><div class="ret-lbl">{{ t('returns.kpi.refunded') }}</div></div>
   </div>
 
-  <!-- Filters -->
-  <div style="display:flex;gap:12px;align-items:center;margin-bottom:24px;flex-wrap:wrap">
-    <div class="search-bar" style="flex:1;max-width:320px;height:40px">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-      <input [(ngModel)]="searchQuery" [placeholder]="t('returns.searchPlaceholder')">
-    </div>
-    <div class="status-tabs">
-      @for (s of statuses; track s) {
-        <button class="status-tab" [class.active]="statusFilter===s" (click)="statusFilter=s">{{ s === 'All' ? t('common.all') : t('returns.status.' + s) }}</button>
+  <div class="ret-filters">
+    <input type="search" class="form-input ret-search" [(ngModel)]="search" (ngModelChange)="reload()"
+           [placeholder]="t('returns.searchPlaceholder')" [attr.aria-label]="t('returns.searchPlaceholder')">
+    <div class="period-pills" role="toolbar" [attr.aria-label]="t('sales.history.period')">
+      @for (p of periods; track p) {
+        <button type="button" class="period-pill" [class.active]="period()===p" [attr.aria-pressed]="period()===p"
+                (click)="setPeriod(p)">{{ t('sales.history.periods.' + p) }}</button>
       }
     </div>
+    @if (stores().length > 1) {
+      <select class="form-select" [(ngModel)]="storeId" (ngModelChange)="reload()" [attr.aria-label]="t('pos.store')">
+        <option value="">{{ t('sales.history.allStores') }}</option>
+        @for (s of stores(); track s.id) { <option [value]="s.id">{{ s.name }}</option> }
+      </select>
+    }
   </div>
 
   <div class="card">
-    <table class="data-table">
-      <thead><tr><th>{{ t('returns.returnId') }}</th><th>{{ t('sales.orderId') }}</th><th>{{ t('sales.customer') }}</th><th>{{ t('inventory.history.date') }}</th><th>{{ t('fields.items') }}</th><th>{{ t('inventory.reason') }}</th><th>{{ t('returns.condition') }}</th><th>{{ t('returns.refund') }}</th><th>{{ t('common.status') }}</th></tr></thead>
-      <tbody>
-        @for (r of filtered; track r.id) {
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
           <tr>
-            <td style="font-weight:600">{{r.id}}</td>
-            <td>{{r.orderId}}</td>
-            <td>{{ r.customer ?? t('sales.walkIn') }}</td>
-            <td class="td-muted">{{ r.date | appDate }}</td>
-            <td>{{ r.items | appNumber }}</td>
-            <td class="td-muted">{{ t('returns.reasons.' + r.reason) }}</td>
-            <td>{{ t('returns.conditions.' + r.condition) }}</td>
-            <td style="font-weight:600;color:var(--color-error)">{{ -r.refundAmount | money }}</td>
-            <td><span class="badge" [class]="statusClass(r.status)"><span class="badge-dot"></span>{{ t('returns.status.' + r.status) }}</span></td>
+            <th>{{ t('returns.returnId') }}</th>
+            <th>{{ t('returns.originalSale') }}</th>
+            <th>{{ t('sales.time') }}</th>
+            <th>{{ t('pos.store') }}</th>
+            <th>{{ t('returns.processedBy') }}</th>
+            <th>{{ t('sales.history.items') }}</th>
+            <th>{{ t('returns.wizard.reason') }}</th>
+            <th>{{ t('returns.wizard.refundMethod') }}</th>
+            <th class="num">{{ t('returns.refund') }}</th>
+            <th><span class="visually-hidden">{{ t('common.actions') }}</span></th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (r of returns(); track r.id) {
+            <tr class="ret-row" (click)="open(r)">
+              <td class="ret-no" dir="ltr">{{ t('returns.number', { number: r.number }) }}</td>
+              <td class="ret-no" dir="ltr">#{{ r.orderNumber }}</td>
+              <td class="td-muted">{{ r.returnDateTime | appDate:'dateTime' }}</td>
+              <td class="data">{{ r.store }}</td>
+              <td class="td-muted data">{{ r.user }}</td>
+              <td>{{ r.itemCount | appNumber }}</td>
+              <td class="td-muted">{{ t('returns.reasons.' + r.reason) }}</td>
+              <td>{{ t('sales.payment.' + r.refundMethod) }}</td>
+              <td class="num strong refund">{{ r.refundTotal | money }}</td>
+              <td>
+                <button type="button" class="btn-ghost row-btn" (click)="$event.stopPropagation(); open(r)">{{ t('sales.history.view') }}</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (loading() && !returns().length) {
+      <div class="empty-state">{{ t('common.loading') }}</div>
+    } @else if (error()) {
+      <div class="empty-state" style="color:var(--color-error)">{{ error() }}</div>
+    } @else if (!returns().length) {
+      <div class="empty-state">{{ t('returns.empty') }}</div>
+    }
+    @if (totalCount() > returns().length) {
+      <div class="pager">
+        <button type="button" class="btn-ghost" (click)="goToPage(page() - 1)" [disabled]="page() <= 1">
+          <svg class="flip-rtl" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+          {{ t('sales.history.previous') }}
+        </button>
+        <span class="td-muted">{{ t('returns.pageOf', { page: (page() | appNumber), pages: (pageCount() | appNumber), total: (totalCount() | appNumber) }) }}</span>
+        <button type="button" class="btn-ghost" (click)="goToPage(page() + 1)" [disabled]="page() >= pageCount()">
+          {{ t('sales.history.next') }}
+          <svg class="flip-rtl" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+    }
   </div>
 </div>
+
+@if (wizardOpen()) {
+  <app-return-wizard (closed)="closeWizard()" (completed)="onReturned()" />
+}
+
+<!-- Return detail -->
+@if (detailOpen) {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeDetail() : null">
+    <div class="modal-panel ret-detail" role="dialog" aria-modal="true" [attr.aria-label]="t('returns.detailTitle')">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">
+            @if (selected(); as r) { {{ t('returns.number', { number: r.number }) }} } @else { {{ t('returns.detailTitle') }} }
+          </div>
+          @if (selected(); as r) {
+            <div class="td-muted detail-meta">{{ r.returnDateTime | appDate:'dateTime' }} · <span class="data">{{ r.store }}</span> · <span class="data">{{ r.user }}</span></div>
+          }
+        </div>
+        <button class="modal-close" (click)="closeDetail()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+
+      <div class="modal-body">
+        @if (detailLoading()) {
+          <div class="empty-state">{{ t('common.loading') }}</div>
+        } @else if (detailError()) {
+          <div class="empty-state" style="color:var(--color-error)">{{ detailError() }}</div>
+        } @else if (selected(); as r) {
+          <dl class="detail-facts">
+            <div><dt>{{ t('returns.originalSale') }}</dt><dd><span dir="ltr">#{{ r.orderNumber }}</span> · {{ r.orderDateTime | appDate:'dateTime' }} · <span class="data">{{ r.orderStore }}</span></dd></div>
+            <div><dt>{{ t('returns.wizard.reason') }}</dt><dd>{{ t('returns.reasons.' + r.reason) }}</dd></div>
+            @if (r.note) { <div><dt>{{ t('returns.wizard.note') }}</dt><dd class="data">{{ r.note }}</dd></div> }
+          </dl>
+
+          <table class="data-table detail-lines">
+            <thead>
+              <tr><th>{{ t('sales.history.product') }}</th><th class="num">{{ t('fields.quantity') }}</th><th>{{ t('returns.condition') }}</th><th>{{ t('returns.wizard.restock') }}</th><th class="num">{{ t('returns.refund') }}</th></tr>
+            </thead>
+            <tbody>
+              @for (l of r.lines; track l.orderLineId) {
+                <tr>
+                  <td><div class="data strong">{{ l.productName }}</div><div class="td-muted" dir="ltr">{{ l.sku }}</div></td>
+                  <td class="num">{{ l.quantity | appNumber }}</td>
+                  <td>{{ t('returns.conditions.' + l.condition) }}</td>
+                  <td>{{ l.restock ? t('returns.restocked') : t('returns.notRestocked') }}</td>
+                  <td class="num">{{ l.refundAmount | money }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+
+          <div class="detail-totals">
+            <div class="grand"><span>{{ t('returns.refund') }}</span><span>{{ r.refundTotal | money }}</span></div>
+            <div class="td-muted"><span>{{ t('returns.wizard.refundMethod') }}</span><span>{{ t('sales.payment.' + r.refundMethod) }}</span></div>
+          </div>
+
+          <app-return-slip [salesReturn]="r" />
+        }
+      </div>
+
+      @if (selected()) {
+        <div class="modal-footer">
+          <button type="button" class="btn-primary" (click)="print()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            {{ t('returns.printSlip') }}
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+}
 </ng-container>

@@ -23,9 +23,22 @@ public class ReceiptNumberAllocator : IReceiptNumberAllocator
             WHERE "TenantID" = {tenantId} AND "Id" = {storeId}
             RETURNING "LastReceiptNumber" AS "Value"
             """).ToListAsync(ct);
+        return Single(numbers, storeId, tenantId);
+    }
 
-        return numbers.Count == 1
+    public async Task<long> NextReturnAsync(Guid storeId, CancellationToken ct = default)
+    {
+        var tenantId = _db.CurrentTenantId;
+        var numbers = await _db.Database.SqlQuery<long>($"""
+            UPDATE "Stores" SET "LastReturnNumber" = "LastReturnNumber" + 1
+            WHERE "TenantID" = {tenantId} AND "Id" = {storeId}
+            RETURNING "LastReturnNumber" AS "Value"
+            """).ToListAsync(ct);
+        return Single(numbers, storeId, tenantId);
+    }
+
+    private static long Single(List<long> numbers, Guid storeId, Guid? tenantId)
+        => numbers.Count == 1
             ? numbers[0]
             : throw new InvalidOperationException($"Store {storeId} not found for tenant {tenantId}.");
-    }
 }

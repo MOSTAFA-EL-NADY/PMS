@@ -1,36 +1,57 @@
 ---
 tags: [feature, returns]
-status: not-started
+status: done
 ---
 
 # Returns & Refunds
 
-**Status: 🔴 not started on the backend; `features/returns/returns.component.ts` is a mock screen only.** Depends on [[POS & Checkout]] existing first (a return references an original `SalesOrder`).
+**Status: 🟢 backend + frontend built (2026-10-31, branch `feature/returns-refunds`).** Returns against an original sale, partial or full, with server-side refunds, restock + `Return` audit, a real `/returns` screen, a return wizard (also opened from sales history) and an English printed return slip. Depends on [[POS & Checkout]].
 
-## Spec
-Returns are a **first-class flow**, modeled explicitly — not an ad-hoc negative-quantity sale. Current protocol: **no manager approval needed**, stock is restocked immediately (see [[Core User Flows]] Flow 2).
+## Decisions
+- A return is its own record (`Returns` + `ReturnLines`), never a negative sale.
+- **Final on creation** — no approval step, so no status column (add one with RBAC if approvals arrive).
+- **Window: 30 days** from the sale (`SalesOrder.ReturnWindowDays`). Only `Completed` / `PartiallyReturned` sales; a voided or fully returned sale takes none.
+- **Partial returns**: any number of returns per sale, up to the quantity sold on each line.
+- **Refund worked out by the server**: each unit refunds what was paid for it (`LineTotal / Quantity`, tax included, rounded); the units that complete a line take `LineTotal − already refunded`, so the refunds of a line always add up to exactly what was paid — no rounding drift.
+- **One refund method per return** (`cash`/`card`/`wallet` codes, the existing `PaymentMethod` enum; no PaymentMethods table). The UI defaults it to the sale's largest tender. Recorded only — no gateway reversal (same as void).
+- **Restock where the items come back**: the return's store may differ from the sale's; a stock row is opened there if the item was never stocked. `Restock` is per line — damaged/poor conditions default to *not* restocking in the UI, and the cashier can override.
+- **Return numbers** sequential per store (`Stores.LastReturnNumber`, same atomic `UPDATE … RETURNING` as receipts), shown as `R-12`.
+- A sale with any return can no longer be voided (`VoidableUntil` requires `Completed`).
+- Online only — the wizard needs a connection; returns are not queued offline.
 
-Cashier flow: Returns tab → search by original Sale ID → select items → required reason (e.g. Wrong Size, Defective) → process return → stock increased for restocked items, refund calculated → audit log entry (Cashier ID, time, item, reason).
+## Backend
+- Domain: `SalesReturn`, `SalesReturnLine` (snapshots name/SKU), enums `ReturnReason` (`WrongSize, Defective, ChangedMind, WrongItem, NotAsDescribed`) and `ReturnCondition` (`Good, LikeNew, Damaged, Poor`). `SalesOrder.Return(...)` owns every rule (status, window, line belongs to the sale, quantity left, refund math, new status `PartiallyReturned`/`Returned`, `RefundedTotal`). `SalesOrder.ReturnableUntil(...)`.
+- Feature folder `Features/Returns/`: `CreateReturn` (command, validator, handler), `GetReturns` (paged), `GetReturn`, `GetReturnTotals`, `Common/` (`ReturnCodes`, `ReturnFilters`, `ReturnProjection`).
+- One explicit transaction: return + lines, return number, sale status + `RefundedTotal`, restock + `InventoryAuditLog` (`TransactionType = Return`, `ReferenceType = SalesReturn`, `Reason` = reason code). `RefundedTotal` always changes, so the sale row's **xmin** stops two tills over-returning a line at once (loser → 409 `COMMON.CONCURRENCY_CONFLICT`).
+- Idempotent: optional client `id`; resending returns the original return.
 
-## Data model (spec only — no migration yet)
-- **Returns** — ReturnID (UUID), TenantID, OriginalOrderID (FK → SalesOrders), StoreID, UserID, ReturnDateTime, RefundTotal, RefundMethodID (FK → PaymentMethods), Status
-- **ReturnLines** — ReturnLineID (UUID), TenantID, ReturnID, OriginalLineID (FK → SalesOrderLines), VariantID, Quantity, RefundAmount, **Restock (bool)** — damaged/altered goods may be marked not-to-restock
+### Endpoints (`ReturnsController`)
+| Endpoint | Notes |
+|---|---|
+| `POST /api/returns` | `{ id?, orderId, storeId, reason, note?, refundMethod, lines:[{ orderLineId, quantity, condition, restock }] }` → `ReturnDto`. 400 `RETURN.*` / `PAYMENT.INVALID_METHOD` / validation; 404 `SALE.NOT_FOUND`, `STORE.NOT_FOUND`; 409 concurrent |
+| `GET /api/returns` | paged, newest first; `storeId`, `from`/`to` (UTC), `search` = `R-12` (return), `#42` (original receipt), bare number (either), product/SKU (any language) → `ReturnSummaryDto` |
+| `GET /api/returns/totals` | same filters → `{ returnCount, itemCount, refundTotal }` (the screen's KPI cards) |
+| `GET /api/returns/{id}` | `ReturnDto` with lines, original receipt/store/date; 404 `RETURN.NOT_FOUND` |
+- `SalesOrderDto` gained `returnableUntil`, `refundedTotal`; its lines gained `id` and `returnedQuantity`. Sales history filters by `Returned` / `PartiallyReturned`.
 
-## Transaction shape (when built)
-One ACID transaction must cover: `Returns` + `ReturnLines` insert, refund via `Payments`/refund method, loyalty points reversal (`LoyaltyTransactions`, see [[CRM & Loyalty]]), and restock (`InventoryStock` update + `InventoryAuditLog` with `TransactionType = Return`, only for lines where `Restock = true`).
-
-The `InventoryTransactionType` enum already defines a `Return` value in code, but nothing produces it yet — this module is what will.
-
-## Business rules
-- Reason is a **required field**, not optional
-- `Restock` is per-line, not per-return — a return can restock some items and not others (e.g. one defective, one just wrong size)
-- Fraud prevention / authorizations mentioned in the top-level feature list but not detailed anywhere — treat as out of scope until specced further
+## Frontend
+- `core/api/returns.api.ts`, `core/models/return.models.ts`.
+- `features/returns/returns.component.*` — real API: KPI cards (count, items, refunded) for the current filters, search / period / store filters, paged table, detail dialog with "Print return slip". Mock data (`StaticDataService.returns`) removed.
+- `features/returns/return-wizard/` — find sale (store + receipt number) → items (quantity, condition, restock, refund preview) → reason, note, refund method, store the items come back to → done (number, refund, print slip). Opened from `/returns` ("New Return") or a sale in `/sales` ("Return items", pre-filled). Preview math in `return-math.ts` mirrors the server; the server figure is final.
+- `features/returns/return-slip/` — English-only printed slip; shares `pos/receipt/print-receipt.ts` (80 mm iframe print) with the sale receipt. The sale receipt now prints a "Refunded" line when anything was refunded.
 
 ## Localization
-The mock screen is fully localized. When building it for real:
-- Return **reason** and **condition** are codes (`wrongSize`, `defective`, `changedMind`, `wrongItem`, `notAsDescribed`; `good`, `likeNew`, `damaged`, `poor` → `returns.reasons.*`, `returns.conditions.*`) — keep them a fixed list, with an optional free-text note as data.
-- Status codes → `returns.status.*`; walk-in customers are `customer: null` → `sales.walkIn`.
-- Refund amounts via `money` (negative values formatted, not prefixed with `-$`).
+- New error codes: `RETURN.NOT_FOUND`, `SALE_NOT_RETURNABLE` (status), `WINDOW_EXPIRED` (days), `LINE_NOT_IN_SALE` (lineId), `QUANTITY_EXCEEDS_REMAINING` (sku, sold, returned, requested), `LINES_REQUIRED`, `DUPLICATE_LINE`, `INVALID_REASON` (reason), `INVALID_CONDITION` (condition) — translated in `en.json`/`ar.json`.
+- Reasons/conditions are codes (`returns.reasons.*`, `returns.conditions.*`); the note is data, any language. New keys under `returns.*` (incl. `returns.wizard.*`) and `sales.history.returnItems/returnedQty/refunded`. The mock-only `returns.status.*` keys were removed.
+- Return slip English-only, like receipts.
+
+## Tests
+- Unit: `SalesReturnTests` (refund math incl. rounding remainder, snapshots, over-return, foreign line, status, window, no void after a return).
+- Integration: `ReturnsTests` (8) — partial then full return with tax, damaged not restocked, return at another store (stock row opened, numbering per store), every refusal as a code, idempotent retry, concurrent tills, list/search/totals/detail, tenant isolation, paging validation.
+- E2E: localization audit covers the wizard (items, refund, done), the partly returned sale, `/returns` list, detail, new-return search and "sale not found" in en + ar; `features.spec.ts` returns the Arabic split sale; `pos.spec.ts` returns a whole sale by receipt number at another store.
+
+## Not built / later
+- Loyalty points reversal (needs [[CRM & Loyalty]]), exchanges, no-receipt returns, offline returns, gateway refunds, manager approval / permissions ([[Multi-Store & RBAC]]).
 
 ## Related
-[[POS & Checkout]] · [[Inventory Management]] · [[CRM & Loyalty]] · [[Database Schema]] §5 · [[Localization]] · [[Implementation Status]]
+[[POS & Checkout]] · [[Inventory Management]] · [[CRM & Loyalty]] · [[Database Schema]] · [[Localization]] · [[Implementation Status]]

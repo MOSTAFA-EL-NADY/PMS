@@ -10,15 +10,16 @@ import { Store } from '../../core/models/inventory.models';
 import { OrderStatusCode, SalesOrder, SalesOrderSummary } from '../../core/models/pos.models';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 import { ReceiptComponent } from '../pos/receipt/receipt.component';
+import { ReturnWizardComponent } from '../returns/return-wizard/return-wizard.component';
 import { FIELD_LENGTHS, PAGE_SIZES, SALES_PERIOD_DAYS, UI_TIMINGS } from '../../core/config/app-constants';
 
 type Period = 'today' | 'week' | 'month' | 'all';
 
-/** Sales history: find a sale, look at it, reprint its receipt or void it. */
+/** Sales history: find a sale, look at it, reprint its receipt, void it or take items back. */
 @Component({
   selector: 'app-sales',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ReceiptComponent, ...LOCALE_PIPES],
+  imports: [FormsModule, TranslocoDirective, ReceiptComponent, ReturnWizardComponent, ...LOCALE_PIPES],
   templateUrl: './sales.component.html',
   styleUrl: './sales.component.scss'
 })
@@ -32,7 +33,7 @@ export class SalesComponent implements OnInit {
   @ViewChild(ReceiptComponent) private receipt?: ReceiptComponent;
 
   readonly periods: Period[] = ['today', 'week', 'month', 'all'];
-  readonly statuses: OrderStatusCode[] = ['Completed', 'Voided'];
+  readonly statuses: OrderStatusCode[] = ['Completed', 'PartiallyReturned', 'Returned', 'Voided'];
   readonly fieldLengths = FIELD_LENGTHS;
 
   stores = signal<Store[]>([]);
@@ -57,6 +58,8 @@ export class SalesComponent implements OnInit {
   voidReason = '';
   voidSaving = signal(false);
   voidError = signal<string | null>(null);
+  /** The return wizard, open on the selected sale. */
+  returning = signal(false);
 
   private load$ = new Subject<number>();
 
@@ -157,6 +160,31 @@ export class SalesComponent implements OnInit {
       },
       error: e => { this.voidSaving.set(false); this.voidError.set(this.errors.message(e)); },
     });
+  }
+
+  statusBadge(status: OrderStatusCode): string {
+    switch (status) {
+      case 'Voided': return 'badge-error';
+      case 'Returned':
+      case 'PartiallyReturned': return 'badge-warning';
+      default: return 'badge-success';
+    }
+  }
+
+  startReturn(): void {
+    this.closeVoid();
+    this.returning.set(true);
+  }
+
+  closeReturn(): void {
+    this.returning.set(false);
+  }
+
+  /** Items came back: show the sale's new status and returned quantities. */
+  onReturned(): void {
+    const order = this.selected();
+    this.load$.next(this.page());
+    if (order) this.posApi.order(order.id).subscribe({ next: o => this.selected.set(o) });
   }
 
   /** Start of the selected period in the user's local time, sent as a UTC instant. */

@@ -108,6 +108,10 @@
 .void-warning { margin-block-end: 12px; font-size: 13px; color: var(--color-warning); }
 
 .void-start { margin-inline-end: auto; color: var(--color-error); }
+.return-start.lead { margin-inline-end: auto; }
+
+.returned-qty { font-size: 12px; }
+.detail-totals .refunded { color: var(--color-error); font-weight: 600; }
 
 @media (max-width: 720px) {
   .sales-filters .form-select { flex: 1 1 140px; }

@@ -29,8 +29,10 @@ internal static class SalesOrderProjection
                 o.VoidedAt,
                 VoidedBy = o.VoidedBy != null ? o.VoidedBy.Username : null,
                 o.VoidReason,
+                o.RefundedTotal,
                 Lines = o.Lines.OrderBy(l => l.ProductName).ThenBy(l => l.Sku).Select(l => new SalesOrderLineDto
                 {
+                    Id = l.Id,
                     VariantId = l.VariantId,
                     ProductName = l.ProductName,
                     Sku = l.Sku,
@@ -38,7 +40,8 @@ internal static class SalesOrderProjection
                     UnitPrice = l.UnitPrice,
                     TaxRatePercent = l.TaxRatePercent,
                     TaxAmount = l.TaxAmount,
-                    LineTotal = l.LineTotal
+                    LineTotal = l.LineTotal,
+                    ReturnedQuantity = l.ReturnLines.Sum(r => r.Quantity)
                 }).ToList(),
                 Payments = o.Payments.OrderBy(p => p.PaidAt).Select(p => new
                 {
@@ -48,6 +51,7 @@ internal static class SalesOrderProjection
             .FirstOrDefaultAsync(ct);
 
         if (row is null) return null;
+        var now = DateTime.UtcNow;
 
         var payments = row.Payments.Select(p => new PaymentDto
         {
@@ -73,7 +77,9 @@ internal static class SalesOrderProjection
             TaxTotal = row.TaxTotal,
             TotalAmount = row.TotalAmount,
             ChangeDue = payments.Sum(p => p.Change),
-            VoidableUntil = SalesOrder.VoidableUntil(row.Status, row.TransactionDateTime, DateTime.UtcNow),
+            VoidableUntil = SalesOrder.VoidableUntil(row.Status, row.TransactionDateTime, now),
+            ReturnableUntil = SalesOrder.ReturnableUntil(row.Status, row.TransactionDateTime, now),
+            RefundedTotal = row.RefundedTotal,
             VoidedAt = row.VoidedAt,
             VoidedBy = row.VoidedBy,
             VoidReason = row.VoidReason,

@@ -115,6 +115,26 @@ public static class ErrorCodes
         public const string SyncDuplicateId = "SALE.SYNC_DUPLICATE_ID";
     }
 
+    public static class Return
+    {
+        public const string NotFound = "RETURN.NOT_FOUND";
+        /// <summary>Only a Completed or PartiallyReturned sale takes a return. Param: status (order status code).</summary>
+        public const string SaleNotReturnable = "RETURN.SALE_NOT_RETURNABLE";
+        /// <summary>The sale is older than the return window. Param: days.</summary>
+        public const string WindowExpired = "RETURN.WINDOW_EXPIRED";
+        /// <summary>A return line names a line that isn't on this sale. Param: lineId.</summary>
+        public const string LineNotInSale = "RETURN.LINE_NOT_IN_SALE";
+        /// <summary>More units than are left to return on a line. Params: sku, sold, returned, requested.</summary>
+        public const string QuantityExceedsRemaining = "RETURN.QUANTITY_EXCEEDS_REMAINING";
+        public const string LinesRequired = "RETURN.LINES_REQUIRED";
+        /// <summary>The same sale line appears twice in one return.</summary>
+        public const string DuplicateLine = "RETURN.DUPLICATE_LINE";
+        /// <summary>Unknown reason code. Param: reason.</summary>
+        public const string InvalidReason = "RETURN.INVALID_REASON";
+        /// <summary>Unknown condition code. Param: condition.</summary>
+        public const string InvalidCondition = "RETURN.INVALID_CONDITION";
+    }
+
     public static class Payment
     {
         public const string Required = "PAYMENT.REQUIRED";

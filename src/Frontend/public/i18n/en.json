@@ -123,6 +123,17 @@
       "SYNC_BATCH_TOO_LARGE": "Too many offline sales at once. Send at most {{ max }} per sync.",
       "SYNC_DUPLICATE_ID": "The same offline sale was sent twice in one sync."
     },
+    "RETURN": {
+      "NOT_FOUND": "Return not found.",
+      "SALE_NOT_RETURNABLE": "This sale can't take a return: it has been voided or fully returned already.",
+      "WINDOW_EXPIRED": "Items can only be returned within {{ days }} days of the sale.",
+      "LINE_NOT_IN_SALE": "An item in the return is not part of this sale.",
+      "QUANTITY_EXCEEDS_REMAINING": "Only {{ sold }} of \"{{ sku }}\" were sold and {{ returned }} are already returned — you can't return {{ requested }}.",
+      "LINES_REQUIRED": "Choose at least one item to return.",
+      "DUPLICATE_LINE": "The same item appears twice in the return.",
+      "INVALID_REASON": "Unknown return reason \"{{ reason }}\".",
+      "INVALID_CONDITION": "Unknown item condition \"{{ condition }}\"."
+    },
     "PAYMENT": {
       "REQUIRED": "Add at least one payment.",
       "INVALID_METHOD": "Unknown payment method \"{{ method }}\".",
@@ -487,7 +498,10 @@
       "product": "Product",
       "unitPrice": "Unit price",
       "tax": "Tax",
-      "printReceipt": "Print receipt"
+      "printReceipt": "Print receipt",
+      "returnItems": "Return items",
+      "returnedQty": "{{ count }} returned",
+      "refunded": "Refunded"
     },
     "void": {
       "action": "Void sale",
@@ -589,22 +603,26 @@
     "create": "Create Promotion"
   },
   "returns": {
-    "title": "Returns & Exchanges",
+    "title": "Returns",
     "new": "New Return",
     "kpi": {
-      "total": "Total Returns",
-      "refunded": "Total Refunded"
+      "total": "Returns",
+      "items": "Items returned",
+      "refunded": "Total refunded"
     },
-    "status": {
-      "Pending": "Pending",
-      "Approved": "Approved",
-      "Rejected": "Rejected",
-      "Completed": "Completed"
-    },
-    "searchPlaceholder": "Search by return ID or order…",
-    "returnId": "Return ID",
+    "searchPlaceholder": "Search by return (R-12), receipt (#42), product or SKU…",
+    "returnId": "Return",
+    "number": "R-{{ number }}",
+    "originalSale": "Original sale",
+    "processedBy": "Processed by",
     "condition": "Condition",
     "refund": "Refund",
+    "empty": "No returns in this period.",
+    "pageOf": "Page {{ page }} of {{ pages }} · {{ total }} returns",
+    "detailTitle": "Return details",
+    "restocked": "Back in stock",
+    "notRestocked": "Not restocked",
+    "printSlip": "Print return slip",
     "reasons": {
       "wrongSize": "Wrong size",
       "defective": "Defective item",
@@ -617,6 +635,49 @@
       "likeNew": "Like new",
       "damaged": "Damaged",
       "poor": "Poor"
+    },
+    "wizard": {
+      "title": "Return items",
+      "steps": "Return steps",
+      "stepFind": "Find sale",
+      "stepItems": "Items",
+      "stepRefund": "Refund",
+      "findHint": "Enter the receipt number printed on the customer's receipt.",
+      "receiptNumber": "Receipt number",
+      "receiptPlaceholder": "e.g. 42",
+      "receiptRequired": "Choose the store and enter the receipt number.",
+      "saleNotFound": "No sale with receipt #{{ number }} at this store.",
+      "notReturnable": "This sale can't take a return: it was voided, everything has already been returned, or it is older than the return window.",
+      "find": "Find sale",
+      "finding": "Searching…",
+      "itemsHint": "Choose how many of each item come back, and their condition.",
+      "returnAll": "Return everything",
+      "sold": "Sold",
+      "returnQty": "Return",
+      "returnQtyFor": "Quantity of {{ product }} to return",
+      "alreadyReturned": "{{ count }} already returned",
+      "fullyReturned": "All returned",
+      "restock": "Restock",
+      "restockShort": "Back to stock",
+      "itemsSelected": "{{ count }} item(s) selected",
+      "estimatedRefund": "Refund",
+      "selectItems": "Choose at least one item to return.",
+      "reason": "Reason",
+      "reasonPlaceholder": "Choose a reason…",
+      "reasonRequired": "Choose a reason for the return.",
+      "returnStore": "Returned at",
+      "note": "Note",
+      "notePlaceholder": "e.g. Customer wants a bigger size",
+      "refundMethod": "Refund method",
+      "refundWarning": "Hand the refund to the customer yourself — no payment is reversed automatically. The final amount is calculated when you confirm.",
+      "offline": "Returns need a connection. Try again once you're back online.",
+      "back": "Back",
+      "continue": "Continue",
+      "confirm": "Confirm return",
+      "processing": "Processing…",
+      "doneTitle": "Return R-{{ number }} recorded",
+      "doneRefund": "Refund method: {{ method }}",
+      "done": "Done"
     }
   },
   "users": {

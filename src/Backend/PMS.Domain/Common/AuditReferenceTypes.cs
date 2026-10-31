@@ -6,4 +6,5 @@ public static class AuditReferenceTypes
     public const string Adjustment = "Adjustment";
     public const string StockTransfer = "StockTransfer";
     public const string SalesOrder = "SalesOrder";
+    public const string SalesReturn = "SalesReturn";
 }

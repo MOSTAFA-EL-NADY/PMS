@@ -35,8 +35,9 @@ public class SalesOrderConfiguration : IEntityTypeConfiguration<SalesOrder>
         b.Property(x => x.TaxTotal).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
         b.Property(x => x.TotalAmount).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
         b.Property(x => x.VoidReason).HasMaxLength(FieldLengths.VoidReason);
-        // xmin: two tills voiding the same sale at once — one wins, the other gets 409, so stock
-        // is never restored twice.
+        b.Property(x => x.RefundedTotal).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
+        // xmin: two tills voiding (or returning against) the same sale at once — one wins, the
+        // other gets 409, so stock is never restored twice and a line is never over-returned.
         b.Property<uint>("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
 
         // Restrict: sales are financial records — stores/users are deactivated, never deleted.
@@ -113,5 +114,75 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
             .OnDelete(DeleteBehavior.Cascade);
 
         b.HasIndex(x => new { x.TenantID, x.OrderId });
+    }
+}
+
+public class SalesReturnConfiguration : IEntityTypeConfiguration<SalesReturn>
+{
+    public void Configure(EntityTypeBuilder<SalesReturn> b)
+    {
+        b.ToTable("Returns");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Reason).HasConversion<int>();
+        b.Property(x => x.RefundMethod).HasConversion<int>();
+        b.Property(x => x.Note).HasMaxLength(FieldLengths.ReturnNote);
+        b.Property(x => x.RefundTotal).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
+        b.ToTable(t => t.HasCheckConstraint("CK_Returns_RefundTotal", "\"RefundTotal\" >= 0"));
+
+        // Restrict: returns are financial records, like the sales they belong to.
+        b.HasOne(x => x.OriginalOrder).WithMany(o => o.Returns)
+            .HasForeignKey(x => new { x.TenantID, x.OriginalOrderId })
+            .HasPrincipalKey(o => new { o.TenantID, o.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.Store).WithMany()
+            .HasForeignKey(x => new { x.TenantID, x.StoreId })
+            .HasPrincipalKey(s => new { s.TenantID, s.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.User).WithMany()
+            .HasForeignKey(x => new { x.TenantID, x.UserId })
+            .HasPrincipalKey(u => new { u.TenantID, u.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Return numbers are sequential per store and never repeat (see ReceiptNumberAllocator).
+        b.HasIndex(x => new { x.TenantID, x.StoreId, x.ReturnNumber }).IsUnique();
+        b.HasIndex(x => new { x.TenantID, x.OriginalOrderId });
+        // Returns list: newest first.
+        b.HasIndex(x => new { x.TenantID, x.ReturnDateTime }).IsDescending(false, true);
+        b.HasIndex(x => new { x.TenantID, x.UserId });
+    }
+}
+
+public class SalesReturnLineConfiguration : IEntityTypeConfiguration<SalesReturnLine>
+{
+    public void Configure(EntityTypeBuilder<SalesReturnLine> b)
+    {
+        b.ToTable("ReturnLines");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Condition).HasConversion<int>();
+        b.Property(x => x.ProductName).IsRequired().HasMaxLength(FieldLengths.ProductName);
+        b.Property(x => x.Sku).IsRequired().HasMaxLength(FieldLengths.Sku);
+        b.Property(x => x.RefundAmount).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
+        b.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_ReturnLines_Quantity", "\"Quantity\" > 0");
+            t.HasCheckConstraint("CK_ReturnLines_RefundAmount", "\"RefundAmount\" >= 0");
+        });
+
+        b.HasOne(x => x.Return).WithMany(r => r.Lines)
+            .HasForeignKey(x => new { x.TenantID, x.ReturnId })
+            .HasPrincipalKey(r => new { r.TenantID, r.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        b.HasOne(x => x.OriginalLine).WithMany(l => l.ReturnLines)
+            .HasForeignKey(x => new { x.TenantID, x.OriginalLineId })
+            .HasPrincipalKey(l => new { l.TenantID, l.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.Variant).WithMany()
+            .HasForeignKey(x => new { x.TenantID, x.VariantId })
+            .HasPrincipalKey(v => new { v.TenantID, v.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+
+        b.HasIndex(x => new { x.TenantID, x.ReturnId });
+        b.HasIndex(x => new { x.TenantID, x.OriginalLineId });
+        b.HasIndex(x => new { x.TenantID, x.VariantId });
     }
 }

@@ -123,6 +123,17 @@
       "SYNC_BATCH_TOO_LARGE": "عدد كبير جدًا من المبيعات دون اتصال دفعة واحدة. أرسل {{ max }} على الأكثر في كل مزامنة.",
       "SYNC_DUPLICATE_ID": "أُرسل البيع نفسه دون اتصال مرتين في مزامنة واحدة."
     },
+    "RETURN": {
+      "NOT_FOUND": "المرتجع غير موجود.",
+      "SALE_NOT_RETURNABLE": "لا يمكن الإرجاع من عملية البيع هذه: فقد أُلغيت أو أُرجعت بالكامل.",
+      "WINDOW_EXPIRED": "لا يمكن إرجاع الأصناف إلا خلال {{ days }} يومًا من تاريخ البيع.",
+      "LINE_NOT_IN_SALE": "أحد الأصناف المرتجعة ليس ضمن عملية البيع هذه.",
+      "QUANTITY_EXCEEDS_REMAINING": "بيع {{ sold }} فقط من \"{{ sku }}\" وأُرجع منها {{ returned }} — لا يمكن إرجاع {{ requested }}.",
+      "LINES_REQUIRED": "اختر صنفًا واحدًا على الأقل لإرجاعه.",
+      "DUPLICATE_LINE": "الصنف نفسه مكرر في المرتجع.",
+      "INVALID_REASON": "سبب إرجاع غير معروف \"{{ reason }}\".",
+      "INVALID_CONDITION": "حالة منتج غير معروفة \"{{ condition }}\"."
+    },
     "PAYMENT": {
       "REQUIRED": "أضف طريقة دفع واحدة على الأقل.",
       "INVALID_METHOD": "طريقة الدفع «{{ method }}» غير معروفة.",
@@ -487,7 +498,10 @@
       "product": "المنتج",
       "unitPrice": "سعر الوحدة",
       "tax": "الضريبة",
-      "printReceipt": "طباعة الإيصال"
+      "printReceipt": "طباعة الإيصال",
+      "returnItems": "إرجاع أصناف",
+      "returnedQty": "أُرجع {{ count }}",
+      "refunded": "المبلغ المسترد"
     },
     "void": {
       "action": "إلغاء البيع",
@@ -589,22 +603,26 @@
     "create": "إنشاء العرض"
   },
   "returns": {
-    "title": "المرتجعات والاستبدال",
+    "title": "المرتجعات",
     "new": "مرتجع جديد",
     "kpi": {
-      "total": "إجمالي المرتجعات",
+      "total": "المرتجعات",
+      "items": "الأصناف المرتجعة",
       "refunded": "إجمالي المبالغ المستردة"
     },
-    "status": {
-      "Pending": "قيد الانتظار",
-      "Approved": "مقبول",
-      "Rejected": "مرفوض",
-      "Completed": "مكتمل"
-    },
-    "searchPlaceholder": "ابحث برقم المرتجع أو الطلب…",
-    "returnId": "رقم المرتجع",
+    "searchPlaceholder": "ابحث برقم المرتجع (R-12) أو الإيصال (#42) أو المنتج أو رمز الصنف…",
+    "returnId": "المرتجع",
+    "number": "R-{{ number }}",
+    "originalSale": "عملية البيع الأصلية",
+    "processedBy": "بواسطة",
     "condition": "حالة المنتج",
     "refund": "المبلغ المسترد",
+    "empty": "لا توجد مرتجعات في هذه الفترة.",
+    "pageOf": "صفحة {{ page }} من {{ pages }} · {{ total }} مرتجع",
+    "detailTitle": "تفاصيل المرتجع",
+    "restocked": "أُعيد إلى المخزون",
+    "notRestocked": "لم يُعد إلى المخزون",
+    "printSlip": "طباعة إيصال المرتجع",
     "reasons": {
       "wrongSize": "مقاس غير مناسب",
       "defective": "منتج معيب",
@@ -617,6 +635,49 @@
       "likeNew": "كالجديد",
       "damaged": "تالف",
       "poor": "سيئة"
+    },
+    "wizard": {
+      "title": "إرجاع أصناف",
+      "steps": "خطوات الإرجاع",
+      "stepFind": "البحث عن البيع",
+      "stepItems": "الأصناف",
+      "stepRefund": "الاسترداد",
+      "findHint": "أدخل رقم الإيصال المطبوع على إيصال العميل.",
+      "receiptNumber": "رقم الإيصال",
+      "receiptPlaceholder": "مثال: 42",
+      "receiptRequired": "اختر الفرع وأدخل رقم الإيصال.",
+      "saleNotFound": "لا توجد عملية بيع بالإيصال رقم #{{ number }} في هذا الفرع.",
+      "notReturnable": "لا يمكن إرجاع أصناف من عملية البيع هذه: فقد أُلغيت، أو أُرجع كل ما فيها، أو انقضت مدة الإرجاع.",
+      "find": "ابحث عن البيع",
+      "finding": "جارٍ البحث…",
+      "itemsHint": "اختر عدد القطع المرتجعة من كل صنف وحالتها.",
+      "returnAll": "إرجاع الكل",
+      "sold": "المباع",
+      "returnQty": "المرتجع",
+      "returnQtyFor": "الكمية المرتجعة من {{ product }}",
+      "alreadyReturned": "أُرجع {{ count }} سابقًا",
+      "fullyReturned": "أُرجع بالكامل",
+      "restock": "المخزون",
+      "restockShort": "إعادة للمخزون",
+      "itemsSelected": "{{ count }} قطعة محددة",
+      "estimatedRefund": "المبلغ المسترد",
+      "selectItems": "اختر صنفًا واحدًا على الأقل لإرجاعه.",
+      "reason": "السبب",
+      "reasonPlaceholder": "اختر السبب…",
+      "reasonRequired": "اختر سبب الإرجاع.",
+      "returnStore": "الفرع المستلِم",
+      "note": "ملاحظة",
+      "notePlaceholder": "مثال: العميل يريد مقاسًا أكبر",
+      "refundMethod": "طريقة الاسترداد",
+      "refundWarning": "سلّم المبلغ للعميل بنفسك — لا يتم استرداد أي دفعة تلقائيًا. يُحسب المبلغ النهائي عند التأكيد.",
+      "offline": "يتطلب الإرجاع اتصالًا بالإنترنت. حاول مرة أخرى عند عودة الاتصال.",
+      "back": "رجوع",
+      "continue": "متابعة",
+      "confirm": "تأكيد الإرجاع",
+      "processing": "جارٍ التنفيذ…",
+      "doneTitle": "تم تسجيل المرتجع R-{{ number }}",
+      "doneRefund": "طريقة الاسترداد: {{ method }}",
+      "done": "تم"
     }
   },
   "users": {

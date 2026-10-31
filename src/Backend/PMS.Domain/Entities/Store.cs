@@ -14,6 +14,8 @@ public class Store : AuditableEntity, ITenantScoped
     /// the sale's transaction, so numbers are sequential per store and never repeat.
     /// </summary>
     public long LastReceiptNumber { get; set; }
+    /// <summary>Last return number issued at this store — numbered the same way as receipts.</summary>
+    public long LastReturnNumber { get; set; }
 
     public Tenant? Tenant { get; set; }
 }
