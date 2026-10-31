@@ -1,0 +1,72 @@
+<ng-container *transloco="let t">
+<div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closed.emit() : null">
+  <div class="modal-panel" style="max-width:760px" role="dialog" aria-modal="true" [attr.aria-label]="t('pos.offline.queueTitle')">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">{{ t('pos.offline.queueTitle') }}</div>
+        <div class="queue-sub">{{ t('pos.offline.queueHint') }}</div>
+      </div>
+      <button class="modal-close" (click)="closed.emit()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="modal-body">
+      @if (!queue().length) {
+        <div class="queue-empty">{{ t('pos.offline.queueEmpty') }}</div>
+      } @else {
+        <table class="data-table queue-table">
+          <thead>
+            <tr>
+              <th>{{ t('pos.offline.columns.reference') }}</th>
+              <th>{{ t('pos.offline.columns.time') }}</th>
+              <th>{{ t('pos.store') }}</th>
+              <th>{{ t('pos.total') }}</th>
+              <th>{{ t('common.status') }}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of queue(); track row.sale.id) {
+              <tr>
+                <td dir="ltr">{{ row.order.number }}</td>
+                <td>{{ row.sale.transactionDateTime | appDate:'dateTime' }}</td>
+                <td>{{ row.sale.store }}</td>
+                <td>{{ row.order.totalAmount | money }}</td>
+                <td>
+                  <span class="badge" [class.badge-warning]="row.sale.state === 'pending'" [class.badge-error]="row.sale.state === 'rejected'">{{ t('pos.offline.state.' + row.sale.state) }}</span>
+                  @if (row.sale.error) { <div class="queue-error" role="alert">{{ rejectionText(row.sale.error) }}</div> }
+                </td>
+                <td>
+                  @if (row.sale.state === 'rejected') {
+                    <button type="button" class="btn-ghost" (click)="retrySale(row.sale.id)" [disabled]="!connectivity.online() || offlineSales.syncing()">{{ t('pos.offline.retry') }}</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+
+      @if (offlineSales.synced().length) {
+        <div class="queue-section">{{ t('pos.offline.syncedSection') }}</div>
+        <ul class="synced-list">
+          @for (s of offlineSales.synced(); track s.id) {
+            <li>
+              <span dir="ltr">{{ offlineRef(s.id) }}</span>
+              <span>{{ t('pos.offline.syncedAs', { number: s.number }) }}</span>
+              @if (s.stockShortfalls.length) {
+                <span class="queue-error">{{ t('pos.offline.shortfall', { skus: s.stockShortfalls.join(', ') }) }}</span>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="modal-cancel" (click)="closed.emit()">{{ t('common.close') }}</button>
+      <button type="button" class="modal-complete" (click)="syncNow()"
+              [disabled]="!connectivity.online() || offlineSales.syncing() || !offlineSales.pending().length">
+        {{ offlineSales.syncing() ? t('pos.offline.syncing') : t('pos.offline.syncNow') }}
+      </button>
+    </div>
+  </div>
+</div>
+</ng-container>

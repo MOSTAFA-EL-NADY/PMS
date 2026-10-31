@@ -181,6 +181,25 @@ for (const lang of LANGS) {
       await expect(page.locator('.void-banner')).toBeVisible();
       findings['/sales › voided'] = await scan({ data: [reason] });
 
+      // POS offline: banner, an offline sale, its success screen and the device's queue.
+      await page.goto('/pos');
+      await settle(page);
+      await page.context().setOffline(true);
+      await expect(page.locator('.net-badge')).toBeVisible();
+      await page.locator('.product-tile:not(.out)').first().click();
+      findings['/pos › offline'] = await scan();
+      await page.locator('.pay-btn').click();
+      await page.getByRole('button', { name: tr(lang, 'pos.exact') }).click();
+      await page.getByRole('button', { name: tr(lang, 'pos.completeSale') }).click();
+      const offlineRef = (await page.locator('.success-order').innerText()).trim().split(/\s+/).pop()!;
+      findings['/pos › offline success'] = await scan({ data: [offlineRef] });
+      await page.getByRole('button', { name: tr(lang, 'pos.newTransaction') }).click();
+      await page.locator('.queue-chip').click();
+      findings['/pos › offline queue'] = await scan({ data: [offlineRef] });
+      await closeModal(page);
+      await page.context().setOffline(false);
+      await expect(page.locator('.net-badge')).toHaveCount(0);
+
       expect(report(findings)).toEqual([]);
       expect(problems).toEqual([]);
     });

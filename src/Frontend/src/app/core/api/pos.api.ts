@@ -1,8 +1,8 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { ApiService } from './api.service';
 import { PagedResult } from '../models/catalog.models';
-import { CheckoutRequest, PosItem, SalesOrder, SalesOrderFilter, SalesOrderSummary, TaxRate } from '../models/pos.models';
+import { CheckoutRequest, OfflineSaleRequest, OfflineSaleResult, PosItem, SalesOrder, SalesOrderFilter, SalesOrderSummary, TaxRate } from '../models/pos.models';
 import { PAGE_SIZES } from '../config/app-constants';
 
 @Injectable({ providedIn: 'root' })
@@ -25,8 +25,18 @@ export class PosApi {
     });
   }
 
+  /** Every sellable item with its stock at the store — the snapshot the till sells from offline. */
+  allItems(storeId: string): Observable<PosItem[]> {
+    return this.api.getAll<PosItem>('pos/items', { storeId });
+  }
+
   checkout(request: CheckoutRequest): Observable<SalesOrder> {
     return this.api.post<SalesOrder>('pos/checkout', request);
+  }
+
+  /** Records sales rung up offline, as charged (at most `OFFLINE_POS.syncBatchSize` per call). */
+  sync(sales: OfflineSaleRequest[]): Observable<OfflineSaleResult[]> {
+    return this.api.post<{ results: OfflineSaleResult[] }>('pos/sync', { sales }).pipe(map(r => r.results));
   }
 
   order(id: string): Observable<SalesOrder> {

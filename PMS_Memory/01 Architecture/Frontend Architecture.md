@@ -74,7 +74,7 @@ Full picture, decisions and the new-feature checklist: [[Localization]].
 
 ## Performance priorities
 - The **POS module must load and be interactive first** — this is a hard architectural constraint, not a nice-to-have, because cashier checkout speed is the product's core value prop. Any lazy-loading or bundle-splitting change should be checked against this.
-- Offline mode target: IndexedDB via an Angular service, batch sync to the API on reconnect — see [[Offline Sync]] (not implemented).
+- **Offline mode** (`core/offline/`): `ConnectivityService` + `connectivityInterceptor` (online = browser online and API answering), `offline-db.ts` (IndexedDB `pms-offline`), `OfflineSalesService` (queue + sync, started by `ShellComponent`); POS side in `features/pos/offline/` (catalog snapshot, `offlineOrder()`, `OfflineQueueDialogComponent`). No service worker yet — see [[Offline Sync]].
 
 ## Design system
 All UI follows the dark POS-inspired theme — see [[Dark Theme Design System]] for the full token reference (colors, spacing, component rules).

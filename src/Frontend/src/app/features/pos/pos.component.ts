@@ -1,8 +1,8 @@
-import { AfterViewInit, Component, DestroyRef, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, HostListener, OnInit, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap, throwError } from 'rxjs';
+import { Observable, Subject, catchError, debounceTime, from, map, of, switchMap, throwError } from 'rxjs';
 import { ApiRequestError } from '../../core/api/api.service';
 import { CategoriesApi } from '../../core/api/catalog.api';
 import { StoresApi } from '../../core/api/organization.api';
@@ -11,9 +11,14 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ErrorMessageService } from '../../core/i18n/error-message.service';
 import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import { Store } from '../../core/models/inventory.models';
-import { CheckoutPaymentRequest, CheckoutRequest, PaymentMethodCode, PosItem, SalesOrder } from '../../core/models/pos.models';
+import { CheckoutPaymentRequest, CheckoutRequest, PaymentMethodCode, PosItem, SalesOrder, TaxRate } from '../../core/models/pos.models';
+import { ConnectivityService } from '../../core/offline/connectivity.service';
+import { OfflineSale, OfflineSalesService } from '../../core/offline/offline-sales.service';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 import { environment } from '../../../environments/environment';
+import { offlineOrder } from './offline/offline-order';
+import { OfflineQueueDialogComponent } from './offline/offline-queue-dialog.component';
+import { PosOfflineCatalog } from './offline/pos-offline-catalog.service';
 import { ReceiptComponent } from './receipt/receipt.component';
 import { CartStore } from './state/cart.store';
 import { round2 } from './state/sale-math';
@@ -21,10 +26,13 @@ import { FIELD_LENGTHS, POS_QUICK_CASH_MAX_BUTTONS, POS_QUICK_CASH_STEPS, UI_TIM
 
 const ALL = 'All';
 
+/** The request never reached the server (offline, or the API is down). */
+const isNetworkError = (e: unknown) => e instanceof ApiRequestError && e.status === 0;
+
 @Component({
   selector: 'app-pos',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ReceiptComponent, ...LOCALE_PIPES],
+  imports: [FormsModule, TranslocoDirective, ReceiptComponent, OfflineQueueDialogComponent, ...LOCALE_PIPES],
   templateUrl: './pos.component.html',
   styleUrl: './pos.component.scss'
 })
@@ -39,6 +47,9 @@ export class PosComponent implements OnInit, AfterViewInit {
   private transloco = inject(TranslocoService);
   private format = inject(LocaleFormatService);
   private destroyRef = inject(DestroyRef);
+  readonly connectivity = inject(ConnectivityService);
+  readonly offlineSales = inject(OfflineSalesService);
+  private offlineCatalog = inject(PosOfflineCatalog);
 
   @ViewChild('scanInput') private scanInput?: ElementRef<HTMLInputElement>;
   @ViewChild(ReceiptComponent) private receipt?: ReceiptComponent;
@@ -82,6 +93,28 @@ export class PosComponent implements OnInit, AfterViewInit {
   completing = signal(false);
   paymentError = signal<string | null>(null);
   lastOrder = signal<SalesOrder | null>(null);
+  /** The tenant tax rate's id, sent with offline sales. */
+  private taxRateId: string | null = null;
+
+  // ---- offline ----
+  /** The dialog listing sales waiting on this device. */
+  showQueue = signal(false);
+  /** Synced sales already announced (or synced before this screen opened). */
+  private syncedSeen = this.offlineSales.synced().length;
+
+  constructor() {
+    // Going offline or back online switches where the grid comes from.
+    effect(() => {
+      this.connectivity.online();
+      untracked(() => this.refreshItems());
+    });
+    // Offline sales reached the server: say so, flag stock that went negative, re-read stock.
+    effect(() => {
+      const synced = this.offlineSales.synced();
+      untracked(() => this.announceSynced(synced.slice(0, synced.length - this.syncedSeen)));
+      this.syncedSeen = synced.length;
+    });
+  }
 
   get currencySymbol(): string { return this.format.currencySymbol; }
 
@@ -110,8 +143,18 @@ export class PosComponent implements OnInit, AfterViewInit {
   }
 
   ngOnInit(): void {
-    this.taxRateApi.getDefault().subscribe({ next: rate => this.cart.setTaxRate(rate?.ratePercent ?? 0) });
-    this.categoriesApi.list().subscribe({ next: cats => this.categories.set([ALL, ...cats.map(c => c.name)]) });
+    this.taxRateApi.getDefault().subscribe({
+      next: rate => { this.applyTaxRate(rate); void this.offlineCatalog.saveMeta({ taxRate: rate }); },
+      error: () => this.offlineCatalog.meta().then(meta => meta && this.applyTaxRate(meta.taxRate)),
+    });
+    this.categoriesApi.list().subscribe({
+      next: cats => {
+        const names = cats.map(c => c.name);
+        this.applyCategories(names);
+        void this.offlineCatalog.saveMeta({ categories: names });
+      },
+      error: () => this.offlineCatalog.meta().then(meta => meta && this.applyCategories(meta.categories)),
+    });
 
     this.search$.pipe(
       debounceTime(UI_TIMINGS.posSearchDebounceMs),
@@ -120,11 +163,16 @@ export class PosComponent implements OnInit, AfterViewInit {
         if (!storeId) return of(null);
         this.loadingItems.set(true);
         this.itemsError.set(null);
-        const category = this.activeCategory();
-        return this.posApi.items(storeId, {
-          search: this.query.trim() || undefined,
-          category: category === ALL ? undefined : category,
-        }).pipe(catchError(e => { this.itemsError.set(this.errors.message(e)); return of(null); }));
+        const search = this.query.trim() || undefined;
+        const category = this.activeCategory() === ALL ? undefined : this.activeCategory();
+        const offline = () => from(this.offlineCatalog.search(storeId, search, category)).pipe(map(items => ({ items })));
+        if (!this.connectivity.online()) return offline();
+        return this.posApi.items(storeId, { search, category }).pipe(
+          catchError(e => {
+            if (isNetworkError(e)) return offline();
+            this.itemsError.set(this.errors.message(e));
+            return of(null);
+          }));
       }),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(page => {
@@ -134,17 +182,17 @@ export class PosComponent implements OnInit, AfterViewInit {
 
     this.storesApi.list().subscribe({
       next: stores => {
-        this.stores.set(stores);
-        const current = this.cart.storeId();
-        if (!stores.some(s => s.id === current)) {
-          const preferred = stores.find(s => s.id === this.auth.user()?.storeId)
-            ?? stores.find(s => !s.isWarehouse) ?? stores[0];
-          if (preferred) this.cart.selectStore(preferred.id);
-        }
-        this.refreshItems();
+        this.applyStores(stores);
+        void this.offlineCatalog.saveMeta({ stores });
+        const storeId = this.cart.storeId();
+        if (storeId) this.offlineCatalog.refresh(storeId);
       },
-      error: e => this.itemsError.set(this.errors.message(e)),
+      error: e => {
+        if (!isNetworkError(e)) { this.itemsError.set(this.errors.message(e)); return; }
+        this.offlineCatalog.meta().then(meta => this.applyStores(meta?.stores ?? []));
+      },
     });
+    void this.offlineSales.load();
   }
 
   /** The scan bar is focused whenever the POS opens (autofocus only fires on full page loads). */
@@ -154,6 +202,7 @@ export class PosComponent implements OnInit, AfterViewInit {
 
   selectStore(storeId: string): void {
     this.cart.selectStore(storeId);
+    if (this.connectivity.online()) this.offlineCatalog.refresh(storeId);
     this.refreshItems();
   }
 
@@ -174,7 +223,7 @@ export class PosComponent implements OnInit, AfterViewInit {
     // Clear at once: a scanner sends codes back to back, and the next one must not land on this one.
     this.query = '';
     this.refreshItems();
-    this.posApi.scan(storeId, code).subscribe({
+    this.lookup(storeId, code).subscribe({
       next: item => { if (!this.addToCart(item)) this.restoreScan(code); },
       error: e => { this.flash(this.errors.message(e)); this.restoreScan(code); },
     });
@@ -210,9 +259,10 @@ export class PosComponent implements OnInit, AfterViewInit {
 
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'F4') { event.preventDefault(); this.openPayment(); }
+    if (event.key === 'F4') { event.preventDefault(); if (!this.showQueue()) this.openPayment(); }
     if (event.key === 'Escape') {
-      if (this.showPayment() && !this.completing()) this.closePayment();
+      if (this.showQueue()) this.showQueue.set(false);
+      else if (this.showPayment() && !this.completing()) this.closePayment();
       else if (this.saleOpen()) this.saleOpen.set(false);
     }
   }
@@ -269,6 +319,7 @@ export class PosComponent implements OnInit, AfterViewInit {
 
     this.completing.set(true);
     this.paymentError.set(null);
+    if (!this.connectivity.online()) { void this.completeOffline(request); return; }
     this.posApi.checkout(request).pipe(
       // Another till touched the same stock (409): retry once with the SAME order id —
       // checkout is idempotent on it, so this can never sell twice.
@@ -279,10 +330,14 @@ export class PosComponent implements OnInit, AfterViewInit {
       next: order => {
         this.completing.set(false);
         this.lastOrder.set(order);
+        this.offlineCatalog.recordSale(storeId, request.lines);
         this.cart.completeSale();
         this.refreshItems();
       },
       error: e => {
+        // The connection dropped mid-sale: keep it on the device under the same id. If the server
+        // did record it after all, the sync answers "duplicate" and nothing is sold twice.
+        if (isNetworkError(e)) { void this.completeOffline(request); return; }
         this.completing.set(false);
         this.paymentError.set(this.errors.message(e));
       },
@@ -331,6 +386,78 @@ export class PosComponent implements OnInit, AfterViewInit {
 
   private refreshItems(): void {
     this.search$.next();
+  }
+
+  /** Rings the sale up on this device; it syncs once the API is reachable. */
+  private async completeOffline(request: CheckoutRequest): Promise<void> {
+    const user = this.auth.user();
+    if (!user) return;
+    const sale: OfflineSale = {
+      id: request.id,
+      tenantId: user.tenantId,
+      storeId: request.storeId,
+      store: this.stores().find(s => s.id === request.storeId)?.name ?? '',
+      cashierUserId: user.id,
+      cashier: user.username,
+      transactionDateTime: new Date().toISOString(),
+      taxRateId: this.taxRateId,
+      lines: this.cart.lines().map(l => ({
+        variantId: l.variantId, name: l.name, sku: l.sku, quantity: l.quantity,
+        unitPrice: l.unitPrice, taxRatePercent: this.cart.taxRatePercent(),
+      })),
+      payments: request.payments,
+      state: 'pending',
+    };
+    try {
+      await this.offlineSales.enqueue(sale);
+    } catch {
+      this.completing.set(false);
+      this.paymentError.set(this.transloco.translate('pos.offline.saveFailed'));
+      return;
+    }
+    this.completing.set(false);
+    this.lastOrder.set(offlineOrder(sale));
+    this.cart.completeSale();
+    this.refreshItems();
+  }
+
+  /** Exact lookup on the server, or in the offline catalog when the server can't be reached. */
+  private lookup(storeId: string, code: string): Observable<PosItem> {
+    const offline = () => from(this.offlineCatalog.scan(storeId, code));
+    if (!this.connectivity.online()) return offline();
+    return this.posApi.scan(storeId, code).pipe(catchError(e => (isNetworkError(e) ? offline() : throwError(() => e))));
+  }
+
+  private applyTaxRate(rate: TaxRate | null): void {
+    this.taxRateId = rate?.id ?? null;
+    this.cart.setTaxRate(rate?.ratePercent ?? 0);
+  }
+
+  private applyCategories(names: string[]): void {
+    this.categories.set([ALL, ...names]);
+  }
+
+  private applyStores(stores: Store[]): void {
+    this.stores.set(stores);
+    const current = this.cart.storeId();
+    if (!stores.some(s => s.id === current)) {
+      const preferred = stores.find(s => s.id === this.auth.user()?.storeId)
+        ?? stores.find(s => !s.isWarehouse) ?? stores[0];
+      if (preferred) this.cart.selectStore(preferred.id);
+    }
+    this.refreshItems();
+  }
+
+  /** Offline sales reached the server: say so (flagging stock that went below zero) and re-read stock. */
+  private announceSynced(fresh: { stockShortfalls: string[] }[]): void {
+    if (!fresh.length) return;
+    const shortfalls = [...new Set(fresh.flatMap(s => s.stockShortfalls))];
+    this.flash(shortfalls.length
+      ? this.transloco.translate('pos.offline.syncedShortfall', { count: fresh.length, skus: shortfalls.join(', ') })
+      : this.transloco.translate('pos.offline.synced', { count: fresh.length }));
+    const storeId = this.cart.storeId();
+    if (storeId) this.offlineCatalog.refresh(storeId);
+    this.refreshItems();
   }
 
   /** A scan that added nothing goes back in the bar for the cashier to see — unless they've moved on. */

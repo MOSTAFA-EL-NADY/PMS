@@ -12,7 +12,9 @@ import { cell, field, modal, rows } from './support/ui';
  * way a keyboard-wedge scanner sends them), scan errors, stock caps, quantity controls, clearing a
  * sale, cash with quick amounts and change, card with a reference, a three-way split tender, the
  * printed receipt, a sale that loses stock to another till, sales history, void, the narrow-screen
- * sale drawer — and that stock moves at the right store every time.
+ * sale drawer — and that stock moves at the right store every time. Finally offline mode: selling
+ * with no connection, syncing on reconnect, a stock shortfall, a checkout whose answer is lost
+ * (never sold twice), and a sale the server refuses.
  */
 
 const en = (key: string, params?: Record<string, string | number>) => tr('en', key, params);
@@ -574,5 +576,194 @@ test.describe.serial('POS full cycle: catalog → stock → scan → checkout �
     } finally {
       await page.setViewportSize({ width: 1440, height: 900 });
     }
+  });
+
+  // ---------------------------------------------------------------- offline mode
+
+  test('offline: the till keeps selling from its own copy of the catalog', async () => {
+    await expect(tile(page, code.black.sku).locator('.tile-stock')).toHaveText('9');
+    await page.context().setOffline(true);
+
+    await expect(page.locator('.net-badge')).toHaveText(en('pos.offline.badge'));
+    await expect(page.locator('.offline-banner')).toHaveText(en('pos.offline.banner'));
+    // Grid, search and scans now run on the device.
+    await expect(tile(page, code.black.sku).locator('.tile-stock')).toHaveText('9');
+    await scanBar(page).fill('brew');
+    await expect(page.locator('.product-tile')).toHaveCount(1);
+    await scanBar(page).fill('');
+    await scan(page, 'NOPE-404');
+    await expect(notice(page)).toHaveText(en('errors.POS.ITEM_NOT_FOUND', { code: 'NOPE-404' }));
+    await scanBar(page).fill('');
+
+    // 20.00 + 4.50 = 24.50 + 2.45 tax = 26.95; cash 30 → change 3.05.
+    await scan(page, code.black.barcode);
+    await scan(page, code.coldBrew.sku.toLowerCase());
+    await expect(page.locator('.cart-totals .grand')).toContainText('26.95');
+    await page.keyboard.press('F4');
+    await payment(page).locator('.cash-input').fill('30');
+    await payment(page).getByRole('button', { name: en('pos.completeSale') }).click();
+
+    await expect(success(page).locator('.success-title')).toHaveText(en('pos.offline.savedTitle'));
+    await expect(success(page).locator('.success-order')).toHaveText(/^Offline ref [0-9A-F]{8}$/);
+    await expect(success(page).locator('.success-offline')).toHaveText(en('pos.offline.savedHint'));
+    await expect(success(page).locator('.success-change')).toContainText('3.05');
+    const ref = (await success(page).locator('.success-order').innerText()).split(' ').pop()!;
+    await expectTexts(receipt(page), ['Offline ref', ref, '*** OFFLINE SALE ***', 'TOTAL', '26.95', 'Tendered', '30.00', 'Change', '3.05']);
+    await expect(receipt(page)).not.toContainText('Receipt #');
+    await page.getByRole('button', { name: en('pos.newTransaction') }).click();
+
+    // The stock estimate subtracts what's waiting on the device.
+    await expect(tile(page, code.black.sku).locator('.tile-stock')).toHaveText('8');
+    await expect(tile(page, code.coldBrew.sku).locator('.tile-stock')).toHaveText('18');
+    await expect(page.locator('.queue-chip')).toHaveText(en('pos.offline.waiting', { count: 1 }));
+
+    // A second offline sale, by card.
+    await scan(page, code.black.barcode);
+    await expect(line(page, code.black.sku)).toBeVisible();
+    await page.keyboard.press('F4');
+    await payment(page).getByRole('radio', { name: en('sales.payment.card') }).click();
+    await payment(page).getByRole('button', { name: en('pos.completeSale') }).click();
+    await expect(success(page).locator('.success-title')).toHaveText(en('pos.offline.savedTitle'));
+    await page.getByRole('button', { name: en('pos.newTransaction') }).click();
+    await expect(page.locator('.queue-chip')).toHaveText(en('pos.offline.waiting', { count: 2 }));
+
+    // The device's queue: both waiting, oldest first; nothing to sync with until the network is back.
+    await page.locator('.queue-chip').click();
+    const queue = page.getByRole('dialog', { name: en('pos.offline.queueTitle') });
+    await expect(queue.locator('tbody tr')).toHaveCount(2);
+    await expect(queue.locator('tbody tr').first()).toContainText(ref);
+    await expect(queue.locator('tbody tr').first()).toContainText('26.95');
+    await expect(queue.locator('tbody tr').nth(1)).toContainText('22.00');
+    await expect(queue.locator('.badge')).toHaveText([en('pos.offline.state.pending'), en('pos.offline.state.pending')]);
+    await expect(queue.getByRole('button', { name: en('pos.offline.syncNow') })).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(queue).toHaveCount(0);
+  });
+
+  test('offline: reconnecting syncs the queue with real receipt numbers', async () => {
+    await page.context().setOffline(false);
+    await expect(page.locator('.net-badge')).toHaveCount(0);
+    await expect(notice(page)).toHaveText(en('pos.offline.synced', { count: 2 }));
+    await expect(page.locator('.queue-chip')).toHaveText(en('pos.offline.queueTitle'));
+    // Server stock: TEE-BLK 9 − 2 = 7, Cold Brew 19 − 1 = 18.
+    await expect(tile(page, code.black.sku).locator('.tile-stock')).toHaveText('7');
+    await expect(tile(page, code.coldBrew.sku).locator('.tile-stock')).toHaveText('18');
+
+    await page.locator('.queue-chip').click();
+    const queue = page.getByRole('dialog', { name: en('pos.offline.queueTitle') });
+    await expect(queue.getByText(en('pos.offline.queueEmpty'))).toBeVisible();
+    await expect(queue.locator('.synced-list li')).toHaveCount(2);
+    await expect(queue.locator('.synced-list li').nth(0)).toContainText(en('pos.offline.syncedAs', { number: 7 }));
+    await expect(queue.locator('.synced-list li').nth(1)).toContainText(en('pos.offline.syncedAs', { number: 6 }));
+    await page.keyboard.press('Escape');
+
+    // Sales history has them, numbered in sale order after the online sales.
+    await page.getByRole('link', { name: en('nav.sales') }).click();
+    await expect(rows(page)).toHaveCount(7);
+    await expect(rows(page).filter({ hasText: '#6' })).toContainText('26.95');
+    await expect(rows(page).filter({ hasText: '#7' })).toContainText('22.00');
+    await page.getByRole('link', { name: en('nav.pos') }).click();
+  });
+
+  test('offline: selling more than the server had left is recorded and flagged as a shortfall', async () => {
+    await expect(tile(page, code.black.sku).locator('.tile-stock')).toHaveText('7');
+    await page.context().setOffline(true);
+    await expect(page.locator('.net-badge')).toBeVisible();
+
+    // While this till is offline, stock is counted down to 1 elsewhere.
+    const api = await apiContext(session.token);
+    const stores = (await (await api.get('store')).json()).data.items as { id: string; name: string }[];
+    const storeId = stores.find(s => s.name === mainStore)!.id;
+    const black = (await (await api.get('pos/items/scan', { params: { storeId, code: code.black.sku } })).json()).data;
+    const adjust = await api.post('inventory/adjust', { data: { variantId: black.variantId, storeId, quantityChange: -6, reason: 'Recount' } });
+    expect(adjust.ok(), await adjust.text()).toBe(true);
+    await api.dispose();
+
+    // The till still believes 7 are there and sells 3.
+    for (let i = 0; i < 3; i++) await scan(page, code.black.barcode);
+    await expect(line(page, code.black.sku).locator('.qty-value')).toHaveText('3');
+    await page.keyboard.press('F4');
+    await payment(page).getByRole('button', { name: en('pos.exact') }).click();
+    await payment(page).getByRole('button', { name: en('pos.completeSale') }).click();
+    await expect(success(page).locator('.success-title')).toHaveText(en('pos.offline.savedTitle'));
+    await page.getByRole('button', { name: en('pos.newTransaction') }).click();
+
+    // Offline sales are never refused for stock: the server records it and reports the shortfall.
+    await page.context().setOffline(false);
+    await expect(notice(page)).toHaveText(en('pos.offline.syncedShortfall', { count: 1, skus: code.black.sku }));
+    await expect(tile(page, code.black.sku).locator('.tile-stock')).toHaveText('-2');
+    await page.locator('.queue-chip').click();
+    await expect(page.locator('.synced-list li').first()).toContainText(en('pos.offline.shortfall', { skus: code.black.sku }));
+    await page.keyboard.press('Escape');
+  });
+
+  test('connection lost mid-checkout: the sale is kept on the device and never sold twice', async () => {
+    // The server records the sale but the answer never reaches the till.
+    await page.route('**/api/pos/checkout', async route => {
+      await route.fetch();
+      await route.abort('connectionreset');
+    });
+    await scan(page, code.coldBrew.barcode);
+    await expect(line(page, code.coldBrew.sku)).toBeVisible();
+    await page.keyboard.press('F4');
+    await payment(page).getByRole('button', { name: en('pos.exact') }).click();
+    await payment(page).getByRole('button', { name: en('pos.completeSale') }).click();
+    await expect(success(page).locator('.success-title')).toHaveText(en('pos.offline.savedTitle'));
+    await page.unroute('**/api/pos/checkout');
+    await page.getByRole('button', { name: en('pos.newTransaction') }).click();
+
+    // The till treats the API as unreachable until a probe gets through, then syncs: the server
+    // already has that sale (same id), so it answers "duplicate" and the queue just empties.
+    await expect(notice(page)).toHaveText(en('pos.offline.synced', { count: 1 }), { timeout: 30_000 });
+    await expect(page.locator('.net-badge')).toHaveCount(0);
+    await expect(tile(page, code.coldBrew.sku).locator('.tile-stock')).toHaveText('17'); // 18 − 1, once
+
+    await page.getByRole('link', { name: en('nav.sales') }).click();
+    await expect(rows(page)).toHaveCount(9);
+    await expect(rows(page).first()).toContainText('#9');
+    await page.getByRole('link', { name: en('nav.pos') }).click();
+  });
+
+  test('a sale the server refuses stays on the device, explained, and can be sent again', async () => {
+    // A sale for an item that no longer exists (as if it was deleted while the till was offline).
+    const user = await page.evaluate(() => JSON.parse(localStorage.getItem('pms_user')!));
+    const storeId = await page.evaluate(() => localStorage.getItem('pms_pos_store'));
+    const bad = {
+      id: crypto.randomUUID(), tenantId: user.tenantId, storeId, store: mainStore,
+      cashierUserId: user.id, cashier: user.username, transactionDateTime: new Date().toISOString(), taxRateId: null,
+      lines: [{ variantId: crypto.randomUUID(), name: 'Ghost item', sku: 'GHOST-1', quantity: 1, unitPrice: 5, taxRatePercent: 0 }],
+      payments: [{ method: 'cash', amount: 5, tenderedAmount: 5 }],
+      state: 'pending',
+    };
+    await page.evaluate(sale => new Promise<void>((resolve, reject) => {
+      const open = indexedDB.open('pms-offline');
+      open.onsuccess = () => {
+        const tx = open.result.transaction('sales', 'readwrite');
+        tx.objectStore('sales').put(sale);
+        tx.oncomplete = () => { open.result.close(); resolve(); };
+        tx.onerror = () => reject(tx.error);
+      };
+      open.onerror = () => reject(open.error);
+    }), bad);
+
+    await page.reload();
+    const chip = page.locator('.queue-chip');
+    await expect(chip).toHaveText(en('pos.offline.needsAttention', { count: 1 }));
+    await expect(chip).toHaveClass(/\battention\b/);
+    await chip.click();
+    const queue = page.getByRole('dialog', { name: en('pos.offline.queueTitle') });
+    const row = queue.locator('tbody tr');
+    await expect(row).toHaveCount(1);
+    await expect(row.locator('.badge')).toHaveText(en('pos.offline.state.rejected'));
+    await expect(row.getByRole('alert')).toHaveText(en('errors.SALE.UNKNOWN_ITEM'));
+
+    // Sending it again gets the same answer — it is kept, not dropped.
+    await Promise.all([
+      page.waitForResponse('**/api/pos/sync'),
+      row.getByRole('button', { name: en('pos.offline.retry') }).click(),
+    ]);
+    await expect(row.locator('.badge')).toHaveText(en('pos.offline.state.rejected'));
+    await expect(row).toHaveCount(1);
+    await page.keyboard.press('Escape');
   });
 });

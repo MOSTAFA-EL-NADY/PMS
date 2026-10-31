@@ -40,9 +40,17 @@ const PRINT_CSS = `
         <div class="r-center r-strong">{{ tenantName() }}</div>
         <div class="r-center">{{ o.store }}</div>
         <div class="r-rule"></div>
-        <div class="r-row"><span>Receipt</span><span>#{{ o.number }}</span></div>
+        @if (o.status === 'PendingSync') {
+          <div class="r-row"><span>Offline ref</span><span>{{ o.number }}</span></div>
+        } @else {
+          <div class="r-row"><span>Receipt</span><span>#{{ o.number }}</span></div>
+        }
         <div class="r-row"><span>Date</span><span>{{ format.receiptDate(o.transactionDateTime) }}</span></div>
         <div class="r-row"><span>Cashier</span><span>{{ o.cashier }}</span></div>
+        @if (o.status === 'PendingSync') {
+          <div class="r-center r-strong">*** OFFLINE SALE ***</div>
+          <div class="r-center r-muted">Receipt number assigned on sync</div>
+        }
         @if (o.status === 'Voided') {
           <div class="r-rule"></div>
           <div class="r-center r-strong">*** VOIDED ***</div>
