@@ -12,6 +12,7 @@ export const PAGE_SIZES = {
   transferHistory: 100,
   posGrid: 60,
   salesHistory: 25,
+  returns: 25,
 } as const;
 
 /** Input `maxlength`s — mirror `PMS.Domain.Common.FieldLengths`. */
@@ -19,6 +20,7 @@ export const FIELD_LENGTHS = {
   paymentReference: 100,
   taxRateName: 100,
   voidReason: 200,
+  returnNote: 500,
 } as const;
 
 /** Money rounding — mirrors `DecimalPrecision.MoneyScale` (see `pos/state/sale-math.ts`). */

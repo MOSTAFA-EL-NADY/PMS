@@ -67,12 +67,18 @@ public class SalesOrderDto
     public string? VoidedBy { get; set; }
     /// <summary>User text, any language.</summary>
     public string? VoidReason { get; set; }
+    /// <summary>Last moment items can still be returned; null once they can't (voided, fully returned, too old).</summary>
+    public DateTime? ReturnableUntil { get; set; }
+    /// <summary>Money refunded so far, across every return of the sale.</summary>
+    public decimal RefundedTotal { get; set; }
     public List<SalesOrderLineDto> Lines { get; set; } = new();
     public List<PaymentDto> Payments { get; set; } = new();
 }
 
 public class SalesOrderLineDto
 {
+    /// <summary>The line's id — what a return names (<c>CreateReturnLineRequest.OrderLineId</c>).</summary>
+    public Guid Id { get; set; }
     public Guid VariantId { get; set; }
     public string ProductName { get; set; } = string.Empty;
     public string Sku { get; set; } = string.Empty;
@@ -81,6 +87,8 @@ public class SalesOrderLineDto
     public decimal TaxRatePercent { get; set; }
     public decimal TaxAmount { get; set; }
     public decimal LineTotal { get; set; }
+    /// <summary>Units already handed back.</summary>
+    public int ReturnedQuantity { get; set; }
 }
 
 public class PaymentDto

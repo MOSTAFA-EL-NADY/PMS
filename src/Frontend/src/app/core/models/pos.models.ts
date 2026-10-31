@@ -37,6 +37,8 @@ export interface CheckoutRequest {
 }
 
 export interface SalesOrderLine {
+  /** What a return names (`CreateReturnLineRequest.orderLineId`). */
+  id: string;
   variantId: string;
   productName: string;
   sku: string;
@@ -45,6 +47,8 @@ export interface SalesOrderLine {
   taxRatePercent: number;
   taxAmount: number;
   lineTotal: number;
+  /** Units already handed back. */
+  returnedQuantity: number;
 }
 
 export interface Payment {
@@ -77,6 +81,10 @@ export interface SalesOrder {
   voidedAt?: string | null;
   voidedBy?: string | null;
   voidReason?: string | null;
+  /** Last moment items can still be returned; null once they can't. */
+  returnableUntil?: string | null;
+  /** Money refunded so far, across every return of the sale. */
+  refundedTotal: number;
   lines: SalesOrderLine[];
   payments: Payment[];
 }

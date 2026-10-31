@@ -24,4 +24,6 @@ public class SalesOrderLine : AuditableEntity, ITenantScoped
     public SalesOrder? Order { get; set; }
     public ProductVariant? Variant { get; set; }
     public TaxRate? TaxRate { get; set; }
+    /// <summary>Units of this line handed back, across every return of the sale.</summary>
+    public ICollection<SalesReturnLine> ReturnLines { get; set; } = new List<SalesReturnLine>();
 }

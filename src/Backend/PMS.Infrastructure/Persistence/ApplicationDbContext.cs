@@ -38,6 +38,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<SalesOrder> SalesOrders => Set<SalesOrder>();
     public DbSet<SalesOrderLine> SalesOrderLines => Set<SalesOrderLine>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<SalesReturn> Returns => Set<SalesReturn>();
+    public DbSet<SalesReturnLine> ReturnLines => Set<SalesReturnLine>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

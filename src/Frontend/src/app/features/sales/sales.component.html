@@ -57,7 +57,7 @@
               </td>
               <td class="num strong">{{ o.totalAmount | money }}</td>
               <td>
-                <span class="badge" [class]="o.status === 'Voided' ? 'badge-error' : 'badge-success'">
+                <span class="badge" [class]="statusBadge(o.status)">
                   <span class="badge-dot"></span>{{ t('sales.status.' + o.status) }}
                 </span>
               </td>
@@ -127,10 +127,13 @@
               <tr><th>{{ t('sales.history.product') }}</th><th class="num">{{ t('fields.quantity') }}</th><th class="num">{{ t('sales.history.unitPrice') }}</th><th class="num">{{ t('pos.total') }}</th></tr>
             </thead>
             <tbody>
-              @for (l of o.lines; track l.variantId) {
+              @for (l of o.lines; track l.id) {
                 <tr>
                   <td><div class="data strong">{{ l.productName }}</div><div class="td-muted" dir="ltr">{{ l.sku }}</div></td>
-                  <td class="num">{{ l.quantity | appNumber }}</td>
+                  <td class="num">
+                    {{ l.quantity | appNumber }}
+                    @if (l.returnedQuantity > 0) { <div class="td-muted returned-qty">{{ t('sales.history.returnedQty', { count: (l.returnedQuantity | appNumber) }) }}</div> }
+                  </td>
                   <td class="num">{{ l.unitPrice | money }}</td>
                   <td class="num">{{ l.lineTotal - l.taxAmount | money }}</td>
                 </tr>
@@ -149,6 +152,7 @@
               </div>
             }
             @if (o.changeDue > 0) { <div class="td-muted"><span>{{ t('pos.changeDue') }}</span><span>{{ o.changeDue | money }}</span></div> }
+            @if (o.refundedTotal > 0) { <div class="refunded"><span>{{ t('sales.history.refunded') }}</span><span>{{ o.refundedTotal | money }}</span></div> }
           </div>
 
           @if (voiding()) {
@@ -176,6 +180,9 @@
             @if (o.voidableUntil) {
               <button type="button" class="btn-secondary void-start" (click)="startVoid()">{{ t('sales.void.action') }}</button>
             }
+            @if (o.returnableUntil) {
+              <button type="button" class="btn-secondary return-start" [class.lead]="!o.voidableUntil" (click)="startReturn()">{{ t('sales.history.returnItems') }}</button>
+            }
             <button type="button" class="btn-primary" (click)="print()">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
               {{ t('sales.history.printReceipt') }}
@@ -185,5 +192,9 @@
       }
     </div>
   </div>
+}
+
+@if (returning() && selected(); as o) {
+  <app-return-wizard [order]="o" (closed)="closeReturn()" (completed)="onReturned()" />
 }
 </ng-container>

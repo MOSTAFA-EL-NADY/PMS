@@ -94,7 +94,7 @@ Offline: if connectivity drops mid-transaction, POS stays functional, sale is fl
 - QR scanning means a QR **hardware** scanner in keyboard-wedge mode (same path as barcodes). There is no camera-based scanning in the app.
 
 ## Next steps
-- POS stage complete. Follow-ups live in other modules: [[Returns & Refunds]] (after the void window), [[Pricing, Discounts & Promotions]], [[Offline Sync]].
+- POS stage complete. [[Returns & Refunds]] is built (2026-10-31): a sale with a return shows `PartiallyReturned`/`Returned`, can't be voided any more, and its detail in sales history has a "Return items" button (30-day window, `returnableUntil`). Other follow-ups: [[Pricing, Discounts & Promotions]], [[Offline Sync]].
 
 ## Localization
 The mock POS screen is already fully en/ar (cart, totals, payment modal, success screen). When the real POS is built, follow the [[Localization]] checklist, plus:

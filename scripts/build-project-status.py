@@ -133,8 +133,14 @@ ROWS = [
  ("Pricing & Promotions", "Coupon codes & membership discounts", N, M, "Yes", "P2", "POS & Checkout", ""),
  ("Pricing & Promotions", "Price book management", N, N, "", "P3", "", ""),
 
- ("Returns & Refunds", "Return against an original sale", N, M, "Yes", "P1", "POS & Checkout", "A return references a SalesOrder, so POS must exist first."),
- ("Returns & Refunds", "Restock on return + audit entry", N, N, "", "P1", "POS & Checkout", "No manager approval by design; immediate restock."),
+ ("Returns & Refunds", "Return against an original sale", D, D, "Yes", "P1", "", "POST /api/returns (one transaction, idempotent client id, xmin on the sale). Wizard from /returns (store + receipt number) or a sale in /sales. 30-day window; voided/fully returned sales refused."),
+ ("Returns & Refunds", "Partial returns (several returns per sale)", D, D, "Yes", "P1", "", "Up to the quantity sold per line; sale goes PartiallyReturned -> Returned; a sale with a return can't be voided."),
+ ("Returns & Refunds", "Server-side refund calculation", D, D, "Yes", "P1", "", "Units refund what was paid (tax incl.); the last units take the rest of the line, so refunds never drift. One refund method per return (cash/card/wallet), recorded only - no gateway reversal."),
+ ("Returns & Refunds", "Restock on return + audit entry", D, NA, NA, "P1", "", "Per-line restock flag (damaged/poor default to no). Restocks into the store the items come back to (opens a stock row if needed). Return audit rows, ReferenceType SalesReturn. No manager approval by design."),
+ ("Returns & Refunds", "Returns list, KPIs, search and detail", D, D, "Yes", "P1", "", "GET /api/returns (paged; store/date filters; R-12 / #42 / product / SKU search in any language) + /api/returns/totals. Replaces the mock screen."),
+ ("Returns & Refunds", "Printed return slip (English-only)", NA, D, "Yes", "P2", "", "Shares the 80 mm iframe print helper with the sale receipt."),
+ ("Returns & Refunds", "Loyalty points reversal on return", N, N, "", "P3", "CRM & Loyalty", "Needs Customers + LoyaltyTransactions."),
+ ("Returns & Refunds", "Exchanges / no-receipt / offline returns", N, N, "", "P3", "", "Out of scope for the first returns release."),
 
  ("CRM & Loyalty", "Customer profiles & purchase history", N, M, "Yes", "P2", "", ""),
  ("CRM & Loyalty", "Loyalty program (points / tiers / rewards)", N, M, "Yes", "P3", "POS & Checkout", ""),
@@ -173,8 +179,8 @@ ROWS = [
  ("Offline Sync", "Offline receipt (provisional number until sync)", NA, D, "Yes", "P2", "", "Success screen + printed receipt show 'Offline ref' (last 8 hex of the device id) and *** OFFLINE SALE ***; the queue dialog shows the real #n once synced."),
 
  ("Platform & Ops", "NgRx state (cart / session / store context)", NA, P, NA, "P2", "", "@ngrx/signals: POS cart + store context done (CartStore). Session is still AuthService."),
- ("Platform & Ops", "Backend test suite (106: 30 unit + 76 integration, real PostgreSQL)", D, NA, NA, "P1", "", "Runs on PostgreSQL (Testcontainers or PMS_TEST_POSTGRES), fresh DB per test class. Includes domain-rule unit tests, offline sync, receipt numbering, DB-integrity tests (tenant filters, fail-closed interceptor, cross-tenant FK), a concurrent-checkout race, multilingual round-trips, POS lookup, checkout, sales history, void, request-validation/paging rules and the inventory status filter."),
- ("Platform & Ops", "Playwright e2e (43 tests, EN+AR audit, full POS cycle + offline)", NA, D, "Yes", "P1", "", "Every route/dialog in both languages + Arabic-data walkthrough; pos.spec.ts runs the whole POS cycle in English (catalog setup, EAN-13/QR/SKU scans, scanner bursts, all tenders incl. 3-way split, receipt/print, stock race with another till, store switch, history + void, mobile drawer)."),
+ ("Platform & Ops", "Backend test suite (124: 40 unit + 84 integration, real PostgreSQL)", D, NA, NA, "P1", "", "Runs on PostgreSQL (Testcontainers or PMS_TEST_POSTGRES), fresh DB per test class. Includes domain-rule unit tests (sales, stock, returns), returns (refunds, restock, partial, concurrency), offline sync, receipt numbering, DB-integrity tests (tenant filters, fail-closed interceptor, cross-tenant FK), a concurrent-checkout race, multilingual round-trips, POS lookup, checkout, sales history, void, request-validation/paging rules and the inventory status filter."),
+ ("Platform & Ops", "Playwright e2e (45 tests, EN+AR audit, full POS cycle + offline + returns)", NA, D, "Yes", "P1", "", "Every route/dialog in both languages + Arabic-data walkthrough; pos.spec.ts runs the whole POS cycle in English (catalog setup, EAN-13/QR/SKU scans, scanner bursts, all tenders incl. 3-way split, receipt/print, stock race with another till, store switch, history + void, mobile drawer, a return at another store)."),
  ("Platform & Ops", "Frontend unit tests (Karma)", NA, N, NA, "P2", "", "None written yet."),
  ("Platform & Ops", "CI workflow (build, tests, i18n, e2e)", D, D, NA, "P1", "", ".github/workflows/ci.yml: backend build + tests (Testcontainers Postgres), frontend i18n:check + build, Playwright e2e on a Postgres service. Not yet run on GitHub."),
  ("Platform & Ops", "CD (deployment pipeline)", N, N, NA, "P2", "", "No deploy target defined yet."),

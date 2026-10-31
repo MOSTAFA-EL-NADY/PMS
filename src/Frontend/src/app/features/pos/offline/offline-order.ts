@@ -12,6 +12,8 @@ export function offlineOrder(sale: OfflineSale): SalesOrder {
     const net = round2(l.unitPrice * l.quantity);
     const taxAmount = lineTax(net, l.taxRatePercent);
     return {
+      // Line ids are the server's: unknown until the sale syncs (an offline sale can't be returned).
+      id: '', returnedQuantity: 0,
       variantId: l.variantId, productName: l.name, sku: l.sku, quantity: l.quantity,
       unitPrice: l.unitPrice, taxRatePercent: l.taxRatePercent, taxAmount, lineTotal: round2(net + taxAmount),
     };
@@ -41,6 +43,8 @@ export function offlineOrder(sale: OfflineSale): SalesOrder {
     totalAmount: round2(subTotal + taxTotal),
     changeDue: round2(payments.reduce((sum, p) => sum + p.change, 0)),
     voidableUntil: null,
+    returnableUntil: null,
+    refundedTotal: 0,
     lines,
     payments,
   };

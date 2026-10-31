@@ -54,15 +54,6 @@ export interface Promotion {
   status: 'Active' | 'Scheduled' | 'Expired'; usageCount: number;
 }
 
-export interface Return {
-  /** `customer: null` = walk-in. */
-  id: string; orderId: string; customer: string | null; date: string;
-  items: number; refundAmount: number;
-  reason: 'wrongSize' | 'defective' | 'changedMind' | 'wrongItem' | 'notAsDescribed';
-  status: 'Pending' | 'Approved' | 'Rejected' | 'Completed';
-  condition: 'good' | 'likeNew' | 'damaged' | 'poor';
-}
-
 export interface User {
   /** `role` matches the seeded role names; `store: null` = all stores. */
   id: number; name: string; email: string; role: 'Admin' | 'Manager' | 'Cashier';
@@ -213,15 +204,6 @@ export class StaticDataService {
     { id:4, name:'Loyalty Member Discount',type:'percentage', value:10, startDate:'2026-01-01', endDate:'2026-12-31', status:'Active',    usageCount:534   },
     { id:5, name:'New Collection Bundle',  type:'bundle',     value:15, startDate:'2026-03-10', endDate:'2026-04-10', status:'Scheduled', usageCount:0     },
     { id:6, name:'Flash Sale Friday',      type:'fixed',      value:5,  startDate:'2026-02-28', endDate:'2026-02-28', status:'Expired',   usageCount:67    },
-  ];
-
-  readonly returns: Return[] = [
-    { id:'RET-001', orderId:'#POS-0380', customer:'Sarah Johnson', date:'2026-02-27', items:1, refundAmount:45.00,  reason:'wrongSize',      status:'Completed', condition:'good'    },
-    { id:'RET-002', orderId:'#POS-0365', customer:'Michael Chen',  date:'2026-02-26', items:2, refundAmount:120.50, reason:'defective',      status:'Approved',  condition:'damaged' },
-    { id:'RET-003', orderId:'#POS-0341', customer:null,            date:'2026-02-25', items:1, refundAmount:75.00,  reason:'changedMind',    status:'Pending',   condition:'good'    },
-    { id:'RET-004', orderId:'#POS-0312', customer:'Emma Williams', date:'2026-02-24', items:3, refundAmount:285.00, reason:'wrongItem',      status:'Completed', condition:'likeNew' },
-    { id:'RET-005', orderId:'#POS-0298', customer:'James Brown',   date:'2026-02-23', items:1, refundAmount:30.00,  reason:'notAsDescribed', status:'Rejected',  condition:'poor'    },
-    { id:'RET-006', orderId:'#POS-0275', customer:'Olivia Davis',  date:'2026-02-22', items:2, refundAmount:160.00, reason:'defective',      status:'Pending',   condition:'damaged' },
   ];
 
   readonly users: User[] = [

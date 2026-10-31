@@ -180,6 +180,40 @@ for (const lang of LANGS) {
       await page.locator('.sale-detail .btn-danger').click();
       await expect(page.locator('.void-banner')).toBeVisible();
       findings['/sales › voided'] = await scan({ data: [reason] });
+      await closeModal(page);
+
+      // Returns: the wizard from a sale (items, refund, done), then the list, detail and new-return search.
+      await page.locator('.sale-row').nth(1).click(); // the first (cash) sale — the newest one was voided
+      await page.locator('.return-start').click();
+      await expect(page.locator('.return-wizard .return-lines')).toBeVisible();
+      findings['/sales › return items'] = await scan();
+      await page.locator('.return-wizard .qty-input').first().fill('1');
+      await page.getByRole('button', { name: tr(lang, 'returns.wizard.continue') }).click();
+      findings['/sales › return refund'] = await scan();
+      await page.locator('#rw-reason').selectOption('defective');
+      await page.getByRole('button', { name: tr(lang, 'returns.wizard.confirm') }).click();
+      await expect(page.locator('.return-wizard .return-done')).toBeVisible();
+      findings['/sales › return done'] = await scan();
+      await page.getByRole('button', { name: tr(lang, 'returns.wizard.done') }).click();
+      await expect(page.locator('.sale-detail .refunded')).toBeVisible();
+      findings['/sales › partly returned'] = await scan();
+      await closeModal(page);
+
+      await page.goto('/returns');
+      await settle(page);
+      await expect(page.locator('.ret-row')).toHaveCount(1);
+      findings['/returns › list'] = await scan();
+      await page.locator('.ret-row').first().click();
+      await expect(page.locator('.ret-detail .detail-totals')).toBeVisible();
+      findings['/returns › detail'] = await scan();
+      await closeModal(page);
+      await page.getByRole('button', { name: tr(lang, 'returns.new') }).click();
+      findings['/returns › new'] = await scan();
+      await page.locator('#rw-receipt').fill('999999');
+      await page.getByRole('button', { name: tr(lang, 'returns.wizard.find') }).click();
+      await expect(page.locator('.return-wizard .error-msg')).toBeVisible();
+      findings['/returns › sale not found'] = await scan();
+      await closeModal(page);
 
       // POS offline: banner, an offline sale, its success screen and the device's queue.
       await page.goto('/pos');

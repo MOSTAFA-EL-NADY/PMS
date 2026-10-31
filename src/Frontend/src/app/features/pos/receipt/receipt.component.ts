@@ -2,34 +2,17 @@ import { Component, ElementRef, computed, inject, input } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
 import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
 import { PaymentMethodCode, SalesOrder } from '../../../core/models/pos.models';
-import { UI_TIMINGS } from '../../../core/config/app-constants';
+import { RECEIPT_METHOD_LABELS, printReceipt } from './print-receipt';
 
 /**
- * The printed receipt. Printed receipts are English-only by product decision, so this is the one
- * template whose labels are not translation keys: it never shows on screen (the host is hidden)
- * and it is marked `lang="en" dir="ltr"`. Product and store names are data and print as entered.
+ * The printed receipt. Printed receipts are English-only by product decision, so this (and the
+ * return slip) are the templates whose labels are not translation keys: it never shows on screen
+ * (the host is hidden) and it is marked `lang="en" dir="ltr"`. Product and store names are data
+ * and print as entered.
  *
- * `print()` copies the receipt into a throwaway iframe with its own light, 80 mm stylesheet, so
- * the printout is independent of the dark app theme, the RTL page and whatever dialog is open.
+ * `print()` goes through {@link printReceipt}, so the printout is independent of the dark app
+ * theme, the RTL page and whatever dialog is open.
  */
-const METHOD_LABELS: Record<PaymentMethodCode, string> = { cash: 'Cash', card: 'Card', wallet: 'Wallet' };
-
-const PRINT_CSS = `
-  @page { size: 80mm auto; margin: 4mm; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 12px/1.45 'Courier New', monospace; color: #000; background: #fff; }
-  .receipt-print { width: 72mm; }
-  .r-center { text-align: center; }
-  .r-strong { font-weight: 700; }
-  .r-total { font-size: 14px; }
-  .r-muted { color: #333; }
-  .r-rule { border-top: 1px dashed #000; margin: 6px 0; }
-  .r-row { display: flex; justify-content: space-between; gap: 8px; }
-  .r-row > span:last-child { text-align: right; white-space: nowrap; }
-  .r-line { margin-bottom: 4px; }
-  .r-data { unicode-bidi: plaintext; overflow-wrap: anywhere; }
-`;
-
 @Component({
   selector: 'app-receipt',
   standalone: true,
@@ -86,6 +69,9 @@ const PRINT_CSS = `
         @if (o.changeDue > 0) {
           <div class="r-row r-strong"><span>Change</span><span>{{ format.receiptMoney(o.changeDue) }}</span></div>
         }
+        @if (o.refundedTotal > 0) {
+          <div class="r-row"><span>Refunded</span><span>-{{ format.receiptMoney(o.refundedTotal) }}</span></div>
+        }
         <div class="r-rule"></div>
         <div class="r-center">Items: {{ itemCount() }}</div>
         <div class="r-center">Thank you for your purchase!</div>
@@ -104,29 +90,11 @@ export class ReceiptComponent {
   readonly itemCount = computed(() => (this.order()?.lines ?? []).reduce((sum, l) => sum + l.quantity, 0));
 
   methodLabel(method: PaymentMethodCode): string {
-    return METHOD_LABELS[method] ?? method;
+    return RECEIPT_METHOD_LABELS[method] ?? method;
   }
 
   print(): void {
     const receipt = this.host.nativeElement.querySelector('.receipt-print');
-    if (!receipt) return;
-
-    const frame = document.createElement('iframe');
-    frame.setAttribute('aria-hidden', 'true');
-    frame.style.cssText = 'position:fixed;width:0;height:0;border:0;inset-inline-start:-9999px';
-    document.body.appendChild(frame);
-
-    const doc = frame.contentDocument!;
-    doc.open();
-    doc.write(`<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><title>Receipt</title>`
-      + `<style>${PRINT_CSS}</style></head><body>${receipt.outerHTML}</body></html>`);
-    doc.close();
-
-    const win = frame.contentWindow!;
-    win.addEventListener('afterprint', () => frame.remove(), { once: true });
-    win.focus();
-    win.print();
-    // Browsers that don't fire afterprint for iframes: clean up once printing has surely started.
-    setTimeout(() => frame.isConnected && frame.remove(), UI_TIMINGS.printFrameCleanupMs);
+    if (receipt) printReceipt(receipt, 'Receipt');
   }
 }

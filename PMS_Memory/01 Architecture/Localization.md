@@ -64,7 +64,7 @@ A feature isn't done until all of these hold:
 ## Feature-specific localization notes (for upcoming work)
 - [[POS & Checkout]] — on-screen POS + Sales history fully localized; **printed receipts English-only** (built); amounts via `money`; payment methods as codes (`cash`/`card`/`wallet`); order status as codes (`sales.status.*`); void errors `SALE.NOT_VOIDABLE`, `SALE.VOID_WINDOW_EXPIRED` (param `hours`). The e2e scanner ignores text under hidden ancestors (`checkVisibility`) and treats 8-hex sale numbers as technical tokens.
 - [[Reports & Analytics]] — reports render in the user's language; server-generated exports (PDF/Excel) need their own translation strategy because the "codes only" rule has no UI to resolve codes.
-- [[Returns & Refunds]] — reasons and conditions are codes (`returns.reasons.*`, `returns.conditions.*`).
+- [[Returns & Refunds]] — built: reasons and conditions are codes (`returns.reasons.*`, `returns.conditions.*`); errors `RETURN.*` (`WINDOW_EXPIRED` param `days`, `QUANTITY_EXCEEDS_REMAINING` params `sku, sold, returned, requested`, …); the note is data in any language; the **printed return slip is English-only** like receipts (`pos/receipt/print-receipt.ts` is shared). Return numbers show as `R-12` (`returns.number`, same in both languages).
 - [[CRM & Loyalty]] — customer names any-language; phone numbers rendered LTR; tiers as codes.
 - [[Offline Sync]] — translation JSON must be cached by the service worker; errors from queued syncs keep their codes.
 - Emails/SMS (receipts, password reset) — no UI to translate codes; decide per message (likely user/customer language templates on the server).

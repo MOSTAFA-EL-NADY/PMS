@@ -1,0 +1,229 @@
+import { Component, OnInit, ViewChild, computed, inject, input, output, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { StoresApi } from '../../../core/api/organization.api';
+import { PosApi } from '../../../core/api/pos.api';
+import { ReturnsApi } from '../../../core/api/returns.api';
+import { FIELD_LENGTHS } from '../../../core/config/app-constants';
+import { ErrorMessageService } from '../../../core/i18n/error-message.service';
+import { Store } from '../../../core/models/inventory.models';
+import { PaymentMethodCode, SalesOrder, SalesOrderLine } from '../../../core/models/pos.models';
+import {
+  RESTOCKABLE_CONDITIONS, RETURN_CONDITIONS, RETURN_REASONS, ReturnConditionCode, ReturnReasonCode, SalesReturn,
+} from '../../../core/models/return.models';
+import { ConnectivityService } from '../../../core/offline/connectivity.service';
+import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
+import { uuidv7 } from '../../../shared/utils/uuid';
+import { round2 } from '../../pos/state/sale-math';
+import { refundPreview, returnable } from '../return-math';
+import { ReturnSlipComponent } from '../return-slip/return-slip.component';
+
+type Step = 'find' | 'items' | 'refund' | 'done';
+
+/** What the cashier picked for one sale line. */
+interface LineChoice {
+  line: SalesOrderLine;
+  quantity: number;
+  condition: ReturnConditionCode;
+  restock: boolean;
+}
+
+const PAYMENT_METHODS: readonly PaymentMethodCode[] = ['cash', 'card', 'wallet'];
+
+/**
+ * Takes items back against a sale: find the sale (by store + receipt number, or handed in from
+ * sales history), pick lines, quantities and condition, then reason and refund method. The
+ * server works out the refund; the amounts shown before confirming are a preview. Needs a
+ * connection — returns are not queued offline.
+ */
+@Component({
+  selector: 'app-return-wizard',
+  standalone: true,
+  imports: [FormsModule, TranslocoDirective, ReturnSlipComponent, ...LOCALE_PIPES],
+  templateUrl: './return-wizard.component.html',
+  styleUrl: './return-wizard.component.scss',
+})
+export class ReturnWizardComponent implements OnInit {
+  private posApi = inject(PosApi);
+  private returnsApi = inject(ReturnsApi);
+  private storesApi = inject(StoresApi);
+  private errors = inject(ErrorMessageService);
+  private transloco = inject(TranslocoService);
+  readonly connectivity = inject(ConnectivityService);
+
+  @ViewChild(ReturnSlipComponent) private slip?: ReturnSlipComponent;
+
+  /** A sale to start from (sales history); without it the wizard opens on the search step. */
+  order = input<SalesOrder | null>(null);
+  closed = output<void>();
+  completed = output<SalesReturn>();
+
+  readonly reasons = RETURN_REASONS;
+  readonly conditions = RETURN_CONDITIONS;
+  readonly methods = PAYMENT_METHODS;
+  readonly fieldLengths = FIELD_LENGTHS;
+
+  step = signal<Step>('find');
+  stores = signal<Store[]>([]);
+  sale = signal<SalesOrder | null>(null);
+  choices = signal<LineChoice[]>([]);
+  busy = signal(false);
+  error = signal<string | null>(null);
+  result = signal<SalesReturn | null>(null);
+
+  // find
+  findStoreId = '';
+  receiptNumber = '';
+  // refund
+  reason: ReturnReasonCode | '' = '';
+  note = '';
+  refundMethod: PaymentMethodCode = 'cash';
+  returnStoreId = '';
+
+  /** Created once, so retrying after a network error never refunds twice. */
+  private returnId = uuidv7();
+
+  readonly picked = computed(() => this.choices().filter(c => c.quantity > 0));
+  readonly refundTotal = computed(() => round2(this.picked().reduce((sum, c) => sum + refundPreview(c.line, c.quantity), 0)));
+  readonly itemCount = computed(() => this.picked().reduce((sum, c) => sum + c.quantity, 0));
+
+  ngOnInit(): void {
+    this.storesApi.list().subscribe({
+      next: stores => {
+        this.stores.set(stores);
+        this.findStoreId ||= stores[0]?.id ?? '';
+        this.returnStoreId ||= stores[0]?.id ?? '';
+      },
+    });
+    const order = this.order();
+    if (order) this.useSale(order);
+  }
+
+  returnable(line: SalesOrderLine): number { return returnable(line); }
+  preview(choice: LineChoice): number { return refundPreview(choice.line, choice.quantity); }
+
+  find(): void {
+    const number = this.receiptNumber.trim().replace(/^#/, '');
+    if (!this.findStoreId || !/^\d+$/.test(number)) {
+      this.error.set(this.transloco.translate('returns.wizard.receiptRequired'));
+      return;
+    }
+    this.busy.set(true);
+    this.error.set(null);
+    this.posApi.orders({ storeId: this.findStoreId, search: '#' + number, pageSize: 1 }).subscribe({
+      next: page => {
+        const hit = page.items[0];
+        if (!hit) {
+          this.busy.set(false);
+          this.error.set(this.transloco.translate('returns.wizard.saleNotFound', { number }));
+          return;
+        }
+        this.posApi.order(hit.id).subscribe({
+          next: order => { this.busy.set(false); this.useSale(order); },
+          error: e => { this.busy.set(false); this.error.set(this.errors.message(e)); },
+        });
+      },
+      error: e => { this.busy.set(false); this.error.set(this.errors.message(e)); },
+    });
+  }
+
+  /** Back to the search step (only when the wizard wasn't opened on a given sale). */
+  findAnother(): void {
+    this.sale.set(null);
+    this.choices.set([]);
+    this.error.set(null);
+    this.step.set('find');
+  }
+
+  setQuantity(choice: LineChoice, value: number | null): void {
+    const max = returnable(choice.line);
+    const quantity = Math.min(max, Math.max(0, Math.floor(Number(value) || 0)));
+    this.patch(choice, { quantity });
+  }
+
+  setCondition(choice: LineChoice, condition: ReturnConditionCode): void {
+    this.patch(choice, { condition, restock: RESTOCKABLE_CONDITIONS.includes(condition) });
+  }
+
+  setRestock(choice: LineChoice, restock: boolean): void {
+    this.patch(choice, { restock });
+  }
+
+  /** Every line that can still come back, at its full remaining quantity. */
+  returnAll(): void {
+    this.choices.update(list => list.map(c => ({ ...c, quantity: returnable(c.line) })));
+  }
+
+  toRefund(): void {
+    if (!this.picked().length) {
+      this.error.set(this.transloco.translate('returns.wizard.selectItems'));
+      return;
+    }
+    this.error.set(null);
+    this.step.set('refund');
+  }
+
+  backToItems(): void {
+    this.error.set(null);
+    this.step.set('items');
+  }
+
+  confirm(): void {
+    const sale = this.sale();
+    if (!sale || this.busy()) return;
+    if (!this.reason) {
+      this.error.set(this.transloco.translate('returns.wizard.reasonRequired'));
+      return;
+    }
+    this.busy.set(true);
+    this.error.set(null);
+    this.returnsApi.create({
+      id: this.returnId,
+      orderId: sale.id,
+      storeId: this.returnStoreId || sale.storeId,
+      reason: this.reason,
+      note: this.note.trim() || undefined,
+      refundMethod: this.refundMethod,
+      lines: this.picked().map(c => ({
+        orderLineId: c.line.id, quantity: c.quantity, condition: c.condition, restock: c.restock,
+      })),
+    }).subscribe({
+      next: created => {
+        this.busy.set(false);
+        this.result.set(created);
+        this.step.set('done');
+        this.completed.emit(created);
+      },
+      error: e => { this.busy.set(false); this.error.set(this.errors.message(e)); },
+    });
+  }
+
+  print(): void {
+    this.slip?.print();
+  }
+
+  close(): void {
+    if (!this.busy()) this.closed.emit();
+  }
+
+  private useSale(order: SalesOrder): void {
+    this.sale.set(order);
+    this.error.set(null);
+    if (!order.returnableUntil) {
+      this.error.set(this.transloco.translate('returns.wizard.notReturnable'));
+      this.choices.set([]);
+      this.step.set('items');
+      return;
+    }
+    this.choices.set(order.lines.map(line => ({ line, quantity: 0, condition: 'good', restock: true })));
+    // Money goes back the way most of it came in; stock goes back where the sale was made.
+    const main = [...order.payments].sort((a, b) => b.amount - a.amount)[0];
+    this.refundMethod = main?.method ?? 'cash';
+    this.returnStoreId = order.storeId;
+    this.step.set('items');
+  }
+
+  private patch(choice: LineChoice, change: Partial<LineChoice>): void {
+    this.choices.update(list => list.map(c => (c === choice ? { ...c, ...change } : c)));
+  }
+}

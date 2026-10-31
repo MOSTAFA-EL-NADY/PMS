@@ -766,4 +766,66 @@ test.describe.serial('POS full cycle: catalog → stock → scan → checkout �
     await expect(row).toHaveCount(1);
     await page.keyboard.press('Escape');
   });
+
+  // ---------------------------------------------------------------- returns
+
+  test('return a whole sale by receipt number at another store; damaged goods stay out of stock', async () => {
+    // Sale #3: TEE-BLK + TEE-WHT at Main Street, 22.00 each with tax, paid cash 10 + wallet 24 + card 10.
+    const onHand = (sku: string, store: string) =>
+      cell(rows(page).filter({ hasText: sku }).filter({ hasText: store }), 3);
+    await page.getByRole('link', { name: en('nav.inventory') }).click();
+    await expect(onHand(code.white.sku, mainStore)).not.toHaveText('');
+    const whiteAtMain = await onHand(code.white.sku, mainStore).innerText();
+    const blackAtUptown = Number(await onHand(code.black.sku, uptown).innerText());
+
+    await page.getByRole('link', { name: en('nav.returns') }).click();
+    await expect(page.getByText(en('returns.empty'))).toBeVisible();
+    await page.getByRole('button', { name: en('returns.new') }).click();
+    const wizard = page.locator('.return-wizard');
+    await wizard.getByLabel(en('pos.store')).selectOption({ label: mainStore });
+    await wizard.getByLabel(en('returns.wizard.receiptNumber')).fill('#3');
+    await wizard.getByRole('button', { name: en('returns.wizard.find') }).click();
+
+    await expect(wizard.locator('.return-lines tbody tr')).toHaveCount(2);
+    await wizard.getByRole('button', { name: en('returns.wizard.returnAll') }).click();
+    const white = wizard.locator('.return-lines tbody tr').filter({ hasText: code.white.sku });
+    await white.getByLabel(en('returns.condition')).selectOption('damaged');
+    await expect(white.getByRole('checkbox')).not.toBeChecked();
+    await expect(wizard.locator('.wizard-total')).toContainText('44.00');
+    await wizard.getByRole('button', { name: en('returns.wizard.continue') }).click();
+
+    // Refund defaults to the largest tender (wallet); the items come back at Uptown.
+    await expect(wizard.getByRole('radio', { name: en('sales.payment.wallet') })).toHaveAttribute('aria-checked', 'true');
+    await wizard.getByLabel(en('returns.wizard.reason')).selectOption('defective');
+    await wizard.getByLabel(en('returns.wizard.returnStore')).selectOption({ label: uptown });
+    await wizard.getByRole('button', { name: en('returns.wizard.confirm') }).click();
+
+    await expect(wizard.locator('.return-done')).toContainText(en('returns.wizard.doneTitle', { number: '1' }));
+    await expect(wizard.locator('.done-amount')).toContainText('44.00');
+    await expectTexts(wizard.locator('.receipt-print'), [
+      '*** RETURN ***', 'R-1', 'Original receipt', '#3', 'Sold at', mainStore, uptown, 'Defective', 'not restocked', 'REFUND', '44.00', 'Wallet',
+    ]);
+    await wizard.getByRole('button', { name: en('returns.wizard.done') }).click();
+
+    await expect(rows(page)).toHaveCount(1);
+    await expectTexts(rows(page).first(), ['R-1', '#3', uptown, '44.00', en('returns.reasons.defective'), en('sales.payment.wallet')]);
+    await expect(page.locator('.ret-summary')).toContainText('44.00');
+
+    // Everything is back, so the sale takes no further return.
+    await page.getByRole('button', { name: en('returns.new') }).click();
+    await wizard.getByLabel(en('pos.store')).selectOption({ label: mainStore });
+    await wizard.getByLabel(en('returns.wizard.receiptNumber')).fill('3');
+    await wizard.getByRole('button', { name: en('returns.wizard.find') }).click();
+    await expect(wizard.getByRole('alert')).toHaveText(en('returns.wizard.notReturnable'));
+    await wizard.getByRole('button', { name: en('common.close') }).click();
+    await expect(wizard).toHaveCount(0);
+
+    await page.getByRole('link', { name: en('nav.sales') }).click();
+    await expect(rows(page).filter({ hasText: '#3' }).locator('.badge')).toHaveText(en('sales.status.Returned'));
+
+    // TEE-BLK went back into Uptown's stock; the damaged TEE-WHT didn't go back anywhere.
+    await page.getByRole('link', { name: en('nav.inventory') }).click();
+    await expect(onHand(code.black.sku, uptown)).toHaveText(String(blackAtUptown + 1));
+    await expect(onHand(code.white.sku, mainStore)).toHaveText(whiteAtMain);
+  });
 });
