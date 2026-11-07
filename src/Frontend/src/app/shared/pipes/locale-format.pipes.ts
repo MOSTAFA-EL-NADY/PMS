@@ -1,5 +1,6 @@
 import { Pipe, PipeTransform, inject } from '@angular/core';
 import { DateStyle, LocaleFormatService } from '../../core/i18n/locale-format.service';
+import { PRICE_SCALE } from '../../core/config/app-constants';
 
 // These pipes are impure so they re-render when the user switches language; the service
 // caches Intl formatters, so each call is a cheap lookup + format.
@@ -23,6 +24,15 @@ export class AppNumberPipe implements PipeTransform {
   }
 }
 
+/** `{{ cost | unitMoney }}`: a unit price/cost in the tenant's currency, keeping up to `PRICE_SCALE` decimals. */
+@Pipe({ name: 'unitMoney', standalone: true, pure: false })
+export class UnitMoneyPipe implements PipeTransform {
+  private format = inject(LocaleFormatService);
+  transform(value: number | null | undefined): string {
+    return this.format.unitMoney(value, PRICE_SCALE);
+  }
+}
+
 /** `{{ amount | money }}` in the tenant's currency. */
 @Pipe({ name: 'money', standalone: true, pure: false })
 export class MoneyPipe implements PipeTransform {
@@ -42,4 +52,4 @@ export class AppPercentPipe implements PipeTransform {
 }
 
 /** Every locale-aware pipe, for a component's `imports`. */
-export const LOCALE_PIPES = [AppDatePipe, AppNumberPipe, MoneyPipe, AppPercentPipe] as const;
+export const LOCALE_PIPES = [AppDatePipe, AppNumberPipe, MoneyPipe, UnitMoneyPipe, AppPercentPipe] as const;

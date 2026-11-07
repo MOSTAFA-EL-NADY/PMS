@@ -2,7 +2,8 @@ namespace PMS.Application.Common.Interfaces;
 
 /// <summary>
 /// Issues the next sequential receipt number of a store (see <c>SalesOrder.ReceiptNumber</c>), and
-/// its next return number (<c>SalesReturn.ReturnNumber</c>) — two counters on the store row.
+/// its next return number (<c>SalesReturn.ReturnNumber</c>) — two counters on the store row — and
+/// the tenant's next purchase order number (<c>PurchaseOrder.PoNumber</c>).
 /// </summary>
 public interface IReceiptNumberAllocator
 {
@@ -15,4 +16,10 @@ public interface IReceiptNumberAllocator
 
     /// <summary>The same, for the store's return numbers. Call inside the return's transaction.</summary>
     Task<long> NextReturnAsync(Guid storeId, CancellationToken ct = default);
+
+    /// <summary>
+    /// The current tenant's next purchase order number (a counter on the tenant row, numbered
+    /// the same way). Call inside the order's transaction.
+    /// </summary>
+    Task<long> NextPurchaseOrderAsync(CancellationToken ct = default);
 }

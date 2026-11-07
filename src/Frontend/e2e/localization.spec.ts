@@ -215,6 +215,59 @@ for (const lang of LANGS) {
       findings['/returns › sale not found'] = await scan();
       await closeModal(page);
 
+      // Suppliers: add dialog, then the list with one supplier (data in the other language).
+      const supplierName = other === 'ar' ? 'شركة الأقمشة الحديثة' : 'Modern Fabrics Co';
+      const receiptNote = other === 'ar' ? 'رقم الفاتورة ٤٤' : 'Invoice 44';
+      const closeReason = other === 'ar' ? 'المورد أوقف الصنف' : 'Item discontinued';
+      await page.goto('/suppliers');
+      await settle(page);
+      await page.getByRole('button', { name: tr(lang, 'suppliers.add') }).click();
+      findings['/suppliers › add'] = await scan();
+      await page.locator('#sup-name').fill(supplierName);
+      await page.getByRole('button', { name: tr(lang, 'common.save'), exact: true }).click();
+      await expect(page.locator('.modal-overlay')).toHaveCount(0);
+      await expect(page.getByText(supplierName)).toBeVisible();
+      findings['/suppliers › list'] = await scan({ data: [supplierName] });
+
+      // Purchase orders: editor (empty, then with an item), detail, receive (with a changed cost), close.
+      await page.goto('/purchases/new');
+      await settle(page);
+      findings['/purchases/new'] = await scan();
+      await page.locator('#po-supplier').selectOption({ label: supplierName });
+      await page.locator('#po-store').selectOption({ index: 1 });
+      await page.locator('.picker input').fill(data.sku);
+      await page.locator('.picker-item').first().click();
+      await page.locator('.qty').first().fill('5');
+      findings['/purchases/new › items'] = await scan({ data: [supplierName] });
+      await page.getByRole('button', { name: tr(lang, 'purchases.editor.saveAndOrder') }).click();
+      await expect(page.locator('.facts-card')).toBeVisible();
+      findings['/purchases/:id › ordered'] = await scan({ data: [supplierName] });
+
+      await page.getByRole('button', { name: tr(lang, 'purchases.detail.receive') }).click();
+      findings['/purchases/:id › receive'] = await scan({ data: [supplierName] });
+      await page.locator('.receive-panel .qty').first().fill('2');
+      await page.locator('.receive-panel .cost').first().fill('9.75');
+      await expect(page.locator('.receive-panel .required')).toBeVisible();
+      await page.getByRole('button', { name: tr(lang, 'purchases.receive.confirm'), exact: true }).click();
+      await expect(page.locator('.receive-panel .error-msg')).toBeVisible();
+      findings['/purchases/:id › receive note required'] = await scan({ data: [supplierName] });
+      await page.locator('#receive-note').fill(receiptNote);
+      await page.getByRole('button', { name: tr(lang, 'purchases.receive.confirm'), exact: true }).click();
+      await expect(page.locator('.receipt')).toHaveCount(1);
+      findings['/purchases/:id › partly received'] = await scan({ data: [supplierName, receiptNote] });
+
+      await page.getByRole('button', { name: tr(lang, 'purchases.detail.close') }).click();
+      findings['/purchases/:id › close'] = await scan({ data: [supplierName, receiptNote] });
+      await page.locator('#close-reason').fill(closeReason);
+      await page.getByRole('button', { name: tr(lang, 'purchases.closeDialog.confirm') }).click();
+      await expect(page.locator('.modal-overlay')).toHaveCount(0);
+      findings['/purchases/:id › closed'] = await scan({ data: [supplierName, receiptNote, closeReason] });
+
+      await page.goto('/purchases');
+      await settle(page);
+      await expect(page.locator('.po-row')).toHaveCount(1);
+      findings['/purchases › list'] = await scan({ data: [supplierName] });
+
       // POS offline: banner, an offline sale, its success screen and the device's queue.
       await page.goto('/pos');
       await settle(page);

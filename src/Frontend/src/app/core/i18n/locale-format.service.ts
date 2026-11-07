@@ -88,6 +88,19 @@ export class LocaleFormatService {
     return this.numberFormatter({ style: 'currency', currency }).format(value);
   }
 
+  /**
+   * A unit price or cost in the tenant currency: the currency's usual decimals, plus up to
+   * `maxFractionDigits` more when the value has them (12.5 → "$12.50", 0.3333 → "$0.3333").
+   */
+  unitMoney(value: number | null | undefined, maxFractionDigits: number): string {
+    if (value === null || value === undefined || isNaN(value)) return '';
+    const base = this.numberFormatter({ style: 'currency', currency: this.currency }).resolvedOptions().minimumFractionDigits ?? 0;
+    return this.numberFormatter({
+      style: 'currency', currency: this.currency,
+      minimumFractionDigits: base, maximumFractionDigits: Math.max(base, maxFractionDigits),
+    }).format(value);
+  }
+
   // Printed receipts are English-only (product decision), whatever the cashier's UI language.
 
   receiptMoney(value: number): string {

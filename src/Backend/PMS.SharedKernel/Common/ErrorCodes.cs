@@ -135,6 +135,42 @@ public static class ErrorCodes
         public const string InvalidCondition = "RETURN.INVALID_CONDITION";
     }
 
+    public static class Supplier
+    {
+        public const string NotFound = "SUPPLIER.NOT_FOUND";
+        /// <summary>Another supplier has this name (case-insensitive). Param: name.</summary>
+        public const string NameTaken = "SUPPLIER.NAME_TAKEN";
+        /// <summary>A deactivated supplier can't be put on a purchase order.</summary>
+        public const string Inactive = "SUPPLIER.INACTIVE";
+    }
+
+    public static class Purchase
+    {
+        public const string NotFound = "PURCHASE.NOT_FOUND";
+        /// <summary>Only a draft can be edited. Param: status.</summary>
+        public const string NotEditable = "PURCHASE.NOT_EDITABLE";
+        /// <summary>The action isn't allowed in the order's current status. Param: status.</summary>
+        public const string InvalidStatus = "PURCHASE.INVALID_STATUS";
+        public const string NoLines = "PURCHASE.NO_LINES";
+        /// <summary>The same variant appears twice on one order.</summary>
+        public const string DuplicateVariant = "PURCHASE.DUPLICATE_VARIANT";
+        /// <summary>A line names a variant that doesn't exist or is inactive. Param: variantId.</summary>
+        public const string VariantNotFound = "PURCHASE.VARIANT_NOT_FOUND";
+        /// <summary>The destination store is inactive or missing.</summary>
+        public const string StoreInactive = "PURCHASE.STORE_INACTIVE";
+        /// <summary>More units than are still to come. Params: sku, ordered, received, requested.</summary>
+        public const string OverReceipt = "PURCHASE.OVER_RECEIPT";
+        /// <summary>A receipt line names a line that isn't on this order. Param: lineId.</summary>
+        public const string LineNotOnOrder = "PURCHASE.LINE_NOT_ON_ORDER";
+        /// <summary>A received cost differs from the order and no note explains it. Param: sku.</summary>
+        public const string NoteRequired = "PURCHASE.NOTE_REQUIRED";
+        public const string CloseReasonRequired = "PURCHASE.CLOSE_REASON_REQUIRED";
+        /// <summary>The same order line appears twice in one receipt.</summary>
+        public const string DuplicateLine = "PURCHASE.DUPLICATE_LINE";
+        /// <summary>Unknown status filter. Param: status.</summary>
+        public const string InvalidStatusFilter = "PURCHASE.INVALID_STATUS_FILTER";
+    }
+
     public static class Payment
     {
         public const string Required = "PAYMENT.REQUIRED";

@@ -1,0 +1,233 @@
+<ng-container *transloco="let t">
+<div class="main-panel">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">
+        <span>{{ t('nav.groups.operations') }}</span>
+        <svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+        <a routerLink="/purchases">{{ t('nav.purchases') }}</a>
+      </div>
+      <h1 class="page-title">
+        @if (order(); as po) {
+          <span dir="ltr">{{ t('purchases.number', { number: po.number }) }}</span>
+          <span class="badge" [class]="badge[po.status]"><span class="badge-dot"></span>{{ t('purchases.status.' + po.status) }}</span>
+        } @else { {{ t('purchases.detail.title') }} }
+      </h1>
+    </div>
+    @if (order(); as po) {
+      <div class="page-header-actions">
+        @if (canEdit()) {
+          <a class="btn-secondary" [routerLink]="['/purchases', po.id, 'edit']">{{ t('common.edit') }}</a>
+          <button type="button" class="btn-primary" (click)="open('submit')">{{ t('purchases.detail.submit') }}</button>
+        }
+        @if (canReceive()) {
+          <button type="button" class="btn-primary" (click)="open('receive')">{{ t('purchases.detail.receive') }}</button>
+        }
+        @if (canClose()) {
+          <button type="button" class="btn-secondary" (click)="open('close')">{{ t('purchases.detail.close') }}</button>
+        }
+        @if (canCancel()) {
+          <button type="button" class="btn-ghost danger" (click)="open('cancel')">{{ t('purchases.detail.cancel') }}</button>
+        }
+      </div>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="card"><div class="empty-state">{{ t('common.loading') }}</div></div>
+  } @else if (loadError()) {
+    <div class="card"><div class="empty-state" style="color:var(--color-error)">{{ loadError() }}</div></div>
+  } @else if (order(); as po) {
+    @if (error()) { <div class="error-msg banner" role="alert">{{ error() }}</div> }
+
+    <div class="card facts-card">
+      <dl class="facts">
+        <div><dt>{{ t('purchases.supplier') }}</dt><dd class="data strong">{{ po.supplier }}</dd></div>
+        <div><dt>{{ t('purchases.deliverTo') }}</dt><dd class="data">{{ po.store }}</dd></div>
+        <div><dt>{{ t('purchases.created') }}</dt><dd>{{ po.createdAt | appDate:'dateTime' }} · <span class="data">{{ po.createdBy }}</span></dd></div>
+        <div><dt>{{ t('purchases.orderDate') }}</dt><dd>{{ po.orderedAt ? (po.orderedAt | appDate:'dateTime') : '—' }}</dd></div>
+        <div><dt>{{ t('purchases.expected') }}</dt><dd>{{ po.expectedDate ? (localDate(po.expectedDate) | appDate) : '—' }}</dd></div>
+        @if (po.notes) { <div><dt>{{ t('purchases.notes') }}</dt><dd class="data">{{ po.notes }}</dd></div> }
+        @if (po.closedAt) {
+          <div><dt>{{ t(po.status === 'Cancelled' ? 'purchases.detail.cancelledAt' : 'purchases.detail.closedAt') }}</dt><dd>{{ po.closedAt | appDate:'dateTime' }}</dd></div>
+        }
+        @if (po.closeReason) { <div><dt>{{ t('purchases.closeDialog.reason') }}</dt><dd class="data">{{ po.closeReason }}</dd></div> }
+      </dl>
+      <div class="po-totals">
+        <div><span>{{ t('purchases.orderedValue') }}</span><span>{{ po.orderedTotal | money }}</span></div>
+        <div class="grand"><span>{{ t('purchases.receivedValue') }}</span><span>{{ po.receivedTotal | money }}</span></div>
+        @if (canReceive()) { <div class="td-muted"><span>{{ t('purchases.detail.stillToCome') }}</span><span>{{ remainingUnits() | appNumber }}</span></div> }
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">{{ t('purchases.editor.items') }}</h2>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{ t('sales.history.product') }}</th>
+              <th class="num">{{ t('purchases.detail.ordered') }}</th>
+              <th class="num">{{ t('purchases.detail.received') }}</th>
+              <th class="num">{{ t('purchases.detail.remaining') }}</th>
+              <th class="num">{{ t('purchases.unitCost') }}</th>
+              <th class="num">{{ t('common.total') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of po.lines; track l.id) {
+              <tr>
+                <td><div class="data strong">{{ l.productName }}</div><div class="td-muted" dir="ltr">{{ l.sku }}</div></td>
+                <td class="num">{{ l.quantityOrdered | appNumber }}</td>
+                <td class="num">{{ l.quantityReceived | appNumber }}</td>
+                <td class="num" [class.done]="remaining(l) === 0">{{ remaining(l) | appNumber }}</td>
+                <td class="num">{{ l.unitCost | unitMoney }}</td>
+                <td class="num strong">{{ l.lineTotal | money }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">{{ t('purchases.detail.receipts') }}</h2>
+      @for (r of po.receipts; track r.id; let i = $index) {
+        <div class="receipt">
+          <div class="receipt-head">
+            <span class="strong">{{ t('purchases.detail.receiptNumber', { number: (i + 1 | appNumber) }) }}</span>
+            <span class="td-muted">{{ r.receivedAt | appDate:'dateTime' }} · <span class="data">{{ r.user }}</span></span>
+            <span class="strong receipt-total">{{ r.total | money }}</span>
+          </div>
+          @if (r.note) { <div class="receipt-note data">{{ r.note }}</div> }
+          <ul class="receipt-lines">
+            @for (l of r.lines; track l.lineId) {
+              <li>
+                <span><span class="data">{{ l.productName }}</span> <span class="td-muted" dir="ltr">{{ l.sku }}</span></span>
+                <span class="td-muted">{{ t('purchases.detail.receiptLine', { quantity: (l.quantity | appNumber), cost: (l.unitCost | unitMoney) }) }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      } @empty {
+        <div class="empty-state">{{ t('purchases.detail.noReceipts') }}</div>
+      }
+    </div>
+  }
+</div>
+
+<!-- Receive goods -->
+@if (dialog() === 'receive' && order(); as po) {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeDialog() : null">
+    <form class="modal-panel receive-panel" role="dialog" aria-modal="true" [attr.aria-label]="t('purchases.receive.title')" novalidate (ngSubmit)="receive()">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">{{ t('purchases.receive.title') }}</div>
+          <div class="td-muted">{{ t('purchases.receive.subtitle', { store: po.store }) }}</div>
+        </div>
+        <button type="button" class="modal-close" (click)="closeDialog()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="receive-tools">
+          <span class="td-muted">{{ t('purchases.receive.hint') }}</span>
+          <button type="button" class="btn-ghost row-btn" (click)="clearQuantities()">{{ t('purchases.receive.clear') }}</button>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>{{ t('sales.history.product') }}</th>
+                <th class="num">{{ t('purchases.detail.remaining') }}</th>
+                <th class="num">{{ t('purchases.receive.receivedNow') }}</th>
+                <th class="num">{{ t('purchases.unitCost') }}</th>
+                <th class="num">{{ t('common.total') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of receiveRows(); track r.line.id; let i = $index) {
+                <tr>
+                  <td><div class="data strong">{{ r.line.productName }}</div><div class="td-muted" dir="ltr">{{ r.line.sku }}</div></td>
+                  <td class="num">{{ remaining(r.line) | appNumber }}</td>
+                  <td class="num">
+                    <input class="form-input qty" type="number" [name]="'rqty' + i" min="0" [max]="remaining(r.line)" step="1"
+                           [(ngModel)]="r.quantity" (ngModelChange)="touch()" [attr.aria-label]="t('purchases.editor.quantityOf', { sku: r.line.sku })">
+                  </td>
+                  <td class="num">
+                    <input class="form-input cost" type="number" [name]="'rcost' + i" min="0" [step]="costStep" [class.changed]="r.unitCost !== r.line.unitCost"
+                           [(ngModel)]="r.unitCost" (ngModelChange)="touch()" [attr.aria-label]="t('purchases.editor.costOf', { sku: r.line.sku })">
+                  </td>
+                  <td class="num strong">{{ rowTotal(r) | money }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="receive-note">
+            {{ t('purchases.receive.note') }}
+            @if (noteRequired()) { <span class="required">{{ t('purchases.receive.noteNeeded') }}</span> }
+          </label>
+          <textarea id="receive-note" name="note" class="form-input" rows="2" [(ngModel)]="receiveNote" [maxlength]="lengths.receiptNote"
+                    [placeholder]="t('purchases.receive.notePlaceholder')"></textarea>
+        </div>
+        <div class="receive-total"><span>{{ t('common.total') }}</span><span class="strong">{{ receiveTotal() | money }}</span></div>
+        @if (dialogError()) { <div class="error-msg" role="alert">{{ dialogError() }}</div> }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="closeDialog()">{{ t('common.cancel') }}</button>
+        <button type="submit" class="btn-primary" [disabled]="busy()">{{ busy() ? t('common.saving') : t('purchases.receive.confirm') }}</button>
+      </div>
+    </form>
+  </div>
+}
+
+<!-- Close short -->
+@if (dialog() === 'close') {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeDialog() : null">
+    <form class="modal-panel" role="dialog" aria-modal="true" [attr.aria-label]="t('purchases.closeDialog.title')" novalidate (ngSubmit)="close()">
+      <div class="modal-header">
+        <div class="modal-title">{{ t('purchases.closeDialog.title') }}</div>
+        <button type="button" class="modal-close" (click)="closeDialog()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p class="td-muted">{{ t('purchases.closeDialog.body', { count: (remainingUnits() | appNumber) }) }}</p>
+        <div class="form-group">
+          <label class="form-label" for="close-reason">{{ t('purchases.closeDialog.reason') }}</label>
+          <textarea id="close-reason" name="reason" class="form-input" rows="3" [(ngModel)]="closeReason" [maxlength]="lengths.closeReason"
+                    [placeholder]="t('purchases.closeDialog.reasonPlaceholder')"></textarea>
+        </div>
+        @if (dialogError()) { <div class="error-msg" role="alert">{{ dialogError() }}</div> }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="closeDialog()">{{ t('common.cancel') }}</button>
+        <button type="submit" class="btn-primary" [disabled]="busy()">{{ busy() ? t('common.saving') : t('purchases.closeDialog.confirm') }}</button>
+      </div>
+    </form>
+  </div>
+}
+
+<!-- Confirm submit / cancel -->
+@if (dialog() === 'submit' || dialog() === 'cancel') {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeDialog() : null">
+    <div class="modal-panel confirm-panel" role="alertdialog" aria-modal="true"
+         [attr.aria-label]="t(dialog() === 'submit' ? 'purchases.submitDialog.title' : 'purchases.cancelDialog.title')">
+      <div class="modal-header">
+        <div class="modal-title">{{ t(dialog() === 'submit' ? 'purchases.submitDialog.title' : 'purchases.cancelDialog.title') }}</div>
+        <button type="button" class="modal-close" (click)="closeDialog()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p>{{ t(dialog() === 'submit' ? 'purchases.submitDialog.body' : 'purchases.cancelDialog.body') }}</p>
+        @if (dialogError()) { <div class="error-msg" role="alert">{{ dialogError() }}</div> }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="closeDialog()">{{ t('purchases.cancelDialog.keep') }}</button>
+        @if (dialog() === 'submit') {
+          <button type="button" class="btn-primary" (click)="submit()" [disabled]="busy()">{{ busy() ? t('common.saving') : t('purchases.submitDialog.confirm') }}</button>
+        } @else {
+          <button type="button" class="btn-primary danger" (click)="cancel()" [disabled]="busy()">{{ busy() ? t('common.saving') : t('purchases.cancelDialog.confirm') }}</button>
+        }
+      </div>
+    </div>
+  </div>
+}
+</ng-container>

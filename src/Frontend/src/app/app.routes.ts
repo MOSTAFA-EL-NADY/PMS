@@ -50,6 +50,18 @@ export const routes: Routes = [
         loadComponent: () => import('./features/purchases/purchases.component').then(m => m.PurchasesComponent)
       },
       {
+        path: 'purchases/new',
+        loadComponent: () => import('./features/purchases/po-editor/po-editor.component').then(m => m.PoEditorComponent)
+      },
+      {
+        path: 'purchases/:id/edit',
+        loadComponent: () => import('./features/purchases/po-editor/po-editor.component').then(m => m.PoEditorComponent)
+      },
+      {
+        path: 'purchases/:id',
+        loadComponent: () => import('./features/purchases/po-detail/po-detail.component').then(m => m.PoDetailComponent)
+      },
+      {
         path: 'suppliers',
         loadComponent: () => import('./features/suppliers/suppliers.component').then(m => m.SuppliersComponent)
       },

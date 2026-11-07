@@ -1,0 +1,89 @@
+using System.Globalization;
+using Microsoft.EntityFrameworkCore;
+using PMS.Domain.Common;
+using PMS.Domain.Entities;
+using PMS.SharedKernel.Dtos;
+
+namespace PMS.Application.Features.Purchasing.Common;
+
+/// <summary>The one shape of a purchase order for every write result and the detail view.</summary>
+internal static class PurchaseOrderProjection
+{
+    public static async Task<PurchaseOrderDto?> FindDtoAsync(this IQueryable<PurchaseOrder> orders, Guid id, CancellationToken ct)
+    {
+        var row = await orders
+            .Where(o => o.Id == id)
+            .Select(o => new
+            {
+                o.Id, o.PoNumber, o.SupplierId, Supplier = o.Supplier!.Name, o.StoreId, Store = o.Store!.Name,
+                o.Status, o.CreatedAt, o.OrderedAt, o.ExpectedDate, o.OrderedTotal, o.ReceivedTotal,
+                CreatedBy = o.CreatedBy!.Username, o.Notes, o.ClosedAt, o.CloseReason,
+                Lines = o.Lines.OrderBy(l => l.ProductName).ThenBy(l => l.Sku).Select(l => new
+                {
+                    l.Id, l.VariantId, l.ProductName, l.Sku, l.QuantityOrdered, l.QuantityReceived, l.UnitCost
+                }).ToList(),
+                Receipts = o.Receipts.OrderBy(r => r.ReceivedAt).Select(r => new
+                {
+                    r.Id, r.ReceivedAt, User = r.User!.Username, r.Note, r.Total,
+                    Lines = r.Lines.Select(l => new
+                    {
+                        l.PurchaseOrderLineId, l.PurchaseOrderLine!.ProductName, l.PurchaseOrderLine.Sku,
+                        l.Quantity, l.UnitCost, l.LineTotal
+                    }).ToList()
+                }).ToList()
+            })
+            .FirstOrDefaultAsync(ct);
+
+        if (row is null) return null;
+
+        return new PurchaseOrderDto
+        {
+            Id = row.Id,
+            Number = row.PoNumber.ToString(CultureInfo.InvariantCulture),
+            SupplierId = row.SupplierId,
+            Supplier = row.Supplier,
+            StoreId = row.StoreId,
+            Store = row.Store,
+            Status = PurchaseStatusCodes.ToCode(row.Status),
+            CreatedAt = row.CreatedAt,
+            OrderedAt = row.OrderedAt,
+            ExpectedDate = row.ExpectedDate,
+            LineCount = row.Lines.Count,
+            UnitCount = row.Lines.Sum(l => l.QuantityOrdered),
+            OrderedTotal = row.OrderedTotal,
+            ReceivedTotal = row.ReceivedTotal,
+            CreatedBy = row.CreatedBy,
+            Notes = row.Notes,
+            ClosedAt = row.ClosedAt,
+            CloseReason = row.CloseReason,
+            Lines = row.Lines.Select(l => new PurchaseOrderLineDto
+            {
+                Id = l.Id,
+                VariantId = l.VariantId,
+                ProductName = l.ProductName,
+                Sku = l.Sku,
+                QuantityOrdered = l.QuantityOrdered,
+                QuantityReceived = l.QuantityReceived,
+                UnitCost = l.UnitCost,
+                LineTotal = MoneyMath.Round(l.QuantityOrdered * l.UnitCost)
+            }).ToList(),
+            Receipts = row.Receipts.Select(r => new GoodsReceiptDto
+            {
+                Id = r.Id,
+                ReceivedAt = r.ReceivedAt,
+                User = r.User,
+                Note = r.Note,
+                Total = r.Total,
+                Lines = r.Lines.Select(l => new GoodsReceiptLineDto
+                {
+                    LineId = l.PurchaseOrderLineId,
+                    ProductName = l.ProductName,
+                    Sku = l.Sku,
+                    Quantity = l.Quantity,
+                    UnitCost = l.UnitCost,
+                    LineTotal = l.LineTotal
+                }).ToList()
+            }).ToList()
+        };
+    }
+}

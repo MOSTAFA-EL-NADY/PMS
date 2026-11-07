@@ -47,6 +47,14 @@ public static class FieldLengths
     public const int VoidReason = 200;
     public const int ReturnNote = 500;
 
+    // Purchasing
+    public const int SupplierName = 200;
+    public const int ContactName = 150;
+    public const int SupplierNotes = 1000;
+    public const int PurchaseOrderNotes = 1000;
+    public const int ReceiptNote = 500;
+    public const int CloseReason = 500;
+
     /// <summary>Free-text search terms on list endpoints.</summary>
     public const int SearchTerm = 200;
 }

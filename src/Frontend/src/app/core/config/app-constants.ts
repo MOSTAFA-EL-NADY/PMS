@@ -13,6 +13,10 @@ export const PAGE_SIZES = {
   posGrid: 60,
   salesHistory: 25,
   returns: 25,
+  suppliers: 25,
+  purchaseOrders: 25,
+  /** Rows the purchase order item picker shows for a search. */
+  purchasePicker: 20,
 } as const;
 
 /** Input `maxlength`s — mirror `PMS.Domain.Common.FieldLengths`. */
@@ -21,7 +25,25 @@ export const FIELD_LENGTHS = {
   taxRateName: 100,
   voidReason: 200,
   returnNote: 500,
+  supplierName: 200,
+  contactName: 150,
+  email: 256,
+  phone: 40,
+  address: 500,
+  supplierNotes: 1000,
+  purchaseOrderNotes: 1000,
+  receiptNote: 500,
+  closeReason: 500,
 } as const;
+
+/** Purchasing request limits — mirror `PurchaseLimits`. */
+export const PURCHASE_LIMITS = {
+  maxLinesPerOrder: 500,
+  maxLineQuantity: 100_000,
+} as const;
+
+/** Decimals a unit cost keeps — mirrors `DecimalPrecision.PriceScale`. */
+export const PRICE_SCALE = 4;
 
 /** Money rounding — mirrors `DecimalPrecision.MoneyScale` (see `pos/state/sale-math.ts`). */
 export const MONEY_SCALE = 2;
