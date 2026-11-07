@@ -169,6 +169,19 @@ public static class ErrorCodes
         public const string DuplicateLine = "PURCHASE.DUPLICATE_LINE";
         /// <summary>Unknown status filter. Param: status.</summary>
         public const string InvalidStatusFilter = "PURCHASE.INVALID_STATUS_FILTER";
+        /// <summary>Drafts and cancelled orders can't be paid. Param: status.</summary>
+        public const string NotPayable = "PURCHASE.NOT_PAYABLE";
+        /// <summary>A payment is more than what's left to pay. Params: remaining, amount.</summary>
+        public const string PaymentExceedsRemaining = "PURCHASE.PAYMENT_EXCEEDS_REMAINING";
+        /// <summary>An order with payments can't be cancelled. Param: paid.</summary>
+        public const string HasPayments = "PURCHASE.HAS_PAYMENTS";
+        /// <summary>Param: paymentId.</summary>
+        public const string PaymentNotFound = "PURCHASE.PAYMENT_NOT_FOUND";
+        public const string PaymentAlreadyRemoved = "PURCHASE.PAYMENT_ALREADY_REMOVED";
+        /// <summary>The payment date is in the future.</summary>
+        public const string PaymentDateInFuture = "PURCHASE.PAYMENT_DATE_IN_FUTURE";
+        /// <summary>Unknown payment status filter. Param: paymentStatus.</summary>
+        public const string InvalidPaymentStatusFilter = "PURCHASE.INVALID_PAYMENT_STATUS_FILTER";
     }
 
     public static class Payment

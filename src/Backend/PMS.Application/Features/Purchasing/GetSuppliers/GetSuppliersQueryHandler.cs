@@ -33,6 +33,9 @@ public class GetSuppliersQueryHandler : IRequestHandler<GetSuppliersQuery, Paged
                 || (s.Phone != null && s.Phone.Contains(term)));
         }
 
+        if (request.OwedOnly)
+            query = query.WhereOwed(_orders.Query());
+
         return _paginator.PaginateAsync(query.OrderBy(s => s.Name).ThenBy(s => s.Id).ToDtos(_orders.Query()), request, ct);
     }
 }

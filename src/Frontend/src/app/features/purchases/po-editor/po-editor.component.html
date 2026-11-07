@@ -60,7 +60,7 @@
                 @for (v of results(); track v.variantId) {
                   <li role="option" aria-selected="false">
                     <button type="button" class="picker-item" (click)="add(v)">
-                      <span><span class="data strong">{{ v.productName }}</span> <span class="td-muted" dir="ltr">{{ v.sku }}</span></span>
+                      <span class="name-sku"><span class="data strong">{{ v.productName }}</span><span class="td-muted" dir="ltr">{{ v.sku }}</span></span>
                       <span class="td-muted">{{ v.costPrice | unitMoney }}</span>
                     </button>
                   </li>

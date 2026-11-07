@@ -6,7 +6,8 @@ import { PurchaseOrdersApi } from '../../../core/api/purchasing.api';
 import { FIELD_LENGTHS, PRICE_SCALE } from '../../../core/config/app-constants';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import {
-  PURCHASE_STATUS_BADGE, PurchaseOrder, PurchaseOrderLine, ReceivePurchaseOrderRequest, localDate,
+  PAYMENT_STATUS_BADGE, PURCHASE_STATUS_BADGE, PurchaseOrder, PurchaseOrderLine, PurchasePayment,
+  ReceivePurchaseOrderRequest, localDate, todayIso,
 } from '../../../core/models/purchasing.models';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
 import { uuidv7 } from '../../../shared/utils/uuid';
@@ -18,7 +19,7 @@ interface ReceiveRow {
   unitCost: number;
 }
 
-type Dialog = 'receive' | 'close' | 'cancel' | 'submit' | null;
+type Dialog = 'receive' | 'close' | 'cancel' | 'submit' | 'pay' | 'removePayment' | null;
 
 /** One purchase order: its lines and receipts, and the actions its status allows. */
 @Component({
@@ -35,6 +36,7 @@ export class PoDetailComponent implements OnInit {
   private route = inject(ActivatedRoute);
 
   readonly badge = PURCHASE_STATUS_BADGE;
+  readonly paymentBadge = PAYMENT_STATUS_BADGE;
   readonly lengths = FIELD_LENGTHS;
   readonly localDate = localDate;
   readonly costStep = 1 / 10 ** PRICE_SCALE;
@@ -51,6 +53,18 @@ export class PoDetailComponent implements OnInit {
   readonly canClose = computed(() => this.order()?.status === 'PartiallyReceived');
   readonly remainingUnits = computed(() =>
     (this.order()?.lines ?? []).reduce((sum, l) => sum + l.quantityOrdered - l.quantityReceived, 0));
+  /** Sent, not cancelled: money can be paid on it. */
+  readonly payable = computed(() => this.order()?.paymentStatus != null);
+  readonly canPay = computed(() => this.payable() && (this.order()?.remaining ?? 0) > 0);
+
+  // ---- payment dialog ----
+  payAmount: number | null = null;
+  payDate = '';
+  payNote = '';
+  /** Kept across retries of the same payment, so a resend never pays twice. */
+  private paymentId = uuidv7();
+  /** The payment the remove dialog is about. */
+  removing = signal<PurchasePayment | null>(null);
 
   // ---- dialogs ----
   dialog = signal<Dialog>(null);
@@ -80,6 +94,51 @@ export class PoDetailComponent implements OnInit {
 
   rowTotal(r: ReceiveRow): number {
     return round2((r.quantity || 0) * (r.unitCost || 0));
+  }
+
+  /** Opens the payment dialog; `full` fills in everything still to pay. */
+  openPayment(full: boolean): void {
+    const po = this.order();
+    if (!po) return;
+    this.paymentId = uuidv7();
+    this.payAmount = full ? po.remaining : null;
+    this.payDate = todayIso();
+    this.payNote = '';
+    this.dialogError.set(null);
+    this.error.set(null);
+    this.dialog.set('pay');
+  }
+
+  pay(): void {
+    const po = this.order();
+    if (!po) return;
+    const amount = this.payAmount;
+    const problem =
+      amount === null || typeof amount !== 'number' || Number.isNaN(amount) || amount <= 0 ? 'purchases.payment.errors.amount'
+      : round2(amount) !== amount ? 'purchases.payment.errors.decimals'
+      : amount > po.remaining ? 'purchases.payment.errors.tooMuch'
+      : !this.payDate || this.payDate > todayIso() ? 'purchases.payment.errors.date'
+      : null;
+    if (problem) {
+      this.dialogError.set(this.transloco.translate(problem, { remaining: po.remaining }));
+      return;
+    }
+    this.run(this.api.recordPayment(po.id, {
+      id: this.paymentId, amount: amount!, paidOn: this.payDate, note: this.payNote.trim() || undefined,
+    }));
+  }
+
+  askRemove(payment: PurchasePayment): void {
+    this.removing.set(payment);
+    this.dialogError.set(null);
+    this.error.set(null);
+    this.dialog.set('removePayment');
+  }
+
+  removePayment(): void {
+    const po = this.order();
+    const payment = this.removing();
+    if (po && payment) this.run(this.api.removePayment(po.id, payment.id));
   }
 
   open(dialog: Exclude<Dialog, null>): void {

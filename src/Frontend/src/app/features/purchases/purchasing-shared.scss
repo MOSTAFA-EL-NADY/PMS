@@ -9,6 +9,10 @@
 .strong { font-weight: 600; }
 .mono { font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; font-weight: 600; white-space: nowrap; }
 
+/* Product name followed by its SKU on one line. Angular drops the whitespace between the two
+   spans, so the gap is a margin (logical, so it sits on the correct side in RTL). */
+.name-sku > * + * { margin-inline-start: 6px; }
+
 /* Data (names, notes) may be in either script: let each string pick its own direction. */
 .data { unicode-bidi: plaintext; }
 

@@ -54,6 +54,7 @@ public static class FieldLengths
     public const int PurchaseOrderNotes = 1000;
     public const int ReceiptNote = 500;
     public const int CloseReason = 500;
+    public const int PaymentNote = 500;
 
     /// <summary>Free-text search terms on list endpoints.</summary>
     public const int SearchTerm = 200;

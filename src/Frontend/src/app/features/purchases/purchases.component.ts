@@ -1,7 +1,7 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Subject, catchError, debounceTime, forkJoin, of, switchMap } from 'rxjs';
 import { StoresApi } from '../../core/api/organization.api';
@@ -10,8 +10,8 @@ import { PAGE_SIZES, UI_TIMINGS } from '../../core/config/app-constants';
 import { ErrorMessageService } from '../../core/i18n/error-message.service';
 import { Store } from '../../core/models/inventory.models';
 import {
-  PURCHASE_ORDER_STATUSES, PURCHASE_STATUS_BADGE, PurchaseOrderStatusCode, PurchaseOrderSummary, PurchaseOrderTotals,
-  Supplier, localDate, totalOf,
+  PAYMENT_STATUS_BADGE, PURCHASE_ORDER_STATUSES, PURCHASE_PAYMENT_STATUSES, PURCHASE_STATUS_BADGE, PurchaseOrderStatusCode,
+  PurchaseOrderSummary, PurchaseOrderTotals, PurchasePaymentStatusCode, Supplier, localDate, totalOf,
 } from '../../core/models/purchasing.models';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 
@@ -31,10 +31,13 @@ export class PurchasesComponent implements OnInit {
   private storesApi = inject(StoresApi);
   private errors = inject(ErrorMessageService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
 
   readonly statuses = PURCHASE_ORDER_STATUSES;
+  readonly paymentStatuses = PURCHASE_PAYMENT_STATUSES;
   readonly badge = PURCHASE_STATUS_BADGE;
+  readonly paymentBadge = PAYMENT_STATUS_BADGE;
   readonly localDate = localDate;
   readonly totalOf = totalOf;
 
@@ -51,12 +54,19 @@ export class PurchasesComponent implements OnInit {
   supplierId = '';
   storeId = '';
   status = signal<PurchaseOrderStatusCode | null>(null);
+  /** A payment status code, `owed` (anything still to pay — the suppliers screen links here with it) or '' for all. */
+  payment: PurchasePaymentStatusCode | 'owed' | '' = '';
 
   readonly pageCount = computed(() => Math.max(1, Math.ceil(this.totalCount() / PAGE_SIZES.purchaseOrders)));
 
   private load$ = new Subject<number>();
 
   ngOnInit(): void {
+    // The suppliers screen links here as ?supplierId=…&owedOnly=true.
+    const params = this.route.snapshot.queryParamMap;
+    this.supplierId = params.get('supplierId') ?? '';
+    if (params.get('owedOnly') === 'true') this.payment = 'owed';
+
     // Every supplier ever used can be filtered on, so inactive ones too.
     this.suppliersApi.all().subscribe({ next: suppliers => this.suppliers.set(suppliers) });
     this.storesApi.list(true).subscribe({ next: stores => this.stores.set(stores) });
@@ -72,7 +82,11 @@ export class PurchasesComponent implements OnInit {
           storeId: this.storeId || undefined,
         };
         return forkJoin({
-          list: this.ordersApi.list({ ...filter, status: this.status() ?? undefined, page }),
+          list: this.ordersApi.list({
+            ...filter, status: this.status() ?? undefined, page,
+            paymentStatus: this.payment && this.payment !== 'owed' ? this.payment : undefined,
+            owedOnly: this.payment === 'owed' || undefined,
+          }),
           totals: this.ordersApi.totals(filter),
         }).pipe(catchError(e => { this.error.set(this.errors.message(e)); return of(null); }));
       }),

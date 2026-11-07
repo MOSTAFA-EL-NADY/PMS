@@ -506,6 +506,53 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await expect(cell(stockRow, 3)).toHaveText(String(before + 4));
   });
 
+  test('purchasing: pay part of the order, the supplier shows what is owed, pay the rest', async () => {
+    const supplier = 'شركة الأقمشة الحديثة';
+    const sidebar = page.getByRole('complementary');
+
+    // The order from the previous test: 10 × 12.50 = 125.00, 4 received, nothing paid.
+    await sidebar.getByRole('link', { name: ar('nav.purchases') }).click();
+    await rows(page).filter({ hasText: supplier }).first().click();
+    const payCard = page.locator('.pay-card');
+    await expect(payCard).toContainText(ar('purchases.paymentStatus.Unpaid'));
+    await expect(payCard).toContainText('125.00');
+
+    // Pay part: more than what's left is refused in Arabic; then 50 with an Arabic note.
+    await page.getByRole('button', { name: ar('purchases.payment.payPart') }).click();
+    await field(modal(page), ar('purchases.payment.amount')).fill('500');
+    await modal(page).getByRole('button', { name: ar('purchases.payment.confirm'), exact: true }).click();
+    await expect(modal(page).getByRole('alert')).toHaveText(ar('purchases.payment.errors.tooMuch'));
+    await field(modal(page), ar('purchases.payment.amount')).fill('50');
+    await field(modal(page), ar('purchases.notes')).fill('دفعة أولى نقدًا');
+    await modal(page).getByRole('button', { name: ar('purchases.payment.confirm'), exact: true }).click();
+    await expect(page.locator('.modal-overlay')).toHaveCount(0);
+    await expect(payCard).toContainText(ar('purchases.paymentStatus.PartiallyPaid'));
+    await expect(payCard.locator('.pay-value.owed')).toContainText('75.00');
+    await expect(page.locator('.pay-history')).toContainText('دفعة أولى نقدًا');
+
+    // The supplier shows what is owed; its link lists the orders still to pay.
+    await sidebar.getByRole('link', { name: ar('nav.suppliers') }).click();
+    const supplierRow = rows(page).filter({ hasText: supplier });
+    await expect(supplierRow.locator('.owed')).toContainText('75.00');
+    await page.getByLabel(ar('suppliers.owedOnly')).check();
+    await expect(rows(page)).toHaveCount(1);
+    await supplierRow.locator('.owed').click();
+    await expect(rows(page)).toHaveCount(1);
+    await expect(rows(page).first()).toContainText(ar('purchases.paymentStatus.PartiallyPaid'));
+
+    // Pay the rest in one click.
+    await rows(page).first().click();
+    await expect(page.locator('.pay-actions .btn-primary')).toContainText('75.00');
+    await page.locator('.pay-actions .btn-primary').click();
+    await expect(field(modal(page), ar('purchases.payment.amount'))).toHaveValue('75');
+    await modal(page).getByRole('button', { name: ar('purchases.payment.confirm'), exact: true }).click();
+    await expect(payCard).toContainText(ar('purchases.paymentStatus.Paid'));
+    await expect(page.locator('.pay-actions')).toHaveCount(0);
+
+    await sidebar.getByRole('link', { name: ar('nav.suppliers') }).click();
+    await expect(rows(page).filter({ hasText: supplier }).locator('.owed')).toHaveCount(0);
+  });
+
   test('switching to English is saved per user; data stays as entered', async () => {
     await page.getByRole('link', { name: ar('nav.inventory') }).click();
     await page.getByRole('button', { name: ar('language.switchTo', { name: 'English' }) }).click();

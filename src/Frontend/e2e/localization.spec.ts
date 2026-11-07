@@ -80,7 +80,7 @@ for (const lang of LANGS) {
     });
 
     test(`every screen and dialog is fully ${lang}`, async ({ page }) => {
-      test.setTimeout(240_000);
+      test.setTimeout(420_000);
       const problems = watchConsole(page);
 
       // Data in the other language on purpose: it must show up untouched.
@@ -219,6 +219,7 @@ for (const lang of LANGS) {
       const supplierName = other === 'ar' ? 'شركة الأقمشة الحديثة' : 'Modern Fabrics Co';
       const receiptNote = other === 'ar' ? 'رقم الفاتورة ٤٤' : 'Invoice 44';
       const closeReason = other === 'ar' ? 'المورد أوقف الصنف' : 'Item discontinued';
+      const paymentNote = other === 'ar' ? 'تحويل بنكي ٧٧' : 'Transfer 77';
       await page.goto('/suppliers');
       await settle(page);
       await page.getByRole('button', { name: tr(lang, 'suppliers.add') }).click();
@@ -256,12 +257,29 @@ for (const lang of LANGS) {
       await expect(page.locator('.receipt')).toHaveCount(1);
       findings['/purchases/:id › partly received'] = await scan({ data: [supplierName, receiptNote] });
 
+      // Payments: the dialog (with a client-side error), a recorded payment, then removing it.
+      await page.getByRole('button', { name: tr(lang, 'purchases.payment.payPart') }).click();
+      findings['/purchases/:id › pay'] = await scan({ data: [supplierName, receiptNote] });
+      await page.locator('.pay-panel').getByRole('button', { name: tr(lang, 'purchases.payment.confirm'), exact: true }).click();
+      await expect(page.locator('.pay-panel .error-msg')).toBeVisible();
+      findings['/purchases/:id › pay error'] = await scan({ data: [supplierName, receiptNote] });
+      await page.locator('#pay-amount').fill('10');
+      await page.locator('#pay-note').fill(paymentNote);
+      await page.locator('.pay-panel').getByRole('button', { name: tr(lang, 'purchases.payment.confirm'), exact: true }).click();
+      await expect(page.locator('.pay-history li')).toHaveCount(1);
+      findings['/purchases/:id › paid'] = await scan({ data: [supplierName, receiptNote, paymentNote] });
+      await page.locator('.pay-history').getByRole('button', { name: tr(lang, 'common.remove'), exact: false }).click();
+      findings['/purchases/:id › remove payment'] = await scan({ data: [supplierName, receiptNote, paymentNote] });
+      await page.locator('.confirm-panel').getByRole('button', { name: tr(lang, 'purchases.payment.removeConfirm') }).click();
+      await expect(page.locator('.pay-history li.removed')).toHaveCount(1);
+      findings['/purchases/:id › payment removed'] = await scan({ data: [supplierName, receiptNote, paymentNote] });
+
       await page.getByRole('button', { name: tr(lang, 'purchases.detail.close') }).click();
-      findings['/purchases/:id › close'] = await scan({ data: [supplierName, receiptNote] });
+      findings['/purchases/:id › close'] = await scan({ data: [supplierName, receiptNote, paymentNote] });
       await page.locator('#close-reason').fill(closeReason);
       await page.getByRole('button', { name: tr(lang, 'purchases.closeDialog.confirm') }).click();
       await expect(page.locator('.modal-overlay')).toHaveCount(0);
-      findings['/purchases/:id › closed'] = await scan({ data: [supplierName, receiptNote, closeReason] });
+      findings['/purchases/:id › closed'] = await scan({ data: [supplierName, receiptNote, closeReason, paymentNote] });
 
       await page.goto('/purchases');
       await settle(page);

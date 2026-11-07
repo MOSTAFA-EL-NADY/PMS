@@ -4,7 +4,7 @@ import { ApiService } from './api.service';
 import { PagedResult } from '../models/catalog.models';
 import {
   PurchasableVariant, PurchaseOrder, PurchaseOrderFilter, PurchaseOrderSummary, PurchaseOrderTotals,
-  ReceivePurchaseOrderRequest, SavePurchaseOrderRequest, SaveSupplierRequest, Supplier, SupplierFilter,
+  ReceivePurchaseOrderRequest, RecordPurchasePaymentRequest, SavePurchaseOrderRequest, SaveSupplierRequest, Supplier, SupplierFilter,
 } from '../models/purchasing.models';
 import { PAGE_SIZES } from '../config/app-constants';
 
@@ -90,6 +90,16 @@ export class PurchaseOrdersApi {
 
   close(id: string, reason: string): Observable<PurchaseOrder> {
     return this.api.post<PurchaseOrder>(`purchase-orders/${id}/close`, { reason });
+  }
+
+  /** Money paid to the supplier; never more than what's left to pay. */
+  recordPayment(id: string, request: RecordPurchasePaymentRequest): Observable<PurchaseOrder> {
+    return this.api.post<PurchaseOrder>(`purchase-orders/${id}/payments`, request);
+  }
+
+  /** Takes a payment entered by mistake out of the paid total; it stays in the history as removed. */
+  removePayment(id: string, paymentId: string): Observable<PurchaseOrder> {
+    return this.api.post<PurchaseOrder>(`purchase-orders/${id}/payments/${paymentId}/remove`, null);
   }
 
   /** Stock goes up at the order's store; the server updates each item's cost price. */

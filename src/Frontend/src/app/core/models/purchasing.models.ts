@@ -5,6 +5,17 @@ export type PurchaseOrderStatusCode = 'Draft' | 'Ordered' | 'PartiallyReceived' 
 export const PURCHASE_ORDER_STATUSES: readonly PurchaseOrderStatusCode[] =
   ['Draft', 'Ordered', 'PartiallyReceived', 'Received', 'Closed', 'Cancelled'];
 
+/** Mirrors `PurchasePaymentStatus`. Translated as `purchases.paymentStatus.<code>`. */
+export type PurchasePaymentStatusCode = 'Unpaid' | 'PartiallyPaid' | 'Paid' | 'Overpaid';
+export const PURCHASE_PAYMENT_STATUSES: readonly PurchasePaymentStatusCode[] = ['Unpaid', 'PartiallyPaid', 'Paid', 'Overpaid'];
+
+export const PAYMENT_STATUS_BADGE: Record<PurchasePaymentStatusCode, string> = {
+  Unpaid: 'badge-error',
+  PartiallyPaid: 'badge-warning',
+  Paid: 'badge-success',
+  Overpaid: 'badge-info',
+};
+
 export interface Supplier {
   id: string;
   name: string;
@@ -18,6 +29,8 @@ export interface Supplier {
   orderCount: number;
   /** Cost of everything received from this supplier. */
   receivedTotal: number;
+  /** Still to pay over every sent, not cancelled order; negative when the supplier owes money back. */
+  owed: number;
 }
 
 export interface SaveSupplierRequest {
@@ -32,6 +45,7 @@ export interface SaveSupplierRequest {
 export interface SupplierFilter {
   search?: string;
   isActive?: boolean;
+  owedOnly?: boolean;
   page?: number;
   pageSize?: number;
 }
@@ -49,6 +63,15 @@ export interface SavePurchaseOrderRequest {
   expectedDate?: string | null;
   notes?: string;
   lines: PurchaseOrderLineRequest[];
+}
+
+export interface RecordPurchasePaymentRequest {
+  /** Client-generated; resending the same id never records the payment twice. */
+  id: string;
+  amount: number;
+  /** `yyyy-MM-dd`; the server uses today when omitted. */
+  paidOn?: string;
+  note?: string;
 }
 
 export interface ReceiveLineRequest {
@@ -81,6 +104,25 @@ export interface PurchaseOrderSummary {
   unitCount: number;
   orderedTotal: number;
   receivedTotal: number;
+  /** The order total until it is Received/Closed, then what was received. */
+  amountToPay: number;
+  paidTotal: number;
+  /** amountToPay − paidTotal; negative when overpaid. */
+  remaining: number;
+  /** Null for drafts and cancelled orders. */
+  paymentStatus: PurchasePaymentStatusCode | null;
+}
+
+export interface PurchasePayment {
+  id: string;
+  amount: number;
+  /** `yyyy-MM-dd`. */
+  paidOn: string;
+  note?: string | null;
+  user: string;
+  createdAt: string;
+  removedAt?: string | null;
+  removedBy?: string | null;
 }
 
 export interface PurchaseOrderLine {
@@ -119,6 +161,8 @@ export interface PurchaseOrder extends PurchaseOrderSummary {
   closeReason?: string | null;
   lines: PurchaseOrderLine[];
   receipts: GoodsReceipt[];
+  /** Oldest first, removed ones included. */
+  payments: PurchasePayment[];
 }
 
 /** Keys are status codes, camel-cased by the API (`draft`, `partiallyReceived`…). */
@@ -140,6 +184,9 @@ export function totalOf(totals: PurchaseOrderTotals, status: PurchaseOrderStatus
 export interface PurchaseOrderFilter {
   search?: string;
   status?: PurchaseOrderStatusCode;
+  paymentStatus?: PurchasePaymentStatusCode;
+  /** Only orders with money still to pay. */
+  owedOnly?: boolean;
   supplierId?: string;
   storeId?: string;
   page?: number;
@@ -152,6 +199,13 @@ export interface PurchasableVariant {
   sku: string;
   barcode?: string | null;
   costPrice: number;
+}
+
+/** Today in the user's time zone as `yyyy-MM-dd` (for date inputs and payment dates). */
+export function todayIso(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 /** A calendar date (`yyyy-MM-dd`) as a local Date, so it never shifts a day across time zones. */

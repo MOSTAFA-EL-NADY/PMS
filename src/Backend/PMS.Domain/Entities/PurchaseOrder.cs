@@ -33,14 +33,101 @@ public class PurchaseOrder : AuditableEntity, ITenantScoped
     public DateTime? ClosedAt { get; set; }
     /// <summary>Why it was closed with items still to come. User text, any language.</summary>
     public string? CloseReason { get; set; }
+    /// <summary>Money paid to the supplier so far (removed payments excluded).</summary>
+    public decimal PaidTotal { get; set; }
 
     public Supplier? Supplier { get; set; }
     public Store? Store { get; set; }
     public User? CreatedBy { get; set; }
     public ICollection<PurchaseOrderLine> Lines { get; set; } = new List<PurchaseOrderLine>();
     public ICollection<GoodsReceipt> Receipts { get; set; } = new List<GoodsReceipt>();
+    public ICollection<PurchaseOrderPayment> Payments { get; set; } = new List<PurchaseOrderPayment>();
 
     public bool IsEditable => Status == PurchaseOrderStatus.Draft;
+
+    /// <summary>Whether money can be paid against an order in this status (sent, not cancelled).</summary>
+    public static bool IsPayable(PurchaseOrderStatus status)
+        => status is PurchaseOrderStatus.Ordered or PurchaseOrderStatus.PartiallyReceived
+            or PurchaseOrderStatus.Received or PurchaseOrderStatus.Closed;
+
+    /// <summary>
+    /// What the supplier is to be paid: the order total while goods are still coming, and what was
+    /// actually received once the order is Received or Closed (an order closed short is only owed
+    /// for what arrived). Zero for drafts and cancelled orders.
+    /// </summary>
+    public static decimal AmountToPayOf(PurchaseOrderStatus status, decimal orderedTotal, decimal receivedTotal)
+        => status switch
+        {
+            PurchaseOrderStatus.Ordered or PurchaseOrderStatus.PartiallyReceived => orderedTotal,
+            PurchaseOrderStatus.Received or PurchaseOrderStatus.Closed => receivedTotal,
+            _ => 0m
+        };
+
+    /// <summary>Same rule as <see cref="AmountToPayOf"/>, for this order.</summary>
+    public decimal AmountToPay => AmountToPayOf(Status, OrderedTotal, ReceivedTotal);
+
+    /// <summary>Still to pay; negative when overpaid (the supplier owes the difference).</summary>
+    public decimal Remaining => AmountToPay - PaidTotal;
+
+    /// <summary>Null for drafts and cancelled orders, which are not paid.</summary>
+    public static PurchasePaymentStatus? PaymentStatusOf(PurchaseOrderStatus status, decimal amountToPay, decimal paidTotal)
+    {
+        if (!IsPayable(status)) return null;
+        if (paidTotal > amountToPay) return PurchasePaymentStatus.Overpaid;
+        if (paidTotal == amountToPay) return PurchasePaymentStatus.Paid;
+        return paidTotal == 0 ? PurchasePaymentStatus.Unpaid : PurchasePaymentStatus.PartiallyPaid;
+    }
+
+    public PurchasePaymentStatus? PaymentStatus => PaymentStatusOf(Status, AmountToPay, PaidTotal);
+
+    /// <summary>
+    /// Records money paid to the supplier (added to <see cref="Payments"/>). Refused for drafts and
+    /// cancelled orders (<c>PURCHASE.NOT_PAYABLE</c>) and for more than is still to pay
+    /// (<c>PURCHASE.PAYMENT_EXCEEDS_REMAINING</c>), so a payment never takes an order past its amount.
+    /// </summary>
+    public PurchaseOrderPayment RecordPayment(Guid paymentId, decimal amount, DateOnly paidOn, string? note, Guid userId)
+    {
+        if (!IsPayable(Status))
+            throw new DomainException(ErrorCodes.Purchase.NotPayable,
+                $"A purchase order can't be paid while it is {Status}.", ("status", Status.ToString()));
+        if (amount <= 0)
+            throw new ArgumentOutOfRangeException(nameof(amount), amount, "A payment pays more than zero.");
+        var remaining = Math.Max(0m, Remaining);
+        if (amount > remaining)
+            throw new DomainException(ErrorCodes.Purchase.PaymentExceedsRemaining,
+                $"Only {remaining} is left to pay (got {amount}).", ("remaining", remaining), ("amount", amount));
+
+        var payment = new PurchaseOrderPayment
+        {
+            Id = paymentId,
+            PurchaseOrderId = Id,
+            UserId = userId,
+            Amount = MoneyMath.Round(amount),
+            PaidOn = paidOn,
+            Note = Clean(note)
+        };
+        PaidTotal += payment.Amount;
+        Payments.Add(payment);
+        return payment;
+    }
+
+    /// <summary>
+    /// Takes a payment entered by mistake out of the paid total; it stays in the history as removed.
+    /// Needs <see cref="Payments"/> loaded. <c>PURCHASE.PAYMENT_NOT_FOUND</c> /
+    /// <c>PURCHASE.PAYMENT_ALREADY_REMOVED</c>.
+    /// </summary>
+    public void RemovePayment(Guid paymentId, Guid userId, DateTime utcNow)
+    {
+        var payment = Payments.FirstOrDefault(p => p.Id == paymentId)
+            ?? throw new DomainException(ErrorCodes.Purchase.PaymentNotFound,
+                "The payment is not part of this purchase order.", ("paymentId", paymentId));
+        if (payment.IsRemoved)
+            throw new DomainException(ErrorCodes.Purchase.PaymentAlreadyRemoved, "The payment was already removed.");
+
+        payment.RemovedAt = utcNow;
+        payment.RemovedByUserId = userId;
+        PaidTotal -= payment.Amount;
+    }
 
     /// <summary>Header fields of a draft (<c>PURCHASE.NOT_EDITABLE</c> once ordered).</summary>
     public void SetDetails(Guid supplierId, Guid storeId, DateOnly? expectedDate, string? notes)
@@ -95,10 +182,16 @@ public class PurchaseOrder : AuditableEntity, ITenantScoped
         OrderedAt = utcNow;
     }
 
-    /// <summary>Drops an order nothing was received against (Draft or Ordered).</summary>
+    /// <summary>
+    /// Drops an order nothing was received against (Draft or Ordered). Refused while money is paid
+    /// on it (<c>PURCHASE.HAS_PAYMENTS</c>) — remove the payments first.
+    /// </summary>
     public void Cancel(DateTime utcNow)
     {
         EnsureStatus(PurchaseOrderStatus.Draft, PurchaseOrderStatus.Ordered);
+        if (PaidTotal > 0)
+            throw new DomainException(ErrorCodes.Purchase.HasPayments,
+                "Remove the payments before cancelling the order.", ("paid", PaidTotal));
         Status = PurchaseOrderStatus.Cancelled;
         ClosedAt = utcNow;
     }

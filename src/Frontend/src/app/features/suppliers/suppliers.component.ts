@@ -1,6 +1,7 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
 import { SuppliersApi } from '../../core/api/purchasing.api';
@@ -25,7 +26,7 @@ interface SupplierForm {
 @Component({
   selector: 'app-suppliers',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ...LOCALE_PIPES],
+  imports: [FormsModule, RouterLink, TranslocoDirective, ...LOCALE_PIPES],
   templateUrl: './suppliers.component.html',
   styleUrl: './suppliers.component.scss'
 })
@@ -46,6 +47,8 @@ export class SuppliersComponent implements OnInit {
 
   search = '';
   status: StatusFilter = 'all';
+  /** Only suppliers with money still to pay. */
+  owedOnly = false;
 
   readonly pageCount = computed(() => Math.max(1, Math.ceil(this.totalCount() / PAGE_SIZES.suppliers)));
 
@@ -67,6 +70,7 @@ export class SuppliersComponent implements OnInit {
         return this.api.list({
           search: this.search.trim() || undefined,
           isActive: this.status === 'all' ? undefined : this.status === 'active',
+          owedOnly: this.owedOnly || undefined,
           page,
         }).pipe(catchError(e => { this.error.set(this.errors.message(e)); return of(null); }));
       }),

@@ -34,6 +34,7 @@ export const FIELD_LENGTHS = {
   purchaseOrderNotes: 1000,
   receiptNote: 500,
   closeReason: 500,
+  paymentNote: 500,
 } as const;
 
 /** Purchasing request limits — mirror `PurchaseLimits`. */

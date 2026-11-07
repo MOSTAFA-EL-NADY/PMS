@@ -21,6 +21,10 @@
         </button>
       }
     </div>
+    <label class="owed-toggle">
+      <input type="checkbox" [(ngModel)]="owedOnly" (ngModelChange)="reload()">
+      {{ t('suppliers.owedOnly') }}
+    </label>
   </div>
 
   <div class="card">
@@ -32,6 +36,7 @@
             <th>{{ t('suppliers.contact') }}</th>
             <th class="num">{{ t('suppliers.orders') }}</th>
             <th class="num">{{ t('suppliers.received') }}</th>
+            <th class="num">{{ t('suppliers.owed') }}</th>
             <th>{{ t('common.status') }}</th>
             <th><span class="visually-hidden">{{ t('common.actions') }}</span></th>
           </tr>
@@ -49,6 +54,16 @@
               </td>
               <td class="num">{{ s.orderCount | appNumber }}</td>
               <td class="num strong">{{ s.receivedTotal | money }}</td>
+              <td class="num">
+                @if (s.owed > 0) {
+                  <a class="owed" [routerLink]="['/purchases']" [queryParams]="{ supplierId: s.id, owedOnly: true }"
+                     [attr.aria-label]="t('suppliers.owedLink', { supplier: s.name })">{{ s.owed | money }}</a>
+                } @else if (s.owed < 0) {
+                  <span class="credit" [attr.title]="t('suppliers.creditHint')">{{ t('suppliers.credit', { amount: (-s.owed | money) }) }}</span>
+                } @else {
+                  <span class="td-muted">{{ s.owed | money }}</span>
+                }
+              </td>
               <td>
                 <span class="badge" [class]="s.isActive ? 'badge-success' : 'badge-error'">
                   <span class="badge-dot"></span>{{ t(s.isActive ? 'common.active' : 'common.inactive') }}

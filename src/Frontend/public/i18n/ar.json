@@ -159,7 +159,14 @@
       "NOTE_REQUIRED": "تكلفة \"{{ sku }}\" تختلف عن الأمر. أضف ملاحظة توضح السبب.",
       "CLOSE_REASON_REQUIRED": "أدخل سبب إغلاق الأمر بنقص.",
       "DUPLICATE_LINE": "الصنف نفسه مكرر في الاستلام.",
-      "INVALID_STATUS_FILTER": "حالة أمر شراء غير معروفة \"{{ status }}\"."
+      "INVALID_STATUS_FILTER": "حالة أمر شراء غير معروفة \"{{ status }}\".",
+      "NOT_PAYABLE": "لا يمكن دفع المسودات أو الأوامر الملغاة. أرسل الأمر إلى المورد أولًا.",
+      "PAYMENT_EXCEEDS_REMAINING": "المتبقي للدفع على هذا الأمر {{ remaining }} فقط.",
+      "HAS_PAYMENTS": "على هذا الأمر دفعات. أزلها قبل إلغائه.",
+      "PAYMENT_NOT_FOUND": "الدفعة غير موجودة.",
+      "PAYMENT_ALREADY_REMOVED": "هذه الدفعة أُزيلت بالفعل.",
+      "PAYMENT_DATE_IN_FUTURE": "لا يمكن أن يكون تاريخ الدفع في المستقبل.",
+      "INVALID_PAYMENT_STATUS_FILTER": "حالة دفع غير معروفة \"{{ paymentStatus }}\"."
     }
   },
   "auth": {
@@ -678,6 +685,49 @@
       "body": "لم يُستلم شيء مقابله. لا يمكن إعادة فتح الأمر الملغى.",
       "keep": "رجوع",
       "confirm": "إلغاء الأمر"
+    },
+    "payment": {
+      "title": "الدفع",
+      "record": "تسجيل دفعة",
+      "amountToPay": "المبلغ المستحق",
+      "basisOrdered": "إجمالي الأمر، حتى تصل البضاعة",
+      "basisReceived": "قيمة ما تم استلامه",
+      "paid": "المدفوع",
+      "remaining": "المتبقي",
+      "overpaid": "مدفوع بزيادة",
+      "overpaidHint": "على المورد إعادة هذا المبلغ.",
+      "payRemaining": "دفع المتبقي {{ amount }}",
+      "payPart": "دفع جزء",
+      "history": "الدفعات",
+      "none": "لا توجد دفعات بعد.",
+      "removed": "أُزيلت",
+      "removeOf": "إزالة الدفعة بقيمة {{ amount }}",
+      "removedBy": "أزالها {{ user }} في {{ date }}",
+      "dialogTitle": "تسجيل دفعة",
+      "dialogSubtitle": "إلى {{ supplier }} · المتبقي {{ remaining }}",
+      "amount": "المبلغ",
+      "fillRemaining": "المبلغ كاملًا",
+      "paidOn": "تاريخ الدفع",
+      "notePlaceholder": "اختياري — مثل رقم التحويل",
+      "confirm": "تسجيل الدفعة",
+      "removeTitle": "إزالة هذه الدفعة؟",
+      "removeBody": "تُخصم الدفعة بقيمة {{ amount }} بتاريخ {{ date }} من إجمالي المدفوع، وتبقى في السجل محددة كمُزالة.",
+      "removeConfirm": "إزالة الدفعة",
+      "filter": "الدفع",
+      "allPayments": "كل حالات الدفع",
+      "owedOnly": "عليها مبالغ مستحقة",
+      "errors": {
+        "amount": "أدخل مبلغًا أكبر من صفر.",
+        "decimals": "لا يمكن أن يحتوي المبلغ على أكثر من خانتين عشريتين.",
+        "tooMuch": "هذا المبلغ أكبر من المتبقي للدفع.",
+        "date": "اختر تاريخ دفع ليس في المستقبل."
+      }
+    },
+    "paymentStatus": {
+      "Unpaid": "غير مدفوع",
+      "PartiallyPaid": "مدفوع جزئيًا",
+      "Paid": "مدفوع",
+      "Overpaid": "مدفوع بزيادة"
     }
   },
   "suppliers": {
@@ -702,7 +752,12 @@
       "address": "العنوان",
       "notes": "ملاحظات",
       "notesPlaceholder": "اختياري — مثل شروط الدفع"
-    }
+    },
+    "owed": "المستحق",
+    "owedOnly": "المستحق لهم فقط",
+    "owedLink": "الأوامر المتبقي دفعها إلى {{ supplier }}",
+    "credit": "رصيد دائن {{ amount }}",
+    "creditHint": "دُفع أكثر مما وصل: على المورد إعادة هذا المبلغ."
   },
   "pricing": {
     "breadcrumb": "الأسعار",

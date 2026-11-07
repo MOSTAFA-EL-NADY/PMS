@@ -420,5 +420,149 @@ public class PurchasingTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(("TEE-S", 60m), (tee.Sku, tee.CostPrice));
         Assert.Equal("LIN-1", Assert.Single((await Pick("search=lin-")).Items).Sku);
     }
-}
+    // ---------------------------------------------------------------- payments
 
+    private static RecordPurchasePaymentRequest Payment(decimal amount, string? note = null)
+        => new() { Id = Guid.NewGuid(), Amount = amount, Note = note };
+
+    private static Task<HttpResponseMessage> PayAsync(HttpClient client, Guid orderId, RecordPurchasePaymentRequest request)
+        => client.PostAsJsonAsync($"/api/purchase-orders/{orderId}/payments", request);
+
+    [Fact]
+    public async Task PartialPayments_TrackPaidAndRemaining_OnTheOrderAndTheSupplier()
+    {
+        var shop = await SeedAsync();
+        var order = await OrderedAsync(shop);                       // 704.00
+        Assert.Equal((704.00m, 0m, 704.00m, "Unpaid"), (order.AmountToPay, order.PaidTotal, order.Remaining, order.PaymentStatus));
+
+        var partly = await OkAsync<PurchaseOrderDto>(PayAsync(shop.Client, order.Id, Payment(300m, "دفعة مقدمة")));
+        Assert.Equal((300m, 404m, "PartiallyPaid"), (partly.PaidTotal, partly.Remaining, partly.PaymentStatus));
+        var paid = Assert.Single(partly.Payments);
+        Assert.Equal((300m, "دفعة مقدمة", shop.Auth.User.Username, (DateTime?)null), (paid.Amount, paid.Note, paid.User, paid.RemovedAt));
+        Assert.Equal(DateOnly.FromDateTime(DateTime.UtcNow), paid.PaidOn);
+
+        var supplier = await OkAsync<SupplierDto>(shop.Client.GetAsync($"/api/suppliers/{order.SupplierId}"));
+        Assert.Equal(404m, supplier.Owed);
+
+        // A second order with the same supplier adds to what is owed; drafts don't count.
+        var second = await OrderedAsync(shop, order.SupplierId);
+        await OkAsync<PurchaseOrderDto>(shop.Client.PostAsJsonAsync("/api/purchase-orders", Order(shop, order.SupplierId, ("LIN-1", 1, 999m))));
+        supplier = await OkAsync<SupplierDto>(shop.Client.GetAsync($"/api/suppliers/{order.SupplierId}"));
+        Assert.Equal(404m + 704m, supplier.Owed);
+
+        // Pay the rest of the first one.
+        var done = await OkAsync<PurchaseOrderDto>(PayAsync(shop.Client, order.Id, Payment(partly.Remaining)));
+        Assert.Equal((704m, 0m, "Paid", 2), (done.PaidTotal, done.Remaining, done.PaymentStatus, done.Payments.Count));
+        supplier = await OkAsync<SupplierDto>(shop.Client.GetAsync($"/api/suppliers/{order.SupplierId}"));
+        Assert.Equal(704m, supplier.Owed);
+        Assert.Equal(second.Id, Assert.Single((await shop.Client.GetFromJsonAsync<ApiResponse<PagedResult<PurchaseOrderSummaryDto>>>(
+            $"/api/purchase-orders?supplierId={order.SupplierId}&owedOnly=true"))!.Data!.Items).Id);
+    }
+
+    [Fact]
+    public async Task Payments_AreRefusedWithCodes()
+    {
+        var shop = await SeedAsync();
+        var supplier = await CreateSupplierAsync(shop.Client);
+        var draft = await OkAsync<PurchaseOrderDto>(shop.Client.PostAsJsonAsync("/api/purchase-orders", Order(shop, supplier.Id, ("TEE-S", 1, 10m))));
+        var order = await OrderedAsync(shop, supplier.Id);
+
+        Assert.Equal(ErrorCodes.Purchase.NotPayable, (await ErrorAsync(PayAsync(shop.Client, draft.Id, Payment(1m)), HttpStatusCode.BadRequest)).Code);
+        var error = await ErrorAsync(PayAsync(shop.Client, order.Id, Payment(704.01m)), HttpStatusCode.BadRequest);
+        Assert.Equal(ErrorCodes.Purchase.PaymentExceedsRemaining, error.Code);
+        Assert.Equal("704.00", Convert.ToDecimal(error.Params!["remaining"]?.ToString(), System.Globalization.CultureInfo.InvariantCulture).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(ErrorCodes.Validation.GreaterThan, (await ErrorAsync(PayAsync(shop.Client, order.Id, Payment(0m)), HttpStatusCode.BadRequest)).Code);
+        Assert.Equal(ErrorCodes.Validation.Precision, (await ErrorAsync(PayAsync(shop.Client, order.Id, Payment(1.005m)), HttpStatusCode.BadRequest)).Code);
+        var future = Payment(1m);
+        future.PaidOn = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(5);
+        Assert.Equal(ErrorCodes.Purchase.PaymentDateInFuture, (await ErrorAsync(PayAsync(shop.Client, order.Id, future), HttpStatusCode.BadRequest)).Code);
+        Assert.Equal(ErrorCodes.Purchase.NotFound, (await ErrorAsync(PayAsync(shop.Client, Guid.NewGuid(), Payment(1m)), HttpStatusCode.NotFound)).Code);
+
+        // An order with money paid on it can't be cancelled until the payment is removed.
+        var paid = await OkAsync<PurchaseOrderDto>(PayAsync(shop.Client, order.Id, Payment(10m)));
+        Assert.Equal(ErrorCodes.Purchase.HasPayments,
+            (await ErrorAsync(shop.Client.PostAsync($"/api/purchase-orders/{order.Id}/cancel", null), HttpStatusCode.BadRequest)).Code);
+        var removed = await OkAsync<PurchaseOrderDto>(shop.Client.PostAsync(
+            $"/api/purchase-orders/{order.Id}/payments/{paid.Payments.Single().Id}/remove", null));
+        Assert.Equal((0m, "Unpaid"), (removed.PaidTotal, removed.PaymentStatus));
+        var kept = Assert.Single(removed.Payments);
+        Assert.NotNull(kept.RemovedAt);
+        Assert.Equal(shop.Auth.User.Username, kept.RemovedBy);
+        Assert.Equal(ErrorCodes.Purchase.PaymentAlreadyRemoved, (await ErrorAsync(shop.Client.PostAsync(
+            $"/api/purchase-orders/{order.Id}/payments/{kept.Id}/remove", null), HttpStatusCode.BadRequest)).Code);
+        await OkAsync<PurchaseOrderDto>(shop.Client.PostAsync($"/api/purchase-orders/{order.Id}/cancel", null));
+    }
+
+    [Fact]
+    public async Task ClosedShort_IsOwedOnlyForWhatArrived()
+    {
+        var shop = await SeedAsync();
+        var order = await OrderedAsync(shop);
+        await OkAsync<PurchaseOrderDto>(ReceiveAsync(shop.Client, order, Receipt(order, null, ("TEE-S", 4, 55m))));   // 220.00
+        var closed = await OkAsync<PurchaseOrderDto>(shop.Client.PostAsJsonAsync($"/api/purchase-orders/{order.Id}/close",
+            new ClosePurchaseOrderRequest { Reason = "نقص" }));
+
+        Assert.Equal((220m, 220m, "Unpaid"), (closed.AmountToPay, closed.Remaining, closed.PaymentStatus));
+        Assert.Equal(ErrorCodes.Purchase.PaymentExceedsRemaining,
+            (await ErrorAsync(PayAsync(shop.Client, order.Id, Payment(220.01m)), HttpStatusCode.BadRequest)).Code);
+        var paid = await OkAsync<PurchaseOrderDto>(PayAsync(shop.Client, order.Id, Payment(220m)));
+        Assert.Equal("Paid", paid.PaymentStatus);
+        Assert.Equal(0m, (await OkAsync<SupplierDto>(shop.Client.GetAsync($"/api/suppliers/{order.SupplierId}"))).Owed);
+    }
+
+    [Fact]
+    public async Task ResendingAPayment_PaysOnce_AndConcurrentPaymentsNeverOverpay()
+    {
+        var shop = await SeedAsync();
+        var order = await OrderedAsync(shop);
+        var payment = Payment(100m);
+
+        await OkAsync<PurchaseOrderDto>(PayAsync(shop.Client, order.Id, payment));
+        var again = await OkAsync<PurchaseOrderDto>(PayAsync(shop.Client, order.Id, payment));
+        Assert.Equal((100m, 1), (again.PaidTotal, again.Payments.Count));
+
+        // Four people each pay the whole remaining 604.00 at once: one wins, the rest get 409 or 400.
+        var responses = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => PayAsync(shop.Client, order.Id, Payment(604m))));
+        Assert.Equal(1, responses.Count(r => r.IsSuccessStatusCode));
+        Assert.All(responses.Where(r => !r.IsSuccessStatusCode), r =>
+            Assert.Contains(r.StatusCode, new[] { HttpStatusCode.Conflict, HttpStatusCode.BadRequest }));
+        var final = await OkAsync<PurchaseOrderDto>(shop.Client.GetAsync($"/api/purchase-orders/{order.Id}"));
+        Assert.Equal((704m, "Paid"), (final.PaidTotal, final.PaymentStatus));
+    }
+
+    [Fact]
+    public async Task PaymentFilters_AndOwedSuppliers_PerTenant()
+    {
+        var shop = await SeedAsync();
+        var fabrics = await CreateSupplierAsync(shop.Client);
+        var acme = await CreateSupplierAsync(shop.Client, "Acme Textiles");
+        var unpaid = await OrderedAsync(shop, fabrics.Id);
+        var partly = await OrderedAsync(shop, fabrics.Id);
+        var paid = await OrderedAsync(shop, acme.Id);
+        await OkAsync<PurchaseOrderDto>(PayAsync(shop.Client, partly.Id, Payment(1m)));
+        await OkAsync<PurchaseOrderDto>(PayAsync(shop.Client, paid.Id, Payment(704m)));
+
+        async Task<List<Guid>> Orders(string q) =>
+            (await shop.Client.GetFromJsonAsync<ApiResponse<PagedResult<PurchaseOrderSummaryDto>>>($"/api/purchase-orders?{q}"))!
+                .Data!.Items.Select(o => o.Id).ToList();
+        Assert.Equal(new[] { unpaid.Id }, await Orders("paymentStatus=Unpaid"));
+        Assert.Equal(new[] { partly.Id }, await Orders("paymentStatus=PartiallyPaid"));
+        Assert.Equal(new[] { paid.Id }, await Orders("paymentStatus=Paid"));
+        Assert.Equal(new[] { partly.Id, unpaid.Id }, await Orders("owedOnly=true"));
+        var row = (await shop.Client.GetFromJsonAsync<ApiResponse<PagedResult<PurchaseOrderSummaryDto>>>(
+            $"/api/purchase-orders?paymentStatus=PartiallyPaid"))!.Data!.Items.Single();
+        Assert.Equal((1m, 703m, "PartiallyPaid"), (row.PaidTotal, row.Remaining, row.PaymentStatus));
+        Assert.Equal(ErrorCodes.Purchase.InvalidPaymentStatusFilter,
+            (await ErrorAsync(shop.Client.GetAsync("/api/purchase-orders?paymentStatus=Late"), HttpStatusCode.BadRequest)).Code);
+
+        var owed = (await shop.Client.GetFromJsonAsync<ApiResponse<PagedResult<SupplierDto>>>("/api/suppliers?owedOnly=true"))!.Data!.Items;
+        var only = Assert.Single(owed);
+        Assert.Equal((fabrics.Id, 704m + 703m), (only.Id, only.Owed));
+
+        // Another tenant can't pay, remove or see any of it.
+        var stranger = await SeedAsync();
+        Assert.Equal(ErrorCodes.Purchase.NotFound,
+            (await ErrorAsync(PayAsync(stranger.Client, unpaid.Id, Payment(1m)), HttpStatusCode.NotFound)).Code);
+        Assert.Empty((await stranger.Client.GetFromJsonAsync<ApiResponse<PagedResult<SupplierDto>>>("/api/suppliers?owedOnly=true"))!.Data!.Items);
+    }
+}

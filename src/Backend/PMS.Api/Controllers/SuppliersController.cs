@@ -21,13 +21,16 @@ public class SuppliersController : ControllerBase
 
     public SuppliersController(ISender sender) => _sender = sender;
 
-    /// <summary>Suppliers by name. <c>search</c>: name, contact, email or phone; <c>isActive</c> omitted = both.</summary>
+    /// <summary>
+    /// Suppliers by name. <c>search</c>: name, contact, email or phone; <c>isActive</c> omitted = both;
+    /// <c>owedOnly</c>: suppliers with money still to pay.
+    /// </summary>
     [HttpGet]
     public async Task<ActionResult<ApiResponse<PagedResult<SupplierDto>>>> List(
-        [FromQuery] string? search, [FromQuery] bool? isActive,
+        [FromQuery] string? search, [FromQuery] bool? isActive, [FromQuery] bool owedOnly = false,
         [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize, CancellationToken ct = default)
         => Ok(ApiResponse<PagedResult<SupplierDto>>.Ok(
-            await _sender.Send(new GetSuppliersQuery(search, isActive, page, pageSize), ct)));
+            await _sender.Send(new GetSuppliersQuery(search, isActive, page, pageSize, owedOnly), ct)));
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ApiResponse<SupplierDto>>> Get(Guid id, CancellationToken ct)

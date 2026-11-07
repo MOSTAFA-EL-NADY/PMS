@@ -34,6 +34,11 @@
         @for (s of stores(); track s.id) { <option [value]="s.id">{{ s.name }}</option> }
       </select>
     }
+    <select class="form-select" [(ngModel)]="payment" (ngModelChange)="reload()" [attr.aria-label]="t('purchases.payment.filter')">
+      <option value="">{{ t('purchases.payment.allPayments') }}</option>
+      <option value="owed">{{ t('purchases.payment.owedOnly') }}</option>
+      @for (p of paymentStatuses; track p) { <option [value]="p">{{ t('purchases.paymentStatus.' + p) }}</option> }
+    </select>
     @if (status(); as s) {
       <button type="button" class="btn-ghost clear-status" (click)="setStatus(null)">
         {{ t('purchases.clearStatus', { status: t('purchases.status.' + s) }) }}
@@ -53,8 +58,10 @@
             <th>{{ t('purchases.expected') }}</th>
             <th class="num">{{ t('fields.items') }}</th>
             <th class="num">{{ t('common.total') }}</th>
-            <th class="num">{{ t('purchases.receivedValue') }}</th>
+            <th class="num">{{ t('purchases.payment.paid') }}</th>
+            <th class="num">{{ t('purchases.payment.remaining') }}</th>
             <th>{{ t('common.status') }}</th>
+            <th>{{ t('purchases.payment.title') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -67,8 +74,12 @@
               <td class="td-muted">{{ po.expectedDate ? (localDate(po.expectedDate) | appDate) : '—' }}</td>
               <td class="num">{{ po.unitCount | appNumber }}</td>
               <td class="num strong">{{ po.orderedTotal | money }}</td>
-              <td class="num">{{ po.receivedTotal | money }}</td>
+              <td class="num">{{ po.paymentStatus ? (po.paidTotal | money) : '—' }}</td>
+              <td class="num" [class.owed]="po.paymentStatus && po.remaining > 0">{{ po.paymentStatus ? (po.remaining | money) : '—' }}</td>
               <td><span class="badge" [class]="badge[po.status]"><span class="badge-dot"></span>{{ t('purchases.status.' + po.status) }}</span></td>
+              <td>
+                @if (po.paymentStatus; as ps) { <span class="badge" [class]="paymentBadge[ps]">{{ t('purchases.paymentStatus.' + ps) }}</span> } @else { <span class="td-muted">—</span> }
+              </td>
             </tr>
           }
         </tbody>

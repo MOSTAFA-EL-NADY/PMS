@@ -1,1 +1,5 @@
 @use '../purchases/purchasing-shared';
+
+.owed { color: var(--color-error); font-weight: 600; text-decoration: none; &:hover { text-decoration: underline; } }
+.credit { color: var(--color-info); font-weight: 600; }
+.owed-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); cursor: pointer; }

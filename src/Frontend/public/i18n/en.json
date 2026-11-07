@@ -159,7 +159,14 @@
       "NOTE_REQUIRED": "The cost of \"{{ sku }}\" differs from the order. Add a note to explain it.",
       "CLOSE_REASON_REQUIRED": "Enter why the order is closed short.",
       "DUPLICATE_LINE": "The same item appears twice in the receipt.",
-      "INVALID_STATUS_FILTER": "Unknown purchase order status \"{{ status }}\"."
+      "INVALID_STATUS_FILTER": "Unknown purchase order status \"{{ status }}\".",
+      "NOT_PAYABLE": "Drafts and cancelled orders can't be paid. Send the order to the supplier first.",
+      "PAYMENT_EXCEEDS_REMAINING": "Only {{ remaining }} is left to pay on this order.",
+      "HAS_PAYMENTS": "This order has payments. Remove them before cancelling it.",
+      "PAYMENT_NOT_FOUND": "Payment not found.",
+      "PAYMENT_ALREADY_REMOVED": "This payment was already removed.",
+      "PAYMENT_DATE_IN_FUTURE": "The payment date can't be in the future.",
+      "INVALID_PAYMENT_STATUS_FILTER": "Unknown payment status \"{{ paymentStatus }}\"."
     }
   },
   "auth": {
@@ -678,6 +685,49 @@
       "body": "Nothing has been received against it. A cancelled order can't be reopened.",
       "keep": "Go back",
       "confirm": "Cancel order"
+    },
+    "payment": {
+      "title": "Payment",
+      "record": "Record payment",
+      "amountToPay": "Amount to pay",
+      "basisOrdered": "The order total, until the goods arrive",
+      "basisReceived": "What was received",
+      "paid": "Paid",
+      "remaining": "Remaining",
+      "overpaid": "Overpaid",
+      "overpaidHint": "The supplier owes this back.",
+      "payRemaining": "Pay the remaining {{ amount }}",
+      "payPart": "Pay part",
+      "history": "Payments",
+      "none": "No payments yet.",
+      "removed": "Removed",
+      "removeOf": "Remove the payment of {{ amount }}",
+      "removedBy": "Removed by {{ user }} on {{ date }}",
+      "dialogTitle": "Record a payment",
+      "dialogSubtitle": "To {{ supplier }} · {{ remaining }} left to pay",
+      "amount": "Amount",
+      "fillRemaining": "All of it",
+      "paidOn": "Paid on",
+      "notePlaceholder": "Optional — e.g. transfer number",
+      "confirm": "Record payment",
+      "removeTitle": "Remove this payment?",
+      "removeBody": "The payment of {{ amount }} on {{ date }} is taken out of the paid total. It stays in the history, marked removed.",
+      "removeConfirm": "Remove payment",
+      "filter": "Payment",
+      "allPayments": "All payments",
+      "owedOnly": "Still to pay",
+      "errors": {
+        "amount": "Enter an amount greater than 0.",
+        "decimals": "The amount can have at most 2 decimals.",
+        "tooMuch": "That's more than what's left to pay.",
+        "date": "Choose a payment date that isn't in the future."
+      }
+    },
+    "paymentStatus": {
+      "Unpaid": "Unpaid",
+      "PartiallyPaid": "Partially paid",
+      "Paid": "Paid",
+      "Overpaid": "Overpaid"
     }
   },
   "suppliers": {
@@ -702,7 +752,12 @@
       "address": "Address",
       "notes": "Notes",
       "notesPlaceholder": "Optional — e.g. payment terms"
-    }
+    },
+    "owed": "Owed",
+    "owedOnly": "Owed only",
+    "owedLink": "Orders still to pay to {{ supplier }}",
+    "credit": "Credit {{ amount }}",
+    "creditHint": "Paid more than what arrived: the supplier owes this back."
   },
   "pricing": {
     "breadcrumb": "Pricing",

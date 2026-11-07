@@ -23,6 +23,9 @@
         @if (canReceive()) {
           <button type="button" class="btn-primary" (click)="open('receive')">{{ t('purchases.detail.receive') }}</button>
         }
+        @if (canPay()) {
+          <button type="button" class="btn-secondary" (click)="openPayment(false)">{{ t('purchases.payment.record') }}</button>
+        }
         @if (canClose()) {
           <button type="button" class="btn-secondary" (click)="open('close')">{{ t('purchases.detail.close') }}</button>
         }
@@ -59,6 +62,65 @@
         @if (canReceive()) { <div class="td-muted"><span>{{ t('purchases.detail.stillToCome') }}</span><span>{{ remainingUnits() | appNumber }}</span></div> }
       </div>
     </div>
+
+    @if (payable()) {
+      <div class="card pay-card">
+        <div class="pay-head">
+          <h2 class="section-title">{{ t('purchases.payment.title') }}</h2>
+          <span class="badge" [class]="paymentBadge[po.paymentStatus!]"><span class="badge-dot"></span>{{ t('purchases.paymentStatus.' + po.paymentStatus) }}</span>
+        </div>
+        <div class="pay-figures">
+          <div class="pay-figure">
+            <div class="pay-label">{{ t('purchases.payment.amountToPay') }}</div>
+            <div class="pay-value">{{ po.amountToPay | money }}</div>
+            <div class="pay-hint">{{ t(po.status === 'Received' || po.status === 'Closed' ? 'purchases.payment.basisReceived' : 'purchases.payment.basisOrdered') }}</div>
+          </div>
+          <div class="pay-figure">
+            <div class="pay-label">{{ t('purchases.payment.paid') }}</div>
+            <div class="pay-value paid">{{ po.paidTotal | money }}</div>
+          </div>
+          <div class="pay-figure">
+            @if (po.remaining >= 0) {
+              <div class="pay-label">{{ t('purchases.payment.remaining') }}</div>
+              <div class="pay-value" [class.owed]="po.remaining > 0">{{ po.remaining | money }}</div>
+            } @else {
+              <div class="pay-label">{{ t('purchases.payment.overpaid') }}</div>
+              <div class="pay-value credit">{{ -po.remaining | money }}</div>
+              <div class="pay-hint">{{ t('purchases.payment.overpaidHint') }}</div>
+            }
+          </div>
+        </div>
+        @if (canPay()) {
+          <div class="pay-actions">
+            <button type="button" class="btn-primary" (click)="openPayment(true)">{{ t('purchases.payment.payRemaining', { amount: (po.remaining | money) }) }}</button>
+            <button type="button" class="btn-secondary" (click)="openPayment(false)">{{ t('purchases.payment.payPart') }}</button>
+          </div>
+        }
+        <h3 class="sub-title">{{ t('purchases.payment.history') }}</h3>
+        <ul class="pay-history">
+          @for (p of po.payments; track p.id) {
+            <li [class.removed]="p.removedAt">
+              <div class="pay-row">
+                <span class="strong pay-amount">{{ p.amount | money }}</span>
+                <span class="td-muted">{{ localDate(p.paidOn) | appDate }} · <span class="data">{{ p.user }}</span></span>
+                @if (p.removedAt) {
+                  <span class="badge badge-error">{{ t('purchases.payment.removed') }}</span>
+                } @else {
+                  <button type="button" class="btn-ghost row-btn" (click)="askRemove(p)"
+                          [attr.aria-label]="t('purchases.payment.removeOf', { amount: (p.amount | money) })">{{ t('common.remove') }}</button>
+                }
+              </div>
+              @if (p.note) { <div class="pay-note data">{{ p.note }}</div> }
+              @if (p.removedAt) {
+                <div class="td-muted pay-note">{{ t('purchases.payment.removedBy', { user: p.removedBy ?? '', date: (p.removedAt | appDate:'dateTime') }) }}</div>
+              }
+            </li>
+          } @empty {
+            <li class="empty-state">{{ t('purchases.payment.none') }}</li>
+          }
+        </ul>
+      </div>
+    }
 
     <div class="card">
       <h2 class="section-title">{{ t('purchases.editor.items') }}</h2>
@@ -103,7 +165,7 @@
           <ul class="receipt-lines">
             @for (l of r.lines; track l.lineId) {
               <li>
-                <span><span class="data">{{ l.productName }}</span> <span class="td-muted" dir="ltr">{{ l.sku }}</span></span>
+                <span class="name-sku"><span class="data">{{ l.productName }}</span><span class="td-muted" dir="ltr">{{ l.sku }}</span></span>
                 <span class="td-muted">{{ t('purchases.detail.receiptLine', { quantity: (l.quantity | appNumber), cost: (l.unitCost | unitMoney) }) }}</span>
               </li>
             }
@@ -178,6 +240,63 @@
         <button type="submit" class="btn-primary" [disabled]="busy()">{{ busy() ? t('common.saving') : t('purchases.receive.confirm') }}</button>
       </div>
     </form>
+  </div>
+}
+
+<!-- Record a payment -->
+@if (dialog() === 'pay' && order(); as po) {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeDialog() : null">
+    <form class="modal-panel pay-panel" role="dialog" aria-modal="true" [attr.aria-label]="t('purchases.payment.dialogTitle')" novalidate (ngSubmit)="pay()">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">{{ t('purchases.payment.dialogTitle') }}</div>
+          <div class="td-muted">{{ t('purchases.payment.dialogSubtitle', { supplier: po.supplier, remaining: (po.remaining | money) }) }}</div>
+        </div>
+        <button type="button" class="modal-close" (click)="closeDialog()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="pay-amount">{{ t('purchases.payment.amount') }}</label>
+          <div class="amount-row">
+            <input id="pay-amount" name="amount" type="number" class="form-input" min="0.01" step="0.01" [max]="po.remaining" [(ngModel)]="payAmount">
+            <button type="button" class="btn-ghost row-btn" (click)="payAmount = po.remaining">{{ t('purchases.payment.fillRemaining') }}</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pay-date">{{ t('purchases.payment.paidOn') }}</label>
+          <input id="pay-date" name="paidOn" type="date" class="form-input" [(ngModel)]="payDate">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pay-note">{{ t('purchases.notes') }}</label>
+          <input id="pay-note" name="note" class="form-input" [(ngModel)]="payNote" [maxlength]="lengths.paymentNote" [placeholder]="t('purchases.payment.notePlaceholder')">
+        </div>
+        @if (dialogError()) { <div class="error-msg" role="alert">{{ dialogError() }}</div> }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="closeDialog()">{{ t('common.cancel') }}</button>
+        <button type="submit" class="btn-primary" [disabled]="busy()">{{ busy() ? t('common.saving') : t('purchases.payment.confirm') }}</button>
+      </div>
+    </form>
+  </div>
+}
+
+<!-- Remove a payment -->
+@if (dialog() === 'removePayment' && removing(); as p) {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeDialog() : null">
+    <div class="modal-panel confirm-panel" role="alertdialog" aria-modal="true" [attr.aria-label]="t('purchases.payment.removeTitle')">
+      <div class="modal-header">
+        <div class="modal-title">{{ t('purchases.payment.removeTitle') }}</div>
+        <button type="button" class="modal-close" (click)="closeDialog()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p>{{ t('purchases.payment.removeBody', { amount: (p.amount | money), date: (localDate(p.paidOn) | appDate) }) }}</p>
+        @if (dialogError()) { <div class="error-msg" role="alert">{{ dialogError() }}</div> }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="closeDialog()">{{ t('purchases.cancelDialog.keep') }}</button>
+        <button type="button" class="btn-primary danger" (click)="removePayment()" [disabled]="busy()">{{ busy() ? t('common.saving') : t('purchases.payment.removeConfirm') }}</button>
+      </div>
+    </div>
   </div>
 }
 

@@ -17,7 +17,12 @@ internal static class PurchaseOrderProjection
             {
                 o.Id, o.PoNumber, o.SupplierId, Supplier = o.Supplier!.Name, o.StoreId, Store = o.Store!.Name,
                 o.Status, o.CreatedAt, o.OrderedAt, o.ExpectedDate, o.OrderedTotal, o.ReceivedTotal,
-                CreatedBy = o.CreatedBy!.Username, o.Notes, o.ClosedAt, o.CloseReason,
+                CreatedBy = o.CreatedBy!.Username, o.Notes, o.ClosedAt, o.CloseReason, o.PaidTotal,
+                Payments = o.Payments.OrderBy(p => p.PaidOn).ThenBy(p => p.CreatedAt).Select(p => new
+                {
+                    p.Id, p.Amount, p.PaidOn, p.Note, User = p.User!.Username, p.CreatedAt, p.RemovedAt,
+                    RemovedBy = p.RemovedBy != null ? p.RemovedBy.Username : null
+                }).ToList(),
                 Lines = o.Lines.OrderBy(l => l.ProductName).ThenBy(l => l.Sku).Select(l => new
                 {
                     l.Id, l.VariantId, l.ProductName, l.Sku, l.QuantityOrdered, l.QuantityReceived, l.UnitCost
@@ -36,6 +41,7 @@ internal static class PurchaseOrderProjection
 
         if (row is null) return null;
 
+        var amountToPay = PurchaseOrder.AmountToPayOf(row.Status, row.OrderedTotal, row.ReceivedTotal);
         return new PurchaseOrderDto
         {
             Id = row.Id,
@@ -52,6 +58,10 @@ internal static class PurchaseOrderProjection
             UnitCount = row.Lines.Sum(l => l.QuantityOrdered),
             OrderedTotal = row.OrderedTotal,
             ReceivedTotal = row.ReceivedTotal,
+            AmountToPay = amountToPay,
+            PaidTotal = row.PaidTotal,
+            Remaining = amountToPay - row.PaidTotal,
+            PaymentStatus = PurchasePaymentCodes.ToCode(PurchaseOrder.PaymentStatusOf(row.Status, amountToPay, row.PaidTotal)),
             CreatedBy = row.CreatedBy,
             Notes = row.Notes,
             ClosedAt = row.ClosedAt,
@@ -83,6 +93,17 @@ internal static class PurchaseOrderProjection
                     UnitCost = l.UnitCost,
                     LineTotal = l.LineTotal
                 }).ToList()
+            }).ToList(),
+            Payments = row.Payments.Select(p => new PurchasePaymentDto
+            {
+                Id = p.Id,
+                Amount = p.Amount,
+                PaidOn = p.PaidOn,
+                Note = p.Note,
+                User = p.User,
+                CreatedAt = p.CreatedAt,
+                RemovedAt = p.RemovedAt,
+                RemovedBy = p.RemovedBy
             }).ToList()
         };
     }

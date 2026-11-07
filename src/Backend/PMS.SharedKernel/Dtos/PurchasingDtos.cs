@@ -17,6 +17,11 @@ public class SupplierDto
     public int OrderCount { get; set; }
     /// <summary>Cost of everything received from this supplier.</summary>
     public decimal ReceivedTotal { get; set; }
+    /// <summary>
+    /// Still to pay this supplier, over every sent (not cancelled) order: what each order is to be
+    /// paid minus what was paid on it. Negative when they owe money back (an order overpaid).
+    /// </summary>
+    public decimal Owed { get; set; }
 }
 
 /// <summary>Create/update a supplier. Only <see cref="Name"/> is required.</summary>
@@ -83,6 +88,18 @@ public class ClosePurchaseOrderRequest
     public string? Reason { get; set; }
 }
 
+/// <summary>
+/// Money paid to the supplier against an order. <see cref="PaidOn"/> defaults to today. Retrying
+/// with the same <see cref="Id"/> returns the order unchanged — the payment is never recorded twice.
+/// </summary>
+public class RecordPurchasePaymentRequest
+{
+    public Guid? Id { get; set; }
+    public decimal Amount { get; set; }
+    public DateOnly? PaidOn { get; set; }
+    public string? Note { get; set; }
+}
+
 // ---- Purchase orders: read ----
 
 /// <summary>A row of the purchase order list. <see cref="Status"/> is a code (`Draft`, `Ordered`…).</summary>
@@ -103,9 +120,16 @@ public class PurchaseOrderSummaryDto
     public int UnitCount { get; set; }
     public decimal OrderedTotal { get; set; }
     public decimal ReceivedTotal { get; set; }
+    /// <summary>What the supplier is to be paid: the order total until it is Received/Closed, then what was received.</summary>
+    public decimal AmountToPay { get; set; }
+    public decimal PaidTotal { get; set; }
+    /// <summary>AmountToPay − PaidTotal; negative when overpaid.</summary>
+    public decimal Remaining { get; set; }
+    /// <summary>`Unpaid`, `PartiallyPaid`, `Paid` or `Overpaid`; null for drafts and cancelled orders.</summary>
+    public string? PaymentStatus { get; set; }
 }
 
-/// <summary>One purchase order with its lines and receipts.</summary>
+/// <summary>One purchase order with its lines, receipts and payments.</summary>
 public class PurchaseOrderDto : PurchaseOrderSummaryDto
 {
     public string CreatedBy { get; set; } = string.Empty;
@@ -114,6 +138,20 @@ public class PurchaseOrderDto : PurchaseOrderSummaryDto
     public string? CloseReason { get; set; }
     public List<PurchaseOrderLineDto> Lines { get; set; } = new();
     public List<GoodsReceiptDto> Receipts { get; set; } = new();
+    /// <summary>Oldest first, removed ones included (marked).</summary>
+    public List<PurchasePaymentDto> Payments { get; set; } = new();
+}
+
+public class PurchasePaymentDto
+{
+    public Guid Id { get; set; }
+    public decimal Amount { get; set; }
+    public DateOnly PaidOn { get; set; }
+    public string? Note { get; set; }
+    public string User { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+    public DateTime? RemovedAt { get; set; }
+    public string? RemovedBy { get; set; }
 }
 
 public class PurchaseOrderLineDto

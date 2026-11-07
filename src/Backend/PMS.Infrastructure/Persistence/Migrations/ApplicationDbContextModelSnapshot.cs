@@ -557,6 +557,10 @@ namespace PMS.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<decimal>("PaidTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<long>("PoNumber")
                         .HasColumnType("bigint");
 
@@ -605,6 +609,8 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.ToTable("PurchaseOrders", null, t =>
                         {
                             t.HasCheckConstraint("CK_PurchaseOrders_OrderedTotal", "\"OrderedTotal\" >= 0");
+
+                            t.HasCheckConstraint("CK_PurchaseOrders_PaidTotal", "\"PaidTotal\" >= 0");
 
                             t.HasCheckConstraint("CK_PurchaseOrders_ReceivedTotal", "\"ReceivedTotal\" >= 0");
                         });
@@ -665,6 +671,58 @@ namespace PMS.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_PurchaseOrderLines_QuantityReceived", "\"QuantityReceived\" >= 0 AND \"QuantityReceived\" <= \"QuantityOrdered\"");
 
                             t.HasCheckConstraint("CK_PurchaseOrderLines_UnitCost", "\"UnitCost\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.PurchaseOrderPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateOnly>("PaidOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("PurchaseOrderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("RemovedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantID")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantID", "PurchaseOrderId");
+
+                    b.HasIndex("TenantID", "RemovedByUserId");
+
+                    b.HasIndex("TenantID", "UserId");
+
+                    b.ToTable("PurchaseOrderPayments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PurchaseOrderPayments_Amount", "\"Amount\" > 0");
                         });
                 });
 
@@ -1541,6 +1599,35 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Navigation("Variant");
                 });
 
+            modelBuilder.Entity("PMS.Domain.Entities.PurchaseOrderPayment", b =>
+                {
+                    b.HasOne("PMS.Domain.Entities.PurchaseOrder", "PurchaseOrder")
+                        .WithMany("Payments")
+                        .HasForeignKey("TenantID", "PurchaseOrderId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PMS.Domain.Entities.User", "RemovedBy")
+                        .WithMany()
+                        .HasForeignKey("TenantID", "RemovedByUserId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PMS.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("TenantID", "UserId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PurchaseOrder");
+
+                    b.Navigation("RemovedBy");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("PMS.Domain.Entities.SalesOrder", b =>
                 {
                     b.HasOne("PMS.Domain.Entities.User", "Cashier")
@@ -1804,6 +1891,8 @@ namespace PMS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("PMS.Domain.Entities.PurchaseOrder", b =>
                 {
                     b.Navigation("Lines");
+
+                    b.Navigation("Payments");
 
                     b.Navigation("Receipts");
                 });

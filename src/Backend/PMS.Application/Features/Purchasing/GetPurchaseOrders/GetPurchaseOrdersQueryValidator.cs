@@ -18,5 +18,11 @@ public class GetPurchaseOrdersQueryValidator : PagedQueryValidator<GetPurchaseOr
             .WithMessage(x => $"Unknown purchase order status '{x.Status}'.")
             .WithErrorCode(ErrorCodes.Purchase.InvalidStatusFilter)
             .WithState(x => new Dictionary<string, object?> { ["status"] = x.Status });
+        RuleFor(x => x.PaymentStatus)
+            .Must(status => PurchasePaymentCodes.TryParse(status, out _))
+            .When(x => ListFilters.IsSet(x.PaymentStatus))
+            .WithMessage(x => $"Unknown payment status '{x.PaymentStatus}'.")
+            .WithErrorCode(ErrorCodes.Purchase.InvalidPaymentStatusFilter)
+            .WithState(x => new Dictionary<string, object?> { ["paymentStatus"] = x.PaymentStatus });
     }
 }

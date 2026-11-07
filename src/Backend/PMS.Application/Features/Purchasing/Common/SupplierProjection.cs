@@ -21,6 +21,22 @@ internal static class SupplierProjection
             IsActive = s.IsActive,
             OrderCount = orders.Count(o => o.SupplierId == s.Id
                 && o.Status != PurchaseOrderStatus.Draft && o.Status != PurchaseOrderStatus.Cancelled),
-            ReceivedTotal = orders.Where(o => o.SupplierId == s.Id).Sum(o => (decimal?)o.ReceivedTotal) ?? 0m
+            ReceivedTotal = orders.Where(o => o.SupplierId == s.Id).Sum(o => (decimal?)o.ReceivedTotal) ?? 0m,
+            // Same rule as PurchaseOrder.AmountToPayOf, over sent, not cancelled orders.
+            Owed = orders
+                .Where(o => o.SupplierId == s.Id && (o.Status == PurchaseOrderStatus.Ordered
+                    || o.Status == PurchaseOrderStatus.PartiallyReceived || o.Status == PurchaseOrderStatus.Received
+                    || o.Status == PurchaseOrderStatus.Closed))
+                .Sum(o => (decimal?)(((o.Status == PurchaseOrderStatus.Ordered || o.Status == PurchaseOrderStatus.PartiallyReceived)
+                    ? o.OrderedTotal : o.ReceivedTotal) - o.PaidTotal)) ?? 0m
         });
+
+    /// <summary>Suppliers with money still to pay over their sent, not cancelled orders.</summary>
+    public static IQueryable<Supplier> WhereOwed(this IQueryable<Supplier> suppliers, IQueryable<PurchaseOrder> orders)
+        => suppliers.Where(s => orders
+            .Where(o => o.SupplierId == s.Id && (o.Status == PurchaseOrderStatus.Ordered
+                || o.Status == PurchaseOrderStatus.PartiallyReceived || o.Status == PurchaseOrderStatus.Received
+                || o.Status == PurchaseOrderStatus.Closed))
+            .Sum(o => ((o.Status == PurchaseOrderStatus.Ordered || o.Status == PurchaseOrderStatus.PartiallyReceived)
+                ? o.OrderedTotal : o.ReceivedTotal) - o.PaidTotal) > 0);
 }

@@ -37,11 +37,16 @@ public class PurchaseOrderConfiguration : IEntityTypeConfiguration<PurchaseOrder
         b.Property(x => x.CloseReason).HasMaxLength(FieldLengths.CloseReason);
         b.Property(x => x.OrderedTotal).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
         b.Property(x => x.ReceivedTotal).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
+        b.Property(x => x.PaidTotal).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
         b.Ignore(x => x.IsEditable);
+        b.Ignore(x => x.AmountToPay);
+        b.Ignore(x => x.Remaining);
+        b.Ignore(x => x.PaymentStatus);
         b.ToTable(t =>
         {
             t.HasCheckConstraint("CK_PurchaseOrders_OrderedTotal", "\"OrderedTotal\" >= 0");
             t.HasCheckConstraint("CK_PurchaseOrders_ReceivedTotal", "\"ReceivedTotal\" >= 0");
+            t.HasCheckConstraint("CK_PurchaseOrders_PaidTotal", "\"PaidTotal\" >= 0");
         });
 
         // Restrict: purchase orders are financial records.
@@ -165,5 +170,36 @@ public class GoodsReceiptLineConfiguration : IEntityTypeConfiguration<GoodsRecei
         b.HasIndex(x => new { x.TenantID, x.GoodsReceiptId });
         b.HasIndex(x => new { x.TenantID, x.PurchaseOrderLineId });
         b.HasIndex(x => new { x.TenantID, x.VariantId });
+    }
+}
+
+public class PurchaseOrderPaymentConfiguration : IEntityTypeConfiguration<PurchaseOrderPayment>
+{
+    public void Configure(EntityTypeBuilder<PurchaseOrderPayment> b)
+    {
+        b.ToTable("PurchaseOrderPayments");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Amount).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
+        b.Property(x => x.Note).HasMaxLength(FieldLengths.PaymentNote);
+        b.Ignore(x => x.IsRemoved);
+        b.ToTable(t => t.HasCheckConstraint("CK_PurchaseOrderPayments_Amount", "\"Amount\" > 0"));
+
+        // Restrict: payments are financial records.
+        b.HasOne(x => x.PurchaseOrder).WithMany(o => o.Payments)
+            .HasForeignKey(x => new { x.TenantID, x.PurchaseOrderId })
+            .HasPrincipalKey(o => new { o.TenantID, o.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.User).WithMany()
+            .HasForeignKey(x => new { x.TenantID, x.UserId })
+            .HasPrincipalKey(u => new { u.TenantID, u.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.RemovedBy).WithMany()
+            .HasForeignKey(x => new { x.TenantID, x.RemovedByUserId })
+            .HasPrincipalKey(u => new { u.TenantID, u.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+
+        b.HasIndex(x => new { x.TenantID, x.PurchaseOrderId });
+        b.HasIndex(x => new { x.TenantID, x.UserId });
+        b.HasIndex(x => new { x.TenantID, x.RemovedByUserId });
     }
 }

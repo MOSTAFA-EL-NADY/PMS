@@ -27,6 +27,7 @@
 .po-row a { color: inherit; text-decoration: none; }
 
 .clear-status { height: 36px; padding: 0 12px; }
+.owed { color: var(--color-error); font-weight: 600; }
 
 @media (max-width: 720px) {
   .summary-tile { flex: 1 1 calc(50% - 12px); min-inline-size: 0; }
