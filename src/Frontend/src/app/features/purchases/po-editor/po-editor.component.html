@@ -1,0 +1,126 @@
+<ng-container *transloco="let t">
+<div class="main-panel">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">
+        <span>{{ t('nav.groups.operations') }}</span>
+        <svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+        <a routerLink="/purchases">{{ t('nav.purchases') }}</a>
+      </div>
+      <h1 class="page-title">
+        @if (orderNumber(); as n) { {{ t('purchases.editor.editTitle', { number: n }) }} } @else { {{ t('purchases.editor.newTitle') }} }
+      </h1>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="card"><div class="empty-state">{{ t('common.loading') }}</div></div>
+  } @else if (loadError()) {
+    <div class="card"><div class="empty-state" style="color:var(--color-error)">{{ loadError() }}</div></div>
+  } @else {
+    <form class="po-form" novalidate (ngSubmit)="save(false)">
+      <div class="card po-header">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="po-supplier">{{ t('purchases.supplier') }}</label>
+            <select id="po-supplier" name="supplier" class="form-select" [(ngModel)]="supplierId">
+              <option value="" disabled>{{ t('purchases.editor.chooseSupplier') }}</option>
+              @for (s of suppliers(); track s.id) { <option [value]="s.id">{{ s.name }}</option> }
+            </select>
+            @if (!suppliers().length) { <div class="hint">{{ t('purchases.editor.noSuppliers') }} <a routerLink="/suppliers">{{ t('nav.suppliers') }}</a></div> }
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="po-store">{{ t('purchases.deliverTo') }}</label>
+            <select id="po-store" name="store" class="form-select" [(ngModel)]="storeId">
+              <option value="" disabled>{{ t('purchases.editor.chooseStore') }}</option>
+              @for (s of stores(); track s.id) { <option [value]="s.id">{{ s.name }}</option> }
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="po-expected">{{ t('purchases.expected') }}</label>
+            <input id="po-expected" name="expected" type="date" class="form-input" [(ngModel)]="expectedDate">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="po-notes">{{ t('purchases.notes') }}</label>
+            <input id="po-notes" name="notes" class="form-input" [(ngModel)]="notes" [maxlength]="lengths.purchaseOrderNotes" [placeholder]="t('common.optional')">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="items-head">
+          <h2 class="section-title">{{ t('purchases.editor.items') }}</h2>
+          <div class="picker">
+            <input type="search" name="itemSearch" class="form-input" [(ngModel)]="itemSearch" (ngModelChange)="onSearch($event)"
+                   [placeholder]="t('purchases.editor.searchItems')" [attr.aria-label]="t('purchases.editor.searchItems')" autocomplete="off">
+            @if (itemSearch.trim()) {
+              <ul class="picker-results" role="listbox" [attr.aria-label]="t('purchases.editor.searchItems')">
+                @for (v of results(); track v.variantId) {
+                  <li role="option" aria-selected="false">
+                    <button type="button" class="picker-item" (click)="add(v)">
+                      <span class="name-sku"><span class="data strong">{{ v.productName }}</span><span class="td-muted" dir="ltr">{{ v.sku }}</span></span>
+                      <span class="td-muted">{{ v.costPrice | unitMoney }}</span>
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="picker-empty td-muted">{{ searching() ? t('common.loading') : t('purchases.editor.noMatches') }}</li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>{{ t('sales.history.product') }}</th>
+                <th class="num">{{ t('fields.quantity') }}</th>
+                <th class="num">{{ t('purchases.unitCost') }}</th>
+                <th class="num">{{ t('common.total') }}</th>
+                <th><span class="visually-hidden">{{ t('common.actions') }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of lines(); track l.variantId; let i = $index) {
+                <tr>
+                  <td><div class="data strong">{{ l.productName }}</div><div class="td-muted" dir="ltr">{{ l.sku }}</div></td>
+                  <td class="num">
+                    <input class="form-input qty" type="number" [name]="'qty' + i" min="1" [max]="limits.maxLineQuantity" step="1"
+                           [(ngModel)]="l.quantity" (ngModelChange)="touch()" [attr.aria-label]="t('purchases.editor.quantityOf', { sku: l.sku })">
+                  </td>
+                  <td class="num">
+                    <input class="form-input cost" type="number" [name]="'cost' + i" min="0" [step]="costStep"
+                           [(ngModel)]="l.unitCost" (ngModelChange)="touch()" [attr.aria-label]="t('purchases.editor.costOf', { sku: l.sku })">
+                  </td>
+                  <td class="num strong">{{ lineTotal(l) | money }}</td>
+                  <td>
+                    <button type="button" class="btn-ghost row-btn" (click)="remove(l)" [attr.aria-label]="t('purchases.editor.removeItem', { sku: l.sku })">{{ t('common.remove') }}</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (!lines().length) { <div class="empty-state">{{ t('purchases.editor.noItems') }}</div> }
+
+        <div class="po-totals">
+          <div><span>{{ t('fields.items') }}</span><span>{{ unitCount() | appNumber }}</span></div>
+          <div class="grand"><span>{{ t('common.total') }}</span><span>{{ total() | money }}</span></div>
+          <div class="td-muted hint">{{ t('purchases.editor.costHint') }}</div>
+        </div>
+      </div>
+
+      @if (error()) { <div class="error-msg" role="alert">{{ error() }}</div> }
+
+      <div class="po-actions">
+        <a class="btn-secondary" [routerLink]="orderId() ? ['/purchases', orderId()] : ['/purchases']">{{ t('common.cancel') }}</a>
+        <button type="submit" class="btn-secondary" [disabled]="saving()">{{ saving() ? t('common.saving') : t('purchases.editor.saveDraft') }}</button>
+        <button type="button" class="btn-primary" (click)="save(true)" [disabled]="saving()">{{ t('purchases.editor.saveAndOrder') }}</button>
+      </div>
+    </form>
+  }
+</div>
+</ng-container>

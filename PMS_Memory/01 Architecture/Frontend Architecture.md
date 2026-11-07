@@ -26,8 +26,8 @@ features/
   inventory/    inventory.component.ts          (real API via inventory.api.ts)
   reports/      reports.component.ts            (mock)
   customers/    customers.component.ts          (mock)
-  purchases/    purchases.component.ts          (mock)
-  suppliers/    suppliers.component.ts          (mock)
+  purchases/    purchases.component.ts          (real API — list; po-editor/, po-detail/ with receive/close dialogs)
+  suppliers/    suppliers.component.ts          (real API)
   pricing/      pricing.component.ts            (mock)
   returns/      returns.component.ts            (real API via returns.api.ts) + return-wizard/, return-slip/
   management/
@@ -49,10 +49,11 @@ This is flatter than the docs describe (`docs/product_management_structure.md` e
 - **`@ngrx/signals` is installed** and used for the POS: `features/pos/state/cart.store.ts` (`CartStore`, root-provided SignalStore — cart lines, store context, tax rate, client order id). Session is still `AuthService` (signals); other features use plain services + signals. New cross-screen state should follow the `CartStore` pattern.
 
 ## Real vs. mock data
-- `core/api/` + `core/models/` = real HTTP integration for **catalog** (`catalog.api.ts`), **inventory** (`inventory.api.ts`), **stores** (`organization.api.ts`), **POS, sales history/void + tax rate** (`pos.api.ts`), **returns** (`returns.api.ts`) and auth/preferences (`auth.service.ts`).
+- `core/api/` + `core/models/` = real HTTP integration for **catalog** (`catalog.api.ts`), **inventory** (`inventory.api.ts`), **stores** (`organization.api.ts`), **POS, sales history/void + tax rate** (`pos.api.ts`), **returns** (`returns.api.ts`), **suppliers + purchase orders** (`purchasing.api.ts`) and auth/preferences (`auth.service.ts`).
 - **Tunable numbers live in `core/config/app-constants.ts`** (page sizes, input maxlengths, timings, POS quick-cash steps, money scale) — never inline. Values that mirror a backend constant say which.
 - Every API list is paged. Pickers that need the whole set (stores, categories, stockable variants, product media) use `ApiService.getAll()`, which reads page 1 at the max page size (200) and fetches any remaining pages in parallel — so the client methods still return plain arrays.
-- `core/services/static-data.service.ts` = mock/static data, still the source for **dashboard, reports, customers, purchases, suppliers, pricing, users, settings (except Taxes)**.
+- `core/services/static-data.service.ts` = mock/static data, still the source for **dashboard, reports, customers, pricing, users, settings (except Taxes)**. (Purchases and suppliers moved to the real API on 2026-11-07; their mock data is gone.)
+- Purchasing routes: `/purchases`, `/purchases/new`, `/purchases/:id`, `/purchases/:id/edit` (all lazy `loadComponent`). Shared styles for the two purchasing screens: `features/purchases/purchasing-shared.scss`.
 - See [[Implementation Status]] for the authoritative per-feature breakdown.
 
 ## Localization (AR/EN)

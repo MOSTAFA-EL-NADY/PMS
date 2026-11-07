@@ -67,10 +67,16 @@ Written by `CreateReturnCommand` in one transaction with `InventoryStock` and `I
 - **LoyaltyTiers** — TierID PK, TenantID FK, Name, RequiredPointsThreshold
 - No `CustomerPurchases` junction — a sale links to at most one customer via nullable `SalesOrders.CustomerID`; purchase history is a query over `SalesOrders` by `CustomerID`.
 
-## 7. Purchasing — ❌ not built
-- **Suppliers** — SupplierID PK, TenantID FK, Name, ContactInfo, IsActive
-- **PurchaseOrders** — POID PK, TenantID FK, SupplierID FK, StoreID FK (destination), OrderDate, ExpectedDate, Status (Draft/Ordered/PartiallyReceived/Received/Closed)
-- **PurchaseOrderLines** — POLineID PK, TenantID FK, POID FK, VariantID FK, QuantityOrdered, **QuantityReceived** (supports partial receipts), CostPerUnitReceived — receipt updates `ProductVariants.CostPrice` + writes `InventoryAuditLog`
+## 7. Purchasing — ✅ built (migration `AddPurchasing`, 2026-11-07)
+- **Suppliers** ✅ — Id, TenantID (FK → Tenants, cascade), Name (200), ContactName (150), Email, Phone, Address, Notes (1000), IsActive. Unique **`(TenantID, lower(Name))`** — raw-SQL expression index `IX_Suppliers_TenantID_LowerName` in the migration (not in the model snapshot, like the trigram indexes); plus `(TenantID, Name)` for the name-sorted list
+- **PurchaseOrders** ✅ — Id, TenantID, PoNumber `bigint` (sequential **per tenant**, unique `(TenantID, PoNumber)`), SupplierId / StoreId (delivery) / CreatedByUserId (composite FKs, Restrict), Status (`PurchaseOrderStatus` int: Draft/Ordered/PartiallyReceived/Received/Closed/Cancelled), OrderedAt, ExpectedDate (`date`), Notes, OrderedTotal / ReceivedTotal `numeric(18,2)` (CHECK ≥ 0), ClosedAt, CloseReason, **xmin** concurrency token. Indexes `(TenantID, CreatedAt DESC)`, `(TenantID, Status, CreatedAt DESC)`, `(TenantID, SupplierId)`, `(TenantID, StoreId)`, `(TenantID, CreatedByUserId)`
+- **PurchaseOrderLines** ✅ — Id, TenantID, PurchaseOrderId (composite FK, Cascade), VariantId (composite FK, Restrict), ProductName / Sku (snapshots), QuantityOrdered (CHECK > 0), QuantityReceived (CHECK 0 ≤ received ≤ ordered), UnitCost `numeric(18,4)` (ordered cost, CHECK ≥ 0). Unique `(TenantID, PurchaseOrderId, VariantId)` — one line per item per order
+- **GoodsReceipts** ✅ — one receiving session: Id (may come from the client — idempotent retries), TenantID, PurchaseOrderId / StoreId / UserId (composite FKs, Restrict), ReceivedAt, Note (500), Total `numeric(18,2)`
+- **GoodsReceiptLines** ✅ — Id, TenantID, GoodsReceiptId (Cascade), PurchaseOrderLineId (Restrict), VariantId, Quantity (CHECK > 0), UnitCost `numeric(18,4)` — **the historical cost record**, LineTotal. Replaces the spec's single `CostPerUnitReceived` on the PO line, which couldn't hold two partial receipts at different costs
+- **PurchaseOrderPayments** ✅ (migration `AddPurchaseOrderPayments`) — Id (may come from the client — idempotent), TenantID, PurchaseOrderId / UserId / RemovedByUserId (composite FKs, Restrict), Amount `numeric(18,2)` (CHECK > 0), PaidOn (`date`), Note (500), RemovedAt. Never deleted: a mistaken payment is *removed* (RemovedAt set) and leaves the paid total. Index `(TenantID, PurchaseOrderId)`
+- **PurchaseOrders.PaidTotal** `numeric(18,2)` (CHECK ≥ 0) — money paid so far, changed by each payment/removal under the order's xmin. "Amount to pay" (order total while receiving, received value once Received/Closed), remaining and payment status are derived, not stored
+- **Tenants.LastPurchaseOrderNumber** `bigint` — PO counter (atomic `UPDATE … RETURNING`, see `ReceiptNumberAllocator.NextPurchaseOrderAsync`)
+- A receipt raises `InventoryStock` at the order's store, writes one `InventoryAuditLog` row per item (`TransactionType = Receipt`, `ReferenceType = GoodsReceipt`) and sets `ProductVariants.CostPrice` to the received cost — all in one transaction
 
 ## Indexing strategy (critical for POS performance)
 | Table | Index | Why |
@@ -87,6 +93,8 @@ Written by `CreateReturnCommand` in one transaction with `InventoryStock` and `I
 | Users | (TenantID, Email) | login lookup |
 | InventoryAuditLog | (TenantID, ReferenceType, ReferenceID) | trace a document's stock impact |
 | Returns | (TenantID, OriginalOrderID) | locate returns against an order |
+| PurchaseOrders | (TenantID, PoNumber) unique, (TenantID, Status, CreatedAt DESC) | PO lookup by number; list by status, newest first |
+| Suppliers | (TenantID, lower(Name)) unique | case-insensitive supplier names |
 
 PostgreSQL uses B-tree indexes by default — there's no SQL-Server-style "clustered index" concept here.
 

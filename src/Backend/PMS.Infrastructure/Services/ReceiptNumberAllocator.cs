@@ -37,6 +37,19 @@ public class ReceiptNumberAllocator : IReceiptNumberAllocator
         return Single(numbers, storeId, tenantId);
     }
 
+    public async Task<long> NextPurchaseOrderAsync(CancellationToken ct = default)
+    {
+        var tenantId = _db.CurrentTenantId;
+        var numbers = await _db.Database.SqlQuery<long>($"""
+            UPDATE "Tenants" SET "LastPurchaseOrderNumber" = "LastPurchaseOrderNumber" + 1
+            WHERE "Id" = {tenantId}
+            RETURNING "LastPurchaseOrderNumber" AS "Value"
+            """).ToListAsync(ct);
+        return numbers.Count == 1
+            ? numbers[0]
+            : throw new InvalidOperationException($"Tenant {tenantId} not found.");
+    }
+
     private static long Single(List<long> numbers, Guid storeId, Guid? tenantId)
         => numbers.Count == 1
             ? numbers[0]

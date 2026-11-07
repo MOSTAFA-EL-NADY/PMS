@@ -442,6 +442,117 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await expect(page.locator('.product-tile:not(.out)', { hasText: product }).first().locator('.tile-stock')).toHaveText('35');
   });
 
+  test('purchasing: an Arabic supplier, a purchase order, a partial receipt raises stock', async () => {
+    const supplier = 'شركة الأقمشة الحديثة';
+    await page.getByRole('link', { name: ar('nav.inventory') }).click();
+    const stockRow = rows(page).filter({ hasText: stockedSku }).filter({ hasText: mainStore });
+    const before = Number((await cell(stockRow, 3).innerText()).trim());
+
+    // Suppliers: client-side validation, then an Arabic supplier; a duplicate name is refused in Arabic.
+    await page.getByRole('link', { name: ar('nav.suppliers') }).click();
+    await page.getByRole('button', { name: ar('suppliers.add') }).click();
+    await modal(page).getByRole('button', { name: ar('common.save'), exact: true }).click();
+    await expect(modal(page).getByRole('alert')).toHaveText(ar('suppliers.form.nameRequired'));
+    await field(modal(page), ar('suppliers.form.name')).fill(supplier);
+    await field(modal(page), ar('suppliers.form.contactName')).fill('سارة أحمد');
+    await field(modal(page), ar('suppliers.form.phone')).fill('+20 100 000 0000');
+    await modal(page).getByRole('button', { name: ar('common.save'), exact: true }).click();
+    await expect(page.locator('.modal-overlay')).toHaveCount(0);
+    await expect(rows(page).filter({ hasText: supplier })).toContainText('سارة أحمد');
+
+    await page.getByRole('button', { name: ar('suppliers.add') }).click();
+    await field(modal(page), ar('suppliers.form.name')).fill(supplier);
+    await modal(page).getByRole('button', { name: ar('common.save'), exact: true }).click();
+    await expect(modal(page).getByRole('alert')).toHaveText(ar('errors.SUPPLIER.NAME_TAKEN', { name: supplier }));
+    await page.locator('.modal-close').click();
+
+    // A purchase order for 10 of the stocked item at 12.50, delivered to the main store.
+    await page.getByRole('link', { name: ar('nav.purchases') }).click();
+    await page.getByRole('link', { name: ar('purchases.new') }).click();
+    await page.getByRole('button', { name: ar('purchases.editor.saveAndOrder') }).click();
+    await expect(page.getByRole('alert')).toHaveText(ar('purchases.editor.errors.supplierRequired'));
+    await field(page, ar('purchases.supplier')).selectOption({ label: supplier });
+    await field(page, ar('purchases.deliverTo')).selectOption({ label: mainStore });
+    await page.getByPlaceholder(ar('purchases.editor.searchItems')).fill(stockedSku);
+    await page.locator('.picker-item').filter({ hasText: stockedSku }).first().click();
+    await page.getByLabel(ar('purchases.editor.quantityOf', { sku: stockedSku })).fill('10');
+    await page.getByLabel(ar('purchases.editor.costOf', { sku: stockedSku })).fill('12.5');
+    await expect(page.locator('.po-totals .grand')).toContainText('125.00');
+    await page.getByRole('button', { name: ar('purchases.editor.saveAndOrder') }).click();
+
+    await expect(page.getByRole('heading', { name: /PO-\d+/ })).toContainText(ar('purchases.status.Ordered'));
+    await expect(page.locator('.facts-card')).toContainText(supplier);
+
+    // Receive 4: more than what's left is refused before it reaches the server.
+    await page.getByRole('button', { name: ar('purchases.detail.receive') }).click();
+    const receive = modal(page);
+    await receive.getByLabel(ar('purchases.editor.quantityOf', { sku: stockedSku })).fill('11');
+    await receive.getByRole('button', { name: ar('purchases.receive.confirm'), exact: true }).click();
+    await expect(receive.getByRole('alert')).toHaveText(ar('purchases.receive.errors.quantity'));
+    await receive.getByLabel(ar('purchases.editor.quantityOf', { sku: stockedSku })).fill('4');
+    await receive.getByRole('button', { name: ar('purchases.receive.confirm'), exact: true }).click();
+    await expect(page.locator('.modal-overlay')).toHaveCount(0);
+
+    await expect(page.getByRole('heading', { name: /PO-\d+/ })).toContainText(ar('purchases.status.PartiallyReceived'));
+    await expect(page.locator('.receipt')).toHaveCount(1);
+    await expect(page.locator('.po-totals .grand')).toContainText('50.00');
+
+    // The list shows it under its status tile; the stock rose by 4.
+    await page.getByRole('complementary').getByRole('link', { name: ar('nav.purchases') }).click();
+    await page.locator('.summary-tile', { hasText: ar('purchases.status.PartiallyReceived') }).click();
+    await expect(rows(page)).toHaveCount(1);
+    await expect(rows(page).first()).toContainText(supplier);
+    await page.getByRole('complementary').getByRole('link', { name: ar('nav.inventory') }).click();
+    await expect(cell(stockRow, 3)).toHaveText(String(before + 4));
+  });
+
+  test('purchasing: pay part of the order, the supplier shows what is owed, pay the rest', async () => {
+    const supplier = 'شركة الأقمشة الحديثة';
+    const sidebar = page.getByRole('complementary');
+
+    // The order from the previous test: 10 × 12.50 = 125.00, 4 received, nothing paid.
+    await sidebar.getByRole('link', { name: ar('nav.purchases') }).click();
+    await rows(page).filter({ hasText: supplier }).first().click();
+    const payCard = page.locator('.pay-card');
+    await expect(payCard).toContainText(ar('purchases.paymentStatus.Unpaid'));
+    await expect(payCard).toContainText('125.00');
+
+    // Pay part: more than what's left is refused in Arabic; then 50 with an Arabic note.
+    await page.getByRole('button', { name: ar('purchases.payment.payPart') }).click();
+    await field(modal(page), ar('purchases.payment.amount')).fill('500');
+    await modal(page).getByRole('button', { name: ar('purchases.payment.confirm'), exact: true }).click();
+    await expect(modal(page).getByRole('alert')).toHaveText(ar('purchases.payment.errors.tooMuch'));
+    await field(modal(page), ar('purchases.payment.amount')).fill('50');
+    await field(modal(page), ar('purchases.notes')).fill('دفعة أولى نقدًا');
+    await modal(page).getByRole('button', { name: ar('purchases.payment.confirm'), exact: true }).click();
+    await expect(page.locator('.modal-overlay')).toHaveCount(0);
+    await expect(payCard).toContainText(ar('purchases.paymentStatus.PartiallyPaid'));
+    await expect(payCard.locator('.pay-value.owed')).toContainText('75.00');
+    await expect(page.locator('.pay-history')).toContainText('دفعة أولى نقدًا');
+
+    // The supplier shows what is owed; its link lists the orders still to pay.
+    await sidebar.getByRole('link', { name: ar('nav.suppliers') }).click();
+    const supplierRow = rows(page).filter({ hasText: supplier });
+    await expect(supplierRow.locator('.owed')).toContainText('75.00');
+    await page.getByLabel(ar('suppliers.owedOnly')).check();
+    await expect(rows(page)).toHaveCount(1);
+    await supplierRow.locator('.owed').click();
+    await expect(rows(page)).toHaveCount(1);
+    await expect(rows(page).first()).toContainText(ar('purchases.paymentStatus.PartiallyPaid'));
+
+    // Pay the rest in one click.
+    await rows(page).first().click();
+    await expect(page.locator('.pay-actions .btn-primary')).toContainText('75.00');
+    await page.locator('.pay-actions .btn-primary').click();
+    await expect(field(modal(page), ar('purchases.payment.amount'))).toHaveValue('75');
+    await modal(page).getByRole('button', { name: ar('purchases.payment.confirm'), exact: true }).click();
+    await expect(payCard).toContainText(ar('purchases.paymentStatus.Paid'));
+    await expect(page.locator('.pay-actions')).toHaveCount(0);
+
+    await sidebar.getByRole('link', { name: ar('nav.suppliers') }).click();
+    await expect(rows(page).filter({ hasText: supplier }).locator('.owed')).toHaveCount(0);
+  });
+
   test('switching to English is saved per user; data stays as entered', async () => {
     await page.getByRole('link', { name: ar('nav.inventory') }).click();
     await page.getByRole('button', { name: ar('language.switchTo', { name: 'English' }) }).click();

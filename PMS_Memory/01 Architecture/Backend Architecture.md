@@ -19,13 +19,15 @@ Controllers, currently:
 - `PosController` — `GET /api/pos/items/scan`, `GET /api/pos/items`, `POST /api/pos/checkout`, `GET /api/pos/orders` (paged sales history), `GET /api/pos/orders/{id}`, `POST /api/pos/orders/{id}/void` — see [[POS & Checkout]]
 - `TaxRateController` — `GET`/`PUT /api/tax-rate/default` (the tenant's single default rate)
 - `ReturnsController` — `POST /api/returns`, `GET /api/returns` (paged), `GET /api/returns/totals`, `GET /api/returns/{id}` — see [[Returns & Refunds]]
-- `Extensions/ClaimsPrincipalExtensions.GetUserId()` — signed-in user id from the JWT (used by Auth, Pos and Returns controllers)
+- `SuppliersController` (`api/suppliers`) — paged list, get, create, update, `PUT /{id}/active` — see [[Purchasing & Suppliers]]
+- `PurchaseOrdersController` (`api/purchase-orders`) — paged list, `/totals`, `/variants` (item picker), get, create/update draft, `/{id}/submit`, `/{id}/cancel`, `/{id}/close`, `/{id}/receipts`
+- `Extensions/ClaimsPrincipalExtensions.GetUserId()` — signed-in user id from the JWT (used by Auth, Pos, Returns and PurchaseOrders controllers)
 - **Explicit transactions:** `IUnitOfWork.ExecuteInTransactionAsync(work)` — real transaction on PostgreSQL (via the execution strategy). Use it for Sales, Returns and Stock Adjustments
 
 Also: `ProgramDiExtensions.cs` (DI wiring), `Middleware/ExceptionHandlingMiddleware.cs` (centralized exception handling → unified `ApiResponse<T>`), `Services/HttpTenantContext.cs` (resolves tenant from the HTTP/JWT context).
 
 ### PMS.Application — CQRS via MediatR
-**One folder per use case** (vertical slices, since 2026-10-30): `Features/<Feature>/<UseCase>/` holds that use case's command/query, handler, validator and any helper only it uses; namespace = folder. Shared code: `Features/<Feature>/Common/`. (Replaced the old `Commands/`/`Queries/` folders and `ProductManagement/{Products,Categories}` split.)
+Feature folders: `Identity`, `InventoryControl`, `Organization`, `ProductManagement`, `SalesAndPos`, `Returns`, **`Purchasing`** (2026-11-07). **One folder per use case** (vertical slices, since 2026-10-30): `Features/<Feature>/<UseCase>/` holds that use case's command/query, handler, validator and any helper only it uses; namespace = folder. Shared code: `Features/<Feature>/Common/`. (Replaced the old `Commands/`/`Queries/` folders and `ProductManagement/{Products,Categories}` split.)
 - `Identity/` — `Login`, `RegisterTenant` (+ `AccountRules`), `UpdateMyPreferences`, `GetCurrentUser`
 - `Organization/` — `CreateStore`, `UpdateStore`, `GetStores`
 - `ProductManagement/` — `CreateCategory`, `DeleteCategory`, `AddAttribute`, `RemoveAttribute`, `GetCategories`, `CreateProduct`, `UpdateProduct`, `DeleteProduct`, `GetProducts`, `GetProductById`, `UploadProductMedia`, `DeleteProductMedia`, `SetPrimaryProductMedia`, `GetProductMedia`; `Common/` (`AttributeKey`, `ProductVariantSynchronizer`, `SaveProductRequestValidator`)

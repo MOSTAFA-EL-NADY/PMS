@@ -19,7 +19,7 @@ status: built
 
 ## Data model
 - `InventoryStock` — one row per (Tenant, Variant, Store); `QuantityOnHand`, `Reserved` (currently always 0 — will be populated once sales reserve stock), `ReorderPoint` (editable from the inventory grid; drives the `low` status)
-- `InventoryAuditLog` — immutable log; `TransactionType` enum defines Sale/Return/Receipt/Adjustment/Transfer, but **only Adjustment and Transfer entries are actually produced today** — Sale/Return/Receipt entries wait on [[POS & Checkout]], [[Returns & Refunds]], and [[Purchasing & Suppliers]] respectively
+- `InventoryAuditLog` — immutable log; `TransactionType` enum defines Sale/Return/Receipt/Adjustment/Transfer/Void. **Every type is produced now**: Adjustment, Transfer, Sale (checkout), Void, Return ([[Returns & Refunds]]) and **Receipt** (goods received against a purchase order, `ReferenceType = GoodsReceipt` — [[Purchasing & Suppliers]], 2026-11-07)
 - `StockTransfers` + `StockTransferLines` — header/line for moving stock between stores
 
 ## Spec features not yet built

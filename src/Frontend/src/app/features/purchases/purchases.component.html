@@ -5,52 +5,106 @@
       <div class="breadcrumb"><span>{{ t('nav.groups.operations') }}</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>{{ t('nav.purchases') }}</span></div>
       <h1 class="page-title">{{ t('purchases.title') }}</h1>
     </div>
-    <button class="btn-primary">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    <a class="btn-primary" routerLink="/purchases/new">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       {{ t('purchases.new') }}
-    </button>
+    </a>
   </div>
 
-  <!-- Summary KPIs -->
-  <div class="po-summary">
-    @for (s of summary; track s.status) {
-      <div class="summary-tile">
-        <div class="summary-num">{{ s.count | appNumber }}</div>
-        <span class="badge" [class]="statusClass(s.status)">{{ t('purchases.status.' + s.status) }}</span>
-      </div>
+  <!-- One tile per status; a tile is also the status filter. -->
+  <div class="po-summary" role="toolbar" [attr.aria-label]="t('common.status')">
+    @for (s of statuses; track s) {
+      <button type="button" class="summary-tile" [class.active]="status() === s" [attr.aria-pressed]="status() === s" (click)="setStatus(s)">
+        <span class="summary-num">{{ totalOf(totals(), s) | appNumber }}</span>
+        <span class="badge" [class]="badge[s]">{{ t('purchases.status.' + s) }}</span>
+      </button>
     }
   </div>
 
-  <!-- Filters -->
-  <div style="display:flex;gap:12px;align-items:center;margin-bottom:24px;flex-wrap:wrap">
-    <div class="search-bar" style="flex:1;max-width:320px;height:40px">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-      <input [(ngModel)]="searchQuery" [placeholder]="t('purchases.searchPlaceholder')">
-    </div>
-    <div class="status-tabs">
-      @for (s of statuses; track s) {
-        <button class="status-tab" [class.active]="statusFilter===s" (click)="statusFilter=s">{{ s === 'All' ? t('common.all') : t('purchases.status.' + s) }}</button>
-      }
-    </div>
+  <div class="filters">
+    <input type="search" class="form-input search" [(ngModel)]="search" (ngModelChange)="reload()"
+           [placeholder]="t('purchases.searchPlaceholder')" [attr.aria-label]="t('purchases.searchPlaceholder')">
+    <select class="form-select" [(ngModel)]="supplierId" (ngModelChange)="reload()" [attr.aria-label]="t('purchases.supplier')">
+      <option value="">{{ t('purchases.allSuppliers') }}</option>
+      @for (s of suppliers(); track s.id) { <option [value]="s.id">{{ s.name }}</option> }
+    </select>
+    @if (stores().length > 1) {
+      <select class="form-select" [(ngModel)]="storeId" (ngModelChange)="reload()" [attr.aria-label]="t('pos.store')">
+        <option value="">{{ t('sales.history.allStores') }}</option>
+        @for (s of stores(); track s.id) { <option [value]="s.id">{{ s.name }}</option> }
+      </select>
+    }
+    <select class="form-select" [(ngModel)]="payment" (ngModelChange)="reload()" [attr.aria-label]="t('purchases.payment.filter')">
+      <option value="">{{ t('purchases.payment.allPayments') }}</option>
+      <option value="owed">{{ t('purchases.payment.owedOnly') }}</option>
+      @for (p of paymentStatuses; track p) { <option [value]="p">{{ t('purchases.paymentStatus.' + p) }}</option> }
+    </select>
+    @if (status(); as s) {
+      <button type="button" class="btn-ghost clear-status" (click)="setStatus(null)">
+        {{ t('purchases.clearStatus', { status: t('purchases.status.' + s) }) }}
+      </button>
+    }
   </div>
 
   <div class="card">
-    <table class="data-table">
-      <thead><tr><th>{{ t('purchases.poNumber') }}</th><th>{{ t('purchases.supplier') }}</th><th>{{ t('purchases.orderDate') }}</th><th>{{ t('purchases.expected') }}</th><th>{{ t('fields.items') }}</th><th>{{ t('common.total') }}</th><th>{{ t('common.status') }}</th></tr></thead>
-      <tbody>
-        @for (po of filtered; track po.id) {
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
           <tr>
-            <td style="font-weight:600">{{po.id}}</td>
-            <td>{{po.supplier}}</td>
-            <td class="td-muted">{{ po.orderDate | appDate }}</td>
-            <td class="td-muted">{{ po.expectedDate | appDate }}</td>
-            <td>{{ po.items | appNumber }}</td>
-            <td style="font-weight:600">{{ po.total | money }}</td>
-            <td><span class="badge" [class]="statusClass(po.status)"><span class="badge-dot"></span>{{ t('purchases.status.' + po.status) }}</span></td>
+            <th>{{ t('purchases.poNumber') }}</th>
+            <th>{{ t('purchases.supplier') }}</th>
+            <th>{{ t('purchases.deliverTo') }}</th>
+            <th>{{ t('purchases.created') }}</th>
+            <th>{{ t('purchases.expected') }}</th>
+            <th class="num">{{ t('fields.items') }}</th>
+            <th class="num">{{ t('common.total') }}</th>
+            <th class="num">{{ t('purchases.payment.paid') }}</th>
+            <th class="num">{{ t('purchases.payment.remaining') }}</th>
+            <th>{{ t('common.status') }}</th>
+            <th>{{ t('purchases.payment.title') }}</th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (po of orders(); track po.id) {
+            <tr class="po-row" (click)="open(po)">
+              <td class="mono" dir="ltr"><a [routerLink]="['/purchases', po.id]" (click)="$event.stopPropagation()">{{ t('purchases.number', { number: po.number }) }}</a></td>
+              <td class="data">{{ po.supplier }}</td>
+              <td class="data td-muted">{{ po.store }}</td>
+              <td class="td-muted">{{ po.createdAt | appDate }}</td>
+              <td class="td-muted">{{ po.expectedDate ? (localDate(po.expectedDate) | appDate) : '—' }}</td>
+              <td class="num">{{ po.unitCount | appNumber }}</td>
+              <td class="num strong">{{ po.orderedTotal | money }}</td>
+              <td class="num">{{ po.paymentStatus ? (po.paidTotal | money) : '—' }}</td>
+              <td class="num" [class.owed]="po.paymentStatus && po.remaining > 0">{{ po.paymentStatus ? (po.remaining | money) : '—' }}</td>
+              <td><span class="badge" [class]="badge[po.status]"><span class="badge-dot"></span>{{ t('purchases.status.' + po.status) }}</span></td>
+              <td>
+                @if (po.paymentStatus; as ps) { <span class="badge" [class]="paymentBadge[ps]">{{ t('purchases.paymentStatus.' + ps) }}</span> } @else { <span class="td-muted">—</span> }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (loading() && !orders().length) {
+      <div class="empty-state">{{ t('common.loading') }}</div>
+    } @else if (error()) {
+      <div class="empty-state" style="color:var(--color-error)">{{ error() }}</div>
+    } @else if (!orders().length) {
+      <div class="empty-state">{{ t('purchases.empty') }}</div>
+    }
+    @if (totalCount() > orders().length) {
+      <div class="pager">
+        <button type="button" class="btn-ghost" (click)="goToPage(page() - 1)" [disabled]="page() <= 1">
+          <svg class="flip-rtl" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+          {{ t('sales.history.previous') }}
+        </button>
+        <span class="td-muted">{{ t('purchases.pageOf', { page: (page() | appNumber), pages: (pageCount() | appNumber), total: (totalCount() | appNumber) }) }}</span>
+        <button type="button" class="btn-ghost" (click)="goToPage(page() + 1)" [disabled]="page() >= pageCount()">
+          {{ t('sales.history.next') }}
+          <svg class="flip-rtl" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+    }
   </div>
 </div>
 </ng-container>

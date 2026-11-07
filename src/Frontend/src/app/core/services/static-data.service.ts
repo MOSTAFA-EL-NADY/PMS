@@ -38,16 +38,6 @@ export interface SalesOrder {
   total: number; status: 'Completed' | 'Pending' | 'Returned'; paymentMethod: PaymentMethod;
 }
 
-export interface PurchaseOrder {
-  id: string; supplier: string; orderDate: string; expectedDate: string;
-  items: number; total: number; status: 'Pending' | 'Ordered' | 'Received' | 'Partial';
-}
-
-export interface Supplier {
-  id: number; name: string; contact: string; email: string; phone: string;
-  category: string; totalOrders: number; totalSpent: number; rating: number; status: 'Active' | 'Inactive';
-}
-
 export interface Promotion {
   id: number; name: string; type: 'percentage' | 'fixed' | 'buyXGetY' | 'bundle';
   value: number; startDate: string; endDate: string;
@@ -177,24 +167,6 @@ export class StaticDataService {
     { id:'#POS-0416', at:'2026-03-01T13:12:00', customer:null,            items:1, total:45.00,  status:'Completed', paymentMethod:'cash' },
     { id:'#POS-0415', at:'2026-03-01T12:55:00', customer:'Ava Martinez',  items:2, total:175.00, status:'Completed', paymentMethod:'card' },
     { id:'#POS-0414', at:'2026-03-01T12:30:00', customer:null,            items:3, total:98.50,  status:'Returned',  paymentMethod:'cash' },
-  ];
-
-  readonly purchaseOrders: PurchaseOrder[] = [
-    { id:'PO-2024001', supplier:'FashionSource Co.',    orderDate:'2026-02-20', expectedDate:'2026-03-05', items:8,  total:4200,  status:'Ordered'  },
-    { id:'PO-2024002', supplier:'Urban Style Ltd.',     orderDate:'2026-02-18', expectedDate:'2026-03-01', items:5,  total:2800,  status:'Partial'  },
-    { id:'PO-2024003', supplier:'Textile World Inc.',   orderDate:'2026-02-15', expectedDate:'2026-02-28', items:12, total:6500,  status:'Received' },
-    { id:'PO-2024004', supplier:'Premium Fabrics Co.',  orderDate:'2026-02-25', expectedDate:'2026-03-10', items:6,  total:3100,  status:'Pending'  },
-    { id:'PO-2024005', supplier:'Global Fashion Hub',   orderDate:'2026-02-22', expectedDate:'2026-03-08', items:10, total:5200,  status:'Ordered'  },
-    { id:'PO-2024006', supplier:'TrendSetters Supply',  orderDate:'2026-01-30', expectedDate:'2026-02-20', items:15, total:7800,  status:'Received' },
-  ];
-
-  readonly suppliers: Supplier[] = [
-    { id:1, name:'FashionSource Co.',   contact:'John Miller',   email:'jmiller@fashionsource.com',   phone:'+1 555-1001', category:'Apparel',     totalOrders:24, totalSpent:128000, rating:4.8, status:'Active'   },
-    { id:2, name:'Urban Style Ltd.',    contact:'Lisa Wang',     email:'lwang@urbanstyle.com',         phone:'+1 555-1002', category:'Casual Wear', totalOrders:18, totalSpent:95000,  rating:4.5, status:'Active'   },
-    { id:3, name:'Textile World Inc.',  contact:'David Park',    email:'dpark@textileworld.com',       phone:'+1 555-1003', category:'Fabrics',     totalOrders:32, totalSpent:185000, rating:4.9, status:'Active'   },
-    { id:4, name:'Premium Fabrics Co.', contact:'Susan Lee',     email:'slee@premiumfabrics.com',      phone:'+1 555-1004', category:'Accessories', totalOrders:12, totalSpent:62000,  rating:4.2, status:'Active'   },
-    { id:5, name:'Global Fashion Hub',  contact:'Robert Kim',    email:'rkim@globalfashion.com',       phone:'+1 555-1005', category:'All-Season',  totalOrders:9,  totalSpent:48000,  rating:3.9, status:'Inactive' },
-    { id:6, name:'TrendSetters Supply', contact:'Amanda Torres', email:'atorres@trendsetters.com',     phone:'+1 555-1006', category:'Footwear',    totalOrders:21, totalSpent:112000, rating:4.6, status:'Active'   },
   ];
 
   readonly promotions: Promotion[] = [

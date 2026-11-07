@@ -5,49 +5,150 @@
       <div class="breadcrumb"><span>{{ t('nav.groups.operations') }}</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>{{ t('nav.suppliers') }}</span></div>
       <h1 class="page-title">{{ t('nav.suppliers') }}</h1>
     </div>
-    <button class="btn-primary">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    <button type="button" class="btn-primary" (click)="openAdd()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       {{ t('suppliers.add') }}
     </button>
   </div>
 
-  <div style="display:flex;gap:12px;align-items:center;margin-bottom:24px;flex-wrap:wrap">
-    <div class="search-bar" style="flex:1;max-width:320px;height:40px">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-      <input [(ngModel)]="searchQuery" [placeholder]="t('suppliers.searchPlaceholder')">
+  <div class="filters">
+    <input type="search" class="form-input search" [(ngModel)]="search" (ngModelChange)="reload()"
+           [placeholder]="t('suppliers.searchPlaceholder')" [attr.aria-label]="t('suppliers.searchPlaceholder')">
+    <div class="status-tabs" role="toolbar" [attr.aria-label]="t('common.status')">
+      @for (s of statuses; track s) {
+        <button type="button" class="status-tab" [class.active]="status===s" [attr.aria-pressed]="status===s" (click)="setStatus(s)">
+          {{ t(s === 'all' ? 'common.all' : 'common.' + s) }}
+        </button>
+      }
     </div>
-    <select class="form-select" [(ngModel)]="statusFilter" style="width:140px">
-      <option value="All">{{ t('common.all') }}</option><option value="Active">{{ t('common.active') }}</option><option value="Inactive">{{ t('common.inactive') }}</option>
-    </select>
+    <label class="owed-toggle">
+      <input type="checkbox" [(ngModel)]="owedOnly" (ngModelChange)="reload()">
+      {{ t('suppliers.owedOnly') }}
+    </label>
   </div>
 
   <div class="card">
-    <table class="data-table">
-      <thead><tr><th>{{ t('purchases.supplier') }}</th><th>{{ t('suppliers.contact') }}</th><th>{{ t('fields.category') }}</th><th>{{ t('customers.orders') }}</th><th>{{ t('suppliers.totalSpent') }}</th><th>{{ t('suppliers.rating') }}</th><th>{{ t('common.status') }}</th></tr></thead>
-      <tbody>
-        @for (s of filtered; track s.id) {
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
           <tr>
-            <td>
-              <div style="font-weight:500">{{s.name}}</div>
-              <div style="font-size:11px;color:var(--text-muted)">{{s.email}}</div>
-            </td>
-            <td><div>{{s.contact}}</div><div style="font-size:11px;color:var(--text-muted)" dir="ltr">{{s.phone}}</div></td>
-            <td>{{s.category}}</td>
-            <td style="font-weight:500">{{ s.totalOrders | appNumber }}</td>
-            <td style="font-weight:600">{{ s.totalSpent | money }}</td>
-            <td>
-              <div class="stars" [attr.aria-label]="t('suppliers.ratingOf', { rating: (s.rating | appNumber:1) })">
-                @for (filled of stars(s.rating); track $index) {
-                  <span [class]="filled?'star-filled':'star-empty'" aria-hidden="true">★</span>
-                }
-                <span style="font-size:12px;color:var(--text-muted);margin-inline-start:4px">{{ s.rating | appNumber:1 }}</span>
-              </div>
-            </td>
-            <td><span class="badge" [class]="s.status==='Active'?'badge-success':'badge-error'">{{ t(s.status === 'Active' ? 'common.active' : 'common.inactive') }}</span></td>
+            <th>{{ t('purchases.supplier') }}</th>
+            <th>{{ t('suppliers.contact') }}</th>
+            <th class="num">{{ t('suppliers.orders') }}</th>
+            <th class="num">{{ t('suppliers.received') }}</th>
+            <th class="num">{{ t('suppliers.owed') }}</th>
+            <th>{{ t('common.status') }}</th>
+            <th><span class="visually-hidden">{{ t('common.actions') }}</span></th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (s of suppliers(); track s.id) {
+            <tr>
+              <td>
+                <div class="data strong">{{ s.name }}</div>
+                @if (s.email) { <div class="td-muted" dir="ltr">{{ s.email }}</div> }
+              </td>
+              <td>
+                <div class="data">{{ s.contactName || '—' }}</div>
+                @if (s.phone) { <div class="td-muted" dir="ltr">{{ s.phone }}</div> }
+              </td>
+              <td class="num">{{ s.orderCount | appNumber }}</td>
+              <td class="num strong">{{ s.receivedTotal | money }}</td>
+              <td class="num">
+                @if (s.owed > 0) {
+                  <a class="owed" [routerLink]="['/purchases']" [queryParams]="{ supplierId: s.id, owedOnly: true }"
+                     [attr.aria-label]="t('suppliers.owedLink', { supplier: s.name })">{{ s.owed | money }}</a>
+                } @else if (s.owed < 0) {
+                  <span class="credit" [attr.title]="t('suppliers.creditHint')">{{ t('suppliers.credit', { amount: (-s.owed | money) }) }}</span>
+                } @else {
+                  <span class="td-muted">{{ s.owed | money }}</span>
+                }
+              </td>
+              <td>
+                <span class="badge" [class]="s.isActive ? 'badge-success' : 'badge-error'">
+                  <span class="badge-dot"></span>{{ t(s.isActive ? 'common.active' : 'common.inactive') }}
+                </span>
+              </td>
+              <td>
+                <div class="action-btns">
+                  <button type="button" class="btn-ghost row-btn" (click)="openEdit(s)">{{ t('common.edit') }}</button>
+                  <button type="button" class="btn-ghost row-btn" (click)="toggleActive(s)" [disabled]="toggling() === s.id">
+                    {{ t(s.isActive ? 'suppliers.deactivate' : 'suppliers.activate') }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (loading() && !suppliers().length) {
+      <div class="empty-state">{{ t('common.loading') }}</div>
+    } @else if (error()) {
+      <div class="empty-state" style="color:var(--color-error)">{{ error() }}</div>
+    } @else if (!suppliers().length) {
+      <div class="empty-state">{{ t('suppliers.empty') }}</div>
+    }
+    @if (totalCount() > suppliers().length) {
+      <div class="pager">
+        <button type="button" class="btn-ghost" (click)="goToPage(page() - 1)" [disabled]="page() <= 1">
+          <svg class="flip-rtl" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+          {{ t('sales.history.previous') }}
+        </button>
+        <span class="td-muted">{{ t('suppliers.pageOf', { page: (page() | appNumber), pages: (pageCount() | appNumber), total: (totalCount() | appNumber) }) }}</span>
+        <button type="button" class="btn-ghost" (click)="goToPage(page() + 1)" [disabled]="page() >= pageCount()">
+          {{ t('sales.history.next') }}
+          <svg class="flip-rtl" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+    }
   </div>
 </div>
+
+@if (editing) {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeModal() : null">
+    <form class="modal-panel" role="dialog" aria-modal="true" [attr.aria-label]="t(editing.id ? 'suppliers.form.editTitle' : 'suppliers.form.addTitle')"
+          novalidate (ngSubmit)="save()">
+      <div class="modal-header">
+        <div class="modal-title">{{ t(editing.id ? 'suppliers.form.editTitle' : 'suppliers.form.addTitle') }}</div>
+        <button type="button" class="modal-close" (click)="closeModal()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="sup-name">{{ t('suppliers.form.name') }}</label>
+          <input id="sup-name" name="name" class="form-input" [(ngModel)]="editing.name" [maxlength]="lengths.supplierName"
+                 [placeholder]="t('suppliers.form.namePlaceholder')" autocomplete="off">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="sup-contact">{{ t('suppliers.form.contactName') }}</label>
+            <input id="sup-contact" name="contactName" class="form-input" [(ngModel)]="editing.contactName" [maxlength]="lengths.contactName" [placeholder]="t('common.optional')">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="sup-phone">{{ t('suppliers.form.phone') }}</label>
+            <input id="sup-phone" name="phone" type="tel" dir="ltr" class="form-input" [(ngModel)]="editing.phone" [maxlength]="lengths.phone" [placeholder]="t('common.optional')">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="sup-email">{{ t('suppliers.form.email') }}</label>
+          <input id="sup-email" name="email" type="email" dir="ltr" class="form-input" [(ngModel)]="editing.email" [maxlength]="lengths.email" [placeholder]="t('common.optional')">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="sup-address">{{ t('suppliers.form.address') }}</label>
+          <input id="sup-address" name="address" class="form-input" [(ngModel)]="editing.address" [maxlength]="lengths.address" [placeholder]="t('common.optional')">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="sup-notes">{{ t('suppliers.form.notes') }}</label>
+          <textarea id="sup-notes" name="notes" class="form-input" rows="3" [(ngModel)]="editing.notes" [maxlength]="lengths.supplierNotes"
+                    [placeholder]="t('suppliers.form.notesPlaceholder')"></textarea>
+        </div>
+        @if (modalError()) { <div class="error-msg" role="alert" style="color:var(--color-error)">{{ modalError() }}</div> }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="closeModal()">{{ t('common.cancel') }}</button>
+        <button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? t('common.saving') : t('common.save') }}</button>
+      </div>
+    </form>
+  </div>
+}
 </ng-container>

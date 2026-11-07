@@ -14,6 +14,11 @@ public class Tenant : AuditableEntity
     public string? ContactEmail { get; set; }
     public string? ContactPhone { get; set; }
     public bool IsActive { get; set; } = true;
+    /// <summary>
+    /// Last purchase order number issued. Incremented atomically (UPDATE … RETURNING) inside the
+    /// order's transaction, so PO numbers are sequential per tenant and never repeat.
+    /// </summary>
+    public long LastPurchaseOrderNumber { get; set; }
 
     public ICollection<Store> Stores { get; set; } = new List<Store>();
 }
