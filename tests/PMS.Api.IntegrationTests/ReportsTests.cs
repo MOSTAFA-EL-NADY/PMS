@@ -121,7 +121,7 @@ public class ReportsTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(275.00m, c.AverageSale);              // 549.99 / 2, rounded half away from zero
         Assert.Equal(160.00m, c.CostOfGoods);              // 3 × 60 + 40 − 60 returned
         Assert.Equal(239.99m, c.GrossProfit);
-        Assert.Equal(60.00m, c.MarginPercent);
+        Assert.Equal(59.9990m, c.MarginPercent);          // 239.99 / 399.99, four decimals (the UI shows 60.0 %)
         Assert.False(summary.HasEstimatedCost);
 
         Assert.Equal(0, summary.Previous.SaleCount);

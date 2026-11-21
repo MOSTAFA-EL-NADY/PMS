@@ -4,8 +4,12 @@ namespace PMS.Application.Features.Reporting.Common;
 
 public static class ReportMath
 {
-    /// <summary>Percent kept for margins (one decimal is what the UI shows; two keep sums honest).</summary>
-    public const int PercentScale = 2;
+    /// <summary>
+    /// Decimals kept on percentages. The UI rounds again for display (one decimal), so this keeps
+    /// enough precision that it is the only rounding that shows: with 2 decimals, 49.545 % became
+    /// 49.55 and then "49.6 %" instead of 49.5 %.
+    /// </summary>
+    public const int PercentScale = 4;
 
     /// <summary>Gross profit as a percent of net sales; null when there are no net sales to divide by.</summary>
     public static decimal? MarginPercent(decimal grossProfit, decimal netSales)

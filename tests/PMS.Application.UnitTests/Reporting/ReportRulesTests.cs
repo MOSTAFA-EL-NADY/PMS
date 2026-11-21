@@ -19,9 +19,10 @@ public class ReportRulesTests
     }
 
     [Theory]
-    [InlineData(239.99, 399.99, 60.00)]
+    [InlineData(239.99, 399.99, 59.9990)]
     [InlineData(-10, 100, -10.00)]
-    [InlineData(1, 3, 33.33)]
+    [InlineData(1, 3, 33.3333)]
+    [InlineData(49.545206, 100, 49.5452)]   // one rounding only: shown as 49.5 %, not 49.6 %
     public void MarginPercent_IsProfitOverNetSales(decimal profit, decimal netSales, decimal expected)
         => Assert.Equal(expected, ReportMath.MarginPercent(profit, netSales));
 
