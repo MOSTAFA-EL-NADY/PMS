@@ -29,4 +29,7 @@ public static class Paging
 
     /// <summary>The POS product grid shows more tiles per page than a table shows rows.</summary>
     public const int PosGridPageSize = 60;
+
+    /// <summary>Rows per page of a report table (products, categories, stores, stock).</summary>
+    public const int ReportPageSize = 25;
 }

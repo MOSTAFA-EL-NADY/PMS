@@ -13,7 +13,7 @@ const INTL_LOCALES: Record<AppLanguage, string> = {
   ar: 'ar-EG-u-nu-latn',
 };
 
-export type DateStyle = 'date' | 'dateTime' | 'time';
+export type DateStyle = 'date' | 'dateTime' | 'time' | 'dayMonth';
 
 // Explicit fields rather than `dateStyle: 'medium'`: in ar-EG that style is all-numeric
 // (03/10/2026), which reads ambiguously as day/month vs month/day. A month name never does.
@@ -21,6 +21,8 @@ const DATE_OPTIONS: Record<DateStyle, Intl.DateTimeFormatOptions> = {
   date: { day: 'numeric', month: 'short', year: 'numeric' },
   dateTime: { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' },
   time: { hour: 'numeric', minute: '2-digit' },
+  /** Chart axis labels ("21 Nov"). */
+  dayMonth: { day: 'numeric', month: 'short' },
 };
 
 /**

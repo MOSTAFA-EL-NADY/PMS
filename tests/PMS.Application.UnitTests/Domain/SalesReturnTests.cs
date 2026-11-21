@@ -16,7 +16,7 @@ public class SalesReturnTests
     private static SalesOrder Sale(DateTime? at = null)
     {
         var order = new SalesOrder { TransactionDateTime = at ?? Now, Status = OrderStatus.Completed };
-        order.AddLine(Guid.NewGuid(), "تيشيرت", "TEE-S", 3, 10m, null, 14m);
+        order.AddLine(Guid.NewGuid(), "تيشيرت", "TEE-S", 3, 10m, null, 14m, unitCost: 0m);
         return order;
     }
 
@@ -46,7 +46,7 @@ public class SalesReturnTests
     {
         // 1 × 10.00 + 1 × 0.01 can't hide drift, so use 3 units at 3.33 + 14% = 11.39 (3.7966… a unit).
         var order = new SalesOrder { TransactionDateTime = Now, Status = OrderStatus.Completed };
-        order.AddLine(Guid.NewGuid(), "Pen", "PEN", 3, 3.33m, null, 14m);
+        order.AddLine(Guid.NewGuid(), "Pen", "PEN", 3, 3.33m, null, 14m, unitCost: 0m);
         var lineTotal = order.Lines.Single().LineTotal;
 
         var refunds = Enumerable.Range(0, 3).Select(_ => Return(order, 1).RefundTotal).ToList();

@@ -45,7 +45,7 @@ Canonical source: `docs/product_management_schema.md`. This note restates it by 
 
 ## 4. Sales & POS — ✅ tables built and written by checkout (`AddSalesAndPos`, `AddDefaultTaxRate`)
 - **SalesOrders** ✅ — Id (Guid), TenantID, StoreId (composite FK), CashierUserId (composite FK → Users), CustomerId (nullable, **no FK until CRM**), **ReceiptNumber `bigint` (sequential per store, unique `(TenantID, StoreId, ReceiptNumber)`)**, TransactionDateTime (device time for offline sales), **SyncedAt (nullable — set only for offline sales)**, SubTotal, DiscountTotal, TaxTotal, TotalAmount (`numeric(18,2)`), Status (`OrderStatus`: Completed/PendingSync/Returned/PartiallyReturned/Voided), **VoidedAt, VoidedByUserId (composite FK → Users, nullable), VoidReason `varchar(200)`**, **`xmin` concurrency token** (two tills voiding the same sale → one 409, stock never restored twice) — **no payment method on the header**, see Payments. Indexes (TenantID, TransactionDateTime/StoreId/CustomerId/VoidedByUserId)
-- **SalesOrderLines** ✅ — Id, TenantID, OrderId (cascade), VariantId (restrict), **snapshots** ProductName/Sku/TaxRatePercent, Quantity, UnitPrice `(18,4)`, LineDiscount, TaxRateId (nullable composite FK), TaxAmount, LineTotal
+- **SalesOrderLines** ✅ — Id, TenantID, OrderId (cascade), VariantId (restrict), **snapshots** ProductName/Sku/TaxRatePercent, Quantity, UnitPrice `(18,4)`, LineDiscount, TaxRateId (nullable composite FK), TaxAmount, LineTotal, **UnitCost `(18,4)`** (cost price at the time of sale — snapshot for margins) and **IsCostEstimated** (true for lines back-filled by migration `SalesLineUnitCost`, 2026-11-21, from the then cost price)
 - **Payments** ✅ — Id, TenantID, OrderId (cascade), **Method** (`PaymentMethod` enum: Cash/Card/Wallet), Amount, TenderedAmount (cash), Reference, PaidAt — **multiple payments per order** (split tender); the sole place payment method is recorded
 - ~~PaymentMethods~~ — **not built by decision (2026-10-03)**: payment method is a fixed code enum, not a table
 - **TaxRates** ✅ — Id, TenantID, Name (data, unique per tenant), RatePercent `(7,4)`, IsActive, **IsDefault** (filtered unique index: one default per tenant — the rate checkout applies). Managed via `/api/tax-rate/default`
@@ -60,6 +60,10 @@ Written by `CheckoutCommand` in one transaction together with `InventoryStock` a
 - **SalesOrders.RefundedTotal** `numeric(18,2)` — money refunded so far; changed by every return, so the order's `xmin` serializes returns against one sale. **Stores.LastReturnNumber** `bigint` — return counter (same atomic `UPDATE … RETURNING` as receipts)
 
 Written by `CreateReturnCommand` in one transaction with `InventoryStock` and `InventoryAuditLog` (`Return` rows, `ReferenceType = SalesReturn`) for restocked lines. See [[Returns & Refunds]].
+
+## 5b. Expenses — ✅ built (migration `AddExpenses`, 2026-11-21)
+- **Expenses** ✅ — Id, TenantID, Date (`date`), Amount `numeric(18,2)` (CHECK > 0), Category `varchar(100)` (user text), StoreId (nullable composite FK; null = business-wide), Note `varchar(500)`, RecurringExpenseId (nullable composite FK, Restrict). Indexes `(TenantID, Date DESC)`, `(TenantID, StoreId)`, unique filtered `(TenantID, RecurringExpenseId, Date)` — one expense per due date
+- **RecurringExpenses** ✅ — Id, TenantID, Category, Amount (CHECK > 0), StoreId?, Note, Frequency (`ExpenseFrequency` int: Weekly/Monthly/Quarterly/Yearly), StartDate, EndDate? (CHECK ≥ StartDate), IsActive, LastGeneratedOn? — see [[Expenses]]
 
 ## 6. CRM — ❌ not built
 - **Customers** — CustomerID PK, TenantID FK, FirstName, LastName, Email, Phone, DateJoined, LoyaltyTierID FK nullable, CurrentLoyaltyPoints (cached balance)

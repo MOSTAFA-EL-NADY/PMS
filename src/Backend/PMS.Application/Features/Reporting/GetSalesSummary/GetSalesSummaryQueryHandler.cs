@@ -1,0 +1,75 @@
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using PMS.Application.Common.Interfaces;
+using PMS.Application.Features.Reporting.Common;
+using PMS.Application.Features.SalesAndPos.Common;
+using PMS.Domain.Entities;
+using PMS.Domain.Enums;
+using PMS.SharedKernel.Dtos;
+
+namespace PMS.Application.Features.Reporting.GetSalesSummary;
+
+public class GetSalesSummaryQueryHandler : IRequestHandler<GetSalesSummaryQuery, SalesSummaryDto>
+{
+    private readonly IGenericRepository<SalesOrder> _orders;
+    private readonly IGenericRepository<SalesOrderLine> _orderLines;
+    private readonly IGenericRepository<Payment> _payments;
+    private readonly IGenericRepository<SalesReturn> _returns;
+    private readonly IGenericRepository<SalesReturnLine> _returnLines;
+
+    public GetSalesSummaryQueryHandler(
+        IGenericRepository<SalesOrder> orders, IGenericRepository<SalesOrderLine> orderLines,
+        IGenericRepository<Payment> payments, IGenericRepository<SalesReturn> returns,
+        IGenericRepository<SalesReturnLine> returnLines)
+    {
+        _orders = orders; _orderLines = orderLines; _payments = payments; _returns = returns; _returnLines = returnLines;
+    }
+
+    public async Task<SalesSummaryDto> Handle(GetSalesSummaryQuery request, CancellationToken ct)
+    {
+        var from = ReportMath.AsUtc(request.From);
+        var to = ReportMath.AsUtc(request.To);
+        var (prevFrom, prevTo) = ReportMath.PreviousPeriod(from, to);
+
+        var repos = new SalesRepositories(_orders, _orderLines, _returns, _returnLines);
+        var (current, estimated) = await repos.ComputeAsync(from, to, request.StoreId, ct);
+        var (previous, _) = await repos.ComputeAsync(prevFrom, prevTo, request.StoreId, ct);
+
+        return new SalesSummaryDto
+        {
+            From = from,
+            To = to,
+            Current = current,
+            Previous = previous,
+            PaymentMix = await PaymentMixAsync(from, to, request.StoreId, ct),
+            HasEstimatedCost = estimated
+        };
+    }
+
+    private async Task<List<PaymentMixDto>> PaymentMixAsync(DateTime from, DateTime to, Guid? storeId, CancellationToken ct)
+    {
+        var soldOrders = _orders.Query().Sold(from, to, storeId).Select(o => o.Id);
+        var received = await _payments.Query()
+            .Where(p => soldOrders.Contains(p.OrderId))
+            .GroupBy(p => p.Method)
+            .Select(g => new { Method = g.Key, Amount = g.Sum(p => p.Amount) })
+            .ToDictionaryAsync(x => x.Method, x => x.Amount, ct);
+        var refunded = await _returns.Query().Returned(from, to, storeId)
+            .GroupBy(r => r.RefundMethod)
+            .Select(g => new { Method = g.Key, Amount = g.Sum(r => r.RefundTotal) })
+            .ToDictionaryAsync(x => x.Method, x => x.Amount, ct);
+
+        return Enum.GetValues<PaymentMethod>().Select(method =>
+        {
+            var inAmount = received.GetValueOrDefault(method);
+            var outAmount = refunded.GetValueOrDefault(method);
+            return new PaymentMixDto
+            {
+                Method = PaymentMethodCodes.ToCode(method),
+                Received = inAmount,
+                Refunded = outAmount,
+                Net = inAmount - outAmount
+            };
+        }).ToList();
+    }
+}

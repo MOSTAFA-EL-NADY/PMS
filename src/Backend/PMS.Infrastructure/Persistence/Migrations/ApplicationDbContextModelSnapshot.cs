@@ -57,6 +57,60 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.ToTable("Categories", (string)null);
                 });
 
+            modelBuilder.Entity("PMS.Domain.Entities.Expense", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid?>("RecurringExpenseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantID")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantID", "Date")
+                        .IsDescending(false, true);
+
+                    b.HasIndex("TenantID", "StoreId");
+
+                    b.HasIndex("TenantID", "RecurringExpenseId", "Date")
+                        .IsUnique()
+                        .HasFilter("\"RecurringExpenseId\" IS NOT NULL");
+
+                    b.ToTable("Expenses", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Expenses_Amount", "\"Amount\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("PMS.Domain.Entities.GoodsReceipt", b =>
                 {
                     b.Property<Guid>("Id")
@@ -726,6 +780,66 @@ namespace PMS.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("PMS.Domain.Entities.RecurringExpense", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Frequency")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("LastGeneratedOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("StoreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantID")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantID", "IsActive");
+
+                    b.HasIndex("TenantID", "StoreId");
+
+                    b.ToTable("RecurringExpenses", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RecurringExpenses_Amount", "\"Amount\" > 0");
+
+                            t.HasCheckConstraint("CK_RecurringExpenses_EndDate", "\"EndDate\" IS NULL OR \"EndDate\" >= \"StartDate\"");
+                        });
+                });
+
             modelBuilder.Entity("PMS.Domain.Entities.Role", b =>
                 {
                     b.Property<Guid>("Id")
@@ -855,6 +969,9 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("IsCostEstimated")
+                        .HasColumnType("boolean");
+
                     b.Property<decimal>("LineDiscount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -892,6 +1009,10 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("TenantID")
                         .HasColumnType("uuid");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
 
                     b.Property<decimal>("UnitPrice")
                         .HasPrecision(18, 4)
@@ -1392,6 +1513,25 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Navigation("ParentCategory");
                 });
 
+            modelBuilder.Entity("PMS.Domain.Entities.Expense", b =>
+                {
+                    b.HasOne("PMS.Domain.Entities.RecurringExpense", "RecurringExpense")
+                        .WithMany()
+                        .HasForeignKey("TenantID", "RecurringExpenseId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PMS.Domain.Entities.Store", "Store")
+                        .WithMany()
+                        .HasForeignKey("TenantID", "StoreId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("RecurringExpense");
+
+                    b.Navigation("Store");
+                });
+
             modelBuilder.Entity("PMS.Domain.Entities.GoodsReceipt", b =>
                 {
                     b.HasOne("PMS.Domain.Entities.PurchaseOrder", "PurchaseOrder")
@@ -1626,6 +1766,17 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Navigation("RemovedBy");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.RecurringExpense", b =>
+                {
+                    b.HasOne("PMS.Domain.Entities.Store", "Store")
+                        .WithMany()
+                        .HasForeignKey("TenantID", "StoreId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Store");
                 });
 
             modelBuilder.Entity("PMS.Domain.Entities.SalesOrder", b =>

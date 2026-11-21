@@ -1,0 +1,276 @@
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
+import { Subject, catchError, debounceTime, forkJoin, of, switchMap } from 'rxjs';
+import { ExpensesApi } from '../../../core/api/expenses.api';
+import { StoresApi } from '../../../core/api/organization.api';
+import { EXPENSE_SUGGESTED_CATEGORIES, FIELD_LENGTHS, PAGE_SIZES, UI_TIMINGS } from '../../../core/config/app-constants';
+import { ErrorMessageService } from '../../../core/i18n/error-message.service';
+import {
+  EXPENSE_FREQUENCIES, Expense, ExpenseFrequency, ExpenseTotals, RecurringExpense,
+} from '../../../core/models/expense.models';
+import { Store } from '../../../core/models/inventory.models';
+import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
+import { ReportPagerComponent } from '../../reports/report-pager.component';
+import { parseLocalDate, toDateInput } from '../../reports/report-period';
+
+type Tab = 'expenses' | 'recurring';
+/** Period codes → `expenses.periods.*`. */
+type Period = 'thisMonth' | 'lastMonth' | 'thisYear' | 'all';
+
+interface ExpenseForm {
+  id?: string;
+  date: string;
+  amount: number | null;
+  category: string;
+  storeId: string;
+  note: string;
+}
+
+interface RecurringForm {
+  id?: string;
+  category: string;
+  amount: number | null;
+  frequency: ExpenseFrequency;
+  startDate: string;
+  endDate: string;
+  storeId: string;
+  note: string;
+}
+
+/** What a delete confirmation is about. */
+type Pending = { kind: 'expense'; item: Expense } | { kind: 'recurring'; item: RecurringExpense };
+
+/** Running costs of the business: one-off expenses and recurring ones (rent, salaries…). */
+@Component({
+  selector: 'app-expenses',
+  standalone: true,
+  imports: [FormsModule, TranslocoDirective, ReportPagerComponent, ...LOCALE_PIPES],
+  templateUrl: './expenses.component.html',
+  styleUrl: './expenses.component.scss'
+})
+export class ExpensesComponent implements OnInit {
+  private api = inject(ExpensesApi);
+  private storesApi = inject(StoresApi);
+  private errors = inject(ErrorMessageService);
+  private transloco = inject(TranslocoService);
+  private destroyRef = inject(DestroyRef);
+
+  readonly lengths = FIELD_LENGTHS;
+  readonly frequencies = EXPENSE_FREQUENCIES;
+  readonly periods: Period[] = ['thisMonth', 'lastMonth', 'thisYear', 'all'];
+
+  tab = signal<Tab>('expenses');
+  stores = signal<Store[]>([]);
+  categories = signal<string[]>([]);
+
+  // ---- one-off list ----
+  period = signal<Period>('thisMonth');
+  storeId = '';
+  search = '';
+  expenses = signal<Expense[]>([]);
+  totals = signal<ExpenseTotals>({ count: 0, amount: 0 });
+  total = signal(0);
+  page = signal(1);
+  loading = signal(false);
+  error = signal<string | null>(null);
+  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.total() / PAGE_SIZES.expenses)));
+
+  // ---- recurring ----
+  recurring = signal<RecurringExpense[]>([]);
+  recurringLoading = signal(false);
+  recurringError = signal<string | null>(null);
+
+  // ---- dialogs ----
+  expenseForm: ExpenseForm | null = null;
+  recurringForm: RecurringForm | null = null;
+  pending = signal<Pending | null>(null);
+  saving = signal(false);
+  formError = signal<string | null>(null);
+
+  /** Suggestions: categories already used, then the starter list in the user's language. */
+  readonly suggestions = computed(() => {
+    const starter = EXPENSE_SUGGESTED_CATEGORIES.map(key => this.transloco.translate(`expenses.suggested.${key}`));
+    return [...new Set([...this.categories(), ...starter])];
+  });
+
+  private load$ = new Subject<number>();
+
+  ngOnInit(): void {
+    this.storesApi.list(true).subscribe({ next: s => this.stores.set(s) });
+    this.loadCategories();
+
+    this.load$.pipe(
+      debounceTime(UI_TIMINGS.listReloadDebounceMs),
+      switchMap(page => {
+        this.loading.set(true);
+        this.error.set(null);
+        const filter = { ...this.periodRange(), storeId: this.storeId || undefined, search: this.search.trim() || undefined };
+        return forkJoin({ list: this.api.list({ ...filter, page }), totals: this.api.totals(filter) })
+          .pipe(catchError(e => { this.error.set(this.errors.message(e)); return of(null); }));
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(result => {
+      this.loading.set(false);
+      if (!result) return;
+      this.expenses.set(result.list.items);
+      this.total.set(result.list.totalCount);
+      this.page.set(result.list.page);
+      this.totals.set(result.totals);
+    });
+    this.reload();
+  }
+
+  setTab(tab: Tab): void {
+    this.tab.set(tab);
+    if (tab === 'recurring') this.loadRecurring(); else this.reload();
+  }
+
+  setPeriod(period: Period): void {
+    this.period.set(period);
+    this.reload();
+  }
+
+  reload(): void {
+    this.load$.next(1);
+  }
+
+  goToPage(page: number): void {
+    if (page >= 1 && page <= this.pageCount()) this.load$.next(page);
+  }
+
+  loadRecurring(): void {
+    this.recurringLoading.set(true);
+    this.recurringError.set(null);
+    this.api.recurring().subscribe({
+      next: rows => { this.recurring.set(rows); this.recurringLoading.set(false); },
+      error: e => { this.recurringError.set(this.errors.message(e)); this.recurringLoading.set(false); },
+    });
+  }
+
+  private loadCategories(): void {
+    this.api.categories().subscribe({ next: c => this.categories.set(c) });
+  }
+
+  /** The period as calendar days (both ends included). */
+  private periodRange(): { from?: string; to?: string } {
+    const today = new Date();
+    switch (this.period()) {
+      case 'thisMonth': return { from: toDateInput(new Date(today.getFullYear(), today.getMonth(), 1)), to: toDateInput(today) };
+      case 'lastMonth': return {
+        from: toDateInput(new Date(today.getFullYear(), today.getMonth() - 1, 1)),
+        to: toDateInput(new Date(today.getFullYear(), today.getMonth(), 0)),
+      };
+      case 'thisYear': return { from: toDateInput(new Date(today.getFullYear(), 0, 1)), to: toDateInput(today) };
+      default: return {};
+    }
+  }
+
+  day(value: string): Date {
+    return parseLocalDate(value);
+  }
+
+  // ---- one-off form ----
+
+  openAddExpense(): void {
+    this.expenseForm = { date: toDateInput(new Date()), amount: null, category: '', storeId: '', note: '' };
+    this.formError.set(null);
+  }
+
+  openEditExpense(e: Expense): void {
+    this.expenseForm = { id: e.id, date: e.date, amount: e.amount, category: e.category, storeId: e.storeId ?? '', note: e.note ?? '' };
+    this.formError.set(null);
+  }
+
+  saveExpense(): void {
+    const f = this.expenseForm;
+    if (!f) return;
+    const problem = !f.date ? 'expenses.errors.dateRequired'
+      : !f.amount || f.amount <= 0 ? 'expenses.errors.amountRequired'
+      : !f.category.trim() ? 'expenses.errors.categoryRequired' : null;
+    if (problem) { this.formError.set(this.transloco.translate(problem)); return; }
+
+    const request = { date: f.date, amount: f.amount!, category: f.category.trim(), storeId: f.storeId || null, note: f.note.trim() || null };
+    this.saving.set(true);
+    this.formError.set(null);
+    (f.id ? this.api.update(f.id, request) : this.api.create(request)).subscribe({
+      next: () => { this.saving.set(false); this.expenseForm = null; this.reload(); this.loadCategories(); },
+      error: e => { this.saving.set(false); this.formError.set(this.errors.message(e)); },
+    });
+  }
+
+  // ---- recurring form ----
+
+  openAddRecurring(): void {
+    this.recurringForm = {
+      category: '', amount: null, frequency: 'monthly', startDate: toDateInput(new Date()), endDate: '', storeId: '', note: '',
+    };
+    this.formError.set(null);
+  }
+
+  openEditRecurring(r: RecurringExpense): void {
+    this.recurringForm = {
+      id: r.id, category: r.category, amount: r.amount, frequency: r.frequency, startDate: r.startDate,
+      endDate: r.endDate ?? '', storeId: r.storeId ?? '', note: r.note ?? '',
+    };
+    this.formError.set(null);
+  }
+
+  saveRecurring(): void {
+    const f = this.recurringForm;
+    if (!f) return;
+    const problem = !f.amount || f.amount <= 0 ? 'expenses.errors.amountRequired'
+      : !f.category.trim() ? 'expenses.errors.categoryRequired'
+      : !f.startDate ? 'expenses.errors.startRequired'
+      : f.endDate && f.endDate < f.startDate ? 'errors.EXPENSE.END_BEFORE_START' : null;
+    if (problem) { this.formError.set(this.transloco.translate(problem)); return; }
+
+    const request = {
+      category: f.category.trim(), amount: f.amount!, frequency: f.frequency, startDate: f.startDate,
+      endDate: f.endDate || null, storeId: f.storeId || null, note: f.note.trim() || null,
+    };
+    this.saving.set(true);
+    this.formError.set(null);
+    (f.id ? this.api.updateRecurring(f.id, request) : this.api.createRecurring(request)).subscribe({
+      next: () => { this.saving.set(false); this.recurringForm = null; this.loadRecurring(); this.loadCategories(); },
+      error: e => { this.saving.set(false); this.formError.set(this.errors.message(e)); },
+    });
+  }
+
+  toggleActive(r: RecurringExpense): void {
+    this.api.setRecurringActive(r.id, !r.isActive).subscribe({
+      next: () => this.loadRecurring(),
+      error: e => this.recurringError.set(this.errors.message(e)),
+    });
+  }
+
+  // ---- delete ----
+
+  confirmDelete(pending: Pending): void {
+    this.formError.set(null);
+    this.pending.set(pending);
+  }
+
+  delete(): void {
+    const p = this.pending();
+    if (!p) return;
+    this.saving.set(true);
+    const call = p.kind === 'expense' ? this.api.delete(p.item.id) : this.api.deleteRecurring(p.item.id);
+    call.subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.pending.set(null);
+        if (p.kind === 'expense') this.reload(); else this.loadRecurring();
+      },
+      error: e => { this.saving.set(false); this.formError.set(this.errors.message(e)); },
+    });
+  }
+
+  closeDialogs(): void {
+    this.expenseForm = null;
+    this.recurringForm = null;
+    this.pending.set(null);
+    this.formError.set(null);
+  }
+}

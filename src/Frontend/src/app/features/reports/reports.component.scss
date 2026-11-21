@@ -14,3 +14,75 @@
 .cat-bar  { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--color-primary), var(--color-primary-light)); transition: width 0.5s; }
 .cat-pct  { font-size: 12px; color: var(--text-muted); width: 36px; text-align: end; }
 @media (max-width: 1024px) { .content-grid { grid-template-columns: 1fr; } }
+
+/* Real-data layout */
+.report-tabs { margin-bottom: 16px; }
+.report-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 24px;
+  .form-select { inline-size: auto; min-inline-size: 160px; } }
+.custom-range { display: flex; flex-wrap: wrap; gap: 12px; }
+.range-field, .sort-field { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted);
+  .form-input, .form-select { inline-size: auto; } }
+.report-message { padding: 16px 24px; margin-bottom: 24px; color: var(--text-muted); &.error { color: var(--color-error); } }
+.estimate-note { margin-bottom: 16px; padding: 10px 16px; border-radius: var(--radius-sm); font-size: 13px;
+  background: var(--color-warning-subtle, rgba(245,158,11,0.12)); color: var(--color-warning); }
+.kpi-grid.is-loading, .data-table.is-loading { opacity: 0.6; transition: opacity 0.15s; }
+.section { margin-top: 24px; }
+.stat-strip { display: flex; flex-wrap: wrap; gap: 0; }
+.stat { flex: 1 1 140px; padding: 16px 24px; border-inline-end: 1px solid var(--border-default);
+  &:last-child { border-inline-end: none; } }
+.stat-label { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+.stat-value { font-size: 16px; font-weight: 600; }
+.cat-name { inline-size: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-amount { font-size: 12px; color: var(--text-muted); min-inline-size: 90px; text-align: end; }
+.table-scroll { overflow-x: auto; }
+.data-table .num { text-align: end; white-space: nowrap; }
+.data-table .strong { font-weight: 600; }
+.table-note { padding: 10px 24px; font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--border-default); }
+.estimate-mark { color: var(--color-warning); margin-inline-start: 2px; }
+.empty-state { padding: 32px 24px; text-align: center; color: var(--text-muted); font-size: 13px; &.error { color: var(--color-error); } }
+.td-muted { color: var(--text-muted); font-size: 12px; }
+.card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+@media (max-width: 640px) {
+  .report-tabs { inline-size: 100%; .report-tab { flex: 1; padding-inline: 8px; } }
+  .report-filters .date-pills { flex-wrap: wrap; }
+  .report-filters .form-select { flex: 1 1 100%; }
+  .stat { flex: 1 1 50%; border-inline-end: none; border-bottom: 1px solid var(--border-default); }
+}
+
+/* Bars size against a full-height track (a % height needs a sized parent); empty days draw nothing. */
+.chart-bar-group { height: 100%; min-inline-size: 0; }
+.chart-bar-track { flex: 1; inline-size: 100%; display: flex; align-items: flex-end; min-block-size: 0; }
+.chart-bar.zero { min-height: 0; }
+.chart-label { white-space: nowrap; min-block-size: 1.4em; }
+
+/* Grid and flex children default to their content's width; let wide tables and charts scroll
+   inside their card instead of widening the page on a phone. */
+.content-grid > *, .card, .kpi-card { min-inline-size: 0; }
+.chart-bars { overflow: hidden; }
+/* Width 0 + min-width 100%: the wrapper fills its card but adds nothing to the page's
+   min-content width, so the table scrolls inside it instead of widening the shell. */
+.table-scroll { inline-size: 0; min-inline-size: 100%; }
+.chart-bars { inline-size: 0; min-inline-size: 100%; }
+
+/* Export menu */
+.export-menu { position: relative; }
+.export-toggle svg { inline-size: 16px; block-size: 16px; }
+.export-options { position: absolute; inset-inline-end: 0; inset-block-start: calc(100% + 6px); z-index: 20;
+  min-inline-size: 200px; display: flex; flex-direction: column; padding: 6px;
+  background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-sm);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  button { text-align: start; padding: 8px 12px; border: none; background: transparent; color: var(--text-primary);
+    font-size: 13px; border-radius: var(--radius-sm); cursor: pointer;
+    &:hover, &:focus-visible { background: rgba(255, 255, 255, 0.06); } } }
+
+/* Profit tab */
+.estimate-note.info { background: rgba(139, 92, 246, 0.12); color: var(--text-primary); }
+.kpi-value.negative, .num.negative { color: var(--color-error); }
+.pl-table td:first-child { white-space: nowrap; }
+.pl-indent { padding-inline-start: 32px !important; color: var(--text-muted); }
+.pl-total td { font-weight: 600; border-top: 1px solid var(--border-default); }
+.pl-net td { font-size: 15px; }
+/* Four tabs don't fit a phone in one row: let them wrap instead of widening the page. */
+@media (max-width: 640px) {
+  .report-tabs { flex-wrap: wrap; inline-size: 100%; .report-tab { flex: 1 1 auto; } }
+}

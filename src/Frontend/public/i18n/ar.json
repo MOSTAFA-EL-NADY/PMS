@@ -167,6 +167,18 @@
       "PAYMENT_ALREADY_REMOVED": "هذه الدفعة أُزيلت بالفعل.",
       "PAYMENT_DATE_IN_FUTURE": "لا يمكن أن يكون تاريخ الدفع في المستقبل.",
       "INVALID_PAYMENT_STATUS_FILTER": "حالة دفع غير معروفة \"{{ paymentStatus }}\"."
+    },
+    "REPORT": {
+      "INVALID_RANGE": "يجب أن تكون نهاية فترة التقرير بعد بدايتها.",
+      "RANGE_TOO_LONG": "يغطي التقرير {{ maxDays }} يومًا على الأكثر.",
+      "INVALID_TIMEZONE": "منطقة زمنية غير معروفة \"{{ timeZone }}\".",
+      "INVALID_SORT": "ترتيب غير معروف \"{{ sort }}\"."
+    },
+    "EXPENSE": {
+      "NOT_FOUND": "المصروف غير موجود.",
+      "RECURRING_NOT_FOUND": "المصروف المتكرر غير موجود.",
+      "INVALID_FREQUENCY": "تكرار غير معروف \"{{ frequency }}\".",
+      "END_BEFORE_START": "يجب أن يكون تاريخ الانتهاء في تاريخ البدء أو بعده."
     }
   },
   "auth": {
@@ -225,7 +237,8 @@
     "groups": {
       "operations": "العمليات",
       "commerce": "التجارة"
-    }
+    },
+    "expenses": "المصروفات"
   },
   "topbar": {
     "menu": "القائمة",
@@ -465,19 +478,21 @@
   },
   "dashboard": {
     "kpi": {
-      "revenue": "إيرادات اليوم",
+      "netSales": "صافي المبيعات",
       "transactions": "المعاملات",
-      "avgOrder": "متوسط قيمة الطلب",
-      "returns": "مرتجعات اليوم"
+      "avgOrder": "متوسط قيمة البيع",
+      "refunds": "المبالغ المستردة"
     },
+    "returnCount": "{{ count }} مرتجع",
     "salesTrend": "اتجاه المبيعات",
-    "comparedToPrevious": "مقارنة بالفترة السابقة",
+    "netSalesPerDay": "صافي المبيعات يوميًا",
     "lowStockAlerts": "تنبيهات انخفاض المخزون",
+    "noLowStock": "كل الأصناف فوق حد إعادة الطلب.",
     "recentSales": "أحدث المبيعات",
     "viewAllSales": "عرض كل المبيعات",
     "paymentMix": "توزيع طرق الدفع",
     "topProducts": "الأكثر مبيعًا",
-    "viewAllProducts": "عرض كل المنتجات"
+    "viewReports": "عرض التقارير"
   },
   "sales": {
     "time": "الوقت",
@@ -546,19 +561,186 @@
     "title": "التقارير والتحليلات",
     "tabs": {
       "sales": "المبيعات",
+      "products": "المنتجات",
       "inventory": "المخزون",
-      "customers": "العملاء",
-      "profitability": "الربحية"
+      "profit": "الأرباح",
+      "suppliers": "الموردون"
     },
+    "periods": {
+      "today": "اليوم",
+      "week": "آخر 7 أيام",
+      "month": "آخر 30 يومًا",
+      "thisMonth": "هذا الشهر",
+      "custom": "مخصص"
+    },
+    "from": "من",
+    "to": "إلى",
+    "invalidRange": "اختر تاريخ بداية وتاريخ نهاية لا يسبقه.",
+    "rangeTooLong": "يغطي التقرير {{ maxDays }} يومًا على الأكثر. اختر فترة أقصر.",
+    "stockIsNow": "يُعرض المخزون كما هو الآن.",
     "kpi": {
-      "revenue": "إجمالي الإيرادات",
-      "orders": "إجمالي الطلبات",
-      "newCustomers": "عملاء جدد",
-      "grossMargin": "إجمالي هامش الربح"
+      "netSales": "صافي المبيعات",
+      "orders": "المبيعات",
+      "grossProfit": "إجمالي الربح",
+      "refunds": "المبالغ المستردة"
     },
-    "revenueTrend": "اتجاه الإيرادات",
+    "marginOf": "هامش ربح {{ value }}",
+    "noMargin": "لا توجد مبيعات لحساب هامش الربح",
+    "noMarginShort": "—",
+    "stats": {
+      "grossSales": "إجمالي المبيعات",
+      "refundNet": "المرتجعات",
+      "tax": "الضريبة المحصلة",
+      "averageSale": "متوسط البيع",
+      "itemsSold": "الأصناف المباعة",
+      "itemsReturned": "الأصناف المرتجعة",
+      "costOfGoods": "تكلفة البضاعة"
+    },
+    "revenueTrend": "اتجاه صافي المبيعات",
     "salesByCategory": "المبيعات حسب الفئة",
-    "allTransactions": "كل المعاملات"
+    "salesByStore": "المبيعات حسب الفرع",
+    "productPerformance": "أداء المنتجات",
+    "sortBy": "ترتيب حسب",
+    "sort": {
+      "netSales": "صافي المبيعات",
+      "quantity": "الوحدات المباعة",
+      "profit": "إجمالي الربح",
+      "margin": "هامش الربح"
+    },
+    "columns": {
+      "netSales": "صافي المبيعات",
+      "cost": "التكلفة",
+      "profit": "إجمالي الربح",
+      "received": "المستلم",
+      "refunded": "المسترد",
+      "net": "الصافي"
+    },
+    "noSales": "لا توجد مبيعات في هذه الفترة.",
+    "taxIncludedNote": "المبالغ المدفوعة والمستردة شاملة الضريبة.",
+    "estimatedCost": "تكلفة تقديرية: بيعت قبل تسجيل التكاليف",
+    "estimatedCostNote": "بعض هذه المبيعات تمت قبل تسجيل التكاليف، لذا فتكلفتها وهامش ربحها تقديريان بناءً على تكلفة اليوم.",
+    "pageOf": "صفحة {{ page }} من {{ pages }} · {{ total }} صف",
+    "stock": {
+      "costValue": "المخزون بسعر التكلفة",
+      "retailValue": "المخزون بسعر البيع",
+      "units": "الوحدات المتوفرة",
+      "items": "الأصناف المتوفرة",
+      "valuation": "تقييم المخزون",
+      "valuationHint": "الكمية المتوفرة × تكلفة اليوم وسعر البيع",
+      "onHand": "المتوفر",
+      "unitCost": "تكلفة الوحدة",
+      "empty": "لا يوجد مخزون متوفر.",
+      "slowMovers": "الأصناف بطيئة الحركة",
+      "slowMoversHint": "متوفرة في المخزون ولم تُبع مؤخرًا",
+      "notSoldIn": "لم تُبع منذ",
+      "days": "{{ count }} يومًا",
+      "lastSold": "آخر بيع",
+      "neverSold": "لم تُبع قط",
+      "noSlowMovers": "كل ما في المخزون بيع مؤخرًا."
+    },
+    "export": {
+      "button": "تصدير",
+      "busy": "جارٍ التجهيز…",
+      "excel": "ملف إكسل",
+      "pdf": "PDF (طباعة / حفظ)",
+      "organization": "المؤسسة",
+      "period": "الفترة",
+      "store": "الفرع",
+      "createdAt": "تاريخ الإنشاء",
+      "noData": "لا توجد بيانات",
+      "returnCount": "المرتجعات",
+      "taxNote": "المبالغ لا تشمل الضريبة، باستثناء المبالغ المستردة والمدفوعات فهي كما دُفعت.",
+      "estimated": "تقديرية",
+      "sheets": {
+        "summary": "الملخص",
+        "trend": "المبيعات اليومية",
+        "categories": "الفئات",
+        "payments": "طرق الدفع",
+        "stores": "الفروع",
+        "products": "المنتجات",
+        "stockTotals": "إجمالي المخزون",
+        "valuation": "تقييم المخزون",
+        "slowMovers": "بطيئة الحركة ({{ days }} يومًا)",
+        "profit": "الأرباح والخسائر",
+        "suppliers": "الموردون",
+        "aging": "المستحقات حسب العمر",
+        "costChanges": "تغيرات التكلفة"
+      },
+      "columns": {
+        "figure": "البند",
+        "current": "هذه الفترة",
+        "previous": "الفترة السابقة",
+        "date": "التاريخ",
+        "category": "الفئة",
+        "quantity": "الوحدات",
+        "costEstimated": "التكلفة",
+        "value": "القيمة",
+        "sellingPrice": "سعر البيع"
+      }
+    },
+    "profit": {
+      "kpi": {
+        "grossProfit": "إجمالي الربح",
+        "expenses": "المصروفات",
+        "netProfit": "صافي الربح"
+      },
+      "statement": "الأرباح والخسائر",
+      "lines": {
+        "netSales": "صافي المبيعات",
+        "costOfGoods": "تكلفة البضاعة المباعة",
+        "grossProfit": "إجمالي الربح",
+        "expenses": "المصروفات",
+        "netProfit": "صافي الربح",
+        "grossMargin": "هامش الربح الإجمالي",
+        "netMargin": "هامش الربح الصافي"
+      },
+      "noExpenses": "لا توجد مصروفات في هذه الفترة.",
+      "netMarginOf": "هامش صافٍ {{ value }}",
+      "storeExpensesOnly": "تُحتسب مصروفات هذا الفرع فقط؛ وتُستبعد المصروفات على مستوى النشاط.",
+      "purchasesNote": "مشتريات المخزون ليست مصروفات: تُحتسب تكلفتها عند بيع البضاعة (تكلفة البضاعة المباعة)."
+    },
+    "suppliers": {
+      "title": "الموردون",
+      "empty": "لا توجد استلامات أو مدفوعات أو مستحقات في هذه الفترة.",
+      "owedIsNow": "المستحق كما هو اليوم، أيًّا كانت الفترة.",
+      "kpi": {
+        "received": "البضاعة المستلمة",
+        "paid": "المدفوع للموردين",
+        "owedNow": "المستحق الآن",
+        "over90": "مستحق منذ أكثر من 90 يومًا",
+        "suppliersCount": "من {{ count }} مورد"
+      },
+      "columns": {
+        "supplier": "المورد",
+        "deliveries": "الاستلامات",
+        "units": "الوحدات",
+        "received": "المستلم",
+        "paid": "المدفوع",
+        "owedNow": "المستحق الآن",
+        "deliveryDays": "متوسط أيام التوريد",
+        "onTime": "في الموعد",
+        "suppliersWithDeliveries": "موردون سلّموا بضاعة"
+      },
+      "aging": {
+        "title": "المستحقات حسب العمر",
+        "hint": "عدد الأيام منذ وصول البضاعة؛ وتظهر الطلبات التي لم يصل منها شيء بشكل منفصل.",
+        "empty": "لا توجد مستحقات للموردين.",
+        "notDelivered": "لم تُسلَّم بعد",
+        "days0To30": "0–30 يومًا",
+        "days31To60": "31–60 يومًا",
+        "days61To90": "61–90 يومًا",
+        "over90": "أكثر من 90 يومًا"
+      },
+      "costChanges": {
+        "title": "تغيّرات التكلفة",
+        "hint": "استلامات تختلف تكلفة وحدتها عن آخر استلام للصنف نفسه.",
+        "empty": "لا توجد تغيّرات في التكلفة في هذه الفترة.",
+        "date": "تاريخ الاستلام",
+        "previous": "التكلفة السابقة",
+        "new": "التكلفة الجديدة",
+        "change": "التغيّر"
+      }
+    }
   },
   "customers": {
     "add": "إضافة عميل",
@@ -980,6 +1162,78 @@
       "syncedSection": "تمت مزامنتها في هذه الجلسة",
       "syncedAs": "تمت المزامنة برقم #{{ number }}",
       "shortfall": "مخزون دون الصفر: {{ skus }}"
+    }
+  },
+  "expenses": {
+    "add": "إضافة مصروف",
+    "addTitle": "مصروف جديد",
+    "editTitle": "تعديل المصروف",
+    "tabs": {
+      "expenses": "المصروفات",
+      "recurring": "المتكررة"
+    },
+    "periods": {
+      "thisMonth": "هذا الشهر",
+      "lastMonth": "الشهر الماضي",
+      "thisYear": "هذا العام",
+      "all": "كل الفترات"
+    },
+    "searchPlaceholder": "ابحث في الفئة أو الملاحظة…",
+    "total": "إجمالي المصروف",
+    "count": "عدد المصروفات",
+    "empty": "لا توجد مصروفات في هذه الفترة.",
+    "businessWide": "كل الفروع (على مستوى النشاط)",
+    "recurringBadge": "متكرر",
+    "categoryPlaceholder": "مثال: إيجار",
+    "fields": {
+      "date": "التاريخ",
+      "category": "الفئة",
+      "note": "ملاحظة",
+      "amount": "المبلغ",
+      "frequency": "التكرار",
+      "startDate": "يبدأ في",
+      "endDate": "ينتهي في (اختياري)"
+    },
+    "frequency": {
+      "weekly": "أسبوعي",
+      "monthly": "شهري",
+      "quarterly": "كل 3 أشهر",
+      "yearly": "سنوي"
+    },
+    "suggested": {
+      "rent": "إيجار",
+      "salaries": "رواتب",
+      "utilities": "مرافق",
+      "marketing": "تسويق",
+      "maintenance": "صيانة",
+      "delivery": "توصيل",
+      "bankFees": "رسوم بنكية",
+      "other": "أخرى"
+    },
+    "errors": {
+      "dateRequired": "اختر تاريخ المصروف.",
+      "amountRequired": "أدخل مبلغًا أكبر من صفر.",
+      "categoryRequired": "أدخل الفئة.",
+      "startRequired": "اختر التاريخ الأول."
+    },
+    "deleteTitle": "حذف؟",
+    "deleteExpense": "حذف مصروف \"{{ category }}\"؟ لا يمكن التراجع عن ذلك.",
+    "deleteConfirm": "حذف",
+    "recurring": {
+      "add": "إضافة مصروف متكرر",
+      "addTitle": "مصروف متكرر جديد",
+      "editTitle": "تعديل المصروف المتكرر",
+      "hint": "يتحول كل موعد استحقاق تلقائيًا إلى مصروف عادي يمكنك تعديله أو حذفه.",
+      "createHint": "تُضاف المواعيد المستحقة بالفعل كمصروفات فورًا.",
+      "editHint": "تنطبق التغييرات على المواعيد القادمة فقط؛ وتبقى المصروفات المضافة كما هي.",
+      "nextDue": "الاستحقاق القادم",
+      "noNext": "—",
+      "active": "نشط",
+      "paused": "متوقف مؤقتًا",
+      "pause": "إيقاف مؤقت",
+      "resume": "استئناف",
+      "empty": "لا توجد مصروفات متكررة بعد.",
+      "deleteText": "إيقاف \"{{ category }}\" نهائيًا؟ تبقى المصروفات التي أضافها."
     }
   }
 }

@@ -60,10 +60,12 @@ public class SalesOrder : AuditableEntity, ITenantScoped
 
     /// <summary>
     /// Adds a line priced at <paramref name="unitPrice"/> (tax-exclusive) and taxed at
-    /// <paramref name="taxRatePercent"/>; name, SKU and rate are snapshots. Totals follow.
+    /// <paramref name="taxRatePercent"/>; name, SKU, rate and <paramref name="unitCost"/> are
+    /// snapshots. Totals follow.
     /// </summary>
     public SalesOrderLine AddLine(
-        Guid variantId, string productName, string sku, int quantity, decimal unitPrice, Guid? taxRateId, decimal taxRatePercent)
+        Guid variantId, string productName, string sku, int quantity, decimal unitPrice, Guid? taxRateId, decimal taxRatePercent,
+        decimal unitCost)
     {
         if (quantity <= 0)
             throw new ArgumentOutOfRangeException(nameof(quantity), quantity, "A sale line sells at least one unit.");
@@ -80,7 +82,8 @@ public class SalesOrder : AuditableEntity, ITenantScoped
             TaxRateId = taxRateId,
             TaxRatePercent = taxRatePercent,
             TaxAmount = tax,
-            LineTotal = net + tax
+            LineTotal = net + tax,
+            UnitCost = unitCost
         };
         Lines.Add(line);
 

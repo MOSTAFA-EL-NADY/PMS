@@ -21,6 +21,18 @@ public class SalesOrderLine : AuditableEntity, ITenantScoped
     public decimal TaxAmount { get; set; }
     public decimal LineTotal { get; set; }
 
+    /// <summary>
+    /// The variant's cost price when the sale was made (a snapshot, like the name and price), so a
+    /// later receipt at another cost does not change past margins.
+    /// </summary>
+    public decimal UnitCost { get; set; }
+
+    /// <summary>
+    /// True for lines sold before costs were recorded: their <see cref="UnitCost"/> was filled
+    /// from the cost price at the time of the migration, so reports mark the margin as an estimate.
+    /// </summary>
+    public bool IsCostEstimated { get; set; }
+
     public SalesOrder? Order { get; set; }
     public ProductVariant? Variant { get; set; }
     public TaxRate? TaxRate { get; set; }

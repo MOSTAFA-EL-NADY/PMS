@@ -11,7 +11,7 @@ import { Finding, findUntranslated, watchConsole } from './support/scanner';
 
 const AUTHED_ROUTES = [
   '/dashboard', '/pos', '/sales', '/products', '/inventory', '/customers', '/reports', '/purchases',
-  '/suppliers', '/pricing', '/returns', '/users', '/settings', '/categories', '/stores',
+  '/suppliers', '/pricing', '/returns', '/users', '/settings', '/categories', '/stores', '/expenses',
 ];
 
 async function settle(page: Page) {
@@ -285,6 +285,77 @@ for (const lang of LANGS) {
       await settle(page);
       await expect(page.locator('.po-row')).toHaveCount(1);
       findings['/purchases › list'] = await scan({ data: [supplierName] });
+
+      // Dashboard and every report tab, now that there are sales, a void, a return and stock.
+      for (const period of ['today', 'month'] as const) {
+        await page.goto('/dashboard');
+        await settle(page);
+        await page.getByRole('button', { name: tr(lang, `reports.periods.${period}`), exact: true }).click();
+        await settle(page);
+        await expect(page.locator('.kpi-card').first()).toBeVisible();
+        findings[`/dashboard › ${period}`] = await scan({ data: [supplierName] });
+      }
+      await page.goto('/reports');
+      await settle(page);
+      await expect(page.locator('.stat-strip')).toBeVisible();
+      findings['/reports › sales'] = await scan({ data: [supplierName] });
+      await page.getByRole('button', { name: tr(lang, 'reports.periods.custom'), exact: true }).click();
+      await page.getByLabel(tr(lang, 'reports.to'), { exact: true }).fill('2026-01-01');
+      await page.getByLabel(tr(lang, 'reports.to'), { exact: true }).dispatchEvent('change');
+      await expect(page.locator('.report-message')).toBeVisible();
+      findings['/reports › bad range'] = await scan();
+      await page.getByRole('button', { name: tr(lang, 'reports.periods.month'), exact: true }).click();
+      await page.getByRole('tab', { name: tr(lang, 'reports.tabs.products') }).click();
+      await settle(page);
+      await expect(page.locator('.data-table tbody tr').first()).toBeVisible();
+      findings['/reports › products'] = await scan();
+      await page.getByRole('tab', { name: tr(lang, 'reports.tabs.inventory') }).click();
+      await settle(page);
+      await expect(page.locator('.kpi-card').first()).toBeVisible();
+      findings['/reports › stock'] = await scan();
+      await page.locator('.export-toggle').click();
+      await expect(page.getByRole('menuitem')).toHaveCount(2);
+      findings['/reports › export menu'] = await scan();
+      await page.keyboard.press('Escape');
+
+      // Expenses: the form (with a client-side error), a saved expense, a recurring one, a delete prompt.
+      const expenseCategory = other === 'ar' ? 'إيجار المحل' : 'Shop rent';
+      const recurringCategory = other === 'ar' ? 'رواتب' : 'Salaries';
+      await page.goto('/expenses');
+      await settle(page);
+      await page.getByRole('button', { name: tr(lang, 'expenses.add') }).click();
+      await page.locator('.modal-panel').getByRole('button', { name: tr(lang, 'common.save'), exact: true }).click();
+      await expect(page.locator('.modal-panel .error-msg')).toBeVisible();
+      findings['/expenses › add'] = await scan();
+      await page.locator('#exp-amount').fill('250');
+      await page.locator('#exp-category').fill(expenseCategory);
+      await page.locator('.modal-panel').getByRole('button', { name: tr(lang, 'common.save'), exact: true }).click();
+      await expect(page.locator('.exp-row')).toHaveCount(1);
+      findings['/expenses › list'] = await scan({ data: [expenseCategory] });
+      await page.locator('.exp-row').getByRole('button', { name: tr(lang, 'common.delete') }).click();
+      findings['/expenses › delete'] = await scan({ data: [expenseCategory] });
+      await closeModal(page);
+      await page.getByRole('tab', { name: tr(lang, 'expenses.tabs.recurring') }).click();
+      await settle(page);
+      findings['/expenses › recurring (empty)'] = await scan();
+      await page.getByRole('button', { name: tr(lang, 'expenses.recurring.add') }).click();
+      findings['/expenses › recurring add'] = await scan();
+      await page.locator('#rec-category').fill(recurringCategory);
+      await page.locator('#rec-amount').fill('900');
+      await page.locator('.modal-panel').getByRole('button', { name: tr(lang, 'common.save'), exact: true }).click();
+      await expect(page.locator('.rec-row')).toHaveCount(1);
+      findings['/expenses › recurring list'] = await scan({ data: [recurringCategory] });
+
+      await page.goto('/reports');
+      await settle(page);
+      await page.getByRole('tab', { name: tr(lang, 'reports.tabs.profit') }).click();
+      await settle(page);
+      await expect(page.getByTestId('profit-statement')).toBeVisible();
+      findings['/reports › profit'] = await scan({ data: [expenseCategory, recurringCategory] });
+      await page.getByRole('tab', { name: tr(lang, 'reports.tabs.suppliers') }).click();
+      await settle(page);
+      await expect(page.getByTestId('supplier-rows').locator('tbody tr')).toHaveCount(1);
+      findings['/reports › suppliers'] = await scan({ data: [supplierName] });
 
       // POS offline: banner, an offline sale, its success screen and the device's queue.
       await page.goto('/pos');

@@ -167,6 +167,18 @@
       "PAYMENT_ALREADY_REMOVED": "This payment was already removed.",
       "PAYMENT_DATE_IN_FUTURE": "The payment date can't be in the future.",
       "INVALID_PAYMENT_STATUS_FILTER": "Unknown payment status \"{{ paymentStatus }}\"."
+    },
+    "REPORT": {
+      "INVALID_RANGE": "The end of the report period must be after its start.",
+      "RANGE_TOO_LONG": "A report covers at most {{ maxDays }} days.",
+      "INVALID_TIMEZONE": "Unknown time zone \"{{ timeZone }}\".",
+      "INVALID_SORT": "Unknown sort \"{{ sort }}\"."
+    },
+    "EXPENSE": {
+      "NOT_FOUND": "Expense not found.",
+      "RECURRING_NOT_FOUND": "Recurring expense not found.",
+      "INVALID_FREQUENCY": "Unknown repeat \"{{ frequency }}\".",
+      "END_BEFORE_START": "The end date must be on or after the start date."
     }
   },
   "auth": {
@@ -225,7 +237,8 @@
     "groups": {
       "operations": "Operations",
       "commerce": "Commerce"
-    }
+    },
+    "expenses": "Expenses"
   },
   "topbar": {
     "menu": "Menu",
@@ -465,19 +478,21 @@
   },
   "dashboard": {
     "kpi": {
-      "revenue": "Today's Revenue",
+      "netSales": "Net Sales",
       "transactions": "Transactions",
-      "avgOrder": "Avg. Order Value",
-      "returns": "Returns Today"
+      "avgOrder": "Avg. Sale Value",
+      "refunds": "Refunds"
     },
+    "returnCount": "{{ count }} return(s)",
     "salesTrend": "Sales Trend",
-    "comparedToPrevious": "Compared to previous period",
+    "netSalesPerDay": "Net sales per day",
     "lowStockAlerts": "Low Stock Alerts",
+    "noLowStock": "Everything is above its reorder point.",
     "recentSales": "Recent Sales",
     "viewAllSales": "View All Sales",
     "paymentMix": "Payment Mix",
     "topProducts": "Top Products",
-    "viewAllProducts": "View All Products"
+    "viewReports": "View Reports"
   },
   "sales": {
     "time": "Time",
@@ -546,19 +561,186 @@
     "title": "Reports & Analytics",
     "tabs": {
       "sales": "Sales",
-      "inventory": "Inventory",
-      "customers": "Customers",
-      "profitability": "Profitability"
+      "products": "Products",
+      "inventory": "Stock",
+      "profit": "Profit",
+      "suppliers": "Suppliers"
     },
+    "periods": {
+      "today": "Today",
+      "week": "Last 7 days",
+      "month": "Last 30 days",
+      "thisMonth": "This month",
+      "custom": "Custom"
+    },
+    "from": "From",
+    "to": "To",
+    "invalidRange": "Choose a start date and an end date on or after it.",
+    "rangeTooLong": "A report covers at most {{ maxDays }} days. Choose a shorter range.",
+    "stockIsNow": "Stock is shown as it is right now.",
     "kpi": {
-      "revenue": "Total Revenue",
-      "orders": "Total Orders",
-      "newCustomers": "New Customers",
-      "grossMargin": "Gross Margin"
+      "netSales": "Net Sales",
+      "orders": "Sales",
+      "grossProfit": "Gross Profit",
+      "refunds": "Refunds"
     },
-    "revenueTrend": "Revenue Trend",
+    "marginOf": "{{ value }} margin",
+    "noMargin": "No sales to work out a margin",
+    "noMarginShort": "—",
+    "stats": {
+      "grossSales": "Gross sales",
+      "refundNet": "Returns",
+      "tax": "Tax collected",
+      "averageSale": "Average sale",
+      "itemsSold": "Items sold",
+      "itemsReturned": "Items returned",
+      "costOfGoods": "Cost of goods"
+    },
+    "revenueTrend": "Net Sales Trend",
     "salesByCategory": "Sales by Category",
-    "allTransactions": "All Transactions"
+    "salesByStore": "Sales by Store",
+    "productPerformance": "Product Performance",
+    "sortBy": "Sort by",
+    "sort": {
+      "netSales": "Net sales",
+      "quantity": "Units sold",
+      "profit": "Gross profit",
+      "margin": "Margin"
+    },
+    "columns": {
+      "netSales": "Net Sales",
+      "cost": "Cost",
+      "profit": "Gross Profit",
+      "received": "Received",
+      "refunded": "Refunded",
+      "net": "Net"
+    },
+    "noSales": "No sales in this period.",
+    "taxIncludedNote": "Amounts paid and refunded, tax included.",
+    "estimatedCost": "Cost estimated: sold before costs were recorded",
+    "estimatedCostNote": "Some of these sales were made before costs were recorded, so their cost and margin are estimates based on today's cost.",
+    "pageOf": "Page {{ page }} of {{ pages }} · {{ total }} rows",
+    "stock": {
+      "costValue": "Stock at cost",
+      "retailValue": "Stock at selling price",
+      "units": "Units on hand",
+      "items": "Items in stock",
+      "valuation": "Stock Valuation",
+      "valuationHint": "On hand × today's cost and selling price",
+      "onHand": "On hand",
+      "unitCost": "Unit cost",
+      "empty": "No stock on hand.",
+      "slowMovers": "Slow Movers",
+      "slowMoversHint": "In stock but not sold recently",
+      "notSoldIn": "Not sold in",
+      "days": "{{ count }} days",
+      "lastSold": "Last sold",
+      "neverSold": "Never sold",
+      "noSlowMovers": "Everything in stock has sold recently."
+    },
+    "export": {
+      "button": "Export",
+      "busy": "Preparing…",
+      "excel": "Excel (.xlsx)",
+      "pdf": "PDF (print / save)",
+      "organization": "Organization",
+      "period": "Period",
+      "store": "Store",
+      "createdAt": "Created",
+      "noData": "No data",
+      "returnCount": "Returns",
+      "taxNote": "Amounts exclude tax, except refunds and payments, which are what was paid.",
+      "estimated": "Estimated",
+      "sheets": {
+        "summary": "Summary",
+        "trend": "Daily sales",
+        "categories": "Categories",
+        "payments": "Payment methods",
+        "stores": "Stores",
+        "products": "Products",
+        "stockTotals": "Stock totals",
+        "valuation": "Stock valuation",
+        "slowMovers": "Slow movers ({{ days }} days)",
+        "profit": "Profit and loss",
+        "suppliers": "Suppliers",
+        "aging": "Owed by age",
+        "costChanges": "Cost changes"
+      },
+      "columns": {
+        "figure": "Figure",
+        "current": "This period",
+        "previous": "Previous period",
+        "date": "Date",
+        "category": "Category",
+        "quantity": "Units",
+        "costEstimated": "Cost",
+        "value": "Value",
+        "sellingPrice": "Selling price"
+      }
+    },
+    "profit": {
+      "kpi": {
+        "grossProfit": "Gross profit",
+        "expenses": "Expenses",
+        "netProfit": "Net profit"
+      },
+      "statement": "Profit and loss",
+      "lines": {
+        "netSales": "Net sales",
+        "costOfGoods": "Cost of goods sold",
+        "grossProfit": "Gross profit",
+        "expenses": "Expenses",
+        "netProfit": "Net profit",
+        "grossMargin": "Gross margin",
+        "netMargin": "Net margin"
+      },
+      "noExpenses": "No expenses in this period.",
+      "netMarginOf": "{{ value }} net margin",
+      "storeExpensesOnly": "Only this store's own expenses are counted; business-wide expenses are left out.",
+      "purchasesNote": "Stock purchases are not expenses: their cost counts when the goods are sold (cost of goods sold)."
+    },
+    "suppliers": {
+      "title": "Suppliers",
+      "empty": "No deliveries, payments or debts in this period.",
+      "owedIsNow": "Owed is as of today, whatever the period.",
+      "kpi": {
+        "received": "Goods received",
+        "paid": "Paid to suppliers",
+        "owedNow": "Owed now",
+        "over90": "Owed over 90 days",
+        "suppliersCount": "from {{ count }} supplier(s)"
+      },
+      "columns": {
+        "supplier": "Supplier",
+        "deliveries": "Deliveries",
+        "units": "Units",
+        "received": "Received",
+        "paid": "Paid",
+        "owedNow": "Owed now",
+        "deliveryDays": "Avg. days to deliver",
+        "onTime": "On time",
+        "suppliersWithDeliveries": "Suppliers with deliveries"
+      },
+      "aging": {
+        "title": "Owed by age",
+        "hint": "Days since the goods arrived; orders with nothing delivered yet are shown apart.",
+        "empty": "Nothing is owed to suppliers.",
+        "notDelivered": "Not delivered yet",
+        "days0To30": "0–30 days",
+        "days31To60": "31–60 days",
+        "days61To90": "61–90 days",
+        "over90": "Over 90 days"
+      },
+      "costChanges": {
+        "title": "Cost changes",
+        "hint": "Deliveries whose unit cost differs from the item's previous delivery.",
+        "empty": "No cost changes in this period.",
+        "date": "Received",
+        "previous": "Previous cost",
+        "new": "New cost",
+        "change": "Change"
+      }
+    }
   },
   "customers": {
     "add": "Add Customer",
@@ -980,6 +1162,78 @@
       "syncedSection": "Synced this session",
       "syncedAs": "Synced as #{{ number }}",
       "shortfall": "Stock below zero: {{ skus }}"
+    }
+  },
+  "expenses": {
+    "add": "Add expense",
+    "addTitle": "New expense",
+    "editTitle": "Edit expense",
+    "tabs": {
+      "expenses": "Expenses",
+      "recurring": "Recurring"
+    },
+    "periods": {
+      "thisMonth": "This month",
+      "lastMonth": "Last month",
+      "thisYear": "This year",
+      "all": "All time"
+    },
+    "searchPlaceholder": "Search category or note…",
+    "total": "Total spent",
+    "count": "Expenses",
+    "empty": "No expenses in this period.",
+    "businessWide": "All stores (business-wide)",
+    "recurringBadge": "Recurring",
+    "categoryPlaceholder": "e.g. Rent",
+    "fields": {
+      "date": "Date",
+      "category": "Category",
+      "note": "Note",
+      "amount": "Amount",
+      "frequency": "Repeats",
+      "startDate": "Starts on",
+      "endDate": "Ends on (optional)"
+    },
+    "frequency": {
+      "weekly": "Weekly",
+      "monthly": "Monthly",
+      "quarterly": "Every 3 months",
+      "yearly": "Yearly"
+    },
+    "suggested": {
+      "rent": "Rent",
+      "salaries": "Salaries",
+      "utilities": "Utilities",
+      "marketing": "Marketing",
+      "maintenance": "Maintenance",
+      "delivery": "Delivery",
+      "bankFees": "Bank fees",
+      "other": "Other"
+    },
+    "errors": {
+      "dateRequired": "Choose the date of the expense.",
+      "amountRequired": "Enter an amount greater than zero.",
+      "categoryRequired": "Enter a category.",
+      "startRequired": "Choose the first date."
+    },
+    "deleteTitle": "Delete?",
+    "deleteExpense": "Delete this \"{{ category }}\" expense? This cannot be undone.",
+    "deleteConfirm": "Delete",
+    "recurring": {
+      "add": "Add recurring expense",
+      "addTitle": "New recurring expense",
+      "editTitle": "Edit recurring expense",
+      "hint": "Each due date becomes a normal expense automatically, which you can still edit or delete.",
+      "createHint": "Dates already due are added as expenses right away.",
+      "editHint": "Changes apply to future dates only; expenses already added stay as they are.",
+      "nextDue": "Next due",
+      "noNext": "—",
+      "active": "Active",
+      "paused": "Paused",
+      "pause": "Pause",
+      "resume": "Resume",
+      "empty": "No recurring expenses yet.",
+      "deleteText": "Stop \"{{ category }}\" for good? Expenses it already added are kept."
     }
   }
 }

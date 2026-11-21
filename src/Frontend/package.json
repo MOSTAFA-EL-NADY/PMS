@@ -8,7 +8,8 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "i18n:check": "node scripts/check-i18n.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "seed:reports-demo": "playwright test --config playwright.demo.config.ts"
   },
   "private": true,
   "dependencies": {
@@ -22,6 +23,7 @@
     "@angular/router": "^20.0.0",
     "@jsverse/transloco": "^8.4.0",
     "@ngrx/signals": "^20.1.0",
+    "exceljs": "4.4.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.15.0"

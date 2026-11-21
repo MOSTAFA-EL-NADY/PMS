@@ -1,26 +1,298 @@
-import { Component } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { StaticDataService } from '../../core/services/static-data.service';
+import { Subject, catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { StoresApi } from '../../core/api/organization.api';
+import { ReportsApi } from '../../core/api/reports.api';
+import { REPORTS } from '../../core/config/app-constants';
+import { ErrorMessageService } from '../../core/i18n/error-message.service';
+import { Store } from '../../core/models/inventory.models';
+import {
+  AGING_BUCKETS, CategorySales, CostChange, InventoryValuationRow, SupplierAgingRow, SupplierReportRow, SupplierReportTotals, InventoryValuationTotals, PRODUCT_SORTS, ProductPerformance, ProductSort,
+  ReportRange, SalesSummary, SalesTrendPoint, SlowMover, StoreSales,
+} from '../../core/models/report.models';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
+import { PagedTable } from './paged-table';
+import {
+  REPORT_PERIODS, ReportPeriod, barHeight, dayCount, parseLocalDate, percentChange, periodDays, toDateInput, toReportRange,
+} from './report-period';
+import { ReportPagerComponent } from './report-pager.component';
+import { ProfitReport } from '../../core/models/expense.models';
+import { ExportFormat, ReportExportService } from './export/report-export.service';
 
+/** Tab codes → `reports.tabs.*`. */
+export const REPORT_TABS = ['sales', 'products', 'profit', 'suppliers', 'inventory'] as const;
+export type ReportTab = typeof REPORT_TABS[number];
+
+/** Sales, product and stock reports over a period, for one store or all. */
 @Component({
   selector: 'app-reports',
   standalone: true,
-  imports: [TranslocoDirective, ...LOCALE_PIPES],
+  imports: [FormsModule, TranslocoDirective, ReportPagerComponent, ...LOCALE_PIPES],
   templateUrl: './reports.component.html',
   styleUrl: './reports.component.scss'
 })
-export class ReportsComponent {
-  /** Period codes → `common.periods.*`; report codes → `reports.tabs.*`. */
-  activePeriod = 'thisMonth';
-  periods = ['today', 'thisWeek', 'thisMonth', 'thisYear'];
-  activeReport = 'sales';
-  reports = ['sales', 'inventory', 'customers', 'profitability'];
+export class ReportsComponent implements OnInit {
+  private reportsApi = inject(ReportsApi);
+  private storesApi = inject(StoresApi);
+  private errors = inject(ErrorMessageService);
+  private destroyRef = inject(DestroyRef);
+  private exporter = inject(ReportExportService);
+  private host = inject(ElementRef<HTMLElement>);
 
-  constructor(public data: StaticDataService) {}
+  readonly tabs = REPORT_TABS;
+  readonly periods = REPORT_PERIODS;
+  readonly sorts = PRODUCT_SORTS;
+  readonly slowMoverDayChoices = REPORTS.slowMoverDayChoices;
+  readonly maxRangeDays = REPORTS.maxRangeDays;
+  readonly today = toDateInput(new Date());
 
-  get kpi() { return this.data.reportKpis; }
+  tab = signal<ReportTab>('sales');
+  period = signal<ReportPeriod>('thisMonth');
+  customFrom = toDateInput(new Date());
+  customTo = toDateInput(new Date());
+  storeId = '';
+  sort: ProductSort = 'netSales';
+  slowMoverDays: number = REPORTS.defaultSlowMoverDays;
+  stores = signal<Store[]>([]);
 
-  get barMax() { return Math.max(...this.data.salesChartData); }
-  barHeight(v: number) { return Math.round((v / this.barMax) * 100) + '%'; }
+  // ---- suppliers tab ----
+  readonly agingBuckets = AGING_BUCKETS;
+  supplierTotals = signal<SupplierReportTotals | null>(null);
+  readonly supplierRows = new PagedTable<SupplierReportRow>(page => this.reportsApi.suppliers(this.range()!, { page }), this.errors, this.destroyRef);
+  readonly supplierAging = new PagedTable<SupplierAgingRow>(
+    page => this.reportsApi.supplierAging(this.storeId || undefined, { page }), this.errors, this.destroyRef);
+  readonly costChanges = new PagedTable<CostChange>(page => this.reportsApi.costChanges(this.range()!, { page }), this.errors, this.destroyRef);
+
+  // ---- profit tab ----
+  profit = signal<ProfitReport | null>(null);
+  profitLoading = signal(false);
+  profitError = signal<string | null>(null);
+  readonly profitChanges = computed(() => {
+    const p = this.profit();
+    if (!p) return null;
+    return {
+      grossProfit: percentChange(p.current.grossProfit, p.previous.grossProfit),
+      expenses: percentChange(p.current.expenses, p.previous.expenses),
+      netProfit: percentChange(p.current.netProfit, p.previous.netProfit),
+    };
+  });
+
+  /** Why the chosen range can't be reported on (translation key), or null. */
+  rangeProblem = signal<string | null>(null);
+
+  // ---- export ----
+  exportOpen = signal(false);
+  exporting = signal(false);
+  exportError = signal<string | null>(null);
+
+  // ---- sales tab ----
+  summary = signal<SalesSummary | null>(null);
+  trend = signal<SalesTrendPoint[]>([]);
+  salesLoading = signal(false);
+  salesError = signal<string | null>(null);
+  readonly categories = new PagedTable<CategorySales>(page => this.reportsApi.categories(this.range()!, { page }), this.errors, this.destroyRef);
+  readonly storeSales = new PagedTable<StoreSales>(page => this.reportsApi.stores(this.range()!, { page }), this.errors, this.destroyRef);
+
+  // ---- products tab ----
+  readonly products = new PagedTable<ProductPerformance>(
+    page => this.reportsApi.products(this.range()!, this.sort, { page }), this.errors, this.destroyRef);
+
+  // ---- inventory tab ----
+  valuationTotals = signal<InventoryValuationTotals | null>(null);
+  readonly valuation = new PagedTable<InventoryValuationRow>(
+    page => this.reportsApi.inventoryValuation(this.storeId || undefined, { page }), this.errors, this.destroyRef);
+  readonly slowMovers = new PagedTable<SlowMover>(
+    page => this.reportsApi.slowMovers(this.storeId || undefined, this.slowMoverDays, { page }), this.errors, this.destroyRef);
+
+  private sales$ = new Subject<ReportRange>();
+  /** Tabs whose data matches the current filters. */
+  private fresh = new Set<ReportTab>();
+
+  readonly current = computed(() => this.summary()?.current ?? null);
+  readonly changes = computed(() => {
+    const s = this.summary();
+    if (!s) return null;
+    return {
+      netSales: percentChange(s.current.netSales, s.previous.netSales),
+      saleCount: percentChange(s.current.saleCount, s.previous.saleCount),
+      grossProfit: percentChange(s.current.grossProfit, s.previous.grossProfit),
+      refundTotal: percentChange(s.current.refundTotal, s.previous.refundTotal),
+    };
+  });
+  readonly trendMax = computed(() => Math.max(0, ...this.trend().map(d => d.netSales)));
+  readonly labelStep = computed(() => Math.max(1, Math.ceil(this.trend().length / REPORTS.maxTrendLabels)));
+  readonly categoryMax = computed(() => Math.max(0, ...this.categories.items().map(c => c.netSales)));
+  readonly productsHaveEstimates = computed(() => this.products.items().some(p => p.costEstimated));
+
+  ngOnInit(): void {
+    this.storesApi.list(true).subscribe({ next: stores => this.stores.set(stores) });
+
+    this.sales$.pipe(
+      switchMap(range => {
+        this.salesLoading.set(true);
+        this.salesError.set(null);
+        return forkJoin({
+          summary: this.reportsApi.summary(range),
+          trend: this.reportsApi.salesTrend(range).pipe(map(t => t.days)),
+        }).pipe(catchError(e => { this.salesError.set(this.errors.message(e)); return of(null); }));
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(result => {
+      this.salesLoading.set(false);
+      if (!result) return;
+      this.summary.set(result.summary);
+      this.trend.set(result.trend);
+    });
+
+    this.reload();
+  }
+
+  setTab(tab: ReportTab): void {
+    this.tab.set(tab);
+    if (!this.fresh.has(tab)) this.loadTab(tab);
+  }
+
+  setPeriod(period: ReportPeriod): void {
+    this.period.set(period);
+    this.reload();
+  }
+
+  /** Filters changed: the visible tab reloads now, the others when they are opened. */
+  reload(): void {
+    this.fresh.clear();
+    this.loadTab(this.tab());
+  }
+
+  sortChanged(): void {
+    this.products.load();
+  }
+
+  slowMoverDaysChanged(): void {
+    this.slowMovers.load();
+  }
+
+  /** The API range for the chosen period, or null (with `rangeProblem` set) when it is not usable. */
+  /** The export menu closes on Escape and on a click anywhere outside it. */
+  @HostListener('document:keydown.escape')
+  closeExportMenu(): void {
+    this.exportOpen.set(false);
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const menu = (this.host.nativeElement as HTMLElement).querySelector('.export-menu');
+    if (this.exportOpen() && menu && !menu.contains(event.target as Node)) this.exportOpen.set(false);
+  }
+
+  /** Exports the visible tab — same period, store, sort and days — with every row, in the user's language. */
+  async exportAs(format: ExportFormat): Promise<void> {
+    this.exportOpen.set(false);
+    this.exportError.set(null);
+    const tab = this.tab();
+    const range = tab === 'inventory' ? null : this.range();
+    if (tab !== 'inventory' && !range) return;
+    this.exporting.set(true);
+    try {
+      await this.exporter.export({
+        tab, format, range,
+        days: tab === 'inventory' ? null : periodDays(this.period(), { from: this.customFrom, to: this.customTo }),
+        storeId: this.storeId || undefined,
+        storeName: this.stores().find(s => s.id === this.storeId)?.name ?? null,
+        sort: this.sort,
+        slowMoverDays: this.slowMoverDays,
+      });
+    } catch (e) {
+      this.exportError.set(this.errors.message(e));
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+
+  range(): ReportRange | null {
+    const days = periodDays(this.period(), { from: this.customFrom, to: this.customTo });
+    if (!days) {
+      this.rangeProblem.set('reports.invalidRange');
+      return null;
+    }
+    if (dayCount(days) > REPORTS.maxRangeDays) {
+      this.rangeProblem.set('reports.rangeTooLong');
+      return null;
+    }
+    this.rangeProblem.set(null);
+    return toReportRange(days, this.storeId);
+  }
+
+  private loadTab(tab: ReportTab): void {
+    if (tab === 'inventory') {
+      // Stock is "now": it ignores the period, only the store matters.
+      this.reportsApi.inventoryValuationTotals(this.storeId || undefined).subscribe({
+        next: totals => this.valuationTotals.set(totals),
+        error: e => this.valuation.error.set(this.errors.message(e)),
+      });
+      this.valuation.load();
+      this.slowMovers.load();
+      this.fresh.add(tab);
+      return;
+    }
+
+    const range = this.range();
+    if (!range) {
+      this.summary.set(null);
+      this.trend.set([]);
+      this.categories.clear();
+      this.storeSales.clear();
+      this.products.clear();
+      this.profit.set(null);
+      this.supplierTotals.set(null);
+      this.supplierRows.clear();
+      this.costChanges.clear();
+      return;
+    }
+    if (tab === 'sales') {
+      this.sales$.next(range);
+      this.categories.load();
+      this.storeSales.load();
+    } else if (tab === 'profit') {
+      this.loadProfit(range);
+    } else if (tab === 'suppliers') {
+      this.reportsApi.supplierTotals(range).subscribe({
+        next: totals => this.supplierTotals.set(totals),
+        error: e => this.supplierRows.error.set(this.errors.message(e)),
+      });
+      this.supplierRows.load();
+      this.supplierAging.load();
+      this.costChanges.load();
+    } else {
+      this.products.load();
+    }
+    this.fresh.add(tab);
+  }
+
+  private loadProfit(range: ReportRange): void {
+    this.profitLoading.set(true);
+    this.profitError.set(null);
+    this.reportsApi.profit(range).subscribe({
+      next: p => { this.profit.set(p); this.profitLoading.set(false); },
+      error: e => { this.profitError.set(this.errors.message(e)); this.profitLoading.set(false); },
+    });
+  }
+
+  barHeight(value: number): string {
+    return barHeight(value, this.trendMax());
+  }
+
+  categoryWidth(value: number): string {
+    return barHeight(value, this.categoryMax());
+  }
+
+  day(point: SalesTrendPoint): Date {
+    return parseLocalDate(point.date);
+  }
+
+  trendClass(change: number | null | undefined, higherIsBetter = true): string {
+    if (change === null || change === undefined || change === 0) return 'kpi-trend';
+    return (change > 0) === higherIsBetter ? 'kpi-trend up' : 'kpi-trend down';
+  }
 }

@@ -99,7 +99,7 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
         var variantIds = sale.Lines.Select(l => l.VariantId).Distinct().ToList();
         var variants = await _variants.Query()
             .Where(v => variantIds.Contains(v.Id))
-            .Select(v => new { v.Id, v.Sku, Name = v.Product!.Name })
+            .Select(v => new { v.Id, v.Sku, v.CostPrice, Name = v.Product!.Name })
             .ToDictionaryAsync(v => v.Id, tx);
         foreach (var id in variantIds.Where(id => !variants.ContainsKey(id)))
             throw new BusinessRuleException(ErrorCodes.Sale.UnknownItem, $"Variant {id} does not exist.", ("variantId", id));
@@ -130,7 +130,8 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
         {
             var variant = variants[line.VariantId];
             order.AddLine(line.VariantId, variant.Name, variant.Sku, line.Quantity, line.UnitPrice,
-                line.TaxRateId is { } rateId && knownRates.Contains(rateId) ? rateId : null, line.TaxRatePercent);
+                line.TaxRateId is { } rateId && knownRates.Contains(rateId) ? rateId : null, line.TaxRatePercent,
+                variant.CostPrice);
 
             if (!stocks.TryGetValue(line.VariantId, out var stock))
             {

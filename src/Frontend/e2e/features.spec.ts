@@ -553,6 +553,130 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await expect(rows(page).filter({ hasText: supplier }).locator('.owed')).toHaveCount(0);
   });
 
+  test('dashboard and reports: the voided sale is left out, the return comes off, stock is valued', async () => {
+    // Today so far: a 342.00 cash sale (voided), a 171.00 split sale of one 150.00 tee, and that
+    // tee taken back (171.00 refunded, 150.00 of it before tax). So one sale and nothing net.
+    const sidebar = page.getByRole('complementary');
+    await sidebar.getByRole('link', { name: ar('nav.dashboard') }).click();
+    await expect(page.getByRole('heading', { name: ar('nav.dashboard') })).toBeVisible();
+    await expect(page.getByTestId('kpi-sale-count')).toHaveText('1');
+    await expect(page.getByTestId('kpi-net-sales')).toHaveText(/(^|[^\d,.])0\.00/);
+    await expect(page.getByTestId('kpi-refunds')).toContainText('171.00');
+    await expect(page.getByText(ar('dashboard.returnCount', { count: 1 }))).toBeVisible();
+    const recent = page.locator('.card', { hasText: ar('dashboard.recentSales') });
+    await expect(recent.locator('tbody tr')).toHaveCount(2);
+    await expect(recent).toContainText(ar('sales.status.Voided'));
+    await expect(page.locator('.card', { hasText: ar('dashboard.topProducts') })).toContainText(product);
+
+    await page.getByRole('link', { name: ar('dashboard.viewReports') }).click();
+    await expect(page.getByRole('heading', { name: ar('reports.title') })).toBeVisible();
+    await page.getByRole('button', { name: ar('reports.periods.today'), exact: true }).click();
+    await expect(page.getByTestId('report-sale-count')).toHaveText('1');
+    await expect(page.getByTestId('report-refunds')).toContainText('171.00');
+    const strip = page.locator('.stat-strip');
+    await expect(strip.locator('.stat', { hasText: ar('reports.stats.grossSales') })).toContainText('150.00');
+    await expect(strip.locator('.stat', { hasText: ar('reports.stats.tax') })).toContainText('21.00');
+    await expect(strip.locator('.stat', { hasText: ar('reports.stats.itemsReturned') })).toContainText('1');
+    await expect(page.locator('.cat-row', { hasText: category })).toBeVisible();
+    await expect(page.locator('.card', { hasText: ar('reports.salesByStore') })).toContainText(mainStore);
+
+    // An impossible custom range is caught before it reaches the server.
+    await page.getByRole('button', { name: ar('reports.periods.custom'), exact: true }).click();
+    await page.getByLabel(ar('reports.from'), { exact: true }).fill('2026-03-10');
+    await page.getByLabel(ar('reports.to'), { exact: true }).fill('2026-03-01');
+    await page.getByLabel(ar('reports.to'), { exact: true }).dispatchEvent('change');
+    await expect(page.locator('.report-message')).toHaveText(ar('reports.invalidRange'));
+
+    await page.getByRole('button', { name: ar('reports.periods.today'), exact: true }).click();
+    await page.getByRole('tab', { name: ar('reports.tabs.products') }).click();
+    const tee = rows(page).filter({ hasText: product });
+    await expect(tee).toHaveCount(1);
+    await expect(cell(tee, 2)).toHaveText('0');    // one sold, one returned
+    await page.getByLabel(ar('reports.sortBy')).selectOption('quantity');
+    await expect(tee).toHaveCount(1);
+
+    await page.getByRole('tab', { name: ar('reports.tabs.inventory') }).click();
+    await expect(page.getByText(ar('reports.stockIsNow'))).toBeVisible();
+    await expect(page.locator('.card', { hasText: ar('reports.stock.valuation') }).locator('tbody tr', { hasText: stockedSku })).toHaveCount(1);
+  });
+
+  test('expenses: a one-off and a monthly expense in Arabic, and the profit report takes them off', async () => {
+    const amountIn = async (testId: string) =>
+      Number((await page.getByTestId(testId).innerText()).replace(/[\u2212]/g, '-').replace(/[^\d.\-]/g, ''));
+    const sidebar = page.getByRole('complementary');
+    await sidebar.getByRole('link', { name: ar('nav.expenses') }).click();
+    await expect(page.getByRole('heading', { name: ar('nav.expenses') })).toBeVisible();
+    await expect(page.getByText(ar('expenses.empty'))).toBeVisible();
+
+    // The form checks itself first, then saves a store's rent in Arabic.
+    await page.getByRole('button', { name: ar('expenses.add') }).click();
+    await modal(page).getByRole('button', { name: ar('common.save'), exact: true }).click();
+    await expect(modal(page).getByRole('alert')).toHaveText(ar('expenses.errors.amountRequired'));
+    await field(modal(page), ar('expenses.fields.amount')).fill('500');
+    await field(modal(page), ar('expenses.fields.category')).fill('إيجار المحل');
+    await field(modal(page), ar('pos.store')).selectOption({ label: mainStore });
+    await field(modal(page), ar('expenses.fields.note')).fill('شهر نوفمبر');
+    await modal(page).getByRole('button', { name: ar('common.save'), exact: true }).click();
+    await expect(modal(page)).toHaveCount(0);
+    const rent = page.locator('.exp-row', { hasText: 'إيجار المحل' });
+    await expect(rent).toContainText(mainStore);
+    await expect(rent).toContainText('شهر نوفمبر');
+    await expect(page.getByTestId('expenses-total')).toContainText('500.00');
+
+    // Monthly salaries from today: today's date becomes an expense at once.
+    await page.getByRole('tab', { name: ar('expenses.tabs.recurring') }).click();
+    await page.getByRole('button', { name: ar('expenses.recurring.add') }).click();
+    await field(modal(page), ar('expenses.fields.category')).fill('رواتب');
+    await field(modal(page), ar('expenses.fields.amount')).fill('1000');
+    await expect(field(modal(page), ar('expenses.fields.frequency'))).toHaveValue('monthly');
+    await modal(page).getByRole('button', { name: ar('common.save'), exact: true }).click();
+    await expect(modal(page)).toHaveCount(0);
+    const salaries = page.locator('.rec-row', { hasText: 'رواتب' });
+    await expect(salaries).toContainText(ar('expenses.frequency.monthly'));
+    await expect(salaries).toContainText(ar('expenses.recurring.active'));
+    await salaries.getByRole('button', { name: ar('expenses.recurring.pause') }).click();
+    await expect(salaries).toContainText(ar('expenses.recurring.paused'));
+    await salaries.getByRole('button', { name: ar('expenses.recurring.resume') }).click();
+    await expect(salaries).toContainText(ar('expenses.recurring.active'));
+
+    await page.getByRole('tab', { name: ar('expenses.tabs.expenses') }).click();
+    await expect(page.locator('.exp-row')).toHaveCount(2);
+    await expect(page.locator('.exp-row', { hasText: 'رواتب' })).toContainText(ar('expenses.recurringBadge'));
+    await expect(page.getByTestId('expenses-total')).toContainText('1,500.00');
+
+    // Profit for today: gross profit − 1,500 of expenses, listed by category.
+    await sidebar.getByRole('link', { name: ar('nav.reports') }).click();
+    await page.getByRole('tab', { name: ar('reports.tabs.profit') }).click();
+    await page.getByRole('button', { name: ar('reports.periods.today'), exact: true }).click();
+    await expect(page.getByTestId('profit-expenses')).toContainText('1,500.00');
+    const gross = await amountIn('profit-gross');
+    await expect.poll(() => amountIn('profit-net')).toBeCloseTo(gross - 1500, 2);
+    const statement = page.getByTestId('profit-statement');
+    await expect(statement.locator('.pl-expense')).toHaveCount(2);
+    await expect(statement.locator('.pl-expense').first()).toContainText('رواتب');   // biggest first
+    await expect(statement).toContainText(ar('reports.profit.purchasesNote'));
+
+    // One store: only its own rent counts.
+    await page.getByRole('combobox', { name: ar('pos.store') }).selectOption({ label: mainStore });
+    await expect(page.getByText(ar('reports.profit.storeExpensesOnly'))).toBeVisible();
+    await expect(page.getByTestId('profit-expenses')).toContainText('500.00');
+  });
+
+  test('reports: the suppliers tab shows the Arabic supplier, its delivery, payments and nothing left owed', async () => {
+    const supplier = 'شركة الأقمشة الحديثة';   // from the purchasing tests above
+    const sidebar = page.getByRole('complementary');
+    await sidebar.getByRole('link', { name: ar('nav.reports') }).click();
+    await page.getByRole('tab', { name: ar('reports.tabs.suppliers') }).click();
+    await page.getByRole('button', { name: ar('reports.periods.today'), exact: true }).click();
+    const row = page.getByTestId('supplier-rows').locator('tbody tr', { hasText: supplier });
+    await expect(row).toHaveCount(1);
+    await expect(row.locator('td').nth(1)).toHaveText('1');                     // one partial delivery
+    await expect(row.locator('td').nth(5)).toHaveText(/(^|[^\d,.])0\.00/);      // paid in full earlier
+    await expect(page.getByTestId('suppliers-owed')).toHaveText(/(^|[^\d,.])0\.00/);
+    await expect(page.getByTestId('supplier-aging')).toContainText(ar('reports.suppliers.aging.empty'));
+    await expect(page.getByText(ar('reports.suppliers.owedIsNow'))).toBeVisible();
+  });
+
   test('switching to English is saved per user; data stays as entered', async () => {
     await page.getByRole('link', { name: ar('nav.inventory') }).click();
     await page.getByRole('button', { name: ar('language.switchTo', { name: 'English' }) }).click();

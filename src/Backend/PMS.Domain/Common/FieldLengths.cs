@@ -56,6 +56,10 @@ public static class FieldLengths
     public const int CloseReason = 500;
     public const int PaymentNote = 500;
 
+    // Expenses
+    public const int ExpenseCategory = 100;
+    public const int ExpenseNote = 500;
+
     /// <summary>Free-text search terms on list endpoints.</summary>
     public const int SearchTerm = 200;
 }
