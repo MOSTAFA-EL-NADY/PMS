@@ -163,7 +163,7 @@ ROWS = [
  ("Reports & Analytics", "Inventory reports (valuation, slow movers)", D, D, "Yes", "P2", "", "Stock on hand at cost and selling price (one store or all); slow movers = in stock, not sold in 30/60/90/180 days. Aging by receipt date not built."),
  ("Reports & Analytics", "Cost of goods snapshot on each sale line", D, "N/A", "", "P2", "", "SalesOrderLines.UnitCost copied at checkout / offline sync; lines sold before 2026-11-21 back-filled from the then cost price and flagged as estimates (shown in the UI)."),
  ("Reports & Analytics", "P&L summaries", P, P, "Yes", "P3", "", "Gross profit and margin only (sales minus cost of goods). No expenses, so no net profit."),
- ("Reports & Analytics", "Export reports (PDF / Excel)", N, N, "", "P3", "", "Export button removed from the reports until it is built."),
+ ("Reports & Analytics", "Export reports (PDF / Excel)", "N/A", D, "Yes", "P3", "", "Built 2026-11-21 in the browser, in the user's language: Excel via ExcelJS (lazy chunk, RTL sheets for Arabic, real number/date cells) and PDF via the browser print dialog. Every row of the visible tab with its filters."),
 
  ("Multi-Store & RBAC", "Store management (list / create / edit / deactivate)", D, D, "Yes", "P1", "", "No hard delete by design - deactivate instead."),
  ("Multi-Store & RBAC", "Roles seeded at registration", P, M, "Yes", "P1", "", "Roles exist; no CRUD."),

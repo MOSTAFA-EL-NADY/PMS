@@ -628,6 +628,42 @@
       "lastSold": "Last sold",
       "neverSold": "Never sold",
       "noSlowMovers": "Everything in stock has sold recently."
+    },
+    "export": {
+      "button": "Export",
+      "busy": "Preparing…",
+      "excel": "Excel (.xlsx)",
+      "pdf": "PDF (print / save)",
+      "organization": "Organization",
+      "period": "Period",
+      "store": "Store",
+      "createdAt": "Created",
+      "noData": "No data",
+      "returnCount": "Returns",
+      "taxNote": "Amounts exclude tax, except refunds and payments, which are what was paid.",
+      "estimated": "Estimated",
+      "sheets": {
+        "summary": "Summary",
+        "trend": "Daily sales",
+        "categories": "Categories",
+        "payments": "Payment methods",
+        "stores": "Stores",
+        "products": "Products",
+        "stockTotals": "Stock totals",
+        "valuation": "Stock valuation",
+        "slowMovers": "Slow movers ({{ days }} days)"
+      },
+      "columns": {
+        "figure": "Figure",
+        "current": "This period",
+        "previous": "Previous period",
+        "date": "Date",
+        "category": "Category",
+        "quantity": "Units",
+        "costEstimated": "Cost",
+        "value": "Value",
+        "sellingPrice": "Selling price"
+      }
     }
   },
   "customers": {

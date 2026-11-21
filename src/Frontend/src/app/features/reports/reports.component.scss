@@ -63,3 +63,14 @@
    min-content width, so the table scrolls inside it instead of widening the shell. */
 .table-scroll { inline-size: 0; min-inline-size: 100%; }
 .chart-bars { inline-size: 0; min-inline-size: 100%; }
+
+/* Export menu */
+.export-menu { position: relative; }
+.export-toggle svg { inline-size: 16px; block-size: 16px; }
+.export-options { position: absolute; inset-inline-end: 0; inset-block-start: calc(100% + 6px); z-index: 20;
+  min-inline-size: 200px; display: flex; flex-direction: column; padding: 6px;
+  background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-sm);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  button { text-align: start; padding: 8px 12px; border: none; background: transparent; color: var(--text-primary);
+    font-size: 13px; border-radius: var(--radius-sm); cursor: pointer;
+    &:hover, &:focus-visible { background: rgba(255, 255, 255, 0.06); } } }

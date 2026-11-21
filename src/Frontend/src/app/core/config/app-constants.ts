@@ -100,6 +100,23 @@ export const REPORTS = {
   maxTrendLabels: 15,
 } as const;
 
+/** Report exports (Excel / PDF), generated in the browser. */
+export const EXPORT = {
+  /** Longest worksheet name Excel accepts. */
+  sheetNameMax: 31,
+  /** Excel column widths, in characters. */
+  columnWidth: { label: 30, name: 34, code: 20, number: 16, date: 18 },
+  /** Excel number formats; `{c}` is replaced by the tenant's currency code. */
+  numberFormat: {
+    money: '#,##0.00 "{c}"',
+    unitMoney: '#,##0.00## "{c}"',
+    count: '#,##0',
+    percent: '0.0%',
+    date: 'yyyy-mm-dd',
+    dateTime: 'yyyy-mm-dd hh:mm',
+  },
+} as const;
+
 /** Products list: total stock below this shows the "low" badge. */
 export const PRODUCT_LOW_STOCK_THRESHOLD = 10;
 

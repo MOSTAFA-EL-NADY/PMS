@@ -1,4 +1,5 @@
 import { Browser, Locator, Page, expect, test } from '@playwright/test';
+import { Workbook, Worksheet } from 'exceljs';
 import { apiContext, registerTenant, signInWithStorage } from './support/api';
 import { Lang, tr } from './support/i18n';
 import {
@@ -46,6 +47,38 @@ async function expectPercent(locator: Locator, value: number, decimals: number) 
 }
 
 const change = (current: number, prev: number) => (prev ? ((current - prev) / Math.abs(prev)) * 100 : null);
+
+// ------------------------------------------------------------------ export helpers
+
+/** Clicks Export → Excel and opens the downloaded workbook. */
+async function exportExcel(p: Page, lang: Lang = 'en') {
+  const download = p.waitForEvent('download');
+  await p.locator('.export-toggle').click();
+  await p.getByRole('menuitem', { name: tr(lang, 'reports.export.excel') }).click();
+  const file = await download;
+  const workbook = new Workbook();
+  await workbook.xlsx.readFile((await file.path())!);
+  return { workbook, fileName: file.suggestedFilename() };
+}
+
+/** The data rows of a sheet: everything under its frozen header row, whose first cell must be `firstHeader`. */
+function dataRows(sheet: Worksheet, firstHeader: string): unknown[][] {
+  const header = (sheet.views[0] as { ySplit?: number }).ySplit ?? 0;
+  expect(header, `frozen header row in sheet ${sheet.name}`).toBeGreaterThan(0);
+  expect(sheet.getRow(header).getCell(1).value).toBe(firstHeader);
+  const rows: unknown[][] = [];
+  for (let n = header + 1; n <= sheet.rowCount; n++) {
+    const row = sheet.getRow(n);
+    rows.push(Array.from({ length: sheet.columnCount }, (_, i) => row.getCell(i + 1).value));
+  }
+  return rows;
+}
+
+const metaValue = (sheet: Worksheet, label: string) => {
+  let value: unknown;
+  sheet.eachRow(row => { if (row.getCell(1).value === label) value = row.getCell(2).value; });
+  return value;
+};
 
 test.describe.serial('@heavy reports and dashboard under a heavy data set', () => {
   test.setTimeout(240_000);
@@ -450,6 +483,134 @@ test.describe.serial('@heavy reports and dashboard under a heavy data set', () =
     await expect(neverRow.locator('td').nth(4)).toHaveText(en('reports.stock.neverSold'));
   });
 
+  // ------------------------------------------------------------------ export
+
+  test('export › Excel: the products tab, every row in the current sort, real numbers', async () => {
+    await openReports('products');
+    await customRange(localDate(ds.now - 89 * DAY), localDate(ds.now));
+    const card = page.getByTestId('product-performance');
+    await card.getByRole('combobox').selectOption('quantity');
+    const expected = oracle.products(lastDaysRange(90, ds.now), 'quantity');
+    await expect.poll(() => card.locator('tbody tr').first().getAttribute('data-sku')).toBe(expected[0].item.sku);
+
+    const { workbook, fileName } = await exportExcel(page);
+    expect(fileName).toBe(`report-products-${localDate(ds.now - 89 * DAY)}_${localDate(ds.now)}.xlsx`);
+    expect(workbook.worksheets.map(w => w.name)).toEqual([en('reports.export.sheets.products')]);
+    const sheet = workbook.worksheets[0];
+    expect(metaValue(sheet, en('reports.export.store'))).toBe(en('sales.history.allStores'));
+    expect(metaValue(sheet, en('reports.sortBy'))).toBe(en('reports.sort.quantity'));
+    expect(metaValue(sheet, en('reports.export.organization'))).toBe(ds.session.user.tenantName);
+
+    const rows = dataRows(sheet, en('inventory.columns.product'));
+    expect(rows).toHaveLength(expected.length);   // all 62, not one page
+    expect(rows.map(r => r[1])).toEqual(expected.map(e => e.item.sku));
+    for (const [i, e] of expected.entries()) {
+      expect(rows[i][0]).toBe(e.item.name);
+      expect(rows[i][2]).toBe(e.qty);
+      expect(rows[i][3] as number).toBeCloseTo(e.netCents / 100, 2);
+      expect(rows[i][4] as number).toBeCloseTo(e.costCents / 100, 2);
+      expect(rows[i][5] as number).toBeCloseTo(e.profitCents / 100, 2);
+      expect(rows[i][6] as number).toBeCloseTo(e.marginPercent! / 100, 3);
+    }
+    const headerRow = (sheet.views[0] as { ySplit: number }).ySplit;
+    expect(sheet.getRow(headerRow + 1).getCell(4).numFmt).toContain('USD');
+    expect(sheet.views[0]).toMatchObject({ state: 'frozen', rightToLeft: false });
+  });
+
+  test('export › Excel: sales this month — summary, every day, every category, payments, stores', async () => {
+    await openReports();
+    await pill('reports.periods.thisMonth').click();
+    await expect(page.getByTestId('report-sale-count')).toBeVisible();
+    const range = periodRange('thisMonth', ds.now);
+    const { workbook } = await exportExcel(page);
+    expect(workbook.worksheets.map(w => w.name)).toEqual(
+      ['summary', 'trend', 'categories', 'payments', 'stores'].map(k => en(`reports.export.sheets.${k}`)));
+
+    const t = oracle.totals(range);
+    const p = oracle.totals(previous(range));
+    const summary = dataRows(workbook.worksheets[0], en('reports.export.columns.figure'));
+    const line = (key: string) => summary.find(r => r[0] === en(key))!;
+    expect(line('reports.kpi.netSales')[1] as number).toBeCloseTo(t.netCents / 100, 2);
+    expect(line('reports.kpi.netSales')[2] as number).toBeCloseTo(p.netCents / 100, 2);
+    expect(line('reports.kpi.orders')[1]).toBe(t.saleCount);
+    expect(line('reports.stats.tax')[1] as number).toBeCloseTo(t.taxCents / 100, 2);
+    expect(line('reports.kpi.refunds')[1] as number).toBeCloseTo(t.refundTotalCents / 100, 2);
+    expect(line('reports.stats.costOfGoods')[1] as number).toBeCloseTo(t.costCents / 100, 2);
+
+    const days = oracle.trend(range);
+    const trend = dataRows(workbook.worksheets[1], en('reports.export.columns.date'));
+    expect(trend).toHaveLength(days.length);
+    expect(trend.map(r => (r[0] as Date).toISOString().slice(0, 10))).toEqual(days.map(d => d.date));
+    expect(trend.map(r => r[1])).toEqual(days.map(d => d.count));
+
+    const categories = dataRows(workbook.worksheets[2], en('reports.export.columns.category'));
+    expect(categories.map(r => r[0])).toEqual(oracle.categories(range).map(c => c.category));
+
+    const mix = oracle.paymentMix(range);
+    const payments = dataRows(workbook.worksheets[3], en('sales.paymentMethod'));
+    expect(payments.map(r => r[0])).toEqual(METHODS.map(m => en(`sales.payment.${m}`)));
+    for (const [i, m] of METHODS.entries()) expect(payments[i][3] as number).toBeCloseTo(mix[m].net / 100, 2);
+
+    const stores = dataRows(workbook.worksheets[4], en('pos.store'));
+    expect(stores.map(r => r[0])).toEqual(oracle.stores(range).map(s => storeName[s.storeId]));
+  });
+
+  test('export › Excel: stock at store A with 60-day slow movers', async () => {
+    await openReports('inventory');
+    await storeSelect().selectOption({ label: 'Store A' });
+    await page.getByTestId('slow-movers').getByRole('combobox').selectOption({ label: en('reports.stock.days', { count: 60 }) });
+    await expectCount(page.getByTestId('stock-units'), oracle.valuationTotals(ds.stores.a.id).units);
+
+    const { workbook, fileName } = await exportExcel(page);
+    expect(fileName).toMatch(/^report-stock-\d{4}-\d{2}-\d{2}\.xlsx$/);
+    expect(workbook.worksheets[2].name).toBe(en('reports.export.sheets.slowMovers', { days: 60 }));
+    expect(metaValue(workbook.worksheets[0], en('reports.export.store'))).toBe('Store A');
+
+    const totals = oracle.valuationTotals(ds.stores.a.id);
+    const totalRows = dataRows(workbook.worksheets[0], en('reports.export.columns.figure'));
+    expect(totalRows.find(r => r[0] === en('reports.stock.units'))![1]).toBe(totals.units);
+    expect(totalRows.find(r => r[0] === en('reports.stock.costValue'))![1] as number).toBeCloseTo(totals.costCents / 100, 2);
+
+    const valuation = dataRows(workbook.worksheets[1], en('inventory.columns.product'));
+    expect(valuation.map(r => r[1])).toEqual(oracle.valuation(ds.stores.a.id).map(v => v.item.sku));
+
+    const slow = oracle.slowMovers(60, ds.stores.a.id);
+    const slowRows = dataRows(workbook.worksheets[2], en('inventory.columns.product'));
+    expect(slowRows.map(r => r[1])).toEqual(slow.map(s => s.item.sku));
+    const never = slowRows.find(r => r[1] === 'NEVER-01')!;
+    expect(never[4]).toBe(en('reports.stock.neverSold'));
+  });
+
+  test('export › PDF: a printable copy with every row, in the user\'s language', async () => {
+    await openReports('products');
+    await customRange(localDate(ds.now - 89 * DAY), localDate(ds.now));
+    const expected = oracle.products(lastDaysRange(90, ds.now), 'netSales');
+    await expect.poll(() => page.getByTestId('product-performance').locator('tbody tr').first().getAttribute('data-sku'))
+      .toBe(expected[0].item.sku);
+    // The export prints from its own iframe; a real print() would block headless Chrome, so stub it
+    // on the frame as it is attached and keep what it would have printed (same as the receipt tests).
+    await page.evaluate(() => {
+      const append = Node.prototype.appendChild;
+      Node.prototype.appendChild = function <T extends Node>(this: Node, child: T): T {
+        const result = append.call(this, child) as T;
+        if (child instanceof HTMLIFrameElement && child.classList.contains('report-print-frame') && child.contentWindow) {
+          const frame = child;
+          child.contentWindow.print = () => {
+            (window as unknown as { __printed: string }).__printed = frame.contentDocument!.documentElement.outerHTML;
+          };
+        }
+        return result;
+      };
+    });
+    await page.locator('.export-toggle').click();
+    await page.getByRole('menuitem', { name: en('reports.export.pdf') }).click();
+    const html = await page.waitForFunction(() => (window as unknown as { __printed?: string }).__printed).then(h => h.jsonValue() as Promise<string>);
+    expect(html).toContain('lang="en" dir="ltr"');
+    expect(html).toContain(en('reports.export.sheets.products'));
+    expect(html.match(/<tbody>[\s\S]*<\/tbody>/)![0].match(/<tr>/g)).toHaveLength(expected.length);
+    expect(html).toContain(`>${expected[0].item.name}<`);
+  });
+
   // ------------------------------------------------------------------ speed, Arabic, isolation
 
   test(`speed: with ${HISTORY_SALES}+ sales every report answers within ${SPEED_BUDGET_MS} ms over a full year`, async () => {
@@ -507,6 +668,18 @@ test.describe.serial('@heavy reports and dashboard under a heavy data set', () =
     await arPage.getByRole('tab', { name: ar('reports.tabs.inventory') }).click();
     await expectCount(arPage.getByTestId('stock-units'), oracle.valuationTotals().units);
     expect(await findUntranslated(arPage, 'ar', { data })).toEqual([]);
+
+    // The Excel export follows the user's language: Arabic sheet names and headers, right to left.
+    await arPage.getByRole('tab', { name: ar('reports.tabs.products') }).click();
+    await arPage.locator('.export-toggle').click();
+    expect(await findUntranslated(arPage, 'ar', { data })).toEqual([]);
+    await arPage.keyboard.press('Escape');
+    await expect(arPage.getByRole('menuitem')).toHaveCount(0);
+    const { workbook } = await exportExcel(arPage, 'ar');
+    const sheet = workbook.worksheets[0];
+    expect(sheet.name).toBe(ar('reports.export.sheets.products'));
+    expect(sheet.views[0]).toMatchObject({ rightToLeft: true });
+    expect(dataRows(sheet, ar('inventory.columns.product')).length).toBe(oracle.products(range, 'netSales').length);
     expect(problems).toEqual([]);
     await context.close();
   });

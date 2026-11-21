@@ -313,6 +313,10 @@ for (const lang of LANGS) {
       await settle(page);
       await expect(page.locator('.kpi-card').first()).toBeVisible();
       findings['/reports › stock'] = await scan();
+      await page.locator('.export-toggle').click();
+      await expect(page.getByRole('menuitem')).toHaveCount(2);
+      findings['/reports › export menu'] = await scan();
+      await page.keyboard.press('Escape');
 
       // POS offline: banner, an offline sale, its success screen and the device's queue.
       await page.goto('/pos');

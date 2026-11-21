@@ -1,0 +1,256 @@
+import { EXPORT } from '../../../core/config/app-constants';
+import {
+  CategorySales, InventoryValuationRow, InventoryValuationTotals, PeriodTotals, ProductPerformance, ProductSort,
+  SalesSummary, SalesTrendPoint, SlowMover, StoreSales,
+} from '../../../core/models/report.models';
+import { ExportColumn, ExportDocument, ExportSection, TypedCell } from './report-export.model';
+
+/**
+ * Turns report data into an {@link ExportDocument} in the user's language. Pure functions: the
+ * caller passes the translate function and the already-formatted header values, so this file has
+ * no Angular dependency and is tested in Node.
+ */
+
+export type Translate = (key: string, params?: Record<string, unknown>) => string;
+
+/** What every export's header needs, already in the user's language. */
+export interface ExportContext {
+  t: Translate;
+  lang: string;
+  dir: 'ltr' | 'rtl';
+  currency: string;
+  organization: string;
+  /** "All stores" or the chosen store's name. */
+  store: string;
+  /** Formatted creation time. */
+  createdAt: string;
+}
+
+/** A sales period: formatted for people, ISO dates (`yyyy-MM-dd`, last day included) for the file name. */
+export interface ExportPeriod {
+  label: string;
+  firstDay: string;
+  lastDay: string;
+}
+
+const col = (header: string, kind: ExportColumn['kind'], width: number = EXPORT.columnWidth.number): ExportColumn => ({ header, kind, width });
+const money = (value: number | null): TypedCell => ({ value, kind: 'money' });
+const count = (value: number | null): TypedCell => ({ value, kind: 'count' });
+const percent = (value: number | null): TypedCell => ({ value, kind: 'percent' });
+
+function header(ctx: ExportContext, tabKey: string, fileName: string, period?: ExportPeriod): Pick<ExportDocument,
+  'fileName' | 'title' | 'meta' | 'lang' | 'dir' | 'currency' | 'emptyText'> {
+  const { t } = ctx;
+  const meta = [
+    { label: t('reports.export.organization'), value: ctx.organization },
+    ...(period ? [{ label: t('reports.export.period'), value: period.label }] : []),
+    { label: t('reports.export.store'), value: ctx.store },
+    { label: t('reports.export.createdAt'), value: ctx.createdAt },
+  ];
+  return {
+    fileName, meta,
+    title: `${t('reports.title')} — ${t(`reports.tabs.${tabKey}`)}`,
+    lang: ctx.lang, dir: ctx.dir, currency: ctx.currency,
+    emptyText: t('reports.export.noData'),
+  };
+}
+
+// ------------------------------------------------------------------ sales
+
+export interface SalesExportData {
+  summary: SalesSummary;
+  trend: SalesTrendPoint[];
+  categories: CategorySales[];
+  stores: StoreSales[];
+}
+
+/** Summary rows: label, this period, previous period. */
+function summaryRows(t: Translate, c: PeriodTotals, p: PeriodTotals) {
+  const row = (key: string, cell: (x: PeriodTotals) => TypedCell) => [t(key), cell(c), cell(p)];
+  return [
+    row('reports.kpi.netSales', x => money(x.netSales)),
+    row('reports.stats.grossSales', x => money(x.grossSales)),
+    row('reports.stats.refundNet', x => money(x.refundNet)),
+    row('reports.stats.tax', x => money(x.taxCollected)),
+    row('reports.kpi.orders', x => count(x.saleCount)),
+    row('reports.stats.averageSale', x => money(x.averageSale)),
+    row('reports.stats.itemsSold', x => count(x.itemsSold)),
+    row('reports.stats.itemsReturned', x => count(x.itemsReturned)),
+    row('reports.export.returnCount', x => count(x.returnCount)),
+    row('reports.kpi.refunds', x => money(x.refundTotal)),
+    row('reports.stats.costOfGoods', x => money(x.costOfGoods)),
+    row('reports.kpi.grossProfit', x => money(x.grossProfit)),
+    row('sales.margin', x => percent(x.marginPercent)),
+  ];
+}
+
+export function buildSalesExport(ctx: ExportContext, period: ExportPeriod, data: SalesExportData): ExportDocument {
+  const { t } = ctx;
+  const { summary } = data;
+  const sections: ExportSection[] = [
+    {
+      title: t('reports.export.sheets.summary'),
+      columns: [
+        col(t('reports.export.columns.figure'), 'label', EXPORT.columnWidth.label),
+        col(t('reports.export.columns.current'), 'money'),
+        col(t('reports.export.columns.previous'), 'money'),
+      ],
+      rows: summaryRows(t, summary.current, summary.previous),
+    },
+    {
+      title: t('reports.export.sheets.trend'),
+      columns: [
+        col(t('reports.export.columns.date'), 'date', EXPORT.columnWidth.date),
+        col(t('reports.kpi.orders'), 'count'),
+        col(t('reports.columns.netSales'), 'money'),
+      ],
+      rows: data.trend.map(d => [d.date, d.saleCount, d.netSales]),
+    },
+    {
+      title: t('reports.export.sheets.categories'),
+      columns: [
+        col(t('reports.export.columns.category'), 'data', EXPORT.columnWidth.name),
+        col(t('reports.export.columns.quantity'), 'count'),
+        col(t('reports.columns.netSales'), 'money'),
+        col(t('reports.columns.profit'), 'money'),
+      ],
+      rows: data.categories.map(c => [c.category, c.quantity, c.netSales, c.grossProfit]),
+    },
+    {
+      title: t('reports.export.sheets.payments'),
+      columns: [
+        col(t('sales.paymentMethod'), 'label', EXPORT.columnWidth.label),
+        col(t('reports.columns.received'), 'money'),
+        col(t('reports.columns.refunded'), 'money'),
+        col(t('reports.columns.net'), 'money'),
+      ],
+      rows: summary.paymentMix.map(m => [t(`sales.payment.${m.method}`), m.received, m.refunded, m.net]),
+    },
+    {
+      title: t('reports.export.sheets.stores'),
+      columns: [
+        col(t('pos.store'), 'data', EXPORT.columnWidth.name),
+        col(t('reports.kpi.orders'), 'count'),
+        col(t('reports.stats.grossSales'), 'money'),
+        col(t('reports.stats.refundNet'), 'money'),
+        col(t('reports.columns.netSales'), 'money'),
+      ],
+      rows: data.stores.map(s => [s.store, s.saleCount, s.grossSales, s.refundNet, s.netSales]),
+    },
+  ];
+  const notes = [t('reports.export.taxNote')];
+  if (summary.hasEstimatedCost) notes.push(t('reports.estimatedCostNote'));
+  return {
+    ...header(ctx, 'sales', `report-sales-${period.firstDay}_${period.lastDay}`, period),
+    notes, sections,
+  };
+}
+
+// ------------------------------------------------------------------ products
+
+export function buildProductsExport(ctx: ExportContext, period: ExportPeriod, sort: ProductSort, rows: ProductPerformance[]): ExportDocument {
+  const { t } = ctx;
+  const doc = header(ctx, 'products', `report-products-${period.firstDay}_${period.lastDay}`, period);
+  doc.meta.splice(doc.meta.length - 1, 0, { label: t('reports.sortBy'), value: t(`reports.sort.${sort}`) });
+  const notes = [t('reports.export.taxNote')];
+  if (rows.some(r => r.costEstimated)) notes.push(t('reports.estimatedCostNote'));
+  return {
+    ...doc, notes,
+    sections: [{
+      title: t('reports.export.sheets.products'),
+      columns: [
+        col(t('inventory.columns.product'), 'data', EXPORT.columnWidth.name),
+        col(t('fields.sku'), 'data', EXPORT.columnWidth.code),
+        col(t('reports.export.columns.quantity'), 'count'),
+        col(t('reports.columns.netSales'), 'money'),
+        col(t('reports.columns.cost'), 'money'),
+        col(t('reports.columns.profit'), 'money'),
+        col(t('sales.margin'), 'percent'),
+        col(t('reports.export.columns.costEstimated'), 'label', EXPORT.columnWidth.label),
+      ],
+      rows: rows.map(r => [
+        r.productName, r.sku, r.quantity, r.netSales, r.cost, r.grossProfit, r.marginPercent,
+        r.costEstimated ? t('reports.export.estimated') : '',
+      ]),
+    }],
+  };
+}
+
+// ------------------------------------------------------------------ stock
+
+export interface StockExportData {
+  totals: InventoryValuationTotals;
+  valuation: InventoryValuationRow[];
+  slowMovers: SlowMover[];
+  slowMoverDays: number;
+  /** ISO date of today, for the file name. */
+  today: string;
+}
+
+export function buildStockExport(ctx: ExportContext, data: StockExportData): ExportDocument {
+  const { t } = ctx;
+  const { totals } = data;
+  return {
+    ...header(ctx, 'inventory', `report-stock-${data.today}`),
+    notes: [t('reports.stock.valuationHint')],
+    sections: [
+      {
+        title: t('reports.export.sheets.stockTotals'),
+        columns: [
+          col(t('reports.export.columns.figure'), 'label', EXPORT.columnWidth.label),
+          col(t('reports.export.columns.value'), 'money'),
+        ],
+        rows: [
+          [t('reports.stock.costValue'), money(totals.costValue)],
+          [t('reports.stock.retailValue'), money(totals.retailValue)],
+          [t('reports.stock.units'), count(totals.units)],
+          [t('reports.stock.items'), count(totals.itemCount)],
+        ],
+      },
+      {
+        title: t('reports.export.sheets.valuation'),
+        columns: [
+          col(t('inventory.columns.product'), 'data', EXPORT.columnWidth.name),
+          col(t('fields.sku'), 'data', EXPORT.columnWidth.code),
+          col(t('reports.stock.onHand'), 'count'),
+          col(t('reports.stock.unitCost'), 'unitMoney'),
+          col(t('reports.export.columns.sellingPrice'), 'unitMoney'),
+          col(t('reports.stock.costValue'), 'money'),
+          col(t('reports.stock.retailValue'), 'money'),
+        ],
+        rows: data.valuation.map(r => [r.productName, r.sku, r.onHand, r.unitCost, r.sellingPrice, r.costValue, r.retailValue]),
+      },
+      {
+        title: t('reports.export.sheets.slowMovers', { days: data.slowMoverDays }),
+        columns: [
+          col(t('inventory.columns.product'), 'data', EXPORT.columnWidth.name),
+          col(t('fields.sku'), 'data', EXPORT.columnWidth.code),
+          col(t('reports.stock.onHand'), 'count'),
+          col(t('reports.stock.costValue'), 'money'),
+          col(t('reports.stock.lastSold'), 'dateTime', EXPORT.columnWidth.date),
+        ],
+        rows: data.slowMovers.map(s => [
+          s.productName, s.sku, s.onHand, s.costValue,
+          s.lastSoldAt ?? { value: t('reports.stock.neverSold'), kind: 'label' },
+        ]),
+      },
+    ],
+  };
+}
+
+// ------------------------------------------------------------------ helpers
+
+/**
+ * A worksheet name Excel accepts: none of `[]:*?/\`, not blank, at most 31 characters, unique
+ * within the workbook (a counter is appended to repeats).
+ */
+export function sheetName(title: string, used: Set<string>): string {
+  const base = title.replace(/[[\]:*?/\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, EXPORT.sheetNameMax) || 'Sheet';
+  let name = base;
+  for (let i = 2; used.has(name.toLowerCase()); i++) {
+    const suffix = ` (${i})`;
+    name = base.slice(0, EXPORT.sheetNameMax - suffix.length) + suffix;
+  }
+  used.add(name.toLowerCase());
+  return name;
+}

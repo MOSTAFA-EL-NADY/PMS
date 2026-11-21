@@ -1,0 +1,140 @@
+import { expect, test } from '@playwright/test';
+import { Workbook } from 'exceljs';
+import { buildWorkbook, excelValue } from '../src/app/features/reports/export/excel-export';
+import { buildPrintHtml, PrintFormatter } from '../src/app/features/reports/export/pdf-export';
+import {
+  ExportContext, buildProductsExport, buildSalesExport, buildStockExport, sheetName,
+} from '../src/app/features/reports/export/report-export.builder';
+import { PeriodTotals, SalesSummary } from '../src/app/core/models/report.models';
+
+/**
+ * Unit tests for the report export builders and writers — plain TypeScript, run by the Playwright
+ * runner in Node (no browser). The translate function echoes keys, so the tests see which
+ * translation each label uses.
+ */
+
+const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}${JSON.stringify(params)}` : key);
+const ctx = (dir: 'ltr' | 'rtl' = 'ltr'): ExportContext => ({
+  t, lang: dir === 'rtl' ? 'ar' : 'en', dir, currency: 'EGP', organization: 'متجر <النخبة>', store: 'Store A', createdAt: 'now',
+});
+const period = { label: '1 Nov 2026 – 21 Nov 2026', firstDay: '2026-11-01', lastDay: '2026-11-21' };
+
+const totals = (n: number): PeriodTotals => ({
+  saleCount: n, itemsSold: 3 * n, itemsReturned: 1, grossSales: 100 * n, taxCollected: 14 * n, returnCount: 1,
+  refundTotal: 11.4, refundNet: 10, netSales: 100 * n - 10, averageSale: 100, costOfGoods: 40 * n,
+  grossProfit: 60 * n - 10, marginPercent: n ? 59.6 : null,
+});
+const summary: SalesSummary = {
+  from: '', to: '', current: totals(5), previous: totals(0), hasEstimatedCost: true,
+  paymentMix: [
+    { method: 'cash', received: 300, refunded: 11.4, net: 288.6 },
+    { method: 'card', received: 270, refunded: 0, net: 270 },
+    { method: 'wallet', received: 0, refunded: 0, net: 0 },
+  ],
+};
+const fmt: PrintFormatter = {
+  money: v => `$${v.toFixed(2)}`, unitMoney: v => `$${v}`, count: v => String(v), percent: v => `${v}%`,
+  date: d => d.toISOString().slice(0, 10), dateTime: v => `at ${v}`,
+};
+
+test.describe('report export builders', () => {
+  test('sheet names: forbidden characters, 31-character limit, unique', () => {
+    const used = new Set<string>();
+    expect(sheetName('Sales: by [store] / day?', used)).toBe('Sales by store day');
+    const long = 'A'.repeat(40);
+    expect(sheetName(long, used)).toHaveLength(31);
+    expect(sheetName(long, used)).toBe(`${'A'.repeat(27)} (2)`);
+    expect(sheetName('   ', used)).toBe('Sheet');
+    expect(sheetName('الأصناف بطيئة الحركة (30 يومًا)', used)).toBe('الأصناف بطيئة الحركة (30 يومًا)');
+  });
+
+  test('sales: five sections, translated labels, typed numbers, estimate note', () => {
+    const doc = buildSalesExport(ctx(), period, {
+      summary,
+      trend: [{ date: '2026-11-01', saleCount: 2, netSales: 50 }],
+      categories: [{ categoryId: 'c', category: 'ملابس', quantity: 4, netSales: 90, grossProfit: 30 }],
+      stores: [],
+    });
+    expect(doc.fileName).toBe('report-sales-2026-11-01_2026-11-21');
+    expect(doc.title).toBe('reports.title — reports.tabs.sales');
+    expect(doc.sections.map(s => s.title)).toEqual([
+      'reports.export.sheets.summary', 'reports.export.sheets.trend', 'reports.export.sheets.categories',
+      'reports.export.sheets.payments', 'reports.export.sheets.stores',
+    ]);
+    const summaryRows = doc.sections[0].rows;
+    expect(summaryRows[0]).toEqual(['reports.kpi.netSales', { value: 490, kind: 'money' }, { value: -10, kind: 'money' }]);
+    expect(summaryRows.at(-1)).toEqual(['sales.margin', { value: 59.6, kind: 'percent' }, { value: null, kind: 'percent' }]);
+    expect(doc.sections[3].rows[0]).toEqual(['sales.payment.cash', 300, 11.4, 288.6]);
+    expect(doc.sections[2].rows[0][0]).toBe('ملابس');                 // data stays as typed
+    expect(doc.notes).toEqual(['reports.export.taxNote', 'reports.estimatedCostNote']);
+    expect(doc.meta.map(m => m.label)).toEqual([
+      'reports.export.organization', 'reports.export.period', 'reports.export.store', 'reports.export.createdAt',
+    ]);
+  });
+
+  test('products: sort in the header, null margin stays empty, estimate flag', () => {
+    const doc = buildProductsExport(ctx(), period, 'margin', [
+      { variantId: 'v', productName: 'Tee', sku: 'T-1', quantity: 0, netSales: 0, cost: 0, grossProfit: 0, marginPercent: null, costEstimated: true },
+    ]);
+    expect(doc.meta.find(m => m.label === 'reports.sortBy')?.value).toBe('reports.sort.margin');
+    expect(doc.sections[0].rows[0]).toEqual(['Tee', 'T-1', 0, 0, 0, 0, null, 'reports.export.estimated']);
+    expect(doc.notes).toContain('reports.estimatedCostNote');
+  });
+
+  test('stock: no period, never-sold is a translated label, slow-mover days in the title', () => {
+    const doc = buildStockExport(ctx(), {
+      totals: { itemCount: 1, units: 5, costValue: 50, retailValue: 80 },
+      valuation: [],
+      slowMovers: [{ variantId: 'v', productName: 'Old', sku: 'O', onHand: 5, costValue: 50, lastSoldAt: null }],
+      slowMoverDays: 60, today: '2026-11-21',
+    });
+    expect(doc.fileName).toBe('report-stock-2026-11-21');
+    expect(doc.meta.some(m => m.label === 'reports.export.period')).toBe(false);
+    expect(doc.sections[2].title).toBe('reports.export.sheets.slowMovers{"days":60}');
+    expect(doc.sections[2].rows[0][4]).toEqual({ value: 'reports.stock.neverSold', kind: 'label' });
+  });
+
+  test('excel values: percent as a fraction, dates without a time-zone shift', () => {
+    expect(excelValue(34.5, 'percent')).toBeCloseTo(0.345, 6);
+    expect(excelValue('2026-11-21', 'date')).toEqual(new Date(Date.UTC(2026, 10, 21)));
+    const local = new Date('2026-11-21T08:30:00Z');
+    expect(excelValue(local.toISOString(), 'dateTime')).toEqual(new Date(Date.UTC(
+      local.getFullYear(), local.getMonth(), local.getDate(), local.getHours(), local.getMinutes())));
+    expect(excelValue(null, 'money')).toBeNull();
+    expect(excelValue('label', 'dateTime')).toBe('label');
+  });
+
+  test('workbook: a sheet per section, frozen header, RTL for Arabic, currency formats, empty sections say so', async () => {
+    const doc = buildSalesExport(ctx('rtl'), period, { summary, trend: [], categories: [], stores: [] });
+    const workbook = buildWorkbook(doc, Workbook);
+    expect(workbook.worksheets).toHaveLength(5);
+    const sheet = workbook.worksheets[0];
+    expect(sheet.views[0]).toMatchObject({ state: 'frozen', rightToLeft: true });
+    const headerRow = (sheet.views[0] as { ySplit: number }).ySplit;
+    expect(sheet.getRow(headerRow).getCell(1).value).toBe('reports.export.columns.figure');
+    const netSales = sheet.getRow(headerRow + 1).getCell(2);
+    expect(netSales.value).toBe(490);
+    expect(netSales.numFmt).toBe('#,##0.00 "EGP"');
+    expect(sheet.getRow(headerRow + 13).getCell(2).numFmt).toBe('0.0%');
+    const empty = workbook.worksheets[1];
+    expect(empty.getRow((empty.views[0] as { ySplit: number }).ySplit + 1).getCell(1).value).toBe('reports.export.noData');
+
+    // Round-trips through a real .xlsx file.
+    const reread = new Workbook();
+    await reread.xlsx.load(await workbook.xlsx.writeBuffer());
+    expect(reread.worksheets.map(w => w.name)).toEqual(workbook.worksheets.map(w => w.name));
+  });
+
+  test('print view: language and direction, numbers formatted, user data escaped', () => {
+    const doc = buildProductsExport(ctx('rtl'), period, 'netSales', [
+      { variantId: 'v', productName: '<b>Tee</b>', sku: 'T-1', quantity: 3, netSales: 12.5, cost: 5, grossProfit: 7.5, marginPercent: 60, costEstimated: false },
+    ]);
+    const html = buildPrintHtml(doc, fmt);
+    expect(html).toContain('<html lang="ar" dir="rtl">');
+    expect(html).toContain('&lt;b&gt;Tee&lt;/b&gt;');
+    expect(html).not.toContain('<b>Tee</b>');
+    expect(html).toContain('متجر &lt;النخبة&gt;');
+    expect(html).toContain('<td class="num">$12.50</td>');
+    expect(html).toContain('<td class="num">60%</td>');
+  });
+});

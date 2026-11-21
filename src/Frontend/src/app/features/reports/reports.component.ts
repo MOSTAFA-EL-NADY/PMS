@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -18,6 +18,7 @@ import {
   REPORT_PERIODS, ReportPeriod, barHeight, dayCount, parseLocalDate, percentChange, periodDays, toDateInput, toReportRange,
 } from './report-period';
 import { ReportPagerComponent } from './report-pager.component';
+import { ExportFormat, ReportExportService } from './export/report-export.service';
 
 /** Tab codes → `reports.tabs.*`. */
 export const REPORT_TABS = ['sales', 'products', 'inventory'] as const;
@@ -36,6 +37,8 @@ export class ReportsComponent implements OnInit {
   private storesApi = inject(StoresApi);
   private errors = inject(ErrorMessageService);
   private destroyRef = inject(DestroyRef);
+  private exporter = inject(ReportExportService);
+  private host = inject(ElementRef<HTMLElement>);
 
   readonly tabs = REPORT_TABS;
   readonly periods = REPORT_PERIODS;
@@ -55,6 +58,11 @@ export class ReportsComponent implements OnInit {
 
   /** Why the chosen range can't be reported on (translation key), or null. */
   rangeProblem = signal<string | null>(null);
+
+  // ---- export ----
+  exportOpen = signal(false);
+  exporting = signal(false);
+  exportError = signal<string | null>(null);
 
   // ---- sales tab ----
   summary = signal<SalesSummary | null>(null);
@@ -143,6 +151,42 @@ export class ReportsComponent implements OnInit {
   }
 
   /** The API range for the chosen period, or null (with `rangeProblem` set) when it is not usable. */
+  /** The export menu closes on Escape and on a click anywhere outside it. */
+  @HostListener('document:keydown.escape')
+  closeExportMenu(): void {
+    this.exportOpen.set(false);
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const menu = (this.host.nativeElement as HTMLElement).querySelector('.export-menu');
+    if (this.exportOpen() && menu && !menu.contains(event.target as Node)) this.exportOpen.set(false);
+  }
+
+  /** Exports the visible tab — same period, store, sort and days — with every row, in the user's language. */
+  async exportAs(format: ExportFormat): Promise<void> {
+    this.exportOpen.set(false);
+    this.exportError.set(null);
+    const tab = this.tab();
+    const range = tab === 'inventory' ? null : this.range();
+    if (tab !== 'inventory' && !range) return;
+    this.exporting.set(true);
+    try {
+      await this.exporter.export({
+        tab, format, range,
+        days: tab === 'inventory' ? null : periodDays(this.period(), { from: this.customFrom, to: this.customTo }),
+        storeId: this.storeId || undefined,
+        storeName: this.stores().find(s => s.id === this.storeId)?.name ?? null,
+        sort: this.sort,
+        slowMoverDays: this.slowMoverDays,
+      });
+    } catch (e) {
+      this.exportError.set(this.errors.message(e));
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+
   range(): ReportRange | null {
     const days = periodDays(this.period(), { from: this.customFrom, to: this.customTo });
     if (!days) {

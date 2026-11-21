@@ -628,6 +628,42 @@
       "lastSold": "آخر بيع",
       "neverSold": "لم تُبع قط",
       "noSlowMovers": "كل ما في المخزون بيع مؤخرًا."
+    },
+    "export": {
+      "button": "تصدير",
+      "busy": "جارٍ التجهيز…",
+      "excel": "ملف إكسل",
+      "pdf": "PDF (طباعة / حفظ)",
+      "organization": "المؤسسة",
+      "period": "الفترة",
+      "store": "الفرع",
+      "createdAt": "تاريخ الإنشاء",
+      "noData": "لا توجد بيانات",
+      "returnCount": "المرتجعات",
+      "taxNote": "المبالغ لا تشمل الضريبة، باستثناء المبالغ المستردة والمدفوعات فهي كما دُفعت.",
+      "estimated": "تقديرية",
+      "sheets": {
+        "summary": "الملخص",
+        "trend": "المبيعات اليومية",
+        "categories": "الفئات",
+        "payments": "طرق الدفع",
+        "stores": "الفروع",
+        "products": "المنتجات",
+        "stockTotals": "إجمالي المخزون",
+        "valuation": "تقييم المخزون",
+        "slowMovers": "بطيئة الحركة ({{ days }} يومًا)"
+      },
+      "columns": {
+        "figure": "البند",
+        "current": "هذه الفترة",
+        "previous": "الفترة السابقة",
+        "date": "التاريخ",
+        "category": "الفئة",
+        "quantity": "الوحدات",
+        "costEstimated": "التكلفة",
+        "value": "القيمة",
+        "sellingPrice": "سعر البيع"
+      }
     }
   },
   "customers": {

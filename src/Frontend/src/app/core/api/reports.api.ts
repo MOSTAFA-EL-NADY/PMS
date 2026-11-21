@@ -50,6 +50,28 @@ export class ReportsApi {
     return this.api.get<PagedResult<SlowMover>>('report/slow-movers', { storeId, days, ...this.paging(paging) });
   }
 
+  // ---- every row, for exports (walks the pages; see ApiService.getAll) ----
+
+  allCategories(range: ReportRange): Observable<CategorySales[]> {
+    return this.api.getAll<CategorySales>('report/categories', { ...range });
+  }
+
+  allStores(range: ReportRange): Observable<StoreSales[]> {
+    return this.api.getAll<StoreSales>('report/stores', { ...range });
+  }
+
+  allProducts(range: ReportRange, sort: ProductSort): Observable<ProductPerformance[]> {
+    return this.api.getAll<ProductPerformance>('report/products', { ...range, sort });
+  }
+
+  allInventoryValuation(storeId: string | undefined): Observable<InventoryValuationRow[]> {
+    return this.api.getAll<InventoryValuationRow>('report/inventory-valuation', { storeId });
+  }
+
+  allSlowMovers(storeId: string | undefined, days: number): Observable<SlowMover[]> {
+    return this.api.getAll<SlowMover>('report/slow-movers', { storeId, days });
+  }
+
   private paging(paging: Paging) {
     return { page: paging.page ?? 1, pageSize: paging.pageSize ?? PAGE_SIZES.reports };
   }

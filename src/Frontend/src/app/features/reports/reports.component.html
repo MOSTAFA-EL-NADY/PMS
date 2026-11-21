@@ -5,7 +5,25 @@
       <div class="breadcrumb"><span>{{ t('common.home') }}</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>{{ t('nav.reports') }}</span></div>
       <h1 class="page-title">{{ t('reports.title') }}</h1>
     </div>
+    <div class="page-header-actions">
+      <div class="export-menu">
+        <button type="button" class="btn-secondary export-toggle" aria-haspopup="menu" [attr.aria-expanded]="exportOpen()"
+                [disabled]="exporting() || (tab() !== 'inventory' && !!rangeProblem())" (click)="exportOpen.set(!exportOpen())">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          {{ exporting() ? t('reports.export.busy') : t('reports.export.button') }}
+        </button>
+        @if (exportOpen()) {
+          <div class="export-options" role="menu">
+            <button type="button" role="menuitem" (click)="exportAs('excel')">{{ t('reports.export.excel') }}</button>
+            <button type="button" role="menuitem" (click)="exportAs('pdf')">{{ t('reports.export.pdf') }}</button>
+          </div>
+        }
+      </div>
+    </div>
   </div>
+  @if (exportError()) {
+    <div class="card report-message error" role="alert">{{ exportError() }}</div>
+  }
 
   <!-- Report type tabs -->
   <div class="report-tabs" role="tablist">
