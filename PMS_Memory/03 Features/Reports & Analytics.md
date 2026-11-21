@@ -28,6 +28,9 @@ status: done
 | `GET products?sort=netSales\|quantity\|profit\|margin` (paged) | units, net sales, cost, profit, margin, `costEstimated` per variant |
 | `GET inventory-valuation` (paged) + `/totals` | stock on hand (> 0) × current cost and selling price, per variant / overall |
 | `GET profit?from&to&storeId&timeZone` | P&L: net sales − cost of goods = gross profit − expenses (by category) = net profit, with previous period; store = own expenses only — see [[Expenses]] |
+| `GET suppliers?from&to&storeId&timeZone` (paged) + `/suppliers/totals` | per supplier: deliveries, units & value received, paid (payment days in `timeZone`, removed payments out), **owed now**, avg days ordered → first delivery, on-time % (first delivery ≤ expected date); totals + owed-by-age totals |
+| `GET suppliers/aging?storeId&timeZone` (paged) | owed now per supplier: not delivered yet / 0–30 / 31–60 / 61–90 / 90+ days since the goods arrived (positive balances only) |
+| `GET cost-changes?from&to&storeId` (paged) | deliveries whose unit cost differs from the previous delivery of the item (any supplier), biggest relative change first |
 | `GET slow-movers?days=30` (paged) | in stock, no non-voided sale in the last N days (1–365), with last sold date |
 
 Errors: `REPORT.INVALID_RANGE`, `REPORT.RANGE_TOO_LONG` (param `maxDays`), `REPORT.INVALID_TIMEZONE` (`timeZone`), `REPORT.INVALID_SORT` (`sort`); paging → the usual `VALIDATION.*`.
@@ -55,3 +58,6 @@ Errors: `REPORT.INVALID_RANGE`, `REPORT.RANGE_TOO_LONG` (param `maxDays`), `REPO
 
 ## Related
 [[POS & Checkout]] · [[Returns & Refunds]] · [[Inventory Management]] · [[Database Schema]] · [[Localization]] · [[Implementation Status]]
+
+## Supplier reports (Reports phase 2b, 2026-11-21)
+**Suppliers** tab on `/reports` (period + store filter + export): cards (goods received, paid, owed now, owed over 90 days), per-supplier table, owed by age with a total row, cost changes. No new tables. Rules: "owed" restates `PurchaseOrder.AmountToPayOf` (ordering → order total, received/closed → what arrived, minus paid; drafts/cancelled owe nothing) and is **as of today** whatever the period; age counts from the **first delivery** of the order (orders with nothing delivered are a separate column; overpaid orders are left out of the buckets); cost changes compare with the **previous delivery of the item from any supplier**; no previous-period comparison. Store filter follows each order's delivery store. Per-supplier figures are correlated subqueries on the small suppliers table; delivery time / on-time are computed in memory for the page. Code `Reporting/Common/SupplierFacts.cs`, `SupplierAging.cs`; use cases `GetSupplierReport`, `GetSupplierReportTotals`, `GetSupplierAging`, `GetCostChanges`. Tests: `SupplierAgingTests` (unit), `SupplierReportsTests` (4 integration), export unit test, Arabic features step, localization audit.

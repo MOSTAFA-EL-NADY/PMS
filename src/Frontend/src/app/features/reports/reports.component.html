@@ -293,6 +293,138 @@
     }
   }
 
+  <!-- ================= SUPPLIERS ================= -->
+  @if (tab() === 'suppliers' && !rangeProblem()) {
+    @if (supplierTotals(); as st) {
+      <div class="kpi-grid">
+        <div class="kpi-card accent-teal">
+          <div class="kpi-label">{{ t('reports.suppliers.kpi.received') }}</div>
+          <div class="kpi-value" data-testid="suppliers-received">{{ st.receivedValue | money }}</div>
+          <div class="kpi-compare">{{ t('reports.suppliers.kpi.suppliersCount', { count: (st.suppliersWithDeliveries | appNumber) }) }}</div>
+        </div>
+        <div class="kpi-card accent-blue">
+          <div class="kpi-label">{{ t('reports.suppliers.kpi.paid') }}</div>
+          <div class="kpi-value" data-testid="suppliers-paid">{{ st.paid | money }}</div>
+        </div>
+        <div class="kpi-card accent-orange">
+          <div class="kpi-label">{{ t('reports.suppliers.kpi.owedNow') }}</div>
+          <div class="kpi-value" data-testid="suppliers-owed">{{ st.owedNow | money }}</div>
+          <div class="kpi-compare">{{ t('reports.suppliers.owedIsNow') }}</div>
+        </div>
+        <div class="kpi-card accent-pink">
+          <div class="kpi-label">{{ t('reports.suppliers.kpi.over90') }}</div>
+          <div class="kpi-value" data-testid="suppliers-over90">{{ st.aging.over90 | money }}</div>
+        </div>
+      </div>
+    }
+
+    <div class="card section" data-testid="supplier-rows">
+      <div class="card-header"><div class="card-title">{{ t('reports.suppliers.title') }}</div></div>
+      @if (supplierRows.error()) {
+        <div class="empty-state error">{{ supplierRows.error() }}</div>
+      } @else if (supplierRows.items().length) {
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr>
+              <th>{{ t('reports.suppliers.columns.supplier') }}</th><th class="num">{{ t('reports.suppliers.columns.deliveries') }}</th>
+              <th class="num">{{ t('reports.suppliers.columns.units') }}</th><th class="num">{{ t('reports.suppliers.columns.received') }}</th>
+              <th class="num">{{ t('reports.suppliers.columns.paid') }}</th><th class="num">{{ t('reports.suppliers.columns.owedNow') }}</th>
+              <th class="num">{{ t('reports.suppliers.columns.deliveryDays') }}</th><th class="num">{{ t('reports.suppliers.columns.onTime') }}</th>
+            </tr></thead>
+            <tbody>
+              @for (s of supplierRows.items(); track s.supplierId) {
+                <tr [attr.data-supplier]="s.supplier">
+                  <td class="data">{{ s.supplier }}</td>
+                  <td class="num">{{ s.deliveries | appNumber }}</td>
+                  <td class="num">{{ s.unitsReceived | appNumber }}</td>
+                  <td class="num">{{ s.receivedValue | money }}</td>
+                  <td class="num">{{ s.paid | money }}</td>
+                  <td class="num strong" [class.negative]="s.owedNow < 0">{{ s.owedNow | money }}</td>
+                  <td class="num">@if (s.averageDeliveryDays !== null) { {{ s.averageDeliveryDays | appNumber:1 }} } @else { <span class="td-muted">{{ t('reports.noMarginShort') }}</span> }</td>
+                  <td class="num">@if (s.onTimePercent !== null) { {{ s.onTimePercent | appPercent:false:0 }} } @else { <span class="td-muted">{{ t('reports.noMarginShort') }}</span> }</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (supplierRows.loaded()) {
+        <div class="empty-state">{{ t('reports.suppliers.empty') }}</div>
+      } @else {
+        <div class="empty-state">{{ t('common.loading') }}</div>
+      }
+      <app-report-pager [page]="supplierRows.page()" [pageCount]="supplierRows.pageCount()" [total]="supplierRows.total()" (pageChange)="supplierRows.goTo($event)" />
+    </div>
+
+    <div class="card section" data-testid="supplier-aging">
+      <div class="card-header"><div><div class="card-title">{{ t('reports.suppliers.aging.title') }}</div><div class="card-subtitle">{{ t('reports.suppliers.aging.hint') }}</div></div></div>
+      @if (supplierAging.error()) {
+        <div class="empty-state error">{{ supplierAging.error() }}</div>
+      } @else if (supplierAging.items().length) {
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr>
+              <th>{{ t('reports.suppliers.columns.supplier') }}</th>
+              @for (b of agingBuckets; track b) { <th class="num">{{ t('reports.suppliers.aging.' + b) }}</th> }
+              <th class="num">{{ t('common.total') }}</th>
+            </tr></thead>
+            <tbody>
+              @for (a of supplierAging.items(); track a.supplierId) {
+                <tr [attr.data-supplier]="a.supplier">
+                  <td class="data">{{ a.supplier }}</td>
+                  @for (b of agingBuckets; track b) { <td class="num" [class.td-muted]="!a.owed[b]">{{ a.owed[b] | money }}</td> }
+                  <td class="num strong">{{ a.owed.total | money }}</td>
+                </tr>
+              }
+              @if (supplierTotals(); as st) {
+                <tr class="pl-total" data-testid="aging-total">
+                  <td>{{ t('common.total') }}</td>
+                  @for (b of agingBuckets; track b) { <td class="num">{{ st.aging[b] | money }}</td> }
+                  <td class="num">{{ st.aging.total | money }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (supplierAging.loaded()) {
+        <div class="empty-state">{{ t('reports.suppliers.aging.empty') }}</div>
+      }
+      <app-report-pager [page]="supplierAging.page()" [pageCount]="supplierAging.pageCount()" [total]="supplierAging.total()" (pageChange)="supplierAging.goTo($event)" />
+    </div>
+
+    <div class="card section" data-testid="cost-changes">
+      <div class="card-header"><div><div class="card-title">{{ t('reports.suppliers.costChanges.title') }}</div><div class="card-subtitle">{{ t('reports.suppliers.costChanges.hint') }}</div></div></div>
+      @if (costChanges.error()) {
+        <div class="empty-state error">{{ costChanges.error() }}</div>
+      } @else if (costChanges.items().length) {
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr>
+              <th>{{ t('inventory.columns.product') }}</th><th>{{ t('fields.sku') }}</th><th>{{ t('reports.suppliers.columns.supplier') }}</th>
+              <th>{{ t('reports.suppliers.costChanges.date') }}</th><th class="num">{{ t('reports.suppliers.costChanges.previous') }}</th>
+              <th class="num">{{ t('reports.suppliers.costChanges.new') }}</th><th class="num">{{ t('reports.suppliers.costChanges.change') }}</th>
+            </tr></thead>
+            <tbody>
+              @for (c of costChanges.items(); track $index) {
+                <tr [attr.data-sku]="c.sku">
+                  <td class="data">{{ c.productName }}</td>
+                  <td class="td-muted">{{ c.sku }}</td>
+                  <td class="data">{{ c.supplier }}</td>
+                  <td class="td-muted">{{ c.receivedAt | appDate }}</td>
+                  <td class="num">{{ c.previousCost | unitMoney }}</td>
+                  <td class="num strong">{{ c.newCost | unitMoney }}</td>
+                  <td class="num" [class.negative]="(c.changePercent ?? 0) > 0">@if (c.changePercent !== null) { {{ c.changePercent | appPercent:true:1 }} } @else { <span class="td-muted">{{ t('reports.noMarginShort') }}</span> }</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (costChanges.loaded()) {
+        <div class="empty-state">{{ t('reports.suppliers.costChanges.empty') }}</div>
+      }
+      <app-report-pager [page]="costChanges.page()" [pageCount]="costChanges.pageCount()" [total]="costChanges.total()" (pageChange)="costChanges.goTo($event)" />
+    </div>
+  }
+
   <!-- ================= PRODUCTS ================= -->
   @if (tab() === 'products' && !rangeProblem()) {
     <div class="card section" data-testid="product-performance">

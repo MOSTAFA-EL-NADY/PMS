@@ -662,6 +662,21 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await expect(page.getByTestId('profit-expenses')).toContainText('500.00');
   });
 
+  test('reports: the suppliers tab shows the Arabic supplier, its delivery, payments and nothing left owed', async () => {
+    const supplier = 'شركة الأقمشة الحديثة';   // from the purchasing tests above
+    const sidebar = page.getByRole('complementary');
+    await sidebar.getByRole('link', { name: ar('nav.reports') }).click();
+    await page.getByRole('tab', { name: ar('reports.tabs.suppliers') }).click();
+    await page.getByRole('button', { name: ar('reports.periods.today'), exact: true }).click();
+    const row = page.getByTestId('supplier-rows').locator('tbody tr', { hasText: supplier });
+    await expect(row).toHaveCount(1);
+    await expect(row.locator('td').nth(1)).toHaveText('1');                     // one partial delivery
+    await expect(row.locator('td').nth(5)).toHaveText(/(^|[^\d,.])0\.00/);      // paid in full earlier
+    await expect(page.getByTestId('suppliers-owed')).toHaveText(/(^|[^\d,.])0\.00/);
+    await expect(page.getByTestId('supplier-aging')).toContainText(ar('reports.suppliers.aging.empty'));
+    await expect(page.getByText(ar('reports.suppliers.owedIsNow'))).toBeVisible();
+  });
+
   test('switching to English is saved per user; data stays as entered', async () => {
     await page.getByRole('link', { name: ar('nav.inventory') }).click();
     await page.getByRole('button', { name: ar('language.switchTo', { name: 'English' }) }).click();

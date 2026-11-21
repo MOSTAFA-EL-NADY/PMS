@@ -11,7 +11,7 @@ import { DayRange, toDateInput } from '../report-period';
 import { downloadExcel } from './excel-export';
 import { PrintFormatter, printReport } from './pdf-export';
 import {
-  ExportContext, ExportPeriod, buildProductsExport, buildProfitExport, buildSalesExport, buildStockExport,
+  ExportContext, ExportPeriod, buildProductsExport, buildProfitExport, buildSuppliersExport, buildSalesExport, buildStockExport,
 } from './report-export.builder';
 import { ExportDocument } from './report-export.model';
 
@@ -19,7 +19,7 @@ export type ExportFormat = 'excel' | 'pdf';
 
 /** What the reports screen shows right now — the export reproduces exactly that, with every row. */
 export interface ExportRequest {
-  tab: 'sales' | 'products' | 'profit' | 'inventory';
+  tab: 'sales' | 'products' | 'profit' | 'suppliers' | 'inventory';
   format: ExportFormat;
   /** Null on the stock tab (stock is "now"). */
   range: ReportRange | null;
@@ -63,6 +63,15 @@ export class ReportExportService {
     }
 
     const period = this.period(r.days!);
+    if (r.tab === 'suppliers') {
+      const data = await firstValueFrom(forkJoin({
+        totals: this.api.supplierTotals(r.range!),
+        rows: this.api.allSuppliers(r.range!),
+        aging: this.api.allSupplierAging(storeId),
+        costChanges: this.api.allCostChanges(r.range!),
+      }));
+      return buildSuppliersExport(ctx, period, data);
+    }
     if (r.tab === 'profit') {
       return buildProfitExport(ctx, period, await firstValueFrom(this.api.profit(r.range!)));
     }

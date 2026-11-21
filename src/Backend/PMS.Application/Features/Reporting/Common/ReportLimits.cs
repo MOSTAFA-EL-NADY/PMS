@@ -14,6 +14,11 @@ public static class ReportLimits
 
     public const int MaxSlowMoverDays = 365;
 
+    /// <summary>Upper bounds (days since the goods arrived) of the owed-by-age buckets: 0–30, 31–60, 61–90, over 90.</summary>
+    public const int AgingBucket1Days = 30;
+    public const int AgingBucket2Days = 60;
+    public const int AgingBucket3Days = 90;
+
     /// <summary>Time zone the trend groups days in when the request names none.</summary>
     public const string DefaultTimeZone = "UTC";
 }

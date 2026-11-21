@@ -1,6 +1,6 @@
 import { EXPORT } from '../../../core/config/app-constants';
 import {
-  CategorySales, InventoryValuationRow, InventoryValuationTotals, PeriodTotals, ProductPerformance, ProductSort,
+  AGING_BUCKETS, CategorySales, CostChange, InventoryValuationRow, OwedAging, SupplierAgingRow, SupplierReportRow, SupplierReportTotals, InventoryValuationTotals, PeriodTotals, ProductPerformance, ProductSort,
   SalesSummary, SalesTrendPoint, SlowMover, StoreSales,
 } from '../../../core/models/report.models';
 import { ProfitReport, ProfitTotals } from '../../../core/models/expense.models';
@@ -277,6 +277,78 @@ export function buildProfitExport(ctx: ExportContext, period: ExportPeriod, repo
         line('reports.profit.lines.netMargin', x => x.netMarginPercent, 'percent'),
       ],
     }],
+  };
+}
+
+// ------------------------------------------------------------------ suppliers
+
+export interface SuppliersExportData {
+  totals: SupplierReportTotals;
+  rows: SupplierReportRow[];
+  aging: SupplierAgingRow[];
+  costChanges: CostChange[];
+}
+
+export function buildSuppliersExport(ctx: ExportContext, period: ExportPeriod, data: SuppliersExportData): ExportDocument {
+  const { t } = ctx;
+  const { totals } = data;
+  const agingCells = (a: OwedAging) => [...AGING_BUCKETS.map(b => a[b]), a.total];
+  const agingColumns = () => [
+    ...AGING_BUCKETS.map(b => col(t(`reports.suppliers.aging.${b}`), 'money')),
+    col(t('common.total'), 'money'),
+  ];
+  return {
+    ...header(ctx, 'suppliers', `report-suppliers-${period.firstDay}_${period.lastDay}`, period),
+    notes: [t('reports.suppliers.owedIsNow'), t('reports.suppliers.aging.hint')],
+    sections: [
+      {
+        title: t('reports.export.sheets.summary'),
+        columns: [col(t('reports.export.columns.figure'), 'label', EXPORT.columnWidth.label), col(t('reports.export.columns.value'), 'money')],
+        rows: [
+          [t('reports.suppliers.kpi.received'), money(totals.receivedValue)],
+          [t('reports.suppliers.kpi.paid'), money(totals.paid)],
+          [t('reports.suppliers.kpi.owedNow'), money(totals.owedNow)],
+          [t('reports.suppliers.columns.suppliersWithDeliveries'), count(totals.suppliersWithDeliveries)],
+          ...AGING_BUCKETS.map(b => [t(`reports.suppliers.aging.${b}`), money(totals.aging[b])]),
+        ],
+      },
+      {
+        title: t('reports.export.sheets.suppliers'),
+        columns: [
+          col(t('reports.suppliers.columns.supplier'), 'data', EXPORT.columnWidth.name),
+          col(t('reports.suppliers.columns.deliveries'), 'count'),
+          col(t('reports.suppliers.columns.units'), 'count'),
+          col(t('reports.suppliers.columns.received'), 'money'),
+          col(t('reports.suppliers.columns.paid'), 'money'),
+          col(t('reports.suppliers.columns.owedNow'), 'money'),
+          col(t('reports.suppliers.columns.deliveryDays'), 'count'),
+          col(t('reports.suppliers.columns.onTime'), 'percent'),
+        ],
+        rows: data.rows.map(r => [r.supplier, r.deliveries, r.unitsReceived, r.receivedValue, r.paid, r.owedNow,
+          r.averageDeliveryDays, r.onTimePercent]),
+      },
+      {
+        title: t('reports.export.sheets.aging'),
+        columns: [col(t('reports.suppliers.columns.supplier'), 'data', EXPORT.columnWidth.name), ...agingColumns()],
+        rows: [
+          ...data.aging.map(a => [a.supplier, ...agingCells(a.owed)]),
+          [{ value: t('common.total'), kind: 'label' as const }, ...agingCells(totals.aging)],
+        ],
+      },
+      {
+        title: t('reports.export.sheets.costChanges'),
+        columns: [
+          col(t('inventory.columns.product'), 'data', EXPORT.columnWidth.name),
+          col(t('fields.sku'), 'data', EXPORT.columnWidth.code),
+          col(t('reports.suppliers.columns.supplier'), 'data', EXPORT.columnWidth.name),
+          col(t('reports.suppliers.costChanges.date'), 'dateTime', EXPORT.columnWidth.date),
+          col(t('reports.suppliers.costChanges.previous'), 'unitMoney'),
+          col(t('reports.suppliers.costChanges.new'), 'unitMoney'),
+          col(t('reports.suppliers.costChanges.change'), 'percent'),
+        ],
+        rows: data.costChanges.map(c => [c.productName, c.sku, c.supplier, c.receivedAt, c.previousCost, c.newCost, c.changePercent]),
+      },
+    ],
   };
 }
 

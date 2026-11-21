@@ -138,3 +138,66 @@ public class SlowMoverDto
     /// <summary>Last completed sale of the item (in the store filter, if any); null = never sold.</summary>
     public DateTime? LastSoldAt { get; set; }
 }
+
+// ---- suppliers ----
+
+/// <summary>One supplier over the period. "Owed" is now (not the period), same rule as the purchasing screens.</summary>
+public class SupplierReportRowDto
+{
+    public Guid SupplierId { get; set; }
+    public string Supplier { get; set; } = string.Empty;
+    /// <summary>Goods receipts in the period.</summary>
+    public int Deliveries { get; set; }
+    public int UnitsReceived { get; set; }
+    public decimal ReceivedValue { get; set; }
+    /// <summary>Payments dated in the period (removed payments excluded).</summary>
+    public decimal Paid { get; set; }
+    public decimal OwedNow { get; set; }
+    /// <summary>Average days from ordering to the first delivery, over orders first delivered in the period.</summary>
+    public decimal? AverageDeliveryDays { get; set; }
+    /// <summary>Share (%) of those orders first delivered on or before their expected date (orders with one).</summary>
+    public decimal? OnTimePercent { get; set; }
+}
+
+/// <summary>Unpaid amounts by days since the goods arrived (orders with nothing delivered yet apart).</summary>
+public class OwedAgingDto
+{
+    public decimal NotDelivered { get; set; }
+    public decimal Days0To30 { get; set; }
+    public decimal Days31To60 { get; set; }
+    public decimal Days61To90 { get; set; }
+    public decimal Over90 { get; set; }
+    public decimal Total { get; set; }
+}
+
+public class SupplierAgingRowDto
+{
+    public Guid SupplierId { get; set; }
+    public string Supplier { get; set; } = string.Empty;
+    public OwedAgingDto Owed { get; set; } = new();
+}
+
+public class SupplierReportTotalsDto
+{
+    public decimal ReceivedValue { get; set; }
+    public decimal Paid { get; set; }
+    /// <summary>Net owed now over every supplier (credits from overpaid orders included).</summary>
+    public decimal OwedNow { get; set; }
+    public int SuppliersWithDeliveries { get; set; }
+    /// <summary>Unpaid amounts by age, every supplier.</summary>
+    public OwedAgingDto Aging { get; set; } = new();
+}
+
+/// <summary>A delivery whose unit cost differs from the previous delivery of the same item (any supplier).</summary>
+public class CostChangeDto
+{
+    public Guid VariantId { get; set; }
+    public string ProductName { get; set; } = string.Empty;
+    public string Sku { get; set; } = string.Empty;
+    public string Supplier { get; set; } = string.Empty;
+    public DateTime ReceivedAt { get; set; }
+    public decimal PreviousCost { get; set; }
+    public decimal NewCost { get; set; }
+    /// <summary>Null when the previous cost was 0.</summary>
+    public decimal? ChangePercent { get; set; }
+}

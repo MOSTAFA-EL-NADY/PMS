@@ -352,6 +352,10 @@ for (const lang of LANGS) {
       await settle(page);
       await expect(page.getByTestId('profit-statement')).toBeVisible();
       findings['/reports › profit'] = await scan({ data: [expenseCategory, recurringCategory] });
+      await page.getByRole('tab', { name: tr(lang, 'reports.tabs.suppliers') }).click();
+      await settle(page);
+      await expect(page.getByTestId('supplier-rows').locator('tbody tr')).toHaveCount(1);
+      findings['/reports › suppliers'] = await scan({ data: [supplierName] });
 
       // POS offline: banner, an offline sale, its success screen and the device's queue.
       await page.goto('/pos');

@@ -3,7 +3,7 @@ import { Workbook } from 'exceljs';
 import { buildWorkbook, excelValue } from '../src/app/features/reports/export/excel-export';
 import { buildPrintHtml, PrintFormatter } from '../src/app/features/reports/export/pdf-export';
 import {
-  ExportContext, buildProductsExport, buildProfitExport, buildSalesExport, buildStockExport, sheetName,
+  ExportContext, buildProductsExport, buildProfitExport, buildSalesExport, buildStockExport, buildSuppliersExport, sheetName,
 } from '../src/app/features/reports/export/report-export.builder';
 import { PeriodTotals, SalesSummary } from '../src/app/core/models/report.models';
 
@@ -117,6 +117,29 @@ test.describe('report export builders', () => {
     expect(rows[8][1]).toEqual({ value: null, kind: 'percent' });
     expect(doc.notes).toContain('reports.profit.storeExpensesOnly');
     expect(doc.notes).toContain('reports.profit.purchasesNote');
+  });
+
+  test('suppliers: four sheets, aging buckets and a total row, supplier names as data', () => {
+    const aging = { notDelivered: 200, days0To30: 48, days31To60: 110, days61To90: 0, over90: 0, total: 358 };
+    const doc = buildSuppliersExport(ctx('rtl'), period, {
+      totals: { receivedValue: 258, paid: 100, owedNow: 358, suppliersWithDeliveries: 2, aging },
+      rows: [{ supplierId: 's', supplier: 'شركة النيل', deliveries: 1, unitsReceived: 15, receivedValue: 210, paid: 100,
+        owedNow: 110, averageDeliveryDays: 5, onTimePercent: null }],
+      aging: [{ supplierId: 's', supplier: 'شركة النيل', owed: { ...aging, notDelivered: 0, days0To30: 0, total: 110 } }],
+      costChanges: [{ variantId: 'v', productName: 'صابون', sku: 'A', supplier: 'Delta Co', receivedAt: '2026-11-20T10:00:00Z',
+        previousCost: 10, newCost: 12, changePercent: 20 }],
+    });
+    expect(doc.fileName).toBe('report-suppliers-2026-11-01_2026-11-21');
+    expect(doc.sections.map(s => s.title)).toEqual([
+      'reports.export.sheets.summary', 'reports.export.sheets.suppliers', 'reports.export.sheets.aging', 'reports.export.sheets.costChanges',
+    ]);
+    expect(doc.sections[1].rows[0]).toEqual(['شركة النيل', 1, 15, 210, 100, 110, 5, null]);
+    expect(doc.sections[2].rows).toEqual([
+      ['شركة النيل', 0, 0, 110, 0, 0, 110],
+      [{ value: 'common.total', kind: 'label' }, 200, 48, 110, 0, 0, 358],
+    ]);
+    expect(doc.sections[3].rows[0]).toEqual(['صابون', 'A', 'Delta Co', '2026-11-20T10:00:00Z', 10, 12, 20]);
+    expect(doc.notes).toContain('reports.suppliers.owedIsNow');
   });
 
   test('excel values: percent as a fraction, dates without a time-zone shift', () => {

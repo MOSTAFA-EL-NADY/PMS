@@ -563,7 +563,8 @@
       "sales": "Sales",
       "products": "Products",
       "inventory": "Stock",
-      "profit": "Profit"
+      "profit": "Profit",
+      "suppliers": "Suppliers"
     },
     "periods": {
       "today": "Today",
@@ -660,7 +661,10 @@
         "stockTotals": "Stock totals",
         "valuation": "Stock valuation",
         "slowMovers": "Slow movers ({{ days }} days)",
-        "profit": "Profit and loss"
+        "profit": "Profit and loss",
+        "suppliers": "Suppliers",
+        "aging": "Owed by age",
+        "costChanges": "Cost changes"
       },
       "columns": {
         "figure": "Figure",
@@ -694,6 +698,48 @@
       "netMarginOf": "{{ value }} net margin",
       "storeExpensesOnly": "Only this store's own expenses are counted; business-wide expenses are left out.",
       "purchasesNote": "Stock purchases are not expenses: their cost counts when the goods are sold (cost of goods sold)."
+    },
+    "suppliers": {
+      "title": "Suppliers",
+      "empty": "No deliveries, payments or debts in this period.",
+      "owedIsNow": "Owed is as of today, whatever the period.",
+      "kpi": {
+        "received": "Goods received",
+        "paid": "Paid to suppliers",
+        "owedNow": "Owed now",
+        "over90": "Owed over 90 days",
+        "suppliersCount": "from {{ count }} supplier(s)"
+      },
+      "columns": {
+        "supplier": "Supplier",
+        "deliveries": "Deliveries",
+        "units": "Units",
+        "received": "Received",
+        "paid": "Paid",
+        "owedNow": "Owed now",
+        "deliveryDays": "Avg. days to deliver",
+        "onTime": "On time",
+        "suppliersWithDeliveries": "Suppliers with deliveries"
+      },
+      "aging": {
+        "title": "Owed by age",
+        "hint": "Days since the goods arrived; orders with nothing delivered yet are shown apart.",
+        "empty": "Nothing is owed to suppliers.",
+        "notDelivered": "Not delivered yet",
+        "days0To30": "0–30 days",
+        "days31To60": "31–60 days",
+        "days61To90": "61–90 days",
+        "over90": "Over 90 days"
+      },
+      "costChanges": {
+        "title": "Cost changes",
+        "hint": "Deliveries whose unit cost differs from the item's previous delivery.",
+        "empty": "No cost changes in this period.",
+        "date": "Received",
+        "previous": "Previous cost",
+        "new": "New cost",
+        "change": "Change"
+      }
     }
   },
   "customers": {

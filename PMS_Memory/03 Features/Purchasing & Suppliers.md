@@ -58,3 +58,6 @@ See [[Database Schema]] §7 — `Suppliers`, `PurchaseOrders`, `PurchaseOrderLin
 
 ## Related
 [[Inventory Management]] · [[Product Catalog]] (cost/price resolution) · [[Database Schema]] §7 · [[Localization]] · [[Implementation Status]]
+
+## Reports
+Supplier reports (2026-11-21) read this data: the **Suppliers** tab on `/reports` shows per supplier what was received and paid in a period, what is owed now and its age since delivery, delivery time and on-time share, and cost changes between deliveries — see [[Reports & Analytics]].

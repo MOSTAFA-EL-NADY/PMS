@@ -114,3 +114,56 @@ export interface ReportRange {
   to: string;
   storeId?: string;
 }
+
+// ---- suppliers ----
+
+export interface SupplierReportRow {
+  supplierId: string;
+  supplier: string;
+  deliveries: number;
+  unitsReceived: number;
+  receivedValue: number;
+  paid: number;
+  /** Owed now (not the period); negative = credit. */
+  owedNow: number;
+  averageDeliveryDays: number | null;
+  onTimePercent: number | null;
+}
+
+/** Unpaid amounts by days since the goods arrived. */
+export interface OwedAging {
+  notDelivered: number;
+  days0To30: number;
+  days31To60: number;
+  days61To90: number;
+  over90: number;
+  total: number;
+}
+
+export const AGING_BUCKETS = ['notDelivered', 'days0To30', 'days31To60', 'days61To90', 'over90'] as const;
+
+export interface SupplierAgingRow {
+  supplierId: string;
+  supplier: string;
+  owed: OwedAging;
+}
+
+export interface SupplierReportTotals {
+  receivedValue: number;
+  paid: number;
+  owedNow: number;
+  suppliersWithDeliveries: number;
+  aging: OwedAging;
+}
+
+export interface CostChange {
+  variantId: string;
+  productName: string;
+  sku: string;
+  supplier: string;
+  receivedAt: string;
+  previousCost: number;
+  newCost: number;
+  /** Null when the previous cost was 0. */
+  changePercent: number | null;
+}

@@ -4,7 +4,7 @@ import { ApiService } from './api.service';
 import { PagedResult } from '../models/catalog.models';
 import {
   CategorySales, InventoryValuationRow, InventoryValuationTotals, ProductPerformance, ProductSort, ReportRange,
-  SalesSummary, SalesTrend, SlowMover, StoreSales,
+  SalesSummary, SalesTrend, SlowMover, StoreSales, SupplierReportRow, SupplierReportTotals, SupplierAgingRow, CostChange,
 } from '../models/report.models';
 import { PAGE_SIZES, REPORTS } from '../config/app-constants';
 import { ProfitReport } from '../models/expense.models';
@@ -56,7 +56,39 @@ export class ReportsApi {
     return this.api.get<PagedResult<SlowMover>>('report/slow-movers', { storeId, days, ...this.paging(paging) });
   }
 
+  // ---- suppliers ----
+
+  /** Per supplier over the range; payment days in the browser's time zone. */
+  suppliers(range: ReportRange, paging: Paging = {}): Observable<PagedResult<SupplierReportRow>> {
+    return this.api.get<PagedResult<SupplierReportRow>>('report/suppliers', { ...range, timeZone: browserTimeZone(), ...this.paging(paging) });
+  }
+
+  supplierTotals(range: ReportRange): Observable<SupplierReportTotals> {
+    return this.api.get<SupplierReportTotals>('report/suppliers/totals', { ...range, timeZone: browserTimeZone() });
+  }
+
+  /** Owed now per supplier, by days since the goods arrived (ignores the period). */
+  supplierAging(storeId: string | undefined, paging: Paging = {}): Observable<PagedResult<SupplierAgingRow>> {
+    return this.api.get<PagedResult<SupplierAgingRow>>('report/suppliers/aging', { storeId, timeZone: browserTimeZone(), ...this.paging(paging) });
+  }
+
+  costChanges(range: ReportRange, paging: Paging = {}): Observable<PagedResult<CostChange>> {
+    return this.api.get<PagedResult<CostChange>>('report/cost-changes', { ...range, ...this.paging(paging) });
+  }
+
   // ---- every row, for exports (walks the pages; see ApiService.getAll) ----
+
+  allSuppliers(range: ReportRange): Observable<SupplierReportRow[]> {
+    return this.api.getAll<SupplierReportRow>('report/suppliers', { ...range, timeZone: browserTimeZone() });
+  }
+
+  allSupplierAging(storeId: string | undefined): Observable<SupplierAgingRow[]> {
+    return this.api.getAll<SupplierAgingRow>('report/suppliers/aging', { storeId, timeZone: browserTimeZone() });
+  }
+
+  allCostChanges(range: ReportRange): Observable<CostChange[]> {
+    return this.api.getAll<CostChange>('report/cost-changes', { ...range });
+  }
 
   allCategories(range: ReportRange): Observable<CategorySales[]> {
     return this.api.getAll<CategorySales>('report/categories', { ...range });

@@ -8,6 +8,10 @@ using PMS.Application.Features.Reporting.GetInventoryValuation;
 using PMS.Application.Features.Expenses.GenerateDueExpenses;
 using PMS.Application.Features.Reporting.GetInventoryValuationTotals;
 using PMS.Application.Features.Reporting.GetProfitReport;
+using PMS.Application.Features.Reporting.GetCostChanges;
+using PMS.Application.Features.Reporting.GetSupplierAging;
+using PMS.Application.Features.Reporting.GetSupplierReport;
+using PMS.Application.Features.Reporting.GetSupplierReportTotals;
 using PMS.Application.Features.Reporting.GetProductPerformance;
 using PMS.Application.Features.Reporting.GetSalesSummary;
 using PMS.Application.Features.Reporting.GetSalesTrend;
@@ -104,4 +108,36 @@ public class ReportController : ControllerBase
         [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.ReportPageSize, CancellationToken ct = default)
         => Ok(ApiResponse<PagedResult<SlowMoverDto>>.Ok(
             await _sender.Send(new GetSlowMoversQuery(storeId, days, page, pageSize), ct)));
+
+    // ---- suppliers ----
+
+    /// <summary>Per supplier: deliveries, units and value received, paid (payment days in <c>timeZone</c>), owed now, delivery time, on time.</summary>
+    [HttpGet("suppliers")]
+    public async Task<ActionResult<ApiResponse<PagedResult<SupplierReportRowDto>>>> Suppliers(
+        [FromQuery] DateTime from, [FromQuery] DateTime to, [FromQuery] Guid? storeId, [FromQuery] string? timeZone,
+        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.ReportPageSize, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<SupplierReportRowDto>>.Ok(
+            await _sender.Send(new GetSupplierReportQuery(from, to, storeId, timeZone, page, pageSize), ct)));
+
+    /// <summary>Received and paid in the period; owed now and its age, every supplier.</summary>
+    [HttpGet("suppliers/totals")]
+    public async Task<ActionResult<ApiResponse<SupplierReportTotalsDto>>> SupplierTotals(
+        [FromQuery] DateTime from, [FromQuery] DateTime to, [FromQuery] Guid? storeId, [FromQuery] string? timeZone, CancellationToken ct)
+        => Ok(ApiResponse<SupplierReportTotalsDto>.Ok(await _sender.Send(new GetSupplierReportTotalsQuery(from, to, storeId, timeZone), ct)));
+
+    /// <summary>Owed now per supplier by days since the goods arrived (0–30 / 31–60 / 61–90 / 90+, not delivered yet apart).</summary>
+    [HttpGet("suppliers/aging")]
+    public async Task<ActionResult<ApiResponse<PagedResult<SupplierAgingRowDto>>>> SupplierAging(
+        [FromQuery] Guid? storeId, [FromQuery] string? timeZone,
+        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.ReportPageSize, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<SupplierAgingRowDto>>.Ok(
+            await _sender.Send(new GetSupplierAgingQuery(storeId, timeZone, page, pageSize), ct)));
+
+    /// <summary>Deliveries whose unit cost differs from the item's previous delivery (any supplier), biggest change first.</summary>
+    [HttpGet("cost-changes")]
+    public async Task<ActionResult<ApiResponse<PagedResult<CostChangeDto>>>> CostChanges(
+        [FromQuery] DateTime from, [FromQuery] DateTime to, [FromQuery] Guid? storeId,
+        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.ReportPageSize, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<CostChangeDto>>.Ok(
+            await _sender.Send(new GetCostChangesQuery(from, to, storeId, page, pageSize), ct)));
 }

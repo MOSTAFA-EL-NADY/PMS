@@ -9,7 +9,7 @@ import { REPORTS } from '../../core/config/app-constants';
 import { ErrorMessageService } from '../../core/i18n/error-message.service';
 import { Store } from '../../core/models/inventory.models';
 import {
-  CategorySales, InventoryValuationRow, InventoryValuationTotals, PRODUCT_SORTS, ProductPerformance, ProductSort,
+  AGING_BUCKETS, CategorySales, CostChange, InventoryValuationRow, SupplierAgingRow, SupplierReportRow, SupplierReportTotals, InventoryValuationTotals, PRODUCT_SORTS, ProductPerformance, ProductSort,
   ReportRange, SalesSummary, SalesTrendPoint, SlowMover, StoreSales,
 } from '../../core/models/report.models';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
@@ -22,7 +22,7 @@ import { ProfitReport } from '../../core/models/expense.models';
 import { ExportFormat, ReportExportService } from './export/report-export.service';
 
 /** Tab codes → `reports.tabs.*`. */
-export const REPORT_TABS = ['sales', 'products', 'profit', 'inventory'] as const;
+export const REPORT_TABS = ['sales', 'products', 'profit', 'suppliers', 'inventory'] as const;
 export type ReportTab = typeof REPORT_TABS[number];
 
 /** Sales, product and stock reports over a period, for one store or all. */
@@ -56,6 +56,14 @@ export class ReportsComponent implements OnInit {
   sort: ProductSort = 'netSales';
   slowMoverDays: number = REPORTS.defaultSlowMoverDays;
   stores = signal<Store[]>([]);
+
+  // ---- suppliers tab ----
+  readonly agingBuckets = AGING_BUCKETS;
+  supplierTotals = signal<SupplierReportTotals | null>(null);
+  readonly supplierRows = new PagedTable<SupplierReportRow>(page => this.reportsApi.suppliers(this.range()!, { page }), this.errors, this.destroyRef);
+  readonly supplierAging = new PagedTable<SupplierAgingRow>(
+    page => this.reportsApi.supplierAging(this.storeId || undefined, { page }), this.errors, this.destroyRef);
+  readonly costChanges = new PagedTable<CostChange>(page => this.reportsApi.costChanges(this.range()!, { page }), this.errors, this.destroyRef);
 
   // ---- profit tab ----
   profit = signal<ProfitReport | null>(null);
@@ -237,6 +245,9 @@ export class ReportsComponent implements OnInit {
       this.storeSales.clear();
       this.products.clear();
       this.profit.set(null);
+      this.supplierTotals.set(null);
+      this.supplierRows.clear();
+      this.costChanges.clear();
       return;
     }
     if (tab === 'sales') {
@@ -245,6 +256,14 @@ export class ReportsComponent implements OnInit {
       this.storeSales.load();
     } else if (tab === 'profit') {
       this.loadProfit(range);
+    } else if (tab === 'suppliers') {
+      this.reportsApi.supplierTotals(range).subscribe({
+        next: totals => this.supplierTotals.set(totals),
+        error: e => this.supplierRows.error.set(this.errors.message(e)),
+      });
+      this.supplierRows.load();
+      this.supplierAging.load();
+      this.costChanges.load();
     } else {
       this.products.load();
     }
