@@ -855,6 +855,9 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("IsCostEstimated")
+                        .HasColumnType("boolean");
+
                     b.Property<decimal>("LineDiscount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -892,6 +895,10 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("TenantID")
                         .HasColumnType("uuid");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
 
                     b.Property<decimal>("UnitPrice")
                         .HasPrecision(18, 4)

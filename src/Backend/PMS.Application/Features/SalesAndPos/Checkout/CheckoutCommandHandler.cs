@@ -61,7 +61,7 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
         {
             var variants = await _variants.Query().Sellable()
                 .Where(v => variantIds.Contains(v.Id))
-                .Select(v => new { v.Id, v.Sku, v.SellingPrice, Name = v.Product!.Name })
+                .Select(v => new { v.Id, v.Sku, v.SellingPrice, v.CostPrice, Name = v.Product!.Name })
                 .ToDictionaryAsync(v => v.Id, tx);
             if (variants.Count != variantIds.Count)
                 throw new BusinessRuleException(ErrorCodes.Sale.ItemNotSellable,
@@ -101,7 +101,7 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
                         ("sku", variant.Sku), ("available", available), ("requested", quantity));
 
                 order.AddLine(variantId, variant.Name, variant.Sku, quantity, variant.SellingPrice,
-                    taxRate?.Id, taxRate?.RatePercent ?? 0);
+                    taxRate?.Id, taxRate?.RatePercent ?? 0, variant.CostPrice);
                 await _audit.AddAsync(stock.Remove(quantity, movement), tx);
             }
 

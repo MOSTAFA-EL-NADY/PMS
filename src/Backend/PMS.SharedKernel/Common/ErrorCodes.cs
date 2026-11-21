@@ -203,4 +203,16 @@ public static class ErrorCodes
         public const string NameTaken = "STORE.NAME_TAKEN";
         public const string LastActiveStore = "STORE.LAST_ACTIVE_STORE";
     }
+
+    public static class Report
+    {
+        /// <summary>The end of the range is not after its start.</summary>
+        public const string InvalidRange = "REPORT.INVALID_RANGE";
+        /// <summary>The range is longer than a report covers. Param: maxDays.</summary>
+        public const string RangeTooLong = "REPORT.RANGE_TOO_LONG";
+        /// <summary>Unknown time zone id. Param: timeZone.</summary>
+        public const string InvalidTimeZone = "REPORT.INVALID_TIMEZONE";
+        /// <summary>Unknown sort code. Param: sort.</summary>
+        public const string InvalidSort = "REPORT.INVALID_SORT";
+    }
 }

@@ -167,6 +167,12 @@
       "PAYMENT_ALREADY_REMOVED": "هذه الدفعة أُزيلت بالفعل.",
       "PAYMENT_DATE_IN_FUTURE": "لا يمكن أن يكون تاريخ الدفع في المستقبل.",
       "INVALID_PAYMENT_STATUS_FILTER": "حالة دفع غير معروفة \"{{ paymentStatus }}\"."
+    },
+    "REPORT": {
+      "INVALID_RANGE": "يجب أن تكون نهاية فترة التقرير بعد بدايتها.",
+      "RANGE_TOO_LONG": "يغطي التقرير {{ maxDays }} يومًا على الأكثر.",
+      "INVALID_TIMEZONE": "منطقة زمنية غير معروفة \"{{ timeZone }}\".",
+      "INVALID_SORT": "ترتيب غير معروف \"{{ sort }}\"."
     }
   },
   "auth": {
@@ -465,19 +471,21 @@
   },
   "dashboard": {
     "kpi": {
-      "revenue": "إيرادات اليوم",
+      "netSales": "صافي المبيعات",
       "transactions": "المعاملات",
-      "avgOrder": "متوسط قيمة الطلب",
-      "returns": "مرتجعات اليوم"
+      "avgOrder": "متوسط قيمة البيع",
+      "refunds": "المبالغ المستردة"
     },
+    "returnCount": "{{ count }} مرتجع",
     "salesTrend": "اتجاه المبيعات",
-    "comparedToPrevious": "مقارنة بالفترة السابقة",
+    "netSalesPerDay": "صافي المبيعات يوميًا",
     "lowStockAlerts": "تنبيهات انخفاض المخزون",
+    "noLowStock": "كل الأصناف فوق حد إعادة الطلب.",
     "recentSales": "أحدث المبيعات",
     "viewAllSales": "عرض كل المبيعات",
     "paymentMix": "توزيع طرق الدفع",
     "topProducts": "الأكثر مبيعًا",
-    "viewAllProducts": "عرض كل المنتجات"
+    "viewReports": "عرض التقارير"
   },
   "sales": {
     "time": "الوقت",
@@ -546,19 +554,81 @@
     "title": "التقارير والتحليلات",
     "tabs": {
       "sales": "المبيعات",
-      "inventory": "المخزون",
-      "customers": "العملاء",
-      "profitability": "الربحية"
+      "products": "المنتجات",
+      "inventory": "المخزون"
     },
+    "periods": {
+      "today": "اليوم",
+      "week": "آخر 7 أيام",
+      "month": "آخر 30 يومًا",
+      "thisMonth": "هذا الشهر",
+      "custom": "مخصص"
+    },
+    "from": "من",
+    "to": "إلى",
+    "invalidRange": "اختر تاريخ بداية وتاريخ نهاية لا يسبقه.",
+    "rangeTooLong": "يغطي التقرير {{ maxDays }} يومًا على الأكثر. اختر فترة أقصر.",
+    "stockIsNow": "يُعرض المخزون كما هو الآن.",
     "kpi": {
-      "revenue": "إجمالي الإيرادات",
-      "orders": "إجمالي الطلبات",
-      "newCustomers": "عملاء جدد",
-      "grossMargin": "إجمالي هامش الربح"
+      "netSales": "صافي المبيعات",
+      "orders": "المبيعات",
+      "grossProfit": "إجمالي الربح",
+      "refunds": "المبالغ المستردة"
     },
-    "revenueTrend": "اتجاه الإيرادات",
+    "marginOf": "هامش ربح {{ value }}",
+    "noMargin": "لا توجد مبيعات لحساب هامش الربح",
+    "noMarginShort": "—",
+    "stats": {
+      "grossSales": "إجمالي المبيعات",
+      "refundNet": "المرتجعات",
+      "tax": "الضريبة المحصلة",
+      "averageSale": "متوسط البيع",
+      "itemsSold": "الأصناف المباعة",
+      "itemsReturned": "الأصناف المرتجعة",
+      "costOfGoods": "تكلفة البضاعة"
+    },
+    "revenueTrend": "اتجاه صافي المبيعات",
     "salesByCategory": "المبيعات حسب الفئة",
-    "allTransactions": "كل المعاملات"
+    "salesByStore": "المبيعات حسب الفرع",
+    "productPerformance": "أداء المنتجات",
+    "sortBy": "ترتيب حسب",
+    "sort": {
+      "netSales": "صافي المبيعات",
+      "quantity": "الوحدات المباعة",
+      "profit": "إجمالي الربح",
+      "margin": "هامش الربح"
+    },
+    "columns": {
+      "netSales": "صافي المبيعات",
+      "cost": "التكلفة",
+      "profit": "إجمالي الربح",
+      "received": "المستلم",
+      "refunded": "المسترد",
+      "net": "الصافي"
+    },
+    "noSales": "لا توجد مبيعات في هذه الفترة.",
+    "taxIncludedNote": "المبالغ المدفوعة والمستردة شاملة الضريبة.",
+    "estimatedCost": "تكلفة تقديرية: بيعت قبل تسجيل التكاليف",
+    "estimatedCostNote": "بعض هذه المبيعات تمت قبل تسجيل التكاليف، لذا فتكلفتها وهامش ربحها تقديريان بناءً على تكلفة اليوم.",
+    "pageOf": "صفحة {{ page }} من {{ pages }} · {{ total }} صف",
+    "stock": {
+      "costValue": "المخزون بسعر التكلفة",
+      "retailValue": "المخزون بسعر البيع",
+      "units": "الوحدات المتوفرة",
+      "items": "الأصناف المتوفرة",
+      "valuation": "تقييم المخزون",
+      "valuationHint": "الكمية المتوفرة × تكلفة اليوم وسعر البيع",
+      "onHand": "المتوفر",
+      "unitCost": "تكلفة الوحدة",
+      "empty": "لا يوجد مخزون متوفر.",
+      "slowMovers": "الأصناف بطيئة الحركة",
+      "slowMoversHint": "متوفرة في المخزون ولم تُبع مؤخرًا",
+      "notSoldIn": "لم تُبع منذ",
+      "days": "{{ count }} يومًا",
+      "lastSold": "آخر بيع",
+      "neverSold": "لم تُبع قط",
+      "noSlowMovers": "كل ما في المخزون بيع مؤخرًا."
+    }
   },
   "customers": {
     "add": "إضافة عميل",

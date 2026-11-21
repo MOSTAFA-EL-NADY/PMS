@@ -5,116 +5,353 @@
       <div class="breadcrumb"><span>{{ t('common.home') }}</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>{{ t('nav.reports') }}</span></div>
       <h1 class="page-title">{{ t('reports.title') }}</h1>
     </div>
-    <div class="page-header-actions">
-      <div class="date-pills">
-        @for (p of periods; track p) {
-          <button class="date-pill" [class.active]="activePeriod===p" (click)="activePeriod=p">{{ t('common.periods.' + p) }}</button>
-        }
-      </div>
-      <button class="btn-secondary">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        {{ t('common.export') }}
-      </button>
-    </div>
   </div>
 
   <!-- Report type tabs -->
-  <div class="report-tabs">
-    @for (r of reports; track r) {
-      <button class="report-tab" [class.active]="activeReport===r" (click)="activeReport=r">{{ t('reports.tabs.' + r) }}</button>
+  <div class="report-tabs" role="tablist">
+    @for (r of tabs; track r) {
+      <button type="button" role="tab" class="report-tab" [class.active]="tab()===r" [attr.aria-selected]="tab()===r"
+              (click)="setTab(r)">{{ t('reports.tabs.' + r) }}</button>
     }
   </div>
 
-  <!-- KPI Cards -->
-  <div class="kpi-grid" style="margin-top:24px">
-    <div class="kpi-card accent-teal">
-      <div class="kpi-top"><div class="kpi-icon teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><span class="kpi-trend up">{{ kpi.revenue.trend | appPercent:true:1 }}</span></div>
-      <div class="kpi-label">{{ t('reports.kpi.revenue') }}</div><div class="kpi-value">{{ kpi.revenue.value | money }}</div><div class="kpi-compare">{{ t('common.vsLastPeriod', { value: (kpi.revenue.previous | money) }) }}</div>
-    </div>
-    <div class="kpi-card accent-orange">
-      <div class="kpi-top"><div class="kpi-icon orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg></div><span class="kpi-trend up">{{ kpi.orders.trend | appPercent:true:1 }}</span></div>
-      <div class="kpi-label">{{ t('reports.kpi.orders') }}</div><div class="kpi-value">{{ kpi.orders.value | appNumber }}</div><div class="kpi-compare">{{ t('common.vsLastPeriod', { value: (kpi.orders.previous | appNumber) }) }}</div>
-    </div>
-    <div class="kpi-card accent-blue">
-      <div class="kpi-top"><div class="kpi-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div><span class="kpi-trend up">{{ kpi.newCustomers.trend | appPercent:true:1 }}</span></div>
-      <div class="kpi-label">{{ t('reports.kpi.newCustomers') }}</div><div class="kpi-value">{{ kpi.newCustomers.value | appNumber }}</div><div class="kpi-compare">{{ t('common.vsLastPeriod', { value: (kpi.newCustomers.previous | appNumber) }) }}</div>
-    </div>
-    <div class="kpi-card accent-pink">
-      <div class="kpi-top"><div class="kpi-icon pink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><span class="kpi-trend up">{{ kpi.grossMargin.trend | appPercent:true:1 }}</span></div>
-      <div class="kpi-label">{{ t('reports.kpi.grossMargin') }}</div><div class="kpi-value">{{ kpi.grossMargin.value | appPercent:false:1 }}</div><div class="kpi-compare">{{ t('common.vsLastPeriod', { value: (kpi.grossMargin.previous | appPercent:false:1) }) }}</div>
-    </div>
-  </div>
-
-  <!-- Sales chart -->
-  <div class="card" style="margin-top:24px">
-    <div class="card-header"><div class="card-title">{{ t('reports.revenueTrend') }}</div><div class="card-subtitle">{{ t('common.periods.' + activePeriod) }}</div></div>
-    <div class="card-body">
-      <div class="chart-bars">
-        @for (val of data.salesChartData; track $index; let i = $index) {
-          <div class="chart-bar-group">
-            <div class="chart-bar" [style.height]="barHeight(val)"></div>
-            <div class="chart-label">{{ t('common.weekdays.' + data.salesChartLabels[i]) }}</div>
-          </div>
+  <!-- Filters -->
+  <div class="report-filters">
+    @if (tab() !== 'inventory') {
+      <div class="date-pills">
+        @for (p of periods; track p) {
+          <button type="button" class="date-pill" [class.active]="period()===p" [attr.aria-pressed]="period()===p"
+                  (click)="setPeriod(p)">{{ t('reports.periods.' + p) }}</button>
         }
       </div>
-    </div>
+      @if (period() === 'custom') {
+        <div class="custom-range">
+          <label class="range-field">
+            <span>{{ t('reports.from') }}</span>
+            <input type="date" class="form-input" [(ngModel)]="customFrom" [max]="today" (change)="reload()">
+          </label>
+          <label class="range-field">
+            <span>{{ t('reports.to') }}</span>
+            <input type="date" class="form-input" [(ngModel)]="customTo" [max]="today" (change)="reload()">
+          </label>
+        </div>
+      }
+    } @else {
+      <span class="td-muted">{{ t('reports.stockIsNow') }}</span>
+    }
+    @if (stores().length > 1) {
+      <select class="form-select" [(ngModel)]="storeId" (ngModelChange)="reload()" [attr.aria-label]="t('pos.store')">
+        <option value="">{{ t('sales.history.allStores') }}</option>
+        @for (s of stores(); track s.id) { <option [value]="s.id">{{ s.name }}</option> }
+      </select>
+    }
   </div>
 
-  <!-- Top products + payment mix -->
-  <div class="content-grid" style="margin-top:24px">
-    <div class="card">
-      <div class="card-header"><div class="card-title">{{ t('dashboard.topProducts') }}</div></div>
-      <div class="card-body" style="padding-bottom:0">
-        <table class="data-table">
-          <thead><tr><th>{{ t('inventory.columns.product') }}</th><th>{{ t('sales.qtySold') }}</th><th>{{ t('sales.revenue') }}</th><th>{{ t('sales.margin') }}</th></tr></thead>
-          <tbody>
-            @for (p of data.topProducts; track p.sku) {
-              <tr>
-                <td style="font-weight:500">{{p.name}}</td>
-                <td>{{ p.qtySold | appNumber }}</td>
-                <td style="font-weight:600">{{ p.revenue | money }}</td>
-                <td><div class="margin-wrap"><div class="margin-bar-bg"><div class="margin-bar-fill" [style.width]="p.margin+'%'"></div></div>{{ p.margin | appPercent }}</div></td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
-    <div class="card">
-      <div class="card-header"><div class="card-title">{{ t('reports.salesByCategory') }}</div></div>
-      <div class="card-body">
-        @for (cat of data.salesByCategory; track cat[0]) {
-          <div class="cat-row">
-            <span class="cat-name">{{cat[0]}}</span>
-            <div class="cat-bar-wrap"><div class="cat-bar" [style.width]="cat[1]+'%'"></div></div>
-            <span class="cat-pct">{{ cat[1] | appPercent }}</span>
+  @if (rangeProblem() && tab() !== 'inventory') {
+    <div class="card report-message" role="alert">{{ t(rangeProblem()!, { maxDays: (maxRangeDays | appNumber) }) }}</div>
+  }
+
+  <!-- ================= SALES ================= -->
+  @if (tab() === 'sales' && !rangeProblem()) {
+    @if (salesError()) {
+      <div class="card report-message error" role="alert">{{ salesError() }}</div>
+    }
+    @if (summary()?.hasEstimatedCost) {
+      <div class="estimate-note">{{ t('reports.estimatedCostNote') }}</div>
+    }
+    @if (current(); as c) {
+      <div class="kpi-grid" [class.is-loading]="salesLoading()">
+        <div class="kpi-card accent-teal">
+          <div class="kpi-top">
+            <div class="kpi-icon teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+            @if (changes()?.netSales != null) { <span [class]="trendClass(changes()?.netSales)">{{ changes()?.netSales | appPercent:true:1 }}</span> }
           </div>
-        }
+          <div class="kpi-label">{{ t('reports.kpi.netSales') }}</div>
+          <div class="kpi-value" data-testid="report-net-sales">{{ c.netSales | money }}</div>
+          <div class="kpi-compare" data-testid="report-net-sales-previous">{{ t('common.vsLastPeriod', { value: (summary()!.previous.netSales | money) }) }}</div>
+        </div>
+        <div class="kpi-card accent-orange">
+          <div class="kpi-top">
+            <div class="kpi-icon orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg></div>
+            @if (changes()?.saleCount != null) { <span [class]="trendClass(changes()?.saleCount)">{{ changes()?.saleCount | appPercent:true:1 }}</span> }
+          </div>
+          <div class="kpi-label">{{ t('reports.kpi.orders') }}</div>
+          <div class="kpi-value" data-testid="report-sale-count">{{ c.saleCount | appNumber }}</div>
+          <div class="kpi-compare">{{ t('common.vsLastPeriod', { value: (summary()!.previous.saleCount | appNumber) }) }}</div>
+        </div>
+        <div class="kpi-card accent-blue">
+          <div class="kpi-top">
+            <div class="kpi-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
+            @if (changes()?.grossProfit != null) { <span [class]="trendClass(changes()?.grossProfit)">{{ changes()?.grossProfit | appPercent:true:1 }}</span> }
+          </div>
+          <div class="kpi-label">{{ t('reports.kpi.grossProfit') }}</div>
+          <div class="kpi-value" data-testid="report-gross-profit">{{ c.grossProfit | money }}</div>
+          <div class="kpi-compare" data-testid="report-margin">
+            @if (c.marginPercent !== null) { {{ t('reports.marginOf', { value: (c.marginPercent | appPercent:false:1) }) }} } @else { {{ t('reports.noMargin') }} }
+          </div>
+        </div>
+        <div class="kpi-card accent-pink">
+          <div class="kpi-top">
+            <div class="kpi-icon pink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></div>
+            @if (changes()?.refundTotal != null) { <span [class]="trendClass(changes()?.refundTotal, false)">{{ changes()?.refundTotal | appPercent:true:1 }}</span> }
+          </div>
+          <div class="kpi-label">{{ t('reports.kpi.refunds') }}</div>
+          <div class="kpi-value" data-testid="report-refunds">{{ c.refundTotal | money }}</div>
+          <div class="kpi-compare">{{ t('dashboard.returnCount', { count: (c.returnCount | appNumber) }) }}</div>
+        </div>
       </div>
-    </div>
-  </div>
 
-  <!-- Recent transactions -->
-  <div class="card" style="margin-top:24px">
-    <div class="card-header"><div class="card-title">{{ t('reports.allTransactions') }}</div></div>
-    <div class="card-body" style="padding-bottom:0">
-      <table class="data-table">
-        <thead><tr><th>{{ t('sales.time') }}</th><th>{{ t('sales.orderId') }}</th><th>{{ t('sales.customer') }}</th><th>{{ t('fields.items') }}</th><th>{{ t('sales.paymentMethod') }}</th><th>{{ t('common.status') }}</th><th style="text-align:end">{{ t('common.total') }}</th></tr></thead>
-        <tbody>
-          @for (s of data.recentSales; track s.id) {
-            <tr>
-              <td style="color:var(--text-muted);font-size:12px">{{ s.at | appDate:'time' }}</td>
-              <td>{{s.id}}</td>
-              <td>{{ s.customer ?? t('sales.walkIn') }}</td>
-              <td>{{ s.items | appNumber }}</td>
-              <td>{{ t('sales.payment.' + s.paymentMethod) }}</td>
-              <td><span class="badge" [class]="s.status==='Completed'?'badge-success':s.status==='Returned'?'badge-error':'badge-warning'"><span class="badge-dot"></span>{{ t('sales.status.' + s.status) }}</span></td>
-              <td style="text-align:end;font-weight:600">{{ s.total | money }}</td>
-            </tr>
+      <div class="card stat-strip">
+        <div class="stat"><div class="stat-label">{{ t('reports.stats.grossSales') }}</div><div class="stat-value" data-testid="stat-gross-sales">{{ c.grossSales | money }}</div></div>
+        <div class="stat"><div class="stat-label">{{ t('reports.stats.refundNet') }}</div><div class="stat-value" data-testid="stat-refund-net">{{ c.refundNet | money }}</div></div>
+        <div class="stat"><div class="stat-label">{{ t('reports.stats.tax') }}</div><div class="stat-value" data-testid="stat-tax">{{ c.taxCollected | money }}</div></div>
+        <div class="stat"><div class="stat-label">{{ t('reports.stats.averageSale') }}</div><div class="stat-value" data-testid="stat-average-sale">{{ c.averageSale | money }}</div></div>
+        <div class="stat"><div class="stat-label">{{ t('reports.stats.itemsSold') }}</div><div class="stat-value" data-testid="stat-items-sold">{{ c.itemsSold | appNumber }}</div></div>
+        <div class="stat"><div class="stat-label">{{ t('reports.stats.itemsReturned') }}</div><div class="stat-value" data-testid="stat-items-returned">{{ c.itemsReturned | appNumber }}</div></div>
+        <div class="stat"><div class="stat-label">{{ t('reports.stats.costOfGoods') }}</div><div class="stat-value" data-testid="stat-cost-of-goods">{{ c.costOfGoods | money }}</div></div>
+      </div>
+    } @else if (salesLoading()) {
+      <div class="card"><div class="empty-state">{{ t('common.loading') }}</div></div>
+    }
+
+    @if (summary()) {
+      <!-- Trend -->
+      <div class="card section">
+        <div class="card-header"><div><div class="card-title">{{ t('reports.revenueTrend') }}</div><div class="card-subtitle">{{ t('dashboard.netSalesPerDay') }}</div></div></div>
+        <div class="card-body">
+          @if (trendMax() > 0) {
+            <div class="chart-bars" data-testid="report-trend" role="img" [attr.aria-label]="t('reports.revenueTrend')">
+              @for (point of trend(); track point.date; let i = $index) {
+                <div class="chart-bar-group" [title]="(day(point) | appDate) + ' · ' + (point.netSales | money)">
+                  <div class="chart-bar-track"><div class="chart-bar" [class.zero]="point.netSales <= 0" [style.height]="barHeight(point.netSales)"></div></div>
+                  <div class="chart-label">@if (i % labelStep() === 0) { {{ day(point) | appDate:'dayMonth' }} }</div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="empty-state">{{ t('reports.noSales') }}</div>
           }
-        </tbody>
-      </table>
+        </div>
+      </div>
+
+      <!-- Categories + payment methods -->
+      <div class="content-grid section">
+        <div class="card" data-testid="category-sales">
+          <div class="card-header"><div class="card-title">{{ t('reports.salesByCategory') }}</div></div>
+          <div class="card-body">
+            @if (categories.error()) {
+              <div class="empty-state error">{{ categories.error() }}</div>
+            } @else if (categories.items().length) {
+              @for (cat of categories.items(); track cat.categoryId) {
+                <div class="cat-row" data-testid="category-row">
+                  <div class="cat-name">{{ cat.category }}</div>
+                  <div class="cat-bar-wrap"><div class="cat-bar" [style.width]="categoryWidth(cat.netSales)"></div></div>
+                  <div class="cat-amount">{{ cat.netSales | money }}</div>
+                </div>
+              }
+            } @else if (categories.loaded()) {
+              <div class="empty-state">{{ t('reports.noSales') }}</div>
+            }
+          </div>
+          <app-report-pager [page]="categories.page()" [pageCount]="categories.pageCount()" [total]="categories.total()" (pageChange)="categories.goTo($event)" />
+        </div>
+
+        <div class="card" data-testid="payment-methods">
+          <div class="card-header"><div class="card-title">{{ t('dashboard.paymentMix') }}</div></div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>{{ t('sales.paymentMethod') }}</th><th class="num">{{ t('reports.columns.received') }}</th><th class="num">{{ t('reports.columns.refunded') }}</th><th class="num">{{ t('reports.columns.net') }}</th></tr></thead>
+              <tbody>
+                @for (m of summary()!.paymentMix; track m.method) {
+                  <tr [attr.data-method]="m.method">
+                    <td>{{ t('sales.payment.' + m.method) }}</td>
+                    <td class="num">{{ m.received | money }}</td>
+                    <td class="num">{{ m.refunded | money }}</td>
+                    <td class="num strong">{{ m.net | money }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="table-note">{{ t('reports.taxIncludedNote') }}</div>
+        </div>
+      </div>
+
+      <!-- Stores -->
+      @if (stores().length > 1) {
+        <div class="card section" data-testid="store-sales">
+          <div class="card-header"><div class="card-title">{{ t('reports.salesByStore') }}</div></div>
+          @if (storeSales.error()) {
+            <div class="empty-state error">{{ storeSales.error() }}</div>
+          } @else if (storeSales.items().length) {
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead><tr><th>{{ t('pos.store') }}</th><th class="num">{{ t('reports.kpi.orders') }}</th><th class="num">{{ t('reports.stats.grossSales') }}</th><th class="num">{{ t('reports.stats.refundNet') }}</th><th class="num">{{ t('reports.columns.netSales') }}</th></tr></thead>
+                <tbody>
+                  @for (s of storeSales.items(); track s.storeId) {
+                    <tr [attr.data-store]="s.store">
+                      <td>{{ s.store }}</td>
+                      <td class="num">{{ s.saleCount | appNumber }}</td>
+                      <td class="num">{{ s.grossSales | money }}</td>
+                      <td class="num">{{ s.refundNet | money }}</td>
+                      <td class="num strong">{{ s.netSales | money }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else if (storeSales.loaded()) {
+            <div class="empty-state">{{ t('reports.noSales') }}</div>
+          }
+          <app-report-pager [page]="storeSales.page()" [pageCount]="storeSales.pageCount()" [total]="storeSales.total()" (pageChange)="storeSales.goTo($event)" />
+        </div>
+      }
+    }
+  }
+
+  <!-- ================= PRODUCTS ================= -->
+  @if (tab() === 'products' && !rangeProblem()) {
+    <div class="card section" data-testid="product-performance">
+      <div class="card-header">
+        <div class="card-title">{{ t('reports.productPerformance') }}</div>
+        <label class="sort-field">
+          <span>{{ t('reports.sortBy') }}</span>
+          <select class="form-select" [(ngModel)]="sort" (ngModelChange)="sortChanged()">
+            @for (s of sorts; track s) { <option [value]="s">{{ t('reports.sort.' + s) }}</option> }
+          </select>
+        </label>
+      </div>
+      @if (products.error()) {
+        <div class="empty-state error">{{ products.error() }}</div>
+      } @else if (products.items().length) {
+        <div class="table-scroll">
+          <table class="data-table" [class.is-loading]="products.loading()">
+            <thead><tr>
+              <th>{{ t('inventory.columns.product') }}</th><th>{{ t('fields.sku') }}</th>
+              <th class="num">{{ t('sales.qtySold') }}</th><th class="num">{{ t('reports.columns.netSales') }}</th>
+              <th class="num">{{ t('reports.columns.cost') }}</th><th class="num">{{ t('reports.columns.profit') }}</th>
+              <th class="num">{{ t('sales.margin') }}</th>
+            </tr></thead>
+            <tbody>
+              @for (p of products.items(); track p.variantId) {
+                <tr [attr.data-sku]="p.sku">
+                  <td>{{ p.productName }}</td>
+                  <td class="td-muted">{{ p.sku }}</td>
+                  <td class="num">{{ p.quantity | appNumber }}</td>
+                  <td class="num">{{ p.netSales | money }}</td>
+                  <td class="num">{{ p.cost | money }}@if (p.costEstimated) {<span class="estimate-mark" [title]="t('reports.estimatedCost')">*</span>}</td>
+                  <td class="num strong">{{ p.grossProfit | money }}</td>
+                  <td class="num">@if (p.marginPercent !== null) { {{ p.marginPercent | appPercent:false:1 }} } @else { <span class="td-muted">{{ t('reports.noMarginShort') }}</span> }</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (productsHaveEstimates()) {
+          <div class="table-note">* {{ t('reports.estimatedCost') }}</div>
+        }
+      } @else if (products.loaded()) {
+        <div class="empty-state">{{ t('reports.noSales') }}</div>
+      } @else {
+        <div class="empty-state">{{ t('common.loading') }}</div>
+      }
+      <app-report-pager [page]="products.page()" [pageCount]="products.pageCount()" [total]="products.total()" (pageChange)="products.goTo($event)" />
     </div>
-  </div>
+  }
+
+  <!-- ================= INVENTORY ================= -->
+  @if (tab() === 'inventory') {
+    @if (valuationTotals(); as v) {
+      <div class="kpi-grid">
+        <div class="kpi-card accent-teal">
+          <div class="kpi-label">{{ t('reports.stock.costValue') }}</div>
+          <div class="kpi-value" data-testid="stock-cost-value">{{ v.costValue | money }}</div>
+        </div>
+        <div class="kpi-card accent-blue">
+          <div class="kpi-label">{{ t('reports.stock.retailValue') }}</div>
+          <div class="kpi-value" data-testid="stock-retail-value">{{ v.retailValue | money }}</div>
+        </div>
+        <div class="kpi-card accent-orange">
+          <div class="kpi-label">{{ t('reports.stock.units') }}</div>
+          <div class="kpi-value" data-testid="stock-units">{{ v.units | appNumber }}</div>
+        </div>
+        <div class="kpi-card accent-pink">
+          <div class="kpi-label">{{ t('reports.stock.items') }}</div>
+          <div class="kpi-value" data-testid="stock-items">{{ v.itemCount | appNumber }}</div>
+        </div>
+      </div>
+    }
+
+    <div class="card section" data-testid="stock-valuation">
+      <div class="card-header"><div><div class="card-title">{{ t('reports.stock.valuation') }}</div><div class="card-subtitle">{{ t('reports.stock.valuationHint') }}</div></div></div>
+      @if (valuation.error()) {
+        <div class="empty-state error">{{ valuation.error() }}</div>
+      } @else if (valuation.items().length) {
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr>
+              <th>{{ t('inventory.columns.product') }}</th><th>{{ t('fields.sku') }}</th><th class="num">{{ t('reports.stock.onHand') }}</th>
+              <th class="num">{{ t('reports.stock.unitCost') }}</th><th class="num">{{ t('reports.stock.costValue') }}</th><th class="num">{{ t('reports.stock.retailValue') }}</th>
+            </tr></thead>
+            <tbody>
+              @for (r of valuation.items(); track r.variantId) {
+                <tr [attr.data-sku]="r.sku">
+                  <td>{{ r.productName }}</td>
+                  <td class="td-muted">{{ r.sku }}</td>
+                  <td class="num">{{ r.onHand | appNumber }}</td>
+                  <td class="num">{{ r.unitCost | unitMoney }}</td>
+                  <td class="num strong">{{ r.costValue | money }}</td>
+                  <td class="num">{{ r.retailValue | money }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (valuation.loaded()) {
+        <div class="empty-state">{{ t('reports.stock.empty') }}</div>
+      } @else {
+        <div class="empty-state">{{ t('common.loading') }}</div>
+      }
+      <app-report-pager [page]="valuation.page()" [pageCount]="valuation.pageCount()" [total]="valuation.total()" (pageChange)="valuation.goTo($event)" />
+    </div>
+
+    <div class="card section" data-testid="slow-movers">
+      <div class="card-header">
+        <div><div class="card-title">{{ t('reports.stock.slowMovers') }}</div><div class="card-subtitle">{{ t('reports.stock.slowMoversHint') }}</div></div>
+        <label class="sort-field">
+          <span>{{ t('reports.stock.notSoldIn') }}</span>
+          <select class="form-select" [(ngModel)]="slowMoverDays" (ngModelChange)="slowMoverDaysChanged()">
+            @for (d of slowMoverDayChoices; track d) { <option [ngValue]="d">{{ t('reports.stock.days', { count: (d | appNumber) }) }}</option> }
+          </select>
+        </label>
+      </div>
+      @if (slowMovers.error()) {
+        <div class="empty-state error">{{ slowMovers.error() }}</div>
+      } @else if (slowMovers.items().length) {
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr>
+              <th>{{ t('inventory.columns.product') }}</th><th>{{ t('fields.sku') }}</th><th class="num">{{ t('reports.stock.onHand') }}</th>
+              <th class="num">{{ t('reports.stock.costValue') }}</th><th>{{ t('reports.stock.lastSold') }}</th>
+            </tr></thead>
+            <tbody>
+              @for (s of slowMovers.items(); track s.variantId) {
+                <tr [attr.data-sku]="s.sku">
+                  <td>{{ s.productName }}</td>
+                  <td class="td-muted">{{ s.sku }}</td>
+                  <td class="num">{{ s.onHand | appNumber }}</td>
+                  <td class="num">{{ s.costValue | money }}</td>
+                  <td class="td-muted">@if (s.lastSoldAt) { {{ s.lastSoldAt | appDate }} } @else { {{ t('reports.stock.neverSold') }} }</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (slowMovers.loaded()) {
+        <div class="empty-state">{{ t('reports.stock.noSlowMovers') }}</div>
+      }
+      <app-report-pager [page]="slowMovers.page()" [pageCount]="slowMovers.pageCount()" [total]="slowMovers.total()" (pageChange)="slowMovers.goTo($event)" />
+    </div>
+  }
 </div>
 </ng-container>

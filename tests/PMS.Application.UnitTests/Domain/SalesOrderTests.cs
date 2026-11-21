@@ -18,8 +18,8 @@ public class SalesOrderTests
     {
         var order = Order();
 
-        order.AddLine(Guid.NewGuid(), "تيشيرت", "TEE-S", 2, 150m, null, 14m);
-        order.AddLine(Guid.NewGuid(), "Linen", "LIN-1", 1, 99.99m, null, 14m);
+        order.AddLine(Guid.NewGuid(), "تيشيرت", "TEE-S", 2, 150m, null, 14m, unitCost: 0m);
+        order.AddLine(Guid.NewGuid(), "Linen", "LIN-1", 1, 99.99m, null, 14m, unitCost: 0m);
 
         // 300.00 + 42.00 tax; 99.99 + 14.00 (13.9986 rounded).
         Assert.Equal((399.99m, 56.00m, 455.99m), (order.SubTotal, order.TaxTotal, order.TotalAmount));
@@ -43,7 +43,7 @@ public class SalesOrderTests
     public void EnsureFullyPaid_RejectsTendersThatDontAddUp()
     {
         var order = Order();
-        order.AddLine(Guid.NewGuid(), "Item", "SKU", 1, 100m, null, 0m);
+        order.AddLine(Guid.NewGuid(), "Item", "SKU", 1, 100m, null, 0m, unitCost: 0m);
         order.AddPayment(PaymentMethod.Cash, 90m, null, null, Now);
 
         var ex = Assert.Throws<DomainException>(order.EnsureFullyPaid);

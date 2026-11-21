@@ -17,6 +17,10 @@ export const PAGE_SIZES = {
   purchaseOrders: 25,
   /** Rows the purchase order item picker shows for a search. */
   purchasePicker: 20,
+  /** Report tables — mirrors `Paging.ReportPageSize`. */
+  reports: 25,
+  /** Rows on each dashboard card (top products, recent sales, low stock). */
+  dashboardCard: 5,
 } as const;
 
 /** Input `maxlength`s — mirror `PMS.Domain.Common.FieldLengths`. */
@@ -81,6 +85,20 @@ export const POS_QUICK_CASH_MAX_BUTTONS = 3;
 
 /** Sales history periods, in days back from the start of today (today = 1). */
 export const SALES_PERIOD_DAYS = { today: 1, week: 7, month: 30 } as const;
+
+/** Reports and dashboard. */
+export const REPORTS = {
+  /** Longest range a report covers — mirrors `ReportLimits.MaxRangeDays`. */
+  maxRangeDays: 367,
+  /** Mirrors `ReportLimits.DefaultSlowMoverDays`. */
+  defaultSlowMoverDays: 30,
+  /** "Not sold in N days" choices on the slow-movers table (each ≤ `ReportLimits.MaxSlowMoverDays`). */
+  slowMoverDayChoices: [30, 60, 90, 180] as const,
+  /** Days the dashboard trend shows when the period is too short to draw one. */
+  dashboardTrendDays: 7,
+  /** Most axis labels a trend chart prints; with more days, every n-th day is labelled. */
+  maxTrendLabels: 15,
+} as const;
 
 /** Products list: total stock below this shows the "low" badge. */
 export const PRODUCT_LOW_STOCK_THRESHOLD = 10;

@@ -8,7 +8,8 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "i18n:check": "node scripts/check-i18n.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "seed:reports-demo": "playwright test --config playwright.demo.config.ts"
   },
   "private": true,
   "dependencies": {

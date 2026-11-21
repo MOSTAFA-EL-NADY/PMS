@@ -167,6 +167,12 @@
       "PAYMENT_ALREADY_REMOVED": "This payment was already removed.",
       "PAYMENT_DATE_IN_FUTURE": "The payment date can't be in the future.",
       "INVALID_PAYMENT_STATUS_FILTER": "Unknown payment status \"{{ paymentStatus }}\"."
+    },
+    "REPORT": {
+      "INVALID_RANGE": "The end of the report period must be after its start.",
+      "RANGE_TOO_LONG": "A report covers at most {{ maxDays }} days.",
+      "INVALID_TIMEZONE": "Unknown time zone \"{{ timeZone }}\".",
+      "INVALID_SORT": "Unknown sort \"{{ sort }}\"."
     }
   },
   "auth": {
@@ -465,19 +471,21 @@
   },
   "dashboard": {
     "kpi": {
-      "revenue": "Today's Revenue",
+      "netSales": "Net Sales",
       "transactions": "Transactions",
-      "avgOrder": "Avg. Order Value",
-      "returns": "Returns Today"
+      "avgOrder": "Avg. Sale Value",
+      "refunds": "Refunds"
     },
+    "returnCount": "{{ count }} return(s)",
     "salesTrend": "Sales Trend",
-    "comparedToPrevious": "Compared to previous period",
+    "netSalesPerDay": "Net sales per day",
     "lowStockAlerts": "Low Stock Alerts",
+    "noLowStock": "Everything is above its reorder point.",
     "recentSales": "Recent Sales",
     "viewAllSales": "View All Sales",
     "paymentMix": "Payment Mix",
     "topProducts": "Top Products",
-    "viewAllProducts": "View All Products"
+    "viewReports": "View Reports"
   },
   "sales": {
     "time": "Time",
@@ -546,19 +554,81 @@
     "title": "Reports & Analytics",
     "tabs": {
       "sales": "Sales",
-      "inventory": "Inventory",
-      "customers": "Customers",
-      "profitability": "Profitability"
+      "products": "Products",
+      "inventory": "Stock"
     },
+    "periods": {
+      "today": "Today",
+      "week": "Last 7 days",
+      "month": "Last 30 days",
+      "thisMonth": "This month",
+      "custom": "Custom"
+    },
+    "from": "From",
+    "to": "To",
+    "invalidRange": "Choose a start date and an end date on or after it.",
+    "rangeTooLong": "A report covers at most {{ maxDays }} days. Choose a shorter range.",
+    "stockIsNow": "Stock is shown as it is right now.",
     "kpi": {
-      "revenue": "Total Revenue",
-      "orders": "Total Orders",
-      "newCustomers": "New Customers",
-      "grossMargin": "Gross Margin"
+      "netSales": "Net Sales",
+      "orders": "Sales",
+      "grossProfit": "Gross Profit",
+      "refunds": "Refunds"
     },
-    "revenueTrend": "Revenue Trend",
+    "marginOf": "{{ value }} margin",
+    "noMargin": "No sales to work out a margin",
+    "noMarginShort": "—",
+    "stats": {
+      "grossSales": "Gross sales",
+      "refundNet": "Returns",
+      "tax": "Tax collected",
+      "averageSale": "Average sale",
+      "itemsSold": "Items sold",
+      "itemsReturned": "Items returned",
+      "costOfGoods": "Cost of goods"
+    },
+    "revenueTrend": "Net Sales Trend",
     "salesByCategory": "Sales by Category",
-    "allTransactions": "All Transactions"
+    "salesByStore": "Sales by Store",
+    "productPerformance": "Product Performance",
+    "sortBy": "Sort by",
+    "sort": {
+      "netSales": "Net sales",
+      "quantity": "Units sold",
+      "profit": "Gross profit",
+      "margin": "Margin"
+    },
+    "columns": {
+      "netSales": "Net Sales",
+      "cost": "Cost",
+      "profit": "Gross Profit",
+      "received": "Received",
+      "refunded": "Refunded",
+      "net": "Net"
+    },
+    "noSales": "No sales in this period.",
+    "taxIncludedNote": "Amounts paid and refunded, tax included.",
+    "estimatedCost": "Cost estimated: sold before costs were recorded",
+    "estimatedCostNote": "Some of these sales were made before costs were recorded, so their cost and margin are estimates based on today's cost.",
+    "pageOf": "Page {{ page }} of {{ pages }} · {{ total }} rows",
+    "stock": {
+      "costValue": "Stock at cost",
+      "retailValue": "Stock at selling price",
+      "units": "Units on hand",
+      "items": "Items in stock",
+      "valuation": "Stock Valuation",
+      "valuationHint": "On hand × today's cost and selling price",
+      "onHand": "On hand",
+      "unitCost": "Unit cost",
+      "empty": "No stock on hand.",
+      "slowMovers": "Slow Movers",
+      "slowMoversHint": "In stock but not sold recently",
+      "notSoldIn": "Not sold in",
+      "days": "{{ count }} days",
+      "lastSold": "Last sold",
+      "neverSold": "Never sold",
+      "noSlowMovers": "Everything in stock has sold recently."
+    }
   },
   "customers": {
     "add": "Add Customer",

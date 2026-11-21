@@ -76,6 +76,7 @@ public class SalesOrderLineConfiguration : IEntityTypeConfiguration<SalesOrderLi
         b.Property(x => x.TaxRatePercent).HasPrecision(DecimalPrecision.RateDigits, DecimalPrecision.RateScale);
         b.Property(x => x.TaxAmount).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
         b.Property(x => x.LineTotal).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
+        b.Property(x => x.UnitCost).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.PriceScale);
 
         b.HasOne(x => x.Order).WithMany(o => o.Lines)
             .HasForeignKey(x => new { x.TenantID, x.OrderId })

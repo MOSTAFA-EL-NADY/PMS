@@ -286,6 +286,34 @@ for (const lang of LANGS) {
       await expect(page.locator('.po-row')).toHaveCount(1);
       findings['/purchases › list'] = await scan({ data: [supplierName] });
 
+      // Dashboard and every report tab, now that there are sales, a void, a return and stock.
+      for (const period of ['today', 'month'] as const) {
+        await page.goto('/dashboard');
+        await settle(page);
+        await page.getByRole('button', { name: tr(lang, `reports.periods.${period}`), exact: true }).click();
+        await settle(page);
+        await expect(page.locator('.kpi-card').first()).toBeVisible();
+        findings[`/dashboard › ${period}`] = await scan({ data: [supplierName] });
+      }
+      await page.goto('/reports');
+      await settle(page);
+      await expect(page.locator('.stat-strip')).toBeVisible();
+      findings['/reports › sales'] = await scan({ data: [supplierName] });
+      await page.getByRole('button', { name: tr(lang, 'reports.periods.custom'), exact: true }).click();
+      await page.getByLabel(tr(lang, 'reports.to'), { exact: true }).fill('2026-01-01');
+      await page.getByLabel(tr(lang, 'reports.to'), { exact: true }).dispatchEvent('change');
+      await expect(page.locator('.report-message')).toBeVisible();
+      findings['/reports › bad range'] = await scan();
+      await page.getByRole('button', { name: tr(lang, 'reports.periods.month'), exact: true }).click();
+      await page.getByRole('tab', { name: tr(lang, 'reports.tabs.products') }).click();
+      await settle(page);
+      await expect(page.locator('.data-table tbody tr').first()).toBeVisible();
+      findings['/reports › products'] = await scan();
+      await page.getByRole('tab', { name: tr(lang, 'reports.tabs.inventory') }).click();
+      await settle(page);
+      await expect(page.locator('.kpi-card').first()).toBeVisible();
+      findings['/reports › stock'] = await scan();
+
       // POS offline: banner, an offline sale, its success screen and the device's queue.
       await page.goto('/pos');
       await settle(page);

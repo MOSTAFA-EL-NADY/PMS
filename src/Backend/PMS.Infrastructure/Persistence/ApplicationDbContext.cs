@@ -1,7 +1,9 @@
 using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query.SqlExpressions;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Features.Reporting.Common;
 using PMS.Domain.Entities;
 
 namespace PMS.Infrastructure.Persistence;
@@ -54,6 +56,7 @@ public class ApplicationDbContext : DbContext
         modelBuilder.HasPostgresExtension("pg_trgm");
         modelBuilder.HasPostgresExtension("btree_gin");
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
+        RegisterReportFunctions(modelBuilder);
 
         // Tenant isolation: EVERY ITenantScoped entity gets `TenantID == CurrentTenantId`, found by
         // reflection so a new entity can't be forgotten. The filter reads CurrentTenantId off this
@@ -71,5 +74,21 @@ public class ApplicationDbContext : DbContext
         }
 
         base.OnModelCreating(modelBuilder);
+    }
+
+    /// <summary>
+    /// <see cref="ReportDbFunctions.LocalDate"/> → <c>CAST(timezone(tz, instant) AS date)</c>:
+    /// timezone() turns a timestamptz into the wall-clock time of an IANA zone.
+    /// </summary>
+    private static void RegisterReportFunctions(ModelBuilder modelBuilder)
+    {
+        modelBuilder
+            .HasDbFunction(typeof(ReportDbFunctions).GetMethod(nameof(ReportDbFunctions.LocalDate))!)
+            .HasTranslation(args => new SqlUnaryExpression(
+                ExpressionType.Convert,
+                new SqlFunctionExpression(
+                    "timezone", [args[1], args[0]], nullable: true, argumentsPropagateNullability: [true, true],
+                    typeof(DateTime), typeMapping: null),
+                typeof(DateOnly), typeMapping: null));
     }
 }

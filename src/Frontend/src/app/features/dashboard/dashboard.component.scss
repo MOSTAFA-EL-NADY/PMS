@@ -61,3 +61,28 @@
 .margin-bar-fill { height: 100%; border-radius: 3px; background: var(--color-success); }
 
 @media (max-width: 1024px) { .content-grid { grid-template-columns: 1fr; } }
+
+/* Real-data states */
+.empty-state { padding: 32px 24px; text-align: center; color: var(--text-muted); font-size: 13px; }
+.dash-error { padding: 16px 24px; margin-bottom: 24px; color: var(--color-error); }
+.kpi-grid.is-loading { opacity: 0.6; transition: opacity 0.15s; }
+.store-select { inline-size: auto; min-inline-size: 160px; }
+.donut-amount { margin-inline-start: auto; font-size: 12px; }
+.donut-amount + .donut-pct { margin-inline-start: 12px; }
+@media (max-width: 640px) {
+  .page-header-actions { flex-wrap: wrap; }
+  .store-select { flex: 1 1 100%; }
+}
+.table-scroll { overflow-x: auto; }
+
+/* Bars size against a full-height track (a % height needs a sized parent); empty days draw nothing. */
+.chart-bar-group { height: 100%; min-inline-size: 0; }
+.chart-bar-track { flex: 1; inline-size: 100%; display: flex; align-items: flex-end; min-block-size: 0; }
+.chart-bar.zero { min-height: 0; }
+.chart-label { white-space: nowrap; min-block-size: 1.4em; }
+.content-grid > *, .card, .kpi-card { min-inline-size: 0; }
+.chart-bars { overflow: hidden; }
+/* Width 0 + min-width 100%: the wrapper fills its card but adds nothing to the page's
+   min-content width, so the table scrolls inside it instead of widening the shell. */
+.table-scroll { inline-size: 0; min-inline-size: 100%; }
+.chart-bars { inline-size: 0; min-inline-size: 100%; }
