@@ -215,4 +215,14 @@ public static class ErrorCodes
         /// <summary>Unknown sort code. Param: sort.</summary>
         public const string InvalidSort = "REPORT.INVALID_SORT";
     }
+
+    public static class Expense
+    {
+        public const string NotFound = "EXPENSE.NOT_FOUND";
+        public const string RecurringNotFound = "EXPENSE.RECURRING_NOT_FOUND";
+        /// <summary>Unknown frequency code. Param: frequency.</summary>
+        public const string InvalidFrequency = "EXPENSE.INVALID_FREQUENCY";
+        /// <summary>A recurring expense ends before it starts.</summary>
+        public const string EndBeforeStart = "EXPENSE.END_BEFORE_START";
+    }
 }

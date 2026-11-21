@@ -227,6 +227,72 @@
     }
   }
 
+  <!-- ================= PROFIT ================= -->
+  @if (tab() === 'profit' && !rangeProblem()) {
+    @if (profitError()) {
+      <div class="card report-message error" role="alert">{{ profitError() }}</div>
+    }
+    @if (profit(); as p) {
+      @if (p.hasEstimatedCost) { <div class="estimate-note">{{ t('reports.estimatedCostNote') }}</div> }
+      @if (p.storeExpensesOnly) { <div class="estimate-note info">{{ t('reports.profit.storeExpensesOnly') }}</div> }
+      <div class="kpi-grid" [class.is-loading]="profitLoading()">
+        <div class="kpi-card accent-teal">
+          <div class="kpi-top"><div class="kpi-label">{{ t('reports.kpi.netSales') }}</div></div>
+          <div class="kpi-value" data-testid="profit-net-sales">{{ p.current.netSales | money }}</div>
+          <div class="kpi-compare">{{ t('common.vsLastPeriod', { value: (p.previous.netSales | money) }) }}</div>
+        </div>
+        <div class="kpi-card accent-blue">
+          <div class="kpi-top">
+            <div class="kpi-label">{{ t('reports.profit.kpi.grossProfit') }}</div>
+            @if (profitChanges()?.grossProfit != null) { <span [class]="trendClass(profitChanges()?.grossProfit)">{{ profitChanges()?.grossProfit | appPercent:true:1 }}</span> }
+          </div>
+          <div class="kpi-value" data-testid="profit-gross">{{ p.current.grossProfit | money }}</div>
+          <div class="kpi-compare">@if (p.current.grossMarginPercent !== null) { {{ t('reports.marginOf', { value: (p.current.grossMarginPercent | appPercent:false:1) }) }} } @else { {{ t('reports.noMargin') }} }</div>
+        </div>
+        <div class="kpi-card accent-orange">
+          <div class="kpi-top">
+            <div class="kpi-label">{{ t('reports.profit.kpi.expenses') }}</div>
+            @if (profitChanges()?.expenses != null) { <span [class]="trendClass(profitChanges()?.expenses, false)">{{ profitChanges()?.expenses | appPercent:true:1 }}</span> }
+          </div>
+          <div class="kpi-value" data-testid="profit-expenses">{{ p.current.expenses | money }}</div>
+          <div class="kpi-compare">{{ t('common.vsLastPeriod', { value: (p.previous.expenses | money) }) }}</div>
+        </div>
+        <div class="kpi-card" [class.accent-pink]="p.current.netProfit < 0" [class.accent-teal]="p.current.netProfit >= 0">
+          <div class="kpi-top">
+            <div class="kpi-label">{{ t('reports.profit.kpi.netProfit') }}</div>
+            @if (profitChanges()?.netProfit != null) { <span [class]="trendClass(profitChanges()?.netProfit)">{{ profitChanges()?.netProfit | appPercent:true:1 }}</span> }
+          </div>
+          <div class="kpi-value" [class.negative]="p.current.netProfit < 0" data-testid="profit-net">{{ p.current.netProfit | money }}</div>
+          <div class="kpi-compare">@if (p.current.netMarginPercent !== null) { {{ t('reports.profit.netMarginOf', { value: (p.current.netMarginPercent | appPercent:false:1) }) }} } @else { {{ t('reports.noMargin') }} }</div>
+        </div>
+      </div>
+
+      <div class="card section" data-testid="profit-statement">
+        <div class="card-header"><div class="card-title">{{ t('reports.profit.statement') }}</div></div>
+        <div class="table-scroll">
+          <table class="data-table pl-table">
+            <thead><tr><th></th><th class="num">{{ t('reports.export.columns.current') }}</th><th class="num">{{ t('reports.export.columns.previous') }}</th></tr></thead>
+            <tbody>
+              <tr><td>{{ t('reports.profit.lines.netSales') }}</td><td class="num">{{ p.current.netSales | money }}</td><td class="num td-muted">{{ p.previous.netSales | money }}</td></tr>
+              <tr><td>− {{ t('reports.profit.lines.costOfGoods') }}</td><td class="num">{{ p.current.costOfGoods | money }}</td><td class="num td-muted">{{ p.previous.costOfGoods | money }}</td></tr>
+              <tr class="pl-total"><td>= {{ t('reports.profit.lines.grossProfit') }}</td><td class="num">{{ p.current.grossProfit | money }}</td><td class="num td-muted">{{ p.previous.grossProfit | money }}</td></tr>
+              @for (c of p.current.expensesByCategory; track c.category) {
+                <tr class="pl-expense" [attr.data-category]="c.category"><td class="pl-indent data">− {{ c.category }}</td><td class="num">{{ c.amount | money }}</td><td class="num td-muted"></td></tr>
+              } @empty {
+                <tr><td class="pl-indent td-muted" colspan="3">{{ t('reports.profit.noExpenses') }}</td></tr>
+              }
+              <tr><td>− {{ t('reports.profit.lines.expenses') }}</td><td class="num">{{ p.current.expenses | money }}</td><td class="num td-muted">{{ p.previous.expenses | money }}</td></tr>
+              <tr class="pl-total pl-net"><td>= {{ t('reports.profit.lines.netProfit') }}</td><td class="num" [class.negative]="p.current.netProfit < 0">{{ p.current.netProfit | money }}</td><td class="num td-muted">{{ p.previous.netProfit | money }}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-note">{{ t('reports.profit.purchasesNote') }}</div>
+      </div>
+    } @else if (profitLoading()) {
+      <div class="card"><div class="empty-state">{{ t('common.loading') }}</div></div>
+    }
+  }
+
   <!-- ================= PRODUCTS ================= -->
   @if (tab() === 'products' && !rangeProblem()) {
     <div class="card section" data-testid="product-performance">

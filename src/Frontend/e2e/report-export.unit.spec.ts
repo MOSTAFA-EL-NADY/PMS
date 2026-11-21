@@ -3,7 +3,7 @@ import { Workbook } from 'exceljs';
 import { buildWorkbook, excelValue } from '../src/app/features/reports/export/excel-export';
 import { buildPrintHtml, PrintFormatter } from '../src/app/features/reports/export/pdf-export';
 import {
-  ExportContext, buildProductsExport, buildSalesExport, buildStockExport, sheetName,
+  ExportContext, buildProductsExport, buildProfitExport, buildSalesExport, buildStockExport, sheetName,
 } from '../src/app/features/reports/export/report-export.builder';
 import { PeriodTotals, SalesSummary } from '../src/app/core/models/report.models';
 
@@ -92,6 +92,31 @@ test.describe('report export builders', () => {
     expect(doc.meta.some(m => m.label === 'reports.export.period')).toBe(false);
     expect(doc.sections[2].title).toBe('reports.export.sheets.slowMovers{"days":60}');
     expect(doc.sections[2].rows[0][4]).toEqual({ value: 'reports.stock.neverSold', kind: 'label' });
+  });
+
+  test('profit: the P&L as rows, expense categories of either period, notes for store-only and estimates', () => {
+    const totals = (expenses: { category: string; amount: number }[], gross: number) => ({
+      netSales: 1000, costOfGoods: 1000 - gross, grossProfit: gross, grossMarginPercent: gross / 10,
+      expenses: expenses.reduce((s, e) => s + e.amount, 0), expensesByCategory: expenses,
+      netProfit: gross - expenses.reduce((s, e) => s + e.amount, 0), netMarginPercent: null,
+    });
+    const doc = buildProfitExport(ctx(), period, {
+      from: '', to: '', hasEstimatedCost: false, storeExpensesOnly: true,
+      current: totals([{ category: 'إيجار', amount: 300 }], 600),
+      previous: totals([{ category: 'Marketing', amount: 50 }], 400),
+    });
+    expect(doc.fileName).toBe('report-profit-2026-11-01_2026-11-21');
+    const rows = doc.sections[0].rows;
+    expect(rows.map(r => typeof r[0] === 'string' ? r[0] : (r[0] as { value: string }).value)).toEqual([
+      'reports.profit.lines.netSales', 'reports.profit.lines.costOfGoods', 'reports.profit.lines.grossProfit',
+      'reports.profit.lines.grossMargin', 'إيجار', 'Marketing', 'reports.profit.lines.expenses',
+      'reports.profit.lines.netProfit', 'reports.profit.lines.netMargin',
+    ]);
+    expect(rows[4]).toEqual([{ value: 'إيجار', kind: 'data' }, { value: 300, kind: 'money' }, { value: 0, kind: 'money' }]);
+    expect(rows[7]).toEqual(['reports.profit.lines.netProfit', { value: 300, kind: 'money' }, { value: 350, kind: 'money' }]);
+    expect(rows[8][1]).toEqual({ value: null, kind: 'percent' });
+    expect(doc.notes).toContain('reports.profit.storeExpensesOnly');
+    expect(doc.notes).toContain('reports.profit.purchasesNote');
   });
 
   test('excel values: percent as a fraction, dates without a time-zone shift', () => {

@@ -31,8 +31,9 @@ public class GetSalesSummaryQueryHandler : IRequestHandler<GetSalesSummaryQuery,
         var to = ReportMath.AsUtc(request.To);
         var (prevFrom, prevTo) = ReportMath.PreviousPeriod(from, to);
 
-        var (current, estimated) = await TotalsAsync(from, to, request.StoreId, ct);
-        var (previous, _) = await TotalsAsync(prevFrom, prevTo, request.StoreId, ct);
+        var repos = new SalesRepositories(_orders, _orderLines, _returns, _returnLines);
+        var (current, estimated) = await repos.ComputeAsync(from, to, request.StoreId, ct);
+        var (previous, _) = await repos.ComputeAsync(prevFrom, prevTo, request.StoreId, ct);
 
         return new SalesSummaryDto
         {
@@ -43,64 +44,6 @@ public class GetSalesSummaryQueryHandler : IRequestHandler<GetSalesSummaryQuery,
             PaymentMix = await PaymentMixAsync(from, to, request.StoreId, ct),
             HasEstimatedCost = estimated
         };
-    }
-
-    private async Task<(PeriodTotalsDto Totals, bool CostEstimated)> TotalsAsync(
-        DateTime from, DateTime to, Guid? storeId, CancellationToken ct)
-    {
-        var sales = await _orders.Query().Sold(from, to, storeId)
-            .GroupBy(_ => 1)
-            .Select(g => new { Count = g.Count(), Gross = g.Sum(o => o.SubTotal), Tax = g.Sum(o => o.TaxTotal) })
-            .FirstOrDefaultAsync(ct);
-        var soldLines = await _orderLines.Query().SoldLines(from, to, storeId)
-            .GroupBy(_ => 1)
-            .Select(g => new
-            {
-                Units = g.Sum(l => l.Quantity),
-                Cost = g.Sum(l => l.UnitCost * l.Quantity),
-                Estimated = g.Max(l => l.IsCostEstimated ? 1 : 0)
-            })
-            .FirstOrDefaultAsync(ct);
-        var returns = await _returns.Query().Returned(from, to, storeId)
-            .GroupBy(_ => 1)
-            .Select(g => new { Count = g.Count(), Refunded = g.Sum(r => r.RefundTotal) })
-            .FirstOrDefaultAsync(ct);
-        var returnedLines = await _returnLines.Query().ReturnedLines(from, to, storeId)
-            .GroupBy(_ => 1)
-            .Select(g => new
-            {
-                Units = g.Sum(l => l.Quantity),
-                Net = g.Sum(l => l.Quantity * (l.OriginalLine!.LineTotal - l.OriginalLine.TaxAmount) / l.OriginalLine.Quantity),
-                Cost = g.Sum(l => l.Quantity * l.OriginalLine!.UnitCost),
-                Estimated = g.Max(l => l.OriginalLine!.IsCostEstimated ? 1 : 0)
-            })
-            .FirstOrDefaultAsync(ct);
-
-        var saleCount = sales?.Count ?? 0;
-        var gross = sales?.Gross ?? 0;
-        var refundNet = ReportMath.Money(returnedLines?.Net ?? 0);
-        var netSales = gross - refundNet;
-        var cost = ReportMath.Money((soldLines?.Cost ?? 0) - (returnedLines?.Cost ?? 0));
-        var profit = netSales - cost;
-
-        var totals = new PeriodTotalsDto
-        {
-            SaleCount = saleCount,
-            ItemsSold = soldLines?.Units ?? 0,
-            ItemsReturned = returnedLines?.Units ?? 0,
-            GrossSales = gross,
-            TaxCollected = sales?.Tax ?? 0,
-            ReturnCount = returns?.Count ?? 0,
-            RefundTotal = returns?.Refunded ?? 0,
-            RefundNet = refundNet,
-            NetSales = netSales,
-            AverageSale = saleCount == 0 ? 0 : ReportMath.Money(gross / saleCount),
-            CostOfGoods = cost,
-            GrossProfit = profit,
-            MarginPercent = ReportMath.MarginPercent(profit, netSales)
-        };
-        var estimated = (soldLines?.Estimated ?? 0) == 1 || (returnedLines?.Estimated ?? 0) == 1;
-        return (totals, estimated);
     }
 
     private async Task<List<PaymentMixDto>> PaymentMixAsync(DateTime from, DateTime to, Guid? storeId, CancellationToken ct)

@@ -3,6 +3,7 @@ import {
   CategorySales, InventoryValuationRow, InventoryValuationTotals, PeriodTotals, ProductPerformance, ProductSort,
   SalesSummary, SalesTrendPoint, SlowMover, StoreSales,
 } from '../../../core/models/report.models';
+import { ProfitReport, ProfitTotals } from '../../../core/models/expense.models';
 import { ExportColumn, ExportDocument, ExportSection, TypedCell } from './report-export.model';
 
 /**
@@ -235,6 +236,47 @@ export function buildStockExport(ctx: ExportContext, data: StockExportData): Exp
         ]),
       },
     ],
+  };
+}
+
+// ------------------------------------------------------------------ profit
+
+/** The P&L statement: one row per line, this period and the previous one (expense categories of either). */
+export function buildProfitExport(ctx: ExportContext, period: ExportPeriod, report: ProfitReport): ExportDocument {
+  const { t } = ctx;
+  const { current: c, previous: p } = report;
+  const line = (key: string, pick: (x: ProfitTotals) => number | null, kind: 'money' | 'percent' = 'money') =>
+    [t(key), { value: pick(c), kind }, { value: pick(p), kind }];
+  const categories = [...new Set([...c.expensesByCategory, ...p.expensesByCategory].map(x => x.category))];
+  const amountOf = (x: ProfitTotals, category: string) => x.expensesByCategory.find(e => e.category === category)?.amount ?? 0;
+  const notes = [t('reports.export.taxNote'), t('reports.profit.purchasesNote')];
+  if (report.storeExpensesOnly) notes.push(t('reports.profit.storeExpensesOnly'));
+  if (report.hasEstimatedCost) notes.push(t('reports.estimatedCostNote'));
+  return {
+    ...header(ctx, 'profit', `report-profit-${period.firstDay}_${period.lastDay}`, period),
+    notes,
+    sections: [{
+      title: t('reports.export.sheets.profit'),
+      columns: [
+        col(t('reports.export.columns.figure'), 'label', EXPORT.columnWidth.label),
+        col(t('reports.export.columns.current'), 'money'),
+        col(t('reports.export.columns.previous'), 'money'),
+      ],
+      rows: [
+        line('reports.profit.lines.netSales', x => x.netSales),
+        line('reports.profit.lines.costOfGoods', x => x.costOfGoods),
+        line('reports.profit.lines.grossProfit', x => x.grossProfit),
+        line('reports.profit.lines.grossMargin', x => x.grossMarginPercent, 'percent'),
+        ...categories.map(category => [
+          { value: category, kind: 'data' as const },
+          { value: amountOf(c, category), kind: 'money' as const },
+          { value: amountOf(p, category), kind: 'money' as const },
+        ]),
+        line('reports.profit.lines.expenses', x => x.expenses),
+        line('reports.profit.lines.netProfit', x => x.netProfit),
+        line('reports.profit.lines.netMargin', x => x.netMarginPercent, 'percent'),
+      ],
+    }],
   };
 }
 

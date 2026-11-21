@@ -7,6 +7,7 @@ import {
   SalesSummary, SalesTrend, SlowMover, StoreSales,
 } from '../models/report.models';
 import { PAGE_SIZES, REPORTS } from '../config/app-constants';
+import { ProfitReport } from '../models/expense.models';
 
 interface Paging { page?: number; pageSize?: number }
 
@@ -23,6 +24,11 @@ export class ReportsApi {
   /** Net sales per day, days counted in the browser's own time zone. */
   salesTrend(range: ReportRange): Observable<SalesTrend> {
     return this.api.get<SalesTrend>('report/sales-trend', { ...range, timeZone: browserTimeZone() });
+  }
+
+  /** Profit and loss: gross profit − expenses = net profit, expense days in the browser's time zone. */
+  profit(range: ReportRange): Observable<ProfitReport> {
+    return this.api.get<ProfitReport>('report/profit', { ...range, timeZone: browserTimeZone() });
   }
 
   categories(range: ReportRange, paging: Paging = {}): Observable<PagedResult<CategorySales>> {

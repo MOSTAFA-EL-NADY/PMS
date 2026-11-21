@@ -21,6 +21,7 @@ export const PAGE_SIZES = {
   reports: 25,
   /** Rows on each dashboard card (top products, recent sales, low stock). */
   dashboardCard: 5,
+  expenses: 25,
 } as const;
 
 /** Input `maxlength`s — mirror `PMS.Domain.Common.FieldLengths`. */
@@ -39,7 +40,15 @@ export const FIELD_LENGTHS = {
   receiptNote: 500,
   closeReason: 500,
   paymentNote: 500,
+  /** Mirror `FieldLengths.ExpenseCategory` / `ExpenseNote`. */
+  expenseCategory: 100,
+  expenseNote: 500,
 } as const;
+
+/** Category suggestions on the expense form (labels `expenses.suggested.*`); users may type any other. */
+export const EXPENSE_SUGGESTED_CATEGORIES = [
+  'rent', 'salaries', 'utilities', 'marketing', 'maintenance', 'delivery', 'bankFees', 'other',
+] as const;
 
 /** Purchasing request limits — mirror `PurchaseLimits`. */
 export const PURCHASE_LIMITS = {

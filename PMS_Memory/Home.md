@@ -34,6 +34,7 @@ Stack: .NET 10 Web API + Angular 20 + PostgreSQL, Clean Architecture backend, st
 - [[CRM & Loyalty]]
 - [[Purchasing & Suppliers]]
 - [[Reports & Analytics]]
+- [[Expenses]]
 - [[Multi-Store & RBAC]]
 - [[Offline Sync]]
 

@@ -74,3 +74,15 @@
   button { text-align: start; padding: 8px 12px; border: none; background: transparent; color: var(--text-primary);
     font-size: 13px; border-radius: var(--radius-sm); cursor: pointer;
     &:hover, &:focus-visible { background: rgba(255, 255, 255, 0.06); } } }
+
+/* Profit tab */
+.estimate-note.info { background: rgba(139, 92, 246, 0.12); color: var(--text-primary); }
+.kpi-value.negative, .num.negative { color: var(--color-error); }
+.pl-table td:first-child { white-space: nowrap; }
+.pl-indent { padding-inline-start: 32px !important; color: var(--text-muted); }
+.pl-total td { font-weight: 600; border-top: 1px solid var(--border-default); }
+.pl-net td { font-size: 15px; }
+/* Four tabs don't fit a phone in one row: let them wrap instead of widening the page. */
+@media (max-width: 640px) {
+  .report-tabs { flex-wrap: wrap; inline-size: 100%; .report-tab { flex: 1 1 auto; } }
+}

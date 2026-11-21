@@ -1,0 +1,38 @@
+.exp-tabs { display: flex; border: 1px solid var(--border-default); border-radius: var(--radius-sm); overflow: hidden; width: fit-content; margin-bottom: 16px; }
+.exp-tab { padding: 8px 20px; border: none; background: transparent; color: var(--text-muted); font-size: 13px; font-weight: 500; cursor: pointer;
+  &:hover { background: rgba(255, 255, 255, 0.04); color: var(--text-primary); }
+  &.active { background: var(--color-primary); color: white; } }
+.exp-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px;
+  .form-select { inline-size: auto; min-inline-size: 160px; } }
+.exp-search { flex: 1 1 220px; min-inline-size: 0; }
+.exp-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 220px)); gap: 16px; margin-bottom: 16px; }
+.exp-kpi { background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 16px 20px;
+  border-inline-start: 3px solid var(--color-primary); }
+.exp-val { font-size: 22px; font-weight: 700; }
+.exp-lbl { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+.exp-hint { color: var(--text-muted); font-size: 12px; margin: 0 0 12px; }
+.table-scroll { overflow-x: auto; inline-size: 0; min-inline-size: 100%; }
+.data-table .num { text-align: end; white-space: nowrap; }
+.data-table .strong { font-weight: 600; }
+.data { unicode-bidi: plaintext; }
+.td-muted { color: var(--text-muted); font-size: 13px; }
+.badge { margin-inline-start: 6px; }
+.action-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn-ghost.sm { block-size: 32px; padding: 0 10px; }
+.btn-ghost.danger { color: var(--color-error); }
+.empty-state { padding: 40px 24px; text-align: center; color: var(--text-muted); &.error { color: var(--color-error); } }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.error-msg { color: var(--color-error); font-size: 13px; }
+.card { min-inline-size: 0; }
+@media (max-width: 640px) {
+  .exp-filters .form-select { flex: 1 1 100%; }
+  .exp-summary { grid-template-columns: 1fr 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+}
+/* Narrow screens: pills wrap, summary boxes shrink, nothing widens the page. */
+@media (max-width: 640px) {
+  .exp-filters .date-pills { flex-wrap: wrap; }
+  .exp-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .exp-val { font-size: 18px; overflow-wrap: anywhere; }
+  .exp-tabs { inline-size: 100%; flex-wrap: wrap; .exp-tab { flex: 1 1 auto; padding-inline: 10px; } }
+}

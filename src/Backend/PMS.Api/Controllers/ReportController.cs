@@ -5,7 +5,9 @@ using PMS.Application.Common.Pagination;
 using PMS.Application.Features.Reporting.Common;
 using PMS.Application.Features.Reporting.GetCategorySales;
 using PMS.Application.Features.Reporting.GetInventoryValuation;
+using PMS.Application.Features.Expenses.GenerateDueExpenses;
 using PMS.Application.Features.Reporting.GetInventoryValuationTotals;
+using PMS.Application.Features.Reporting.GetProfitReport;
 using PMS.Application.Features.Reporting.GetProductPerformance;
 using PMS.Application.Features.Reporting.GetSalesSummary;
 using PMS.Application.Features.Reporting.GetSalesTrend;
@@ -36,6 +38,19 @@ public class ReportController : ControllerBase
     public async Task<ActionResult<ApiResponse<SalesSummaryDto>>> Summary(
         [FromQuery] DateTime from, [FromQuery] DateTime to, [FromQuery] Guid? storeId, CancellationToken ct)
         => Ok(ApiResponse<SalesSummaryDto>.Ok(await _sender.Send(new GetSalesSummaryQuery(from, to, storeId), ct)));
+
+    /// <summary>
+    /// Profit and loss: net sales − cost of goods = gross profit; − expenses = net profit, next to the
+    /// previous period. Expense days are counted in <c>timeZone</c>. With a store, only its own expenses.
+    /// </summary>
+    [HttpGet("profit")]
+    public async Task<ActionResult<ApiResponse<ProfitReportDto>>> Profit(
+        [FromQuery] DateTime from, [FromQuery] DateTime to, [FromQuery] Guid? storeId, [FromQuery] string? timeZone,
+        CancellationToken ct)
+    {
+        await _sender.Send(new GenerateDueExpensesCommand(), ct);
+        return Ok(ApiResponse<ProfitReportDto>.Ok(await _sender.Send(new GetProfitReportQuery(from, to, storeId, timeZone), ct)));
+    }
 
     /// <summary>Net sales and sale count per day, days counted in <c>timeZone</c> (IANA id; default UTC).</summary>
     [HttpGet("sales-trend")]

@@ -173,6 +173,12 @@
       "RANGE_TOO_LONG": "يغطي التقرير {{ maxDays }} يومًا على الأكثر.",
       "INVALID_TIMEZONE": "منطقة زمنية غير معروفة \"{{ timeZone }}\".",
       "INVALID_SORT": "ترتيب غير معروف \"{{ sort }}\"."
+    },
+    "EXPENSE": {
+      "NOT_FOUND": "المصروف غير موجود.",
+      "RECURRING_NOT_FOUND": "المصروف المتكرر غير موجود.",
+      "INVALID_FREQUENCY": "تكرار غير معروف \"{{ frequency }}\".",
+      "END_BEFORE_START": "يجب أن يكون تاريخ الانتهاء في تاريخ البدء أو بعده."
     }
   },
   "auth": {
@@ -231,7 +237,8 @@
     "groups": {
       "operations": "العمليات",
       "commerce": "التجارة"
-    }
+    },
+    "expenses": "المصروفات"
   },
   "topbar": {
     "menu": "القائمة",
@@ -555,7 +562,8 @@
     "tabs": {
       "sales": "المبيعات",
       "products": "المنتجات",
-      "inventory": "المخزون"
+      "inventory": "المخزون",
+      "profit": "الأرباح"
     },
     "periods": {
       "today": "اليوم",
@@ -651,7 +659,8 @@
         "products": "المنتجات",
         "stockTotals": "إجمالي المخزون",
         "valuation": "تقييم المخزون",
-        "slowMovers": "بطيئة الحركة ({{ days }} يومًا)"
+        "slowMovers": "بطيئة الحركة ({{ days }} يومًا)",
+        "profit": "الأرباح والخسائر"
       },
       "columns": {
         "figure": "البند",
@@ -664,6 +673,27 @@
         "value": "القيمة",
         "sellingPrice": "سعر البيع"
       }
+    },
+    "profit": {
+      "kpi": {
+        "grossProfit": "إجمالي الربح",
+        "expenses": "المصروفات",
+        "netProfit": "صافي الربح"
+      },
+      "statement": "الأرباح والخسائر",
+      "lines": {
+        "netSales": "صافي المبيعات",
+        "costOfGoods": "تكلفة البضاعة المباعة",
+        "grossProfit": "إجمالي الربح",
+        "expenses": "المصروفات",
+        "netProfit": "صافي الربح",
+        "grossMargin": "هامش الربح الإجمالي",
+        "netMargin": "هامش الربح الصافي"
+      },
+      "noExpenses": "لا توجد مصروفات في هذه الفترة.",
+      "netMarginOf": "هامش صافٍ {{ value }}",
+      "storeExpensesOnly": "تُحتسب مصروفات هذا الفرع فقط؛ وتُستبعد المصروفات على مستوى النشاط.",
+      "purchasesNote": "مشتريات المخزون ليست مصروفات: تُحتسب تكلفتها عند بيع البضاعة (تكلفة البضاعة المباعة)."
     }
   },
   "customers": {
@@ -1086,6 +1116,78 @@
       "syncedSection": "تمت مزامنتها في هذه الجلسة",
       "syncedAs": "تمت المزامنة برقم #{{ number }}",
       "shortfall": "مخزون دون الصفر: {{ skus }}"
+    }
+  },
+  "expenses": {
+    "add": "إضافة مصروف",
+    "addTitle": "مصروف جديد",
+    "editTitle": "تعديل المصروف",
+    "tabs": {
+      "expenses": "المصروفات",
+      "recurring": "المتكررة"
+    },
+    "periods": {
+      "thisMonth": "هذا الشهر",
+      "lastMonth": "الشهر الماضي",
+      "thisYear": "هذا العام",
+      "all": "كل الفترات"
+    },
+    "searchPlaceholder": "ابحث في الفئة أو الملاحظة…",
+    "total": "إجمالي المصروف",
+    "count": "عدد المصروفات",
+    "empty": "لا توجد مصروفات في هذه الفترة.",
+    "businessWide": "كل الفروع (على مستوى النشاط)",
+    "recurringBadge": "متكرر",
+    "categoryPlaceholder": "مثال: إيجار",
+    "fields": {
+      "date": "التاريخ",
+      "category": "الفئة",
+      "note": "ملاحظة",
+      "amount": "المبلغ",
+      "frequency": "التكرار",
+      "startDate": "يبدأ في",
+      "endDate": "ينتهي في (اختياري)"
+    },
+    "frequency": {
+      "weekly": "أسبوعي",
+      "monthly": "شهري",
+      "quarterly": "كل 3 أشهر",
+      "yearly": "سنوي"
+    },
+    "suggested": {
+      "rent": "إيجار",
+      "salaries": "رواتب",
+      "utilities": "مرافق",
+      "marketing": "تسويق",
+      "maintenance": "صيانة",
+      "delivery": "توصيل",
+      "bankFees": "رسوم بنكية",
+      "other": "أخرى"
+    },
+    "errors": {
+      "dateRequired": "اختر تاريخ المصروف.",
+      "amountRequired": "أدخل مبلغًا أكبر من صفر.",
+      "categoryRequired": "أدخل الفئة.",
+      "startRequired": "اختر التاريخ الأول."
+    },
+    "deleteTitle": "حذف؟",
+    "deleteExpense": "حذف مصروف \"{{ category }}\"؟ لا يمكن التراجع عن ذلك.",
+    "deleteConfirm": "حذف",
+    "recurring": {
+      "add": "إضافة مصروف متكرر",
+      "addTitle": "مصروف متكرر جديد",
+      "editTitle": "تعديل المصروف المتكرر",
+      "hint": "يتحول كل موعد استحقاق تلقائيًا إلى مصروف عادي يمكنك تعديله أو حذفه.",
+      "createHint": "تُضاف المواعيد المستحقة بالفعل كمصروفات فورًا.",
+      "editHint": "تنطبق التغييرات على المواعيد القادمة فقط؛ وتبقى المصروفات المضافة كما هي.",
+      "nextDue": "الاستحقاق القادم",
+      "noNext": "—",
+      "active": "نشط",
+      "paused": "متوقف مؤقتًا",
+      "pause": "إيقاف مؤقت",
+      "resume": "استئناف",
+      "empty": "لا توجد مصروفات متكررة بعد.",
+      "deleteText": "إيقاف \"{{ category }}\" نهائيًا؟ تبقى المصروفات التي أضافها."
     }
   }
 }

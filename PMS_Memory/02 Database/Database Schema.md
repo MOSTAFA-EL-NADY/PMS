@@ -61,6 +61,10 @@ Written by `CheckoutCommand` in one transaction together with `InventoryStock` a
 
 Written by `CreateReturnCommand` in one transaction with `InventoryStock` and `InventoryAuditLog` (`Return` rows, `ReferenceType = SalesReturn`) for restocked lines. See [[Returns & Refunds]].
 
+## 5b. Expenses — ✅ built (migration `AddExpenses`, 2026-11-21)
+- **Expenses** ✅ — Id, TenantID, Date (`date`), Amount `numeric(18,2)` (CHECK > 0), Category `varchar(100)` (user text), StoreId (nullable composite FK; null = business-wide), Note `varchar(500)`, RecurringExpenseId (nullable composite FK, Restrict). Indexes `(TenantID, Date DESC)`, `(TenantID, StoreId)`, unique filtered `(TenantID, RecurringExpenseId, Date)` — one expense per due date
+- **RecurringExpenses** ✅ — Id, TenantID, Category, Amount (CHECK > 0), StoreId?, Note, Frequency (`ExpenseFrequency` int: Weekly/Monthly/Quarterly/Yearly), StartDate, EndDate? (CHECK ≥ StartDate), IsActive, LastGeneratedOn? — see [[Expenses]]
+
 ## 6. CRM — ❌ not built
 - **Customers** — CustomerID PK, TenantID FK, FirstName, LastName, Email, Phone, DateJoined, LoyaltyTierID FK nullable, CurrentLoyaltyPoints (cached balance)
 - **LoyaltyTransactions** — LoyaltyTxnID PK, TenantID FK, CustomerID FK, OrderID FK nullable, ReturnID FK nullable, PointsDelta, Reason, Timestamp — source of truth for points; enables reversal on returns

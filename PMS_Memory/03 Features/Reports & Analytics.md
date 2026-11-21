@@ -5,7 +5,7 @@ status: done
 
 # Reports & Analytics
 
-**Status: 🟢 built (2026-11-21, branch `feature/reports-dashboard`).** The dashboard and `/reports` read real sales, returns and stock through `ReportController`. Not built: net profit (no expenses), stock aging by receipt date, scheduled reports. No permission check yet — anyone signed in sees costs and margins (RBAC is planned as the last phase).
+**Status: 🟢 built (2026-11-21, branch `feature/reports-dashboard`).** The dashboard and `/reports` read real sales, returns and stock through `ReportController`. **Net profit** built 2026-11-21 (Profit tab, see [[Expenses]]). Not built: stock aging by receipt date, scheduled reports. No permission check yet — anyone signed in sees costs and margins (RBAC is planned as the last phase).
 
 ## Rules every report shares (`Features/Reporting/Common/SalesFacts`)
 - **A sale** = a `SalesOrder` in [from, to) whose status is not `Voided` (partly/fully returned sales still count — their returns come off separately).
@@ -27,6 +27,7 @@ status: done
 | `GET stores` (paged) | sale count, gross, refunds net, net per store |
 | `GET products?sort=netSales\|quantity\|profit\|margin` (paged) | units, net sales, cost, profit, margin, `costEstimated` per variant |
 | `GET inventory-valuation` (paged) + `/totals` | stock on hand (> 0) × current cost and selling price, per variant / overall |
+| `GET profit?from&to&storeId&timeZone` | P&L: net sales − cost of goods = gross profit − expenses (by category) = net profit, with previous period; store = own expenses only — see [[Expenses]] |
 | `GET slow-movers?days=30` (paged) | in stock, no non-voided sale in the last N days (1–365), with last sold date |
 
 Errors: `REPORT.INVALID_RANGE`, `REPORT.RANGE_TOO_LONG` (param `maxDays`), `REPORT.INVALID_TIMEZONE` (`timeZone`), `REPORT.INVALID_SORT` (`sort`); paging → the usual `VALIDATION.*`.

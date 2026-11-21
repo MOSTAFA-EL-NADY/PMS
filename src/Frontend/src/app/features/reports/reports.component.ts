@@ -18,10 +18,11 @@ import {
   REPORT_PERIODS, ReportPeriod, barHeight, dayCount, parseLocalDate, percentChange, periodDays, toDateInput, toReportRange,
 } from './report-period';
 import { ReportPagerComponent } from './report-pager.component';
+import { ProfitReport } from '../../core/models/expense.models';
 import { ExportFormat, ReportExportService } from './export/report-export.service';
 
 /** Tab codes → `reports.tabs.*`. */
-export const REPORT_TABS = ['sales', 'products', 'inventory'] as const;
+export const REPORT_TABS = ['sales', 'products', 'profit', 'inventory'] as const;
 export type ReportTab = typeof REPORT_TABS[number];
 
 /** Sales, product and stock reports over a period, for one store or all. */
@@ -55,6 +56,20 @@ export class ReportsComponent implements OnInit {
   sort: ProductSort = 'netSales';
   slowMoverDays: number = REPORTS.defaultSlowMoverDays;
   stores = signal<Store[]>([]);
+
+  // ---- profit tab ----
+  profit = signal<ProfitReport | null>(null);
+  profitLoading = signal(false);
+  profitError = signal<string | null>(null);
+  readonly profitChanges = computed(() => {
+    const p = this.profit();
+    if (!p) return null;
+    return {
+      grossProfit: percentChange(p.current.grossProfit, p.previous.grossProfit),
+      expenses: percentChange(p.current.expenses, p.previous.expenses),
+      netProfit: percentChange(p.current.netProfit, p.previous.netProfit),
+    };
+  });
 
   /** Why the chosen range can't be reported on (translation key), or null. */
   rangeProblem = signal<string | null>(null);
@@ -221,16 +236,28 @@ export class ReportsComponent implements OnInit {
       this.categories.clear();
       this.storeSales.clear();
       this.products.clear();
+      this.profit.set(null);
       return;
     }
     if (tab === 'sales') {
       this.sales$.next(range);
       this.categories.load();
       this.storeSales.load();
+    } else if (tab === 'profit') {
+      this.loadProfit(range);
     } else {
       this.products.load();
     }
     this.fresh.add(tab);
+  }
+
+  private loadProfit(range: ReportRange): void {
+    this.profitLoading.set(true);
+    this.profitError.set(null);
+    this.reportsApi.profit(range).subscribe({
+      next: p => { this.profit.set(p); this.profitLoading.set(false); },
+      error: e => { this.profitError.set(this.errors.message(e)); this.profitLoading.set(false); },
+    });
   }
 
   barHeight(value: number): string {

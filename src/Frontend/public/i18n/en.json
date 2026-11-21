@@ -173,6 +173,12 @@
       "RANGE_TOO_LONG": "A report covers at most {{ maxDays }} days.",
       "INVALID_TIMEZONE": "Unknown time zone \"{{ timeZone }}\".",
       "INVALID_SORT": "Unknown sort \"{{ sort }}\"."
+    },
+    "EXPENSE": {
+      "NOT_FOUND": "Expense not found.",
+      "RECURRING_NOT_FOUND": "Recurring expense not found.",
+      "INVALID_FREQUENCY": "Unknown repeat \"{{ frequency }}\".",
+      "END_BEFORE_START": "The end date must be on or after the start date."
     }
   },
   "auth": {
@@ -231,7 +237,8 @@
     "groups": {
       "operations": "Operations",
       "commerce": "Commerce"
-    }
+    },
+    "expenses": "Expenses"
   },
   "topbar": {
     "menu": "Menu",
@@ -555,7 +562,8 @@
     "tabs": {
       "sales": "Sales",
       "products": "Products",
-      "inventory": "Stock"
+      "inventory": "Stock",
+      "profit": "Profit"
     },
     "periods": {
       "today": "Today",
@@ -651,7 +659,8 @@
         "products": "Products",
         "stockTotals": "Stock totals",
         "valuation": "Stock valuation",
-        "slowMovers": "Slow movers ({{ days }} days)"
+        "slowMovers": "Slow movers ({{ days }} days)",
+        "profit": "Profit and loss"
       },
       "columns": {
         "figure": "Figure",
@@ -664,6 +673,27 @@
         "value": "Value",
         "sellingPrice": "Selling price"
       }
+    },
+    "profit": {
+      "kpi": {
+        "grossProfit": "Gross profit",
+        "expenses": "Expenses",
+        "netProfit": "Net profit"
+      },
+      "statement": "Profit and loss",
+      "lines": {
+        "netSales": "Net sales",
+        "costOfGoods": "Cost of goods sold",
+        "grossProfit": "Gross profit",
+        "expenses": "Expenses",
+        "netProfit": "Net profit",
+        "grossMargin": "Gross margin",
+        "netMargin": "Net margin"
+      },
+      "noExpenses": "No expenses in this period.",
+      "netMarginOf": "{{ value }} net margin",
+      "storeExpensesOnly": "Only this store's own expenses are counted; business-wide expenses are left out.",
+      "purchasesNote": "Stock purchases are not expenses: their cost counts when the goods are sold (cost of goods sold)."
     }
   },
   "customers": {
@@ -1086,6 +1116,78 @@
       "syncedSection": "Synced this session",
       "syncedAs": "Synced as #{{ number }}",
       "shortfall": "Stock below zero: {{ skus }}"
+    }
+  },
+  "expenses": {
+    "add": "Add expense",
+    "addTitle": "New expense",
+    "editTitle": "Edit expense",
+    "tabs": {
+      "expenses": "Expenses",
+      "recurring": "Recurring"
+    },
+    "periods": {
+      "thisMonth": "This month",
+      "lastMonth": "Last month",
+      "thisYear": "This year",
+      "all": "All time"
+    },
+    "searchPlaceholder": "Search category or note…",
+    "total": "Total spent",
+    "count": "Expenses",
+    "empty": "No expenses in this period.",
+    "businessWide": "All stores (business-wide)",
+    "recurringBadge": "Recurring",
+    "categoryPlaceholder": "e.g. Rent",
+    "fields": {
+      "date": "Date",
+      "category": "Category",
+      "note": "Note",
+      "amount": "Amount",
+      "frequency": "Repeats",
+      "startDate": "Starts on",
+      "endDate": "Ends on (optional)"
+    },
+    "frequency": {
+      "weekly": "Weekly",
+      "monthly": "Monthly",
+      "quarterly": "Every 3 months",
+      "yearly": "Yearly"
+    },
+    "suggested": {
+      "rent": "Rent",
+      "salaries": "Salaries",
+      "utilities": "Utilities",
+      "marketing": "Marketing",
+      "maintenance": "Maintenance",
+      "delivery": "Delivery",
+      "bankFees": "Bank fees",
+      "other": "Other"
+    },
+    "errors": {
+      "dateRequired": "Choose the date of the expense.",
+      "amountRequired": "Enter an amount greater than zero.",
+      "categoryRequired": "Enter a category.",
+      "startRequired": "Choose the first date."
+    },
+    "deleteTitle": "Delete?",
+    "deleteExpense": "Delete this \"{{ category }}\" expense? This cannot be undone.",
+    "deleteConfirm": "Delete",
+    "recurring": {
+      "add": "Add recurring expense",
+      "addTitle": "New recurring expense",
+      "editTitle": "Edit recurring expense",
+      "hint": "Each due date becomes a normal expense automatically, which you can still edit or delete.",
+      "createHint": "Dates already due are added as expenses right away.",
+      "editHint": "Changes apply to future dates only; expenses already added stay as they are.",
+      "nextDue": "Next due",
+      "noNext": "—",
+      "active": "Active",
+      "paused": "Paused",
+      "pause": "Pause",
+      "resume": "Resume",
+      "empty": "No recurring expenses yet.",
+      "deleteText": "Stop \"{{ category }}\" for good? Expenses it already added are kept."
     }
   }
 }

@@ -600,6 +600,68 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await expect(page.locator('.card', { hasText: ar('reports.stock.valuation') }).locator('tbody tr', { hasText: stockedSku })).toHaveCount(1);
   });
 
+  test('expenses: a one-off and a monthly expense in Arabic, and the profit report takes them off', async () => {
+    const amountIn = async (testId: string) =>
+      Number((await page.getByTestId(testId).innerText()).replace(/[\u2212]/g, '-').replace(/[^\d.\-]/g, ''));
+    const sidebar = page.getByRole('complementary');
+    await sidebar.getByRole('link', { name: ar('nav.expenses') }).click();
+    await expect(page.getByRole('heading', { name: ar('nav.expenses') })).toBeVisible();
+    await expect(page.getByText(ar('expenses.empty'))).toBeVisible();
+
+    // The form checks itself first, then saves a store's rent in Arabic.
+    await page.getByRole('button', { name: ar('expenses.add') }).click();
+    await modal(page).getByRole('button', { name: ar('common.save'), exact: true }).click();
+    await expect(modal(page).getByRole('alert')).toHaveText(ar('expenses.errors.amountRequired'));
+    await field(modal(page), ar('expenses.fields.amount')).fill('500');
+    await field(modal(page), ar('expenses.fields.category')).fill('إيجار المحل');
+    await field(modal(page), ar('pos.store')).selectOption({ label: mainStore });
+    await field(modal(page), ar('expenses.fields.note')).fill('شهر نوفمبر');
+    await modal(page).getByRole('button', { name: ar('common.save'), exact: true }).click();
+    await expect(modal(page)).toHaveCount(0);
+    const rent = page.locator('.exp-row', { hasText: 'إيجار المحل' });
+    await expect(rent).toContainText(mainStore);
+    await expect(rent).toContainText('شهر نوفمبر');
+    await expect(page.getByTestId('expenses-total')).toContainText('500.00');
+
+    // Monthly salaries from today: today's date becomes an expense at once.
+    await page.getByRole('tab', { name: ar('expenses.tabs.recurring') }).click();
+    await page.getByRole('button', { name: ar('expenses.recurring.add') }).click();
+    await field(modal(page), ar('expenses.fields.category')).fill('رواتب');
+    await field(modal(page), ar('expenses.fields.amount')).fill('1000');
+    await expect(field(modal(page), ar('expenses.fields.frequency'))).toHaveValue('monthly');
+    await modal(page).getByRole('button', { name: ar('common.save'), exact: true }).click();
+    await expect(modal(page)).toHaveCount(0);
+    const salaries = page.locator('.rec-row', { hasText: 'رواتب' });
+    await expect(salaries).toContainText(ar('expenses.frequency.monthly'));
+    await expect(salaries).toContainText(ar('expenses.recurring.active'));
+    await salaries.getByRole('button', { name: ar('expenses.recurring.pause') }).click();
+    await expect(salaries).toContainText(ar('expenses.recurring.paused'));
+    await salaries.getByRole('button', { name: ar('expenses.recurring.resume') }).click();
+    await expect(salaries).toContainText(ar('expenses.recurring.active'));
+
+    await page.getByRole('tab', { name: ar('expenses.tabs.expenses') }).click();
+    await expect(page.locator('.exp-row')).toHaveCount(2);
+    await expect(page.locator('.exp-row', { hasText: 'رواتب' })).toContainText(ar('expenses.recurringBadge'));
+    await expect(page.getByTestId('expenses-total')).toContainText('1,500.00');
+
+    // Profit for today: gross profit − 1,500 of expenses, listed by category.
+    await sidebar.getByRole('link', { name: ar('nav.reports') }).click();
+    await page.getByRole('tab', { name: ar('reports.tabs.profit') }).click();
+    await page.getByRole('button', { name: ar('reports.periods.today'), exact: true }).click();
+    await expect(page.getByTestId('profit-expenses')).toContainText('1,500.00');
+    const gross = await amountIn('profit-gross');
+    await expect.poll(() => amountIn('profit-net')).toBeCloseTo(gross - 1500, 2);
+    const statement = page.getByTestId('profit-statement');
+    await expect(statement.locator('.pl-expense')).toHaveCount(2);
+    await expect(statement.locator('.pl-expense').first()).toContainText('رواتب');   // biggest first
+    await expect(statement).toContainText(ar('reports.profit.purchasesNote'));
+
+    // One store: only its own rent counts.
+    await page.getByRole('combobox', { name: ar('pos.store') }).selectOption({ label: mainStore });
+    await expect(page.getByText(ar('reports.profit.storeExpensesOnly'))).toBeVisible();
+    await expect(page.getByTestId('profit-expenses')).toContainText('500.00');
+  });
+
   test('switching to English is saved per user; data stays as entered', async () => {
     await page.getByRole('link', { name: ar('nav.inventory') }).click();
     await page.getByRole('button', { name: ar('language.switchTo', { name: 'English' }) }).click();

@@ -581,6 +581,47 @@ test.describe.serial('@heavy reports and dashboard under a heavy data set', () =
     expect(never[4]).toBe(en('reports.stock.neverSold'));
   });
 
+  test('profit: gross profit of the heavy data minus expenses, on screen and in the Excel export', async () => {
+    // Two business-wide expenses and one for store A inside the last 30 days, one before it.
+    const api = await apiContext(ds.session.token);
+    const add = async (daysAgo: number, amount: number, category: string, storeId?: string) =>
+      expect((await api.post('expenses', { data: { date: localDate(ds.now - daysAgo * DAY), amount, category, storeId } })).ok()).toBe(true);
+    await add(2, 1200, 'Rent');
+    await add(10, 800.5, 'Salaries');
+    await add(5, 300, 'Rent', ds.stores.a.id);
+    await add(45, 999, 'Old');
+    await api.dispose();
+
+    const range = periodRange('month', ds.now);
+    const gross = oracle.totals(range).profitCents;
+    await openReports();
+    await page.getByRole('tab', { name: en('reports.tabs.profit') }).click();
+    await pill('reports.periods.month').click();
+    await expectMoney(page.getByTestId('profit-gross'), gross);
+    await expectMoney(page.getByTestId('profit-expenses'), 230050);
+    await expectMoney(page.getByTestId('profit-net'), gross - 230050);
+    const lines = page.getByTestId('profit-statement').locator('.pl-expense');
+    await expect(lines).toHaveCount(2);
+    await expect(lines.first()).toHaveAttribute('data-category', 'Rent');            // 1,500 > 800.50
+    await expectMoney(lines.first().locator('td').nth(1), 150000);
+
+    await storeSelect().selectOption({ label: 'Store A' });
+    await expect(page.getByText(en('reports.profit.storeExpensesOnly'))).toBeVisible();
+    await expectMoney(page.getByTestId('profit-expenses'), 30000);
+    await expectMoney(page.getByTestId('profit-net'), oracle.totals(periodRange('month', ds.now, ds.stores.a.id)).profitCents - 30000);
+    await storeSelect().selectOption({ index: 0 });
+    await expectMoney(page.getByTestId('profit-expenses'), 230050);
+
+    const { workbook, fileName } = await exportExcel(page);
+    expect(fileName).toBe(`report-profit-${localDate(range.from)}_${localDate(range.to - DAY)}.xlsx`);
+    const rows = dataRows(workbook.worksheets[0], en('reports.export.columns.figure'));
+    const value = (label: string) => rows.find(r => r[0] === label)![1] as number;
+    expect(value(en('reports.profit.lines.grossProfit'))).toBeCloseTo(gross / 100, 2);
+    expect(value('Rent')).toBeCloseTo(1500, 2);
+    expect(value(en('reports.profit.lines.expenses'))).toBeCloseTo(2300.5, 2);
+    expect(value(en('reports.profit.lines.netProfit'))).toBeCloseTo((gross - 230050) / 100, 2);
+  });
+
   test('export › PDF: a printable copy with every row, in the user\'s language', async () => {
     await openReports('products');
     await customRange(localDate(ds.now - 89 * DAY), localDate(ds.now));
