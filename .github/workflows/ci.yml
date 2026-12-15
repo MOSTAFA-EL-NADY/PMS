@@ -51,10 +51,10 @@ jobs:
             -classfilters:"-PMS.Infrastructure.Persistence.Migrations.*"
           cat coverage-report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
 
-      # Fails when line coverage drops below COVERAGE_MIN. Raise it as tests are added.
+      # Fails when line coverage drops below COVERAGE_MIN. First measured 90.2% (2026-12-15); raise it as tests are added.
       - name: Coverage gate
         env:
-          COVERAGE_MIN: '0'
+          COVERAGE_MIN: '88'
         run: bash scripts/ci/check-coverage.sh coverage-report/Summary.json
 
       - name: Upload coverage report
@@ -105,6 +105,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read   # gitleaks lists the PR's commits
     steps:
       - uses: actions/checkout@v4
         with:
@@ -117,13 +118,16 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install Semgrep (Community Edition)
+        if: ${{ !cancelled() }}
         run: pipx install semgrep==1.189.0
 
       # PMS rules marked ERROR block the PR (tenant filter bypass, raw SQL).
       - name: Semgrep - PMS rules (blocking)
+        if: ${{ !cancelled() }}
         run: semgrep scan --metrics=off --disable-version-check --config .semgrep/pms-rules.yml --severity ERROR --error src/Backend
 
       - name: Semgrep - warnings and community rules (report-only)
+        if: ${{ !cancelled() }}
         continue-on-error: true
         run: >-
           semgrep scan --metrics=off --disable-version-check
@@ -132,14 +136,17 @@ jobs:
           src/Backend src/Frontend/src
 
       - uses: actions/setup-dotnet@v4
+        if: ${{ !cancelled() }}
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Restore
+        if: ${{ !cancelled() }}
         run: dotnet restore
 
       # Fails on High/Critical advisories in direct or transitive NuGet packages.
       - name: NuGet vulnerable packages
+        if: ${{ !cancelled() }}
         run: bash scripts/ci/check-nuget-vulns.sh PMS.sln
 
   e2e:
