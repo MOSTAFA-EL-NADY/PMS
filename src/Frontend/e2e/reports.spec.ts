@@ -52,6 +52,8 @@ const change = (current: number, prev: number) => (prev ? ((current - prev) / Ma
 
 /** How long an export may take before the test stops waiting and says why no file came. */
 const EXPORT_TIMEOUT_MS = 30_000;
+/** How much of each failed response or browser error the export failure message quotes. */
+const EXPORT_DIAGNOSTIC_CHARS = 1_500;
 
 /** Clicks Export → Excel and opens the downloaded workbook. */
 async function exportExcel(p: Page, lang: Lang = 'en') {
@@ -59,6 +61,23 @@ async function exportExcel(p: Page, lang: Lang = 'en') {
   let reloads = 0;
   const onNavigate = (frame: { parentFrame(): unknown }) => { if (!frame.parentFrame()) reloads++; };
   p.on('framenavigated', onNavigate);
+  // What went wrong behind the generic message: failed API calls and browser errors seen while exporting.
+  const problems: string[] = [];
+  const onResponse = async (r: { status(): number; url(): string; text(): Promise<string> }) => {
+    if (r.status() < 400) return;
+    const body = await r.text().catch(() => '');
+    problems.push(`HTTP ${r.status()} ${r.url()} ${body.slice(0, EXPORT_DIAGNOSTIC_CHARS)}`);
+  };
+  const onConsole = (m: { type(): string; text(): string }) => {
+    if (m.type() === 'error' || m.type() === 'warning') problems.push(`console.${m.type()}: ${m.text().slice(0, EXPORT_DIAGNOSTIC_CHARS)}`);
+  };
+  const onPageError = (e: Error) => problems.push(`page error: ${(e.stack ?? String(e)).slice(0, EXPORT_DIAGNOSTIC_CHARS)}`);
+  p.on('response', onResponse);
+  p.on('console', onConsole);
+  const onRequestFailed = (r: { url(): string; failure(): { errorText: string } | null }) =>
+    problems.push(`request failed ${r.url()} ${r.failure()?.errorText ?? ''}`);
+  p.on('pageerror', onPageError);
+  p.on('requestfailed', onRequestFailed);
   const download = p.waitForEvent('download', { timeout: EXPORT_TIMEOUT_MS });
   await p.locator('.export-toggle').click();
   await p.getByRole('menuitem', { name: tr(lang, 'reports.export.excel') }).click();
@@ -67,8 +86,15 @@ async function exportExcel(p: Page, lang: Lang = 'en') {
     throw new Error(
       `Excel export produced no file within ${EXPORT_TIMEOUT_MS} ms. ` +
       (shown ? `The screen shows the export error "${shown.trim()}". ` : 'The screen shows no export error. ') +
-      `Page reloads while exporting: ${reloads}. URL: ${p.url()}. Cause: ${String(error)}`);
-  }).finally(() => p.off('framenavigated', onNavigate));
+      `Page reloads while exporting: ${reloads}. URL: ${p.url()}. ` +
+      `Problems seen: ${problems.length ? problems.join(' | ') : 'none'}. Cause: ${String(error)}`);
+  }).finally(() => {
+    p.off('framenavigated', onNavigate);
+    p.off('response', onResponse);
+    p.off('console', onConsole);
+    p.off('pageerror', onPageError);
+    p.off('requestfailed', onRequestFailed);
+  });
   const workbook = new Workbook();
   await workbook.xlsx.readFile((await file.path())!);
   return { workbook, fileName: file.suggestedFilename() };
