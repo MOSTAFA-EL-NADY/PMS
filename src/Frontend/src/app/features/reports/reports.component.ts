@@ -204,6 +204,8 @@ export class ReportsComponent implements OnInit {
         slowMoverDays: this.slowMoverDays,
       });
     } catch (e) {
+      // The screen shows a translated message; the log keeps the real cause for whoever investigates.
+      console.error('[reports] Export failed:', e instanceof Error ? (e.stack ?? e.message) : e);
       this.exportError.set(this.errors.message(e));
     } finally {
       this.exporting.set(false);
