@@ -217,10 +217,17 @@ export class PosComponent implements OnInit, AfterViewInit {
 
   /** Enter in the scan bar: exact barcode / SKU lookup (what a wedge scanner sends). */
   scan(): void {
-    const code = this.query.trim();
+    const input = this.scanInput?.nativeElement;
+    // The box itself is the truth: with event coalescing, `query` may not be rendered yet.
+    const code = (input?.value ?? this.query).trim();
     const storeId = this.cart.storeId();
     if (!code || !storeId) return;
-    // Clear at once: a scanner sends codes back to back, and the next one must not land on this one.
+    // Clear at once — the element, not only the model. A scanner sends codes back to back; with
+    // event coalescing Angular renders once per frame, and a slow till can receive this code's
+    // Enter and the next code before that frame. The model goes code → '' between two renders,
+    // Angular sees no change and never clears the box, so the next code is appended to this one
+    // (this lost scans on CI).
+    if (input) input.value = '';
     this.query = '';
     this.refreshItems();
     this.lookup(storeId, code).subscribe({
@@ -462,8 +469,10 @@ export class PosComponent implements OnInit, AfterViewInit {
 
   /** A scan that added nothing goes back in the bar for the cashier to see — unless they've moved on. */
   private restoreScan(code: string): void {
-    if (this.query) return;
+    const input = this.scanInput?.nativeElement;
+    if (this.query || input?.value) return;     // the cashier already typed something else
     this.query = code;
+    if (input) input.value = code;              // same reason as in scan(): don't wait for a render
     this.refreshItems();
   }
 

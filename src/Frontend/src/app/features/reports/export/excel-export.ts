@@ -92,9 +92,19 @@ export function buildWorkbook(doc: ExportDocument, ExcelWorkbook: WorkbookCtor):
   return workbook;
 }
 
+/** What `import('exceljs')` resolves to: the named exports, or (CommonJS bundled as-is) them under `default`. */
+export type ExcelJsModule = { Workbook?: WorkbookCtor; default?: { Workbook?: WorkbookCtor } };
+
+/** The ExcelJS `Workbook` constructor, whichever shape the bundler gave the module. */
+export function excelWorkbookCtor(mod: ExcelJsModule): WorkbookCtor {
+  const ctor = mod.Workbook ?? mod.default?.Workbook;
+  if (!ctor) throw new Error('ExcelJS loaded without a Workbook export');
+  return ctor;
+}
+
 /** Builds the workbook in the browser and downloads `<fileName>.xlsx`. */
 export async function downloadExcel(doc: ExportDocument): Promise<void> {
-  const { Workbook: ExcelWorkbook } = await import('exceljs');
+  const ExcelWorkbook = excelWorkbookCtor(await import('exceljs') as unknown as ExcelJsModule);
   const buffer = await buildWorkbook(doc, ExcelWorkbook).xlsx.writeBuffer();
   const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const url = URL.createObjectURL(blob);

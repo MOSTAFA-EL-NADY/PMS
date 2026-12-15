@@ -41,6 +41,8 @@ export default defineConfig({
       url: 'http://localhost:4200',
       reuseExistingServer: true,
       timeout: 180_000,
+      // On CI, show the dev server's log (re-bundling, reloads, build errors) next to the test output.
+      stdout: process.env['CI'] ? 'pipe' : 'ignore',
     },
   ],
 });

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { Workbook } from 'exceljs';
-import { buildWorkbook, excelValue } from '../src/app/features/reports/export/excel-export';
+import { buildWorkbook, excelValue, excelWorkbookCtor } from '../src/app/features/reports/export/excel-export';
 import { buildPrintHtml, PrintFormatter } from '../src/app/features/reports/export/pdf-export';
 import {
   ExportContext, buildProductsExport, buildProfitExport, buildSalesExport, buildStockExport, buildSuppliersExport, sheetName,
@@ -184,5 +184,13 @@ test.describe('report export builders', () => {
     expect(html).toContain('متجر &lt;النخبة&gt;');
     expect(html).toContain('<td class="num">$12.50</td>');
     expect(html).toContain('<td class="num">60%</td>');
+  });
+});
+
+test.describe('loading ExcelJS', () => {
+  test('finds Workbook as a named export or under default, and says so when it is missing', () => {
+    expect(excelWorkbookCtor({ Workbook })).toBe(Workbook);
+    expect(excelWorkbookCtor({ default: { Workbook } })).toBe(Workbook);
+    expect(() => excelWorkbookCtor({})).toThrow('ExcelJS loaded without a Workbook export');
   });
 });

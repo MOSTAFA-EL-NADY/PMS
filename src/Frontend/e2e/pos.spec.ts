@@ -451,6 +451,29 @@ test.describe.serial('POS full cycle: catalog → stock → scan → checkout �
     await expect(tile(page, code.black.sku).locator('.tile-stock')).toHaveText('7');
   });
 
+  test('scans that arrive within one rendered frame all land (slow till)', async () => {
+    // With event coalescing Angular renders once per frame. On a slow till (and on CI) a whole
+    // code + Enter, and the next one, can arrive before the next frame. Replay that exactly: every
+    // keystroke and Enter of three codes dispatched in ONE task, so no frame runs in between.
+    await scanBar(page).focus();
+    await page.evaluate(codes => {
+      const input = document.querySelector<HTMLInputElement>('.barcode-input')!;
+      for (const value of codes) {
+        for (const ch of value) {
+          input.value += ch;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      }
+    }, [code.black.barcode, code.coldBrew.barcode, code.black.barcode]);
+    await expect(page.locator('.cart-item')).toHaveCount(2);
+    await expect(line(page, code.black.sku).locator('.qty-value')).toHaveText('2');
+    await expect(line(page, code.coldBrew.sku).locator('.qty-value')).toHaveText('1');
+    await expect(scanBar(page)).toHaveValue('');
+    await page.getByRole('button', { name: en('pos.void') }).click();
+    await expect(page.locator('.cart-item')).toHaveCount(0);
+  });
+
   test('switching store: cart resets, stock is per store, the choice is remembered', async () => {
     await scan(page, code.black.barcode);
     await expect(page.locator('.cart-item')).toHaveCount(1);
