@@ -1,0 +1,11 @@
+<Project>
+  <!--
+    Quality gates shared by every .NET project (see CLAUDE.md → Quality gates & review).
+    Analyzer findings are warnings only for now; the build never fails on them.
+    Tighten later by raising AnalysisLevel or adding TreatWarningsAsErrors per project.
+  -->
+  <PropertyGroup>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+</Project>

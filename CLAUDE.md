@@ -170,6 +170,28 @@ PMS is bilingual. **No feature is done until it is fully localized.** Full refer
 - Frontend `src/app/core/config/app-constants.ts` — page sizes, input `maxlength`s, timings, POS quick-cash steps, money scale. Values that mirror a backend constant say so in a comment; change both together.
 - Exempt: 0/1 used as plain arithmetic or "non-negative" checks, HTTP status codes, CSS, translation text, and test data.
 
+## Quality gates & review
+
+All free; nothing here needs an API key. GitHub Free can't make checks required on a private repo, so a red check doesn't block the merge button — treat any red job as "don't merge".
+
+**CI (`.github/workflows/ci.yml`), on every push/PR to `master` and `develop`:**
+- `backend` — build, all tests (unit, integration, `tests/PMS.ArchitectureTests`), coverage report (ReportGenerator, artifact `coverage-report`) and a line-coverage gate (`COVERAGE_MIN`, `scripts/ci/check-coverage.sh`); `dotnet format --verify-no-changes` is report-only.
+- `frontend` — i18n check, production build; `npm audit --omit=dev --audit-level=high` is report-only.
+- `security` — gitleaks secret scan (blocking); Semgrep CE with `.semgrep/pms-rules.yml` (ERROR rules block: `IgnoreQueryFilters` outside the two Identity handlers, non-constant raw SQL; WARNING rules and the `p/csharp` + `p/typescript` community packs only report); `scripts/ci/check-nuget-vulns.sh` fails on High/Critical NuGet advisories, direct or transitive.
+- `e2e` — Playwright, after `backend` and `frontend`.
+
+**Architecture tests (`tests/PMS.ArchitectureTests`, NetArchTest):** layer dependencies (Domain → nothing outward; Application → no Infrastructure/Api/Npgsql/ASP.NET Core; controllers → no Infrastructure/EF Core; Infrastructure → no Api) and vertical-slice conventions (no `Commands/Queries/Handlers` namespaces, handlers named `*Handler` under `Features.`, validators named `*Validator`). A new rule in this file goes here too.
+
+**Analyzers:** `Directory.Build.props` sets `AnalysisLevel=latest-recommended` and `EnforceCodeStyleInBuild`; `.editorconfig` holds the style. Warnings only — never `TreatWarningsAsErrors` without asking.
+
+**Dependabot (`.github/dependabot.yml`):** weekly, grouped PRs for NuGet, npm and GitHub Actions. Each one still goes through CI and review.
+
+**Local review with Claude Code:** `/pms-review [base]` runs three subagents in parallel — `pms-code-reviewer`, `pms-security-reviewer` (both read-only) and `pms-test-writer` (proposes tests; writes them only after a yes) — and merges their findings into one table. Agents live in `.claude/agents/`.
+
+**`@claude` on GitHub (optional, `.github/workflows/claude.yml`):** comments only (no pushes), only the repo owner can trigger it, and it runs on the owner's Claude subscription through the `CLAUDE_CODE_OAUTH_TOKEN` secret (from `claude setup-token`) plus the Claude GitHub App. Without that secret the workflow just fails when triggered; nothing else depends on it.
+
+---
+
 ## Database Indexes (Critical for POS Performance)
 
 - `ProductVariants(TenantID, SKU)` (Unique) — primary POS lookup; SKU is unique **per tenant**, not globally
