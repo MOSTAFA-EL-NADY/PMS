@@ -50,12 +50,25 @@ const change = (current: number, prev: number) => (prev ? ((current - prev) / Ma
 
 // ------------------------------------------------------------------ export helpers
 
+/** How long an export may take before the test stops waiting and says why no file came. */
+const EXPORT_TIMEOUT_MS = 30_000;
+
 /** Clicks Export → Excel and opens the downloaded workbook. */
 async function exportExcel(p: Page, lang: Lang = 'en') {
-  const download = p.waitForEvent('download');
+  // A reload of the page while exporting (e.g. the dev server re-bundling a lazy dependency) loses the click.
+  let reloads = 0;
+  const onNavigate = (frame: { parentFrame(): unknown }) => { if (!frame.parentFrame()) reloads++; };
+  p.on('framenavigated', onNavigate);
+  const download = p.waitForEvent('download', { timeout: EXPORT_TIMEOUT_MS });
   await p.locator('.export-toggle').click();
   await p.getByRole('menuitem', { name: tr(lang, 'reports.export.excel') }).click();
-  const file = await download;
+  const file = await download.catch(async (error: unknown) => {
+    const shown = await p.locator('.report-message.error').textContent({ timeout: 1_000 }).catch(() => null);
+    throw new Error(
+      `Excel export produced no file within ${EXPORT_TIMEOUT_MS} ms. ` +
+      (shown ? `The screen shows the export error "${shown.trim()}". ` : 'The screen shows no export error. ') +
+      `Page reloads while exporting: ${reloads}. URL: ${p.url()}. Cause: ${String(error)}`);
+  }).finally(() => p.off('framenavigated', onNavigate));
   const workbook = new Workbook();
   await workbook.xlsx.readFile((await file.path())!);
   return { workbook, fileName: file.suggestedFilename() };
