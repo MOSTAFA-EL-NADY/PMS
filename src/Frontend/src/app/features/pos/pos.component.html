@@ -147,7 +147,7 @@
           <div class="total-row savings" data-testid="cart-discount"><span class="total-label">{{ t('pos.discount.total') }}</span><span class="total-value">−{{ cart.discount() | money }}</span></div>
         }
         @if (cart.pricingError(); as pe) {
-          <div class="pricing-error" role="alert">{{ t('errors.DISCOUNT.EXCEEDS_PRICE', { max: (pe.max | money) }) }}</div>
+          <div class="pricing-error" role="alert">{{ t('errors.' + pe.code, { max: (pe.max | money) }) }}</div>
         }
         @if (cart.taxRatePercent() > 0) {
           <div class="total-row"><span class="total-label">{{ t('pos.tax', { pct: (cart.taxRatePercent() | appPercent:false:2) }) }}</span><span class="total-value">{{ cart.tax() | money }}</span></div>
@@ -305,7 +305,7 @@
 @if (discountTarget(); as target) {
   <app-discount-dialog [title]="target.line ? t('pos.discount.lineTitle', { name: target.line.name }) : t('pos.discount.orderTitle')"
                        [base]="discountBase(target)" [current]="target.line ? (target.line.discount ?? null) : cart.orderDiscount()"
-                       [replacesPromotion]="!!target.line && hasPromotion(target.line)"
+                       [replacesPromotion]="!!target.line && hasPromotion(target.line)" [forSale]="!target.line"
                        (applied)="applyDiscount($event)" (closed)="closeDiscount()" />
 }
 </ng-container>

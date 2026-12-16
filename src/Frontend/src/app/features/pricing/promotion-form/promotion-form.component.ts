@@ -164,7 +164,7 @@ export class PromotionFormComponent implements OnInit {
   private check(): string | null {
     const tr = (key: string, params?: Record<string, unknown>) => this.transloco.translate(key, params);
     if (!this.name.trim()) return tr('pricing.form.nameRequired');
-    if (this.type === 'percentage' && !(this.value && this.value > 0 && this.value <= PRICING_LIMITS.maxPercent))
+    if (this.type === 'percentage' && !(this.value && this.value > 0 && this.value < PRICING_LIMITS.maxPercent))
       return tr('errors.PROMOTION.INVALID_VALUE', { max: PRICING_LIMITS.maxPercent });
     if (this.type === 'fixed' && !(this.value && this.value > 0)) return tr('pricing.form.amountRequired');
     if (this.type === 'buyXGetY') {

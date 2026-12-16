@@ -29,10 +29,10 @@ internal static class PromotionRules
             .WithErrorCode(ErrorCodes.Promotion.InvalidScope)
             .WithState(x => new Dictionary<string, object?> { ["scope"] = request(x).Scope });
 
-        // Percentage: (0, 100]; fixed: > 0; buy X get Y: both quantities 1..max.
+        // Percentage: (0, 100) - only buy X get Y makes an item free; fixed: > 0; buy X get Y: both quantities 1..max.
         v.RuleFor(x => request(x).Value)
-            .Must((x, value) => !Is(request(x), PromotionType.Percentage) || (value > 0 && value <= PromotionLimits.MaxPercent))
-            .WithMessage("A percentage is more than 0 and at most 100.")
+            .Must((x, value) => !Is(request(x), PromotionType.Percentage) || (value > 0 && value < PromotionLimits.MaxPercent))
+            .WithMessage("A percentage is more than 0 and less than 100.")
             .WithErrorCode(ErrorCodes.Promotion.InvalidValue)
             .WithState(_ => new Dictionary<string, object?> { ["max"] = PromotionLimits.MaxPercent });
         v.RuleFor(x => request(x).Value)

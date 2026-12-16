@@ -240,11 +240,28 @@ public class PricingTests : IClassFixture<CustomWebApplicationFactory>
         overHundred.Payments.Add(new CheckoutPaymentRequest { Method = "cash", Amount = 22.80m });
         Assert.Equal(ErrorCodes.Discount.InvalidValue, (await FailsAsync(await shop.Client.PostAsJsonAsync("/api/pos/checkout", overHundred))).Code);
 
-        // A 100% line discount is allowed; the rest of the sale is still paid.
-        var free = Cart(shop, ("CAP-1", 1), ("LIN-1", 1));
-        free.Lines[0].Discount = new ManualDiscountRequest { Kind = "percent", Value = 100, Reason = "هدية" };
-        var gift = await SellAsync(shop, free, 113.99m); // 99.99 + 14.00 tax
-        Assert.Equal((119.99m, 20m, 14.00m), (gift.SubTotal, gift.DiscountTotal, gift.TaxTotal));
+        // A typed discount never makes an item free (only buy X get Y does), nor the whole sale.
+        var hundred = Cart(shop, ("CAP-1", 1), ("LIN-1", 1));
+        hundred.Lines[0].Discount = new ManualDiscountRequest { Kind = "percent", Value = 100, Reason = "هدية" };
+        hundred.Payments.Add(new CheckoutPaymentRequest { Method = "cash", Amount = 113.99m });
+        Assert.Equal(ErrorCodes.Discount.InvalidValue, (await FailsAsync(await shop.Client.PostAsJsonAsync("/api/pos/checkout", hundred))).Code);
+
+        var wholePrice = Cart(shop, ("CAP-1", 1), ("LIN-1", 1));
+        wholePrice.Lines[0].Discount = new ManualDiscountRequest { Kind = "amount", Value = 20 };
+        wholePrice.Payments.Add(new CheckoutPaymentRequest { Method = "cash", Amount = 113.99m });
+        Assert.Equal(ErrorCodes.Discount.FreeItem, (await FailsAsync(await shop.Client.PostAsJsonAsync("/api/pos/checkout", wholePrice))).Code);
+
+        var freeSale = Cart(shop, ("CAP-1", 1), ("LIN-1", 1));
+        freeSale.Lines[1].Discount = new ManualDiscountRequest { Kind = "amount", Value = 9.99m };
+        freeSale.OrderDiscount = new ManualDiscountRequest { Kind = "amount", Value = 110m };   // all 20 + 90 that is left
+        freeSale.Payments.Add(new CheckoutPaymentRequest { Method = "cash", Amount = 0.01m });
+        Assert.Equal(ErrorCodes.Discount.FreeSale, (await FailsAsync(await shop.Client.PostAsJsonAsync("/api/pos/checkout", freeSale))).Code);
+
+        // Almost free is fine: 99% off the cap, the rest paid.
+        var almost = Cart(shop, ("CAP-1", 1), ("LIN-1", 1));
+        almost.Lines[0].Discount = new ManualDiscountRequest { Kind = "percent", Value = 99, Reason = "هدية" };
+        var gift = await SellAsync(shop, almost, 114.22m); // 0.20 + 99.99 = 100.19 + 14.03 tax
+        Assert.Equal((119.99m, 19.80m, 14.03m), (gift.SubTotal, gift.DiscountTotal, gift.TaxTotal));
     }
 
     [Fact]
@@ -332,11 +349,28 @@ public class PricingTests : IClassFixture<CustomWebApplicationFactory>
             Payments = { new CheckoutPaymentRequest { Method = "cash", Amount = 1 } }
         };
 
-        var response = await shop.Client.PostAsJsonAsync("/api/pos/sync", new SyncOfflineSalesRequest { Sales = [sale, tooMuch] });
+        var typedFree = new OfflineSaleRequest
+        {
+            Id = Id(), StoreId = shop.StoreId, TransactionDateTime = DateTime.UtcNow.AddMinutes(-10),
+            Lines =
+            {
+                new OfflineSaleLineRequest
+                {
+                    VariantId = shop.Variants["CAP-1"], Quantity = 1, UnitPrice = 20,
+                    Discounts = { new OfflineLineDiscountRequest { Source = "line", Kind = "amount", Value = 20, Amount = 20 } }
+                },
+                new OfflineSaleLineRequest { VariantId = shop.Variants["LIN-1"], Quantity = 1, UnitPrice = 99.99m }
+            },
+            Payments = { new CheckoutPaymentRequest { Method = "cash", Amount = 99.99m } }
+        };
+
+        var response = await shop.Client.PostAsJsonAsync("/api/pos/sync", new SyncOfflineSalesRequest { Sales = [sale, tooMuch, typedFree] });
         var results = (await OkAsync<SyncOfflineSalesResultDto>(response)).Results;
         Assert.Equal(OfflineSaleStatuses.Synced, results.Single(r => r.Id == sale.Id).Status);
         var rejected = results.Single(r => r.Id == tooMuch.Id);
         Assert.Equal((OfflineSaleStatuses.Rejected, ErrorCodes.Discount.ExceedsPrice), (rejected.Status, rejected.Error!.Code));
+        var free = results.Single(r => r.Id == typedFree.Id);
+        Assert.Equal((OfflineSaleStatuses.Rejected, ErrorCodes.Discount.FreeItem), (free.Status, free.Error!.Code));
 
         var order = await OkAsync<SalesOrderDto>(await shop.Client.GetAsync($"/api/pos/orders/{sale.Id}"));
         Assert.Equal((150m, 20m, 0m, 130m), (order.SubTotal, order.DiscountTotal, order.TaxTotal, order.TotalAmount));

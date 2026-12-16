@@ -91,6 +91,10 @@ public static class ErrorCodes
     public static class Discount
     {
         public const string ExceedsPrice = "DISCOUNT.EXCEEDS_PRICE";
+        /// <summary>A typed line discount would make the item free; only buy-X-get-Y may (decision 2026-12-16).</summary>
+        public const string FreeItem = "DISCOUNT.FREE_ITEM";
+        /// <summary>Discounts together would bring the sale to zero.</summary>
+        public const string FreeSale = "DISCOUNT.FREE_SALE";
         public const string InvalidKind = "DISCOUNT.INVALID_KIND";
         public const string InvalidValue = "DISCOUNT.INVALID_VALUE";
     }

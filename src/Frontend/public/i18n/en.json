@@ -210,12 +210,14 @@
       "INVALID_PERIOD": "The end date must be after the start date.",
       "TARGET_REQUIRED": "Choose at least one category or product.",
       "INVALID_BUY_GET": "Buy and free quantities must be whole numbers from 1 to {{ max }}.",
-      "INVALID_VALUE": "A percentage must be more than 0 and at most {{ max }}%; an amount must be more than 0."
+      "INVALID_VALUE": "A percentage must be more than 0 and less than {{ max }}%; an amount must be more than 0."
     },
     "DISCOUNT": {
       "EXCEEDS_PRICE": "A discount can't be more than the price ({{ max }}).",
+      "FREE_ITEM": "A discount can't make an item free: it must be less than its price ({{ max }}).",
+      "FREE_SALE": "Discounts can't bring the sale to zero: something must be left to pay.",
       "INVALID_KIND": "Choose a percent or an amount.",
-      "INVALID_VALUE": "A discount must be more than 0, and a percent at most {{ max }}%."
+      "INVALID_VALUE": "A discount must be more than 0, and a percent less than {{ max }}%."
     }
   },
   "auth": {

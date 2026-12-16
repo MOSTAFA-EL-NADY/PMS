@@ -56,10 +56,15 @@ export interface PricedSale {
   orderShares: number[];
 }
 
-/** `DISCOUNT.EXCEEDS_PRICE`, with the most it could have been (`max`). */
+export type PricingErrorCode = 'DISCOUNT.EXCEEDS_PRICE' | 'DISCOUNT.FREE_ITEM' | 'DISCOUNT.FREE_SALE';
+
+/**
+ * A discount the sale can't take, as the server's `DomainException`: more than the price
+ * (`DISCOUNT.EXCEEDS_PRICE`), a typed line discount making the item free (`DISCOUNT.FREE_ITEM`) or
+ * discounts bringing the whole sale to zero (`DISCOUNT.FREE_SALE`). `max` is the price it was taken off.
+ */
 export class PricingError extends Error {
-  readonly code = 'DISCOUNT.EXCEEDS_PRICE';
-  constructor(readonly max: number) { super(`A discount can't be more than the price (${max}).`); }
+  constructor(readonly code: PricingErrorCode, readonly max: number) { super(`${code} (${max})`); }
 }
 
 const PRICE_FACTOR = 10n ** BigInt(PRICE_SCALE);          // price units per currency unit
@@ -103,7 +108,7 @@ function manualAmount(d: ManualDiscount, ofCents: bigint): bigint {
   const amount = d.kind === 'percent'
     ? divRound(ofCents * v, HUNDRED * PRICE_FACTOR)
     : divRound(v, PRICE_PER_CENT);
-  if (amount < 0n || amount > ofCents) throw new PricingError(toMoney(ofCents));
+  if (amount < 0n || amount > ofCents) throw new PricingError('DISCOUNT.EXCEEDS_PRICE', toMoney(ofCents));
   return amount;
 }
 
@@ -167,7 +172,7 @@ function buyXGetY(p: PricingPromotion, lines: PricingLine[], covered: number[]):
 
 /**
  * Prices the sale. Promotions must be the running ones, in id order (as `GET /api/promotions/pos` lists
- * them) — ties go to the first. Throws {@link PricingError} when a typed discount is more than the price.
+ * them) — ties go to the first. Throws {@link PricingError} when a discount is refused (see its codes).
  */
 export function priceSale(lines: PricingLine[], orderDiscount: ManualDiscount | null | undefined, promotions: PricingPromotion[]): PricedSale {
   const gross = lines.map(grossCents);
@@ -177,6 +182,7 @@ export function priceSale(lines: PricingLine[], orderDiscount: ManualDiscount | 
   lines.forEach((line, i) => {
     if (!line.discount) return;
     const cents = manualAmount(line.discount, gross[i]);
+    if (cents > 0n && cents === gross[i]) throw new PricingError('DISCOUNT.FREE_ITEM', toMoney(gross[i]));
     entries[i].push({
       cents,
       entry: { source: 'line', amount: toMoney(cents), kind: line.discount.kind, value: line.discount.value, reason: clean(line.discount.reason) },
@@ -196,9 +202,11 @@ export function priceSale(lines: PricingLine[], orderDiscount: ManualDiscount | 
       }
       const v = priceUnits(p.value);
       for (const i of covered) {
+        // A fixed amount that would make the item free does not apply to it.
+        if (p.type === 'fixed' && v >= priceUnits(lines[i].unitPrice)) continue;
         let saving = p.type === 'percentage'
           ? divRound(gross[i] * v, HUNDRED * PRICE_FACTOR)
-          : divRound(minBig(v, priceUnits(lines[i].unitPrice)) * BigInt(lines[i].quantity), PRICE_PER_CENT);
+          : divRound(v * BigInt(lines[i].quantity), PRICE_PER_CENT);
         saving = minBig(saving, gross[i]);
         if (saving > 0n && (!best || saving > best.saving)) best = { promotion: p, saving, lines: [i], shares: [saving] };
       }
@@ -219,6 +227,10 @@ export function priceSale(lines: PricingLine[], orderDiscount: ManualDiscount | 
     order = { kind: orderDiscount.kind, value: orderDiscount.value, amount: toMoney(cents), reason: clean(orderDiscount.reason) };
     shares = allocate(cents, remaining.map(r => r * PRICE_PER_CENT));
   }
+  // Only a buy-X-get-Y promotion may make an item free, and never the whole sale.
+  const grossTotal = gross.reduce((s, g) => s + g, 0n);
+  const left = remaining.reduce((s, r) => s + r, 0n) - shares.reduce((s, x) => s + x, 0n);
+  if (grossTotal > 0n && left <= 0n) throw new PricingError('DISCOUNT.FREE_SALE', toMoney(grossTotal));
   return { gross: gross.map(toMoney), lineEntries: entries.map(e => e.map(x => x.entry)), orderDiscount: order, orderShares: shares.map(toMoney) };
 }
 

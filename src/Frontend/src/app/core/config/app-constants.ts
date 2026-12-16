@@ -82,7 +82,7 @@ export const LOYALTY_LIMITS = {
 
 /** Promotion and discount limits — mirror `PromotionLimits` and `ManualDiscountRequestValidator.MaxPercent`. */
 export const PRICING_LIMITS = {
-  maxPercent: 100,
+  maxPercent: 100, // exclusive: a percent discount or promotion is below 100 (mirrors ManualDiscountRequestValidator / PromotionLimits.MaxPercent)
   maxBuyGetQuantity: 100,
   maxTargets: 500,
 } as const;

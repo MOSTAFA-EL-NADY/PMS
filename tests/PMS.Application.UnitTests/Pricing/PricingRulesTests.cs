@@ -73,9 +73,30 @@ public class PricingRulesTests
         Assert.Throws<DomainException>(() => PricingEngine.Recorded([10m], negative, null));
     }
 
+    [Fact]
+    public void Recorded_OnlyBuyXGetYMakesAnItemFree_AndNeverTheWholeSale()
+    {
+        // A line made free by buy X get Y is fine while something else is paid for.
+        var freeByPromotion = new List<IReadOnlyList<LineDiscountEntry>>
+        {
+            Array.Empty<LineDiscountEntry>(),
+            new[] { new LineDiscountEntry(DiscountSource.Promotion, 10m, Guid.NewGuid(), "BOGO") },
+        };
+        Assert.Equal(10m, PricingEngine.Recorded([10m, 10m], freeByPromotion, null).LineEntries[1][0].Amount);
+
+        var typedFree = new List<IReadOnlyList<LineDiscountEntry>> { new[] { new LineDiscountEntry(DiscountSource.ManualLine, 10m) }, Array.Empty<LineDiscountEntry>() };
+        Assert.Equal(ErrorCodes.Discount.FreeItem, Assert.Throws<DomainException>(() => PricingEngine.Recorded([10m, 5m], typedFree, null)).Code);
+
+        var nothingLeft = new List<IReadOnlyList<LineDiscountEntry>> { new[] { new LineDiscountEntry(DiscountSource.Promotion, 4m, Guid.NewGuid(), "Promo") } };
+        var order = new ManualDiscount(DiscountKind.Amount, 6m, null);
+        Assert.Equal(ErrorCodes.Discount.FreeSale, Assert.Throws<DomainException>(() => PricingEngine.Recorded([10m], nothingLeft, order)).Code);
+    }
+
     [Theory]
     [InlineData("percent", 15, null)]
     [InlineData("amount", 250, null)]
+    [InlineData("percent", 99.99, null)]
+    [InlineData("percent", 100, ErrorCodes.Discount.InvalidValue)]          // a discount never makes something free
     [InlineData("percent", 100.01, ErrorCodes.Discount.InvalidValue)]
     [InlineData("amount", 0, ErrorCodes.Discount.InvalidValue)]
     [InlineData("coupon", 5, ErrorCodes.Discount.InvalidKind)]
@@ -100,6 +121,7 @@ public class PricingRulesTests
         { r => r.Type = "bogus", ErrorCodes.Promotion.InvalidType },
         { r => r.Scope = "store", ErrorCodes.Promotion.InvalidScope },
         { r => r.Value = 101, ErrorCodes.Promotion.InvalidValue },
+        { r => r.Value = 100, ErrorCodes.Promotion.InvalidValue },           // only buy X get Y makes an item free
         { r => { r.Type = "fixed"; r.Value = 0; }, ErrorCodes.Promotion.InvalidValue },
         { r => { r.Type = "buyXGetY"; r.BuyQuantity = 2; r.GetQuantity = 0; }, ErrorCodes.Promotion.InvalidBuyGet },
         { r => r.EndsAt = r.StartsAt, ErrorCodes.Promotion.InvalidPeriod },
