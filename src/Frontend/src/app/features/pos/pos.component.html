@@ -60,7 +60,7 @@
       @for (p of items(); track p.variantId) {
         <button type="button" class="product-tile" [class.out]="p.stockStatus==='out'" [class.in-cart]="inCart(p.variantId) > 0"
                 [disabled]="p.stockStatus==='out'" (click)="addToCart(p)">
-          @if (p.imageUrl) { <img class="tile-thumb" [src]="mediaUrl(p.imageUrl)" alt=""> }
+          @if (p.imageUrl | mediaSrc | async; as src) { <img class="tile-thumb" [src]="src" alt=""> }
           <span class="tile-head">
             <span class="tile-name">{{ p.name }}</span>
             @if (inCart(p.variantId) > 0) {

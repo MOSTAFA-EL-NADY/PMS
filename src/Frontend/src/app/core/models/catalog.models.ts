@@ -14,7 +14,7 @@ export interface CategoryDto {
 export interface ProductMedia {
   id: string;
   productId: string;
-  /** Root-relative — resolve against environment.mediaBaseUrl before use in a src attribute. */
+  /** Root-relative and auth-protected — display it with the `mediaSrc` pipe, never as a plain src. */
   url: string;
   isPrimary: boolean;
   mediaType?: string;

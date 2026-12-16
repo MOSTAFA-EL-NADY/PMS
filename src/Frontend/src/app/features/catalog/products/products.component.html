@@ -49,8 +49,8 @@
             <td>
               <div class="product-cell">
                 <div class="product-thumb">
-                  @if (p.imageUrl) {
-                    <img [src]="mediaUrl(p.imageUrl)" [alt]="p.name" class="thumb-img">
+                  @if (p.imageUrl | mediaSrc | async; as src) {
+                    <img [src]="src" [alt]="p.name" class="thumb-img">
                   } @else {
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
                   }
@@ -245,7 +245,7 @@
               <div class="media-grid">
                 @for (image of media(); track image.id) {
                   <div class="media-tile" [class.is-primary]="image.isPrimary">
-                    <img [src]="mediaUrl(image.url)" [alt]="editingProduct.name">
+                    @if (image.url | mediaSrc | async; as src) { <img [src]="src" [alt]="editingProduct.name"> }
                     @if (image.isPrimary) { <span class="media-badge">{{ t('products.media.primary') }}</span> }
                     <div class="media-actions">
                       @if (!image.isPrimary) {

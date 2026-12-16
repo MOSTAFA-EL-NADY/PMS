@@ -2,6 +2,6 @@
 export const environment = {
   production: false,
   apiBaseUrl: 'https://localhost:5002/api',
-  // Origin serving uploaded media (static files under the API's wwwroot).
+  // Origin of the API's authenticated media endpoint (/uploads/...); fetched with the bearer token.
   mediaBaseUrl: 'https://localhost:5002',
 };

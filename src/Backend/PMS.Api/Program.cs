@@ -16,27 +16,16 @@ using System.Text;
 var builder = WebApplication.CreateBuilder(args);
 
 const string FrontendCors = "frontend";
-var jwtSettings = builder.Configuration.GetSection("Jwt").Get<JwtSettings>()
-          ?? throw new InvalidOperationException("Missing 'Jwt' configuration section.");
+// Secrets (Jwt:Key, ConnectionStrings:Postgres) are never committed: user-secrets locally, env vars elsewhere.
+var jwtSettings = builder.ReadJwtSettings();
 
 builder.ConfigureSerilog();
 builder.Services.AddCorsPolicy(FrontendCors);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, jwtSettings);
 
-// Uploaded media is written under the web root and served as static files.
-var fileStorageSettings = builder.Configuration.GetSection("FileStorage").Get<FileStorageSettings>()
-    ?? new FileStorageSettings();
-
-// The web root must exist and be set BEFORE Build() — the static-file provider is resolved
-// from it at host construction, so creating the directory later leaves uploads unservable.
-var webRootPath = builder.Environment.WebRootPath is { Length: > 0 } existing
-    ? existing
-    : Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
-Directory.CreateDirectory(webRootPath);
-builder.Environment.WebRootPath = webRootPath;
-
-fileStorageSettings.RootPath = webRootPath;
+// Uploaded media lives outside the web root and is served only by the authenticated MediaController.
+var fileStorageSettings = builder.ReadFileStorageSettings();
 builder.Services.AddSingleton(fileStorageSettings);
 builder.Services.AddScoped<IFileStorageService, LocalFileStorageService>();
 
@@ -83,11 +72,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
-// Serve uploaded product media. NOTE: static files are served WITHOUT authentication —
-// filenames are random GUIDs, but anyone holding a URL can fetch it. Move to signed
-// blob URLs before this handles anything more sensitive than catalog photos.
-app.UseStaticFiles();
 
 app.UseCors(FrontendCors);
 app.UseAuthentication();

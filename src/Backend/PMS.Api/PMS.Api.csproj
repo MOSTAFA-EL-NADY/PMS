@@ -21,6 +21,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Local secrets (ConnectionStrings:Postgres, Jwt:Key) live in user-secrets, never in appsettings. -->
+    <UserSecretsId>pms-api-5eed1bac-37bf-4b7f-af90-2c93e7c1fc45</UserSecretsId>
   </PropertyGroup>
 
 </Project>
