@@ -16,6 +16,10 @@ public class Payment : AuditableEntity, ITenantScoped
     /// <summary>Gateway / terminal reference for card and wallet payments.</summary>
     public string? Reference { get; set; }
     public DateTime PaidAt { get; set; }
+    /// <summary>Points redeemed (points tender only).</summary>
+    public int? Points { get; set; }
+    /// <summary>Money one point was worth at the time (points tender only): <c>Amount = round(Points × PointValue)</c>.</summary>
+    public decimal? PointValue { get; set; }
 
     public SalesOrder? Order { get; set; }
 }

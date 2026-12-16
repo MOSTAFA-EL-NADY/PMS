@@ -74,5 +74,9 @@ public class OfflineSaleValidator : AbstractValidator<OfflineSaleRequest>
             .WithMessage("At least one payment is required.")
             .WithErrorCode(ErrorCodes.Payment.Required);
         RuleForEach(s => s.Payments).SetValidator(new PaymentRequestValidator());
+        RuleForEach(s => s.Payments)
+            .Must(p => !PaymentRequestValidator.IsPoints(p))
+            .WithMessage("Points can't be spent offline.")
+            .WithErrorCode(ErrorCodes.Payment.PointsOffline);
     }
 }

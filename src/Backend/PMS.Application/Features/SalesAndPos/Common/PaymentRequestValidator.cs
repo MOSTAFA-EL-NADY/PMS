@@ -33,5 +33,15 @@ public class PaymentRequestValidator : AbstractValidator<CheckoutPaymentRequest>
                 ["tendered"] = MoneyMath.Round(p.TenderedAmount!.Value)
             });
         RuleFor(p => p.Reference).MaximumLength(FieldLengths.PaymentReference);
+        // Points: a whole number above zero, nothing else; other tenders carry no points.
+        RuleFor(p => p)
+            .Must(p => IsPoints(p) ? p.Points > 0 && p.Reference is null : p.Points is null)
+            .OverridePropertyName(nameof(CheckoutPaymentRequest.Points))
+            .When(p => PaymentMethodCodes.TryParse(p.Method, out _))
+            .WithMessage("A points payment has a number of points above zero; other payments have none.")
+            .WithErrorCode(ErrorCodes.Payment.PointsInvalid);
     }
+
+    public static bool IsPoints(CheckoutPaymentRequest p)
+        => PaymentMethodCodes.TryParse(p.Method, out var m) && m == PaymentMethod.Points;
 }

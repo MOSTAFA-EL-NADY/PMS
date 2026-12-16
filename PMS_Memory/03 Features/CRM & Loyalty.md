@@ -5,7 +5,7 @@ status: done
 
 # CRM & Loyalty
 
-**Status: 🟢 built (2026-12-16, branch `feature/crm-loyalty`).** A real customer register (replacing the mock), a customer page with purchase history and the points ledger, manual point adjustments, a customer on a POS sale (search or quick-add, offline too), points earned per sale and taken back on void / return, four tiers, and **Settings → Loyalty**. Redeeming points as payment is **deferred to the discounts feature** ([[Pricing, Discounts & Promotions]]). No permission check yet (RBAC planned last).
+**Status: 🟢 built (2026-12-16, branch `feature/crm-loyalty`).** A real customer register (replacing the mock), a customer page with purchase history and the points ledger, manual point adjustments, a customer on a POS sale (search or quick-add, offline too), points earned per sale and taken back on void / return, four tiers, and **Settings → Loyalty**. **Paying with points** was added 2026-12-16 (branch `feature/points-redemption`, see "Paying with points" below). No permission check yet (RBAC planned last).
 
 ## Decisions (2026-12-16)
 - **One `Name` field** (not first/last) — any language.
@@ -23,6 +23,15 @@ status: done
 - **Return** — proportional and cumulative: after each return the sale keeps `⌊earned × (total − refunded) / total⌋`; the difference is reversed (e.g. 51 points, two returns → 17 + 34). The entry carries both the sale and the return.
 - **Offline sync** — a sale for a customer deactivated meanwhile still earns (it was sold); a customer the server doesn't know is **dropped from the sale**, which syncs anyway with `customerWarning = CUSTOMER.NOT_FOUND` (the till says so).
 - **Adjustment** — signed, non-zero, ≤ 1,000,000, a reason required; idempotent on the entry id.
+
+## Paying with points (2026-12-16)
+- **A tender, not a discount** (decision): `PaymentMethod.Points`; the sale's tax is unchanged. Settings → Loyalty: `RedemptionEnabled` (needs loyalty on), `PointValue` (money per point, 4 decimals, default 0.10), `MinRedeemPoints` (default 100).
+- **Online only, for the sale's customer, once per sale.** The payment carries `points`; its `amount` must be `round(points × PointValue)` (else `PAYMENT.AMOUNT_MISMATCH`). `Payments.Points` / `PointValue` keep what was spent and at what value.
+- **Spent atomically**: `LoyaltyLedger.SpendAsync` deducts with `UPDATE … WHERE LoyaltyPoints >= n` — two tills can never spend the same points (`LOYALTY.INSUFFICIENT_POINTS`, `balance`, `points`). Ledger type `Redeem` (negative); spending never touches lifetime points or the tier.
+- **Earning** is on the money paid only: `total − paid in points`.
+- **Void** gives back every point spent (`RedeemReversal`, positive) and takes back what was earned. **Returns** give back the same share of spent points as of the sale refunded (cumulative, like earned-point reversals); `Returns.PointsRefunded` / `PointsRefundValue` record it, and the money handed back is `RefundTotal − PointsRefundValue`. Points are never a refund method (`PAYMENT.POINTS_NOT_REFUND_METHOD`).
+- Refused: no customer `PAYMENT.POINTS_NEED_CUSTOMER`; bad points `PAYMENT.POINTS_INVALID`; switched off `LOYALTY.REDEMPTION_DISABLED`; below the minimum `LOYALTY.BELOW_MIN_REDEEM` (`min`); offline sync `PAYMENT.POINTS_OFFLINE`; settings `LOYALTY.POINT_VALUE_INVALID` / `MIN_REDEEM_INVALID` (`max`).
+- Till: a **Points** tender appears in the payment dialog only with a customer, online, redemption on, and none spent yet; it shows the balance, a "use max" button (balance, capped at what is left to pay), what the points pay, and the server's rules client-side. Receipt prints `Points (N pts)`; sales history, returns detail, return wizard and slip show the points; the payment mix report has a Points row (refunds split between points and money).
 
 ## Endpoints
 | Endpoint | |
@@ -63,7 +72,7 @@ Namespaces `customers.*` (incl. `form`, `detail`, `ledger.type.*`, `adjust`), `p
 - e2e: POS spec (online + offline sale with a customer, points after sync, customer page; Settings → Loyalty at 100 per point, then off — no points on the picker, customer bar, success screen or receipt, online and offline); features spec Arabic walkthrough (loyalty settings, Arabic customer with Arabic-Indic phone, duplicate phone refused, POS sale earns 17, adjustment to −3); localization audit (list, dialogs, customer page, adjust dialog, POS picker, Settings → Loyalty in en + ar).
 
 ## Not built
-Redemption (with discounts), segmented / targeted promotions, marketing messages, customer import, merging duplicates, birthdays / preferences.
+Segmented / targeted promotions, marketing messages, customer import, merging duplicates, birthdays / preferences.
 
 ## Related
 [[POS & Checkout]] · [[Returns & Refunds]] · [[Offline Sync]] · [[Database Schema]] §6 · [[Localization]] · [[Implementation Status]]

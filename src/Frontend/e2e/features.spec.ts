@@ -685,8 +685,8 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await sidebar.getByRole('link', { name: ar('nav.settings') }).click();
     await page.locator('.settings-nav-item', { hasText: ar('settings.sections.loyalty') }).click();
     const loyalty = page.locator('app-loyalty-settings');
-    await expect(loyalty.getByRole('checkbox')).not.toBeChecked();
-    await loyalty.getByRole('checkbox').check();
+    await expect(loyalty.locator('input[name=isEnabled]')).not.toBeChecked();
+    await loyalty.locator('input[name=isEnabled]').check();
     await field(loyalty, ar('settings.loyalty.threshold', { tier: ar('customers.tier.Gold') })).fill('100');
     await loyalty.getByRole('button', { name: ar('common.save'), exact: true }).click();
     await expect(loyalty.getByRole('alert')).toHaveText(ar('errors.LOYALTY.THRESHOLDS_ORDER', { max: '100000000' }));
@@ -760,6 +760,48 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await expect(ledger).toHaveCount(2);
     await expect(ledger.first()).toContainText('تصحيح رصيد');
     await expect(ledger.first()).toContainText(ar('customers.ledger.type.adjustment'));
+
+    // A bonus brings her to 200; points then pay at 0.50 each (at least 20 at a time).
+    await page.getByRole('button', { name: ar('customers.adjust.button') }).click();
+    await field(modal(page), ar('customers.adjust.points')).fill('203');
+    await field(modal(page), ar('customers.adjust.note')).fill('مكافأة افتتاح');
+    await modal(page).getByRole('button', { name: ar('common.save'), exact: true }).click();
+    await expect(page.getByTestId('points-balance')).toHaveText('200');
+    await sidebar.getByRole('link', { name: ar('nav.settings') }).click();
+    await page.locator('.settings-nav-item', { hasText: ar('settings.sections.loyalty') }).click();
+    await loyalty.locator('input[name=redemptionEnabled]').check();
+    await field(loyalty, ar('settings.loyalty.pointValue')).fill('0.5');
+    await field(loyalty, ar('settings.loyalty.minRedeemPoints')).fill('20');
+    await loyalty.getByRole('button', { name: ar('common.save'), exact: true }).click();
+    await expect(loyalty.getByRole('status')).toHaveText(ar('settings.loyalty.saved'));
+
+    // 171.00: 300 points are more than she has; 100 points pay 50.00 and 121.00 in cash earns 12.
+    await sidebar.getByRole('link', { name: ar('nav.pos') }).click();
+    await page.getByRole('button', { name: ar('pos.customer.add') }).click();
+    await picker.getByRole('searchbox').fill('5551234');
+    await picker.locator('.result', { hasText: customer }).click();
+    await scanBar.fill(stockedSku);
+    await scanBar.press('Enter');
+    await expect(page.locator('.cart-totals .grand')).toContainText('171.00');
+    await page.keyboard.press('F4');
+    const pay = page.getByRole('dialog', { name: ar('pos.payment') });
+    await pay.getByRole('radio', { name: ar('sales.payment.points') }).click();
+    await pay.locator('#points-to-spend').fill('300');
+    await expect(pay.getByRole('alert')).toHaveText(ar('errors.LOYALTY.INSUFFICIENT_POINTS', { balance: 200, points: 300 }));
+    await pay.locator('#points-to-spend').fill('100');
+    await expect(pay.getByTestId('points-worth')).toContainText('50.00');
+    await pay.getByRole('button', { name: ar('pos.split.add', { amount: '' }).trim() }).click();
+    await pay.getByRole('button', { name: ar('pos.exact') }).click();
+    await pay.getByRole('button', { name: ar('pos.completeSale') }).click();
+    await expect(success.locator('.success-points')).toContainText('12');
+    await expect(success.locator('.receipt-print')).toContainText('Points (100 pts)');
+    await page.getByRole('button', { name: ar('pos.newTransaction') }).click();
+
+    // 200 − 100 + 12 = 112; the ledger says she spent 100.
+    await sidebar.getByRole('link', { name: ar('nav.customers') }).click();
+    await page.getByRole('link', { name: new RegExp(customer) }).click();
+    await expect(page.getByTestId('points-balance')).toHaveText('112');
+    await expect(ledger.filter({ hasText: ar('customers.ledger.type.redeem') })).toContainText('100');
   });
 
   test('switching to English is saved per user; data stays as entered', async () => {

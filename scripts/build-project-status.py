@@ -147,7 +147,7 @@ ROWS = [
  ("CRM & Loyalty", "Customer on a POS sale (search / quick-add, offline)", D, D, "Yes", "P2", "", "Cart customer bar + picker; quick-add with a client id. Offline: recent customers kept on the till, quick-add off; an unknown customer is dropped at sync, the sale is kept (customerWarning). Receipt prints customer, points earned and balance."),
  ("CRM & Loyalty", "Loyalty points (earn, void / return reversal, manual adjustments)", D, D, "Yes", "P3", "", "Ledger is the source of truth; balances updated atomically (8 concurrent sales tested). Earned on the total paid incl. tax, 1 per AmountPerPoint, rounded down. Balance may go negative. Adjustments need a reason and don't count toward tiers."),
  ("CRM & Loyalty", "Tiers + Settings > Loyalty", D, D, "Yes", "P3", "", "Bronze / Silver / Gold / Platinum computed from lifetime points against tenant thresholds (not stored). Settings > Loyalty: on/off (off by default), amount per point (e.g. 100 = 1 point), thresholds. Switched off: the customer still goes on a sale, but the POS picker, customer bar, success screen and receipt show no points or tier (online and offline); balances and the ledger are kept."),
- ("CRM & Loyalty", "Redeem points as payment", N, N, "", "P3", "Pricing & Promotions", "Next (part 2 of the pricing work): points as a tender with no tax effect, online only."),
+ ("CRM & Loyalty", "Redeem points as payment", D, D, "Yes", "P3", "", "Built 2026-12-16 (branch feature/points-redemption): a Points tender at the tenant's point value (Settings > Loyalty), online only, for the sale's customer; spent atomically; earns only on money; given back by voids and proportionally by returns."),
  ("CRM & Loyalty", "Segmented / targeted promotions", N, N, "", "P3", "Pricing & Promotions", ""),
 
  ("Purchasing & Suppliers", "Purchase order creation & tracking", D, D, "Yes", "P2", "", "Draft -> Ordered -> PartiallyReceived -> Received, plus Closed (short, reason required) and Cancelled. PO-12 numbers per tenant. List with status tiles, search, supplier/store filters; editor with item picker (cost pre-filled); detail page."),
@@ -305,7 +305,7 @@ PHASES = [
  ("Phase 16", "CRM & loyalty - customers, POS customer (offline too), points ledger, tiers, loyalty settings", "Delivered"),
  ("Next", "User management & granular RBAC", "Not started"),
  ("Phase 17", "Pricing - promotions, automatic + manual discounts at the POS (online and offline), shared pricing engine", "Delivered"),
- ("Next", "Redeem loyalty points as payment", "Not started"),
+ ("Phase 18", "Redeem loyalty points as payment - points tender, atomic spend, void/return give-back", "Delivered"),
  ("Next", "Offline app start (service worker)", "Not started"),
 ]
 

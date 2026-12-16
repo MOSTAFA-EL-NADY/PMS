@@ -26,6 +26,10 @@ public class SalesReturn : AuditableEntity, ITenantScoped
     /// <summary>How the money went back. Recorded only — there is no payment gateway to refund through yet.</summary>
     public PaymentMethod RefundMethod { get; set; }
     public decimal RefundTotal { get; set; }
+    /// <summary>Points given back to the customer because part of the sale was paid in points.</summary>
+    public int PointsRefunded { get; set; }
+    /// <summary>What <see cref="PointsRefunded"/> are worth; the money handed back is <c>RefundTotal − PointsRefundValue</c>.</summary>
+    public decimal PointsRefundValue { get; set; }
 
     public SalesOrder? OriginalOrder { get; set; }
     public Store? Store { get; set; }

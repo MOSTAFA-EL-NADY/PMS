@@ -114,6 +114,8 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         b.Property(x => x.Amount).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
         b.Property(x => x.TenderedAmount).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
         b.Property(x => x.Reference).HasMaxLength(FieldLengths.PaymentReference);
+        b.Property(x => x.PointValue).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.PriceScale);
+        b.ToTable(t => t.HasCheckConstraint("CK_Payments_Points", "(\"Points\" IS NULL) = (\"PointValue\" IS NULL) AND (\"Points\" IS NULL OR \"Points\" > 0)"));
 
         b.HasOne(x => x.Order).WithMany(o => o.Payments)
             .HasForeignKey(x => new { x.TenantID, x.OrderId })
@@ -134,7 +136,12 @@ public class SalesReturnConfiguration : IEntityTypeConfiguration<SalesReturn>
         b.Property(x => x.RefundMethod).HasConversion<int>();
         b.Property(x => x.Note).HasMaxLength(FieldLengths.ReturnNote);
         b.Property(x => x.RefundTotal).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
-        b.ToTable(t => t.HasCheckConstraint("CK_Returns_RefundTotal", "\"RefundTotal\" >= 0"));
+        b.Property(x => x.PointsRefundValue).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
+        b.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_Returns_RefundTotal", "\"RefundTotal\" >= 0");
+            t.HasCheckConstraint("CK_Returns_PointsRefund", "\"PointsRefunded\" >= 0 AND \"PointsRefundValue\" >= 0 AND \"PointsRefundValue\" <= \"RefundTotal\"");
+        });
 
         // Restrict: returns are financial records, like the sales they belong to.
         b.HasOne(x => x.OriginalOrder).WithMany(o => o.Returns)

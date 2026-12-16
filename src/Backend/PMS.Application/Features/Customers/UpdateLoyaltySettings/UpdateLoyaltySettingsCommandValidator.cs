@@ -22,5 +22,15 @@ public class UpdateLoyaltySettingsCommandValidator : AbstractValidator<UpdateLoy
             .WithMessage("Tier thresholds must rise: 0 < silver < gold < platinum, within the limit.")
             .WithErrorCode(ErrorCodes.Loyalty.ThresholdsOrder)
             .WithState(_ => new Dictionary<string, object?> { ["max"] = LoyaltyLimits.MaxTierThreshold });
+        RuleFor(x => x.Request.PointValue)
+            .Must(v => v > 0 && v <= LoyaltyLimits.MaxPointValue && decimal.Round(v, DecimalPrecision.PriceScale) == v)
+            .WithMessage($"A point's value must be above 0, at most {LoyaltyLimits.MaxPointValue}, with at most {DecimalPrecision.PriceScale} decimals.")
+            .WithErrorCode(ErrorCodes.Loyalty.PointValueInvalid)
+            .WithState(_ => new Dictionary<string, object?> { ["max"] = LoyaltyLimits.MaxPointValue });
+        RuleFor(x => x.Request.MinRedeemPoints)
+            .InclusiveBetween(1, LoyaltyLimits.MaxMinRedeemPoints)
+            .WithMessage($"The fewest points per sale is between 1 and {LoyaltyLimits.MaxMinRedeemPoints}.")
+            .WithErrorCode(ErrorCodes.Loyalty.MinRedeemInvalid)
+            .WithState(_ => new Dictionary<string, object?> { ["max"] = LoyaltyLimits.MaxMinRedeemPoints });
     }
 }

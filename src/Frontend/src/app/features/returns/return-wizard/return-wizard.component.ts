@@ -7,7 +7,7 @@ import { ReturnsApi } from '../../../core/api/returns.api';
 import { FIELD_LENGTHS } from '../../../core/config/app-constants';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { Store } from '../../../core/models/inventory.models';
-import { PaymentMethodCode, SalesOrder, SalesOrderLine } from '../../../core/models/pos.models';
+import { MONEY_METHODS, PaymentMethodCode, SalesOrder, SalesOrderLine } from '../../../core/models/pos.models';
 import {
   RESTOCKABLE_CONDITIONS, RETURN_CONDITIONS, RETURN_REASONS, ReturnConditionCode, ReturnReasonCode, SalesReturn,
 } from '../../../core/models/return.models';
@@ -28,7 +28,7 @@ interface LineChoice {
   restock: boolean;
 }
 
-const PAYMENT_METHODS: readonly PaymentMethodCode[] = ['cash', 'card', 'wallet'];
+const PAYMENT_METHODS: readonly PaymentMethodCode[] = MONEY_METHODS;
 
 /**
  * Takes items back against a sale: find the sale (by store + receipt number, or handed in from

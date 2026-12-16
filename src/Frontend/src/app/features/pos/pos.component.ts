@@ -14,7 +14,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ErrorMessageService } from '../../core/i18n/error-message.service';
 import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import { Store } from '../../core/models/inventory.models';
-import { CheckoutPaymentRequest, CheckoutRequest, PaymentMethodCode, PosItem, SalesOrder, TaxRate } from '../../core/models/pos.models';
+import { CheckoutPaymentRequest, CheckoutRequest, MONEY_METHODS, PaymentMethodCode, PosItem, SalesOrder, TaxRate } from '../../core/models/pos.models';
 import { ConnectivityService } from '../../core/offline/connectivity.service';
 import { OfflineSale, OfflineSalesService } from '../../core/offline/offline-sales.service';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
@@ -30,7 +30,7 @@ import { CartCustomer, CartLine, CartStore } from './state/cart.store';
 import { ManualDiscount } from './state/pricing-engine';
 import { DiscountDialogComponent } from './discount/discount-dialog.component';
 import { round2 } from './state/sale-math';
-import { FIELD_LENGTHS, POS_QUICK_CASH_MAX_BUTTONS, POS_QUICK_CASH_STEPS, UI_TIMINGS } from '../../core/config/app-constants';
+import { FIELD_LENGTHS, FLOAT_TOLERANCE, POS_QUICK_CASH_MAX_BUTTONS, POS_QUICK_CASH_STEPS, UI_TIMINGS } from '../../core/config/app-constants';
 
 const ALL = 'All';
 
@@ -42,7 +42,7 @@ const isNetworkError = (e: unknown) => e instanceof ApiRequestError && e.status 
   standalone: true,
   imports: [FormsModule, TranslocoDirective, ReceiptComponent, OfflineQueueDialogComponent, CustomerPickerComponent, SaleCustomerComponent, DiscountDialogComponent, MediaSrcPipe, AsyncPipe, ...LOCALE_PIPES],
   templateUrl: './pos.component.html',
-  styleUrls: ['./pos.component.scss', './pos-discounts.scss']
+  styleUrls: ['./pos.component.scss', './pos-discounts.scss', './pos-points.scss']
 })
 export class PosComponent implements OnInit, AfterViewInit {
   readonly cart = inject(CartStore);
@@ -64,7 +64,10 @@ export class PosComponent implements OnInit, AfterViewInit {
   @ViewChild('scanInput') private scanInput?: ElementRef<HTMLInputElement>;
   @ViewChild(ReceiptComponent) private receipt?: ReceiptComponent;
 
-  readonly paymentMethods: PaymentMethodCode[] = ['cash', 'card', 'wallet'];
+  /** Money tenders, plus points while the sale has a customer, the till is online and none were spent yet. */
+  get paymentMethods(): readonly PaymentMethodCode[] {
+    return this.canOfferPoints ? [...MONEY_METHODS, 'points'] : MONEY_METHODS;
+  }
   readonly fieldLengths = FIELD_LENGTHS;
 
   stores = signal<Store[]>([]);
@@ -100,6 +103,8 @@ export class PosComponent implements OnInit, AfterViewInit {
   /** Card/wallet amount for the current entry; empty means "the rest". */
   amount: number | null = null;
   reference = '';
+  /** Points the customer spends in the current entry. */
+  points: number | null = null;
   completing = signal(false);
   paymentError = signal<string | null>(null);
   lastOrder = signal<SalesOrder | null>(null);
@@ -136,8 +141,42 @@ export class PosComponent implements OnInit, AfterViewInit {
     return round2(this.cart.total() - this.payments().reduce((sum, p) => sum + p.amount, 0));
   }
 
+  /** Points can be offered as a tender now (spent online only, once per sale, by the sale's customer). */
+  get canOfferPoints(): boolean {
+    return !!this.cart.redemption() && !!this.cart.customer() && this.connectivity.online()
+      && !this.payments().some(p => p.method === 'points');
+  }
+
+  /** Most points the current entry can take: what the customer has, and no more than what's left to pay. */
+  get maxPoints(): number {
+    const rules = this.cart.redemption();
+    const balance = this.cart.customer()?.loyaltyPoints ?? 0;
+    if (!rules) return 0;
+    return Math.max(0, Math.min(balance, Math.floor((this.remaining + FLOAT_TOLERANCE) / rules.pointValue)));
+  }
+
+  /** Why the points typed can't be spent (translated), or null. Same rules as the server's. */
+  get pointsError(): string | null {
+    const rules = this.cart.redemption();
+    const points = this.points ?? 0;
+    if (!rules || this.method() !== 'points' || !points) return null;
+    const balance = this.cart.customer()?.loyaltyPoints ?? 0;
+    if (!Number.isInteger(points) || points < 0) return this.transloco.translate('errors.PAYMENT.POINTS_INVALID');
+    if (points < rules.minPoints) return this.transloco.translate('errors.LOYALTY.BELOW_MIN_REDEEM', { min: rules.minPoints });
+    if (points > balance) return this.transloco.translate('errors.LOYALTY.INSUFFICIENT_POINTS', { balance, points });
+    if (points > this.maxPoints) return this.transloco.translate('pos.points.tooMany', { max: this.maxPoints });
+    return null;
+  }
+
+  /** What the points typed pay for. */
+  get pointsAmount(): number {
+    const rules = this.cart.redemption();
+    return rules && this.points ? round2(this.points * rules.pointValue) : 0;
+  }
+
   /** What the current entry applies to the sale (never more than what's left). */
   get entryAmount(): number {
+    if (this.method() === 'points') return this.pointsError ? 0 : this.pointsAmount;
     const offered = this.method() === 'cash' ? this.tendered ?? 0 : this.amount ?? this.remaining;
     return round2(Math.max(0, Math.min(offered, this.remaining)));
   }
@@ -164,7 +203,12 @@ export class PosComponent implements OnInit, AfterViewInit {
     });
     // Loyalty on or off decides whether the customer bar, picker and receipt show points.
     this.loyaltySettingsApi.get().subscribe({
-      next: rules => { this.cart.setLoyaltyEnabled(rules.isEnabled); void this.offlineCatalog.saveMeta({ loyaltyEnabled: rules.isEnabled }); },
+      next: rules => {
+        this.cart.setLoyaltyEnabled(rules.isEnabled);
+        this.cart.setRedemption(rules.isEnabled && rules.redemptionEnabled
+          ? { pointValue: rules.pointValue, minPoints: rules.minRedeemPoints } : null);
+        void this.offlineCatalog.saveMeta({ loyaltyEnabled: rules.isEnabled });
+      },
       error: () => this.offlineCatalog.meta().then(meta => this.cart.setLoyaltyEnabled(meta?.loyaltyEnabled ?? false)),
     });
     this.categoriesApi.list().subscribe({
@@ -362,6 +406,12 @@ export class PosComponent implements OnInit, AfterViewInit {
       payments: remaining > 0 ? [...this.payments(), this.entryPayment(remaining)] : this.payments(),
     };
 
+    // Points are spent online only: the balance can't be checked offline.
+    const spendsPoints = request.payments.some(p => p.method === 'points');
+    if (spendsPoints && !this.connectivity.online()) {
+      this.paymentError.set(this.transloco.translate('errors.PAYMENT.POINTS_OFFLINE'));
+      return;
+    }
     this.completing.set(true);
     this.paymentError.set(null);
     if (!this.connectivity.online()) { void this.completeOffline(request); return; }
@@ -382,7 +432,7 @@ export class PosComponent implements OnInit, AfterViewInit {
       error: e => {
         // The connection dropped mid-sale: keep it on the device under the same id. If the server
         // did record it after all, the sync answers "duplicate" and nothing is sold twice.
-        if (isNetworkError(e)) { void this.completeOffline(request); return; }
+        if (isNetworkError(e) && !spendsPoints) { void this.completeOffline(request); return; }
         this.completing.set(false);
         this.paymentError.set(this.errors.message(e));
       },
@@ -448,6 +498,7 @@ export class PosComponent implements OnInit, AfterViewInit {
   /** The current entry as a payment of `amount`. Cash keeps what was handed over, for the change. */
   private entryPayment(amount: number): CheckoutPaymentRequest {
     const method = this.method();
+    if (method === 'points') return { method, amount: this.pointsAmount, points: this.points ?? 0 };
     return method === 'cash'
       ? { method, amount, tenderedAmount: Math.max(amount, this.tendered ?? amount) }
       : { method, amount, reference: this.reference.trim() || undefined };
@@ -458,6 +509,7 @@ export class PosComponent implements OnInit, AfterViewInit {
     this.tendered = null;
     this.amount = null;
     this.reference = '';
+    this.points = null;
   }
 
   private markAdded(variantId: string): void {

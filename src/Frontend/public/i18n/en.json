@@ -149,7 +149,11 @@
       "INVALID_METHOD": "Unknown payment method \"{{ method }}\".",
       "AMOUNT_MISMATCH": "Payments ({{ paid }}) must equal the total ({{ expected }}).",
       "TENDER_TOO_LOW": "Cash received ({{ tendered }}) is less than the amount due ({{ amount }}).",
-      "TENDER_NOT_CASH": "Only cash payments can have an amount tendered."
+      "TENDER_NOT_CASH": "Only cash payments can have an amount tendered.",
+      "POINTS_OFFLINE": "Points can't be spent offline. Take another payment, or wait for the connection.",
+      "POINTS_NEED_CUSTOMER": "Choose the sale's customer to pay with their points.",
+      "POINTS_INVALID": "Points are spent as a whole number above zero, once per sale.",
+      "POINTS_NOT_REFUND_METHOD": "Refund money as cash, card or wallet; spent points go back by themselves."
     },
     "SUPPLIER": {
       "NOT_FOUND": "Supplier not found.",
@@ -201,7 +205,12 @@
     "LOYALTY": {
       "ADJUSTMENT_ZERO": "Enter a whole number of points other than zero.",
       "AMOUNT_PER_POINT_INVALID": "The amount per point must be more than 0 and at most {{ max }}, with up to 2 decimals.",
-      "THRESHOLDS_ORDER": "Tier thresholds must be whole numbers with Silver < Gold < Platinum, all above 0 and at most {{ max }}."
+      "THRESHOLDS_ORDER": "Tier thresholds must be whole numbers with Silver < Gold < Platinum, all above 0 and at most {{ max }}.",
+      "POINT_VALUE_INVALID": "A point's value must be above 0 and at most {{ max }}, with up to 4 decimals.",
+      "MIN_REDEEM_INVALID": "The fewest points per sale must be between 1 and {{ max }}.",
+      "REDEMPTION_DISABLED": "Paying with points is switched off (Settings → Loyalty).",
+      "BELOW_MIN_REDEEM": "At least {{ min }} points must be spent at once.",
+      "INSUFFICIENT_POINTS": "The customer has {{ balance }} points, not {{ points }}."
     },
     "PROMOTION": {
       "NOT_FOUND": "This promotion no longer exists.",
@@ -554,7 +563,8 @@
     "payment": {
       "cash": "Cash",
       "card": "Card",
-      "wallet": "Wallet"
+      "wallet": "Wallet",
+      "points": "Points"
     },
     "history": {
       "title": "Sales History",
@@ -845,7 +855,9 @@
         "earn": "Earned",
         "returnReversal": "Return",
         "voidReversal": "Void",
-        "adjustment": "Adjustment"
+        "adjustment": "Adjustment",
+        "redeem": "Spent",
+        "redeemReversal": "Points back"
       }
     },
     "adjust": {
@@ -1165,9 +1177,12 @@
       "doneTitle": "Return R-{{ number }} recorded",
       "doneRefund": "Refund method: {{ method }}",
       "done": "Done",
-      "discountedSale": "This sale had discounts: refunds are what the customer actually paid."
+      "discountedSale": "This sale had discounts: refunds are what the customer actually paid.",
+      "donePoints": "{{ points }} points ({{ amount }}) went back to the customer; {{ money }} in money."
     },
-    "pointsReversed": "Points taken back"
+    "pointsReversed": "Points taken back",
+    "pointsRefunded": "Points back ({{ points }})",
+    "moneyRefunded": "Money refunded"
   },
   "users": {
     "title": "Users & Roles",
@@ -1221,7 +1236,12 @@
       "amountHint": "1 point for every {{ amount }} paid, tax included, rounded down.",
       "threshold": "{{ tier }} from (lifetime points)",
       "tiersHint": "Customers below the Silver threshold are Bronze. Tiers follow points earned by sales; manual adjustments don't count.",
-      "saved": "Loyalty settings saved."
+      "saved": "Loyalty settings saved.",
+      "redemption": "Customers can pay with points",
+      "redemptionHint": "At the till, online only, for the sale's customer. Points paid don't change the tax or the tier, and earn nothing.",
+      "pointValue": "Value of one point",
+      "pointValueHint": "{{ points }} points pay {{ amount }}.",
+      "minRedeemPoints": "Fewest points per sale"
     }
   },
   "pos": {
@@ -1336,6 +1356,15 @@
       "editOrder": "Change the discount on the sale",
       "total": "Discounts",
       "wasPrice": "Was {{ amount }}"
+    },
+    "points": {
+      "balance": "{{ customer }} has {{ points }} points.",
+      "spend": "Points to spend",
+      "useMax": "Use {{ points }}",
+      "worth": "They pay",
+      "rules": "1 point = {{ value }} · at least {{ min }} points",
+      "tooMany": "That is more than is left to pay: at most {{ max }} points.",
+      "count": "{{ points }} pts"
     }
   },
   "expenses": {

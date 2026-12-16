@@ -73,8 +73,12 @@ public class LoyaltySettingsConfiguration : IEntityTypeConfiguration<LoyaltySett
         b.ToTable("LoyaltySettings");
         b.HasKey(x => x.Id);
         b.Property(x => x.AmountPerPoint).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
+        b.Property(x => x.PointValue).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.PriceScale)
+            .HasDefaultValue(LoyaltySettings.DefaultPointValue);
+        b.Property(x => x.MinRedeemPoints).HasDefaultValue(LoyaltySettings.DefaultMinRedeemPoints);
         b.ToTable(t =>
         {
+            t.HasCheckConstraint("CK_LoyaltySettings_Redemption", "\"PointValue\" > 0 AND \"MinRedeemPoints\" > 0");
             t.HasCheckConstraint("CK_LoyaltySettings_AmountPerPoint", "\"AmountPerPoint\" > 0");
             t.HasCheckConstraint("CK_LoyaltySettings_Thresholds",
                 "\"SilverThreshold\" > 0 AND \"SilverThreshold\" < \"GoldThreshold\" AND \"GoldThreshold\" < \"PlatinumThreshold\"");

@@ -16,4 +16,11 @@ public interface ILoyaltyLedger
     /// Throws <c>CUSTOMER.NOT_FOUND</c> when the customer is not the current tenant's.
     /// </summary>
     Task PostAsync(LoyaltyTransaction entry, CancellationToken ct = default);
+
+    /// <summary>
+    /// Spends points (<paramref name="entry"/> carries them negative) only if the customer still has
+    /// them — checked in the same atomic UPDATE, so two tills can never spend the same points.
+    /// Throws <c>LOYALTY.INSUFFICIENT_POINTS</c> (balance, points) or <c>CUSTOMER.NOT_FOUND</c>.
+    /// </summary>
+    Task SpendAsync(LoyaltyTransaction entry, CancellationToken ct = default);
 }

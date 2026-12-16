@@ -56,8 +56,11 @@ public class GetSalesSummaryQueryHandler : IRequestHandler<GetSalesSummaryQuery,
             .ToDictionaryAsync(x => x.Method, x => x.Amount, ct);
         var refunded = await _returns.Query().Returned(from, to, storeId)
             .GroupBy(r => r.RefundMethod)
-            .Select(g => new { Method = g.Key, Amount = g.Sum(r => r.RefundTotal) })
+            .Select(g => new { Method = g.Key, Amount = g.Sum(r => r.RefundTotal - r.PointsRefundValue) })
             .ToDictionaryAsync(x => x.Method, x => x.Amount, ct);
+        // What was paid in points went back as points.
+        refunded[PaymentMethod.Points] = refunded.GetValueOrDefault(PaymentMethod.Points)
+            + await _returns.Query().Returned(from, to, storeId).SumAsync(r => r.PointsRefundValue, ct);
 
         return Enum.GetValues<PaymentMethod>().Select(method =>
         {

@@ -36,6 +36,7 @@ status: done
 - `SalesOrderDto` gained `returnableUntil`, `refundedTotal`; its lines gained `id` and `returnedQuantity`. Sales history filters by `Returned` / `PartiallyReturned`.
 
 - **Loyalty** (2026-12-16): a return on a sale with a customer takes back that share of the points it earned, in the same transaction (cumulative and proportional to what is left of the sale) — `ReturnDto.pointsReversed`, shown on the return detail and slip. See [[CRM & Loyalty]].
+- **Sales paid partly in points** (2026-12-16): the return gives the same share of the spent points back to the customer (`pointsRefunded`, worth `pointsRefundValue`); only `refundTotal − pointsRefundValue` is handed back in money. `points` is never a refund method (`PAYMENT.POINTS_NOT_REFUND_METHOD`).
 
 ## Frontend
 - `core/api/returns.api.ts`, `core/models/return.models.ts`.

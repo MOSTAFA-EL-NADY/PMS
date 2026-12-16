@@ -33,7 +33,7 @@ public class CheckoutLineRequest
 
 public class CheckoutPaymentRequest
 {
-    /// <summary>Payment method code: <c>cash</c>, <c>card</c> or <c>wallet</c>.</summary>
+    /// <summary>Payment method code: <c>cash</c>, <c>card</c>, <c>wallet</c> or <c>points</c> (online, with a customer).</summary>
     public string Method { get; set; } = string.Empty;
     /// <summary>Amount applied to the order.</summary>
     public decimal Amount { get; set; }
@@ -41,6 +41,8 @@ public class CheckoutPaymentRequest
     public decimal? TenderedAmount { get; set; }
     /// <summary>Terminal / gateway reference (card and wallet only).</summary>
     public string? Reference { get; set; }
+    /// <summary>Points spent (points only); Amount must be what they are worth.</summary>
+    public int? Points { get; set; }
 }
 
 // ---- Order (checkout result, receipt) ----
@@ -114,6 +116,8 @@ public class PaymentDto
     public decimal Change { get; set; }
     public string? Reference { get; set; }
     public DateTime PaidAt { get; set; }
+    /// <summary>Points spent (points tender only).</summary>
+    public int? Points { get; set; }
 }
 
 // ---- Sales history ----

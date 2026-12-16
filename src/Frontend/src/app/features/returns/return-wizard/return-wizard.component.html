@@ -157,6 +157,9 @@
               <div class="done-title">{{ t('returns.wizard.doneTitle', { number: r.number }) }}</div>
               <div class="done-amount">{{ r.refundTotal | money }}</div>
               <div class="td-muted">{{ t('returns.wizard.doneRefund', { method: t('sales.payment.' + r.refundMethod) }) }}</div>
+              @if (r.pointsRefunded > 0) {
+                <div class="td-muted" data-testid="done-points-back">{{ t('returns.wizard.donePoints', { points: (r.pointsRefunded | appNumber), amount: (r.pointsRefundValue | money), money: ((r.refundTotal - r.pointsRefundValue) | money) }) }}</div>
+              }
             </div>
             <app-return-slip [salesReturn]="r" />
           }

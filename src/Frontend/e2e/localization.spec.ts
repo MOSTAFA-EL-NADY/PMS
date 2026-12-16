@@ -381,7 +381,8 @@ for (const lang of LANGS) {
       await page.goto('/settings');
       await settle(page);
       await page.locator('.settings-nav-item', { hasText: tr(lang, 'settings.sections.loyalty') }).click();
-      await page.locator('app-loyalty-settings input[type=checkbox]').check();
+      await page.locator('app-loyalty-settings input[name=isEnabled]').check();
+      await page.locator('app-loyalty-settings input[name=redemptionEnabled]').check();
       await page.locator('app-loyalty-settings').getByRole('button', { name: tr(lang, 'common.save'), exact: true }).click();
       await expect(page.getByText(tr(lang, 'settings.loyalty.saved'))).toBeVisible();
       findings['/settings › loyalty saved'] = await scan();
@@ -408,6 +409,12 @@ for (const lang of LANGS) {
       await page.locator('.product-tile:not(.out)').first().click();
       findings['/pos › sale with customer'] = await scan({ data: [customerName] });
       await page.locator('.pay-btn').click();
+      // The points tender, with a client-side error (fewer than the minimum).
+      await page.getByRole('radio', { name: tr(lang, 'sales.payment.points') }).click();
+      await page.locator('#points-to-spend').fill('1');
+      await expect(page.locator('.points-entry .error-msg')).toBeVisible();
+      findings['/pos › pay with points'] = await scan({ data: [customerName] });
+      await page.getByRole('radio', { name: tr(lang, 'sales.payment.cash') }).click();
       await page.getByRole('button', { name: tr(lang, 'pos.exact') }).click();
       await page.getByRole('button', { name: tr(lang, 'pos.completeSale') }).click();
       await expect(page.locator('.success-points')).toBeVisible();

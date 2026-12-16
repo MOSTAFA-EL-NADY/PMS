@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Features.SalesAndPos.Common;
 using PMS.Domain.Entities;
+using PMS.Domain.Enums;
 using PMS.SharedKernel.Dtos;
 
 namespace PMS.Application.Features.Returns.Common;
@@ -29,7 +30,9 @@ internal static class ReturnProjection
                 r.Note,
                 r.RefundMethod,
                 r.RefundTotal,
-                PointsReversed = -r.LoyaltyTransactions.Sum(t => t.Points),
+                PointsReversed = -r.LoyaltyTransactions.Where(t => t.Type == LoyaltyTransactionType.ReturnReversal).Sum(t => t.Points),
+                r.PointsRefunded,
+                r.PointsRefundValue,
                 Lines = r.Lines.OrderBy(l => l.ProductName).ThenBy(l => l.Sku).Select(l => new
                 {
                     l.OriginalLineId, l.VariantId, l.ProductName, l.Sku, l.Quantity, l.RefundAmount, l.Condition, l.Restock
@@ -56,6 +59,8 @@ internal static class ReturnProjection
             RefundMethod = PaymentMethodCodes.ToCode(row.RefundMethod),
             RefundTotal = row.RefundTotal,
             PointsReversed = row.PointsReversed,
+            PointsRefunded = row.PointsRefunded,
+            PointsRefundValue = row.PointsRefundValue,
             Lines = row.Lines.Select(l => new ReturnLineDto
             {
                 OrderLineId = l.OriginalLineId,

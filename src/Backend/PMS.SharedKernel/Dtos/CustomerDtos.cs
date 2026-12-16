@@ -1,3 +1,5 @@
+using PMS.SharedKernel.Common;
+
 namespace PMS.SharedKernel.Dtos;
 
 // ---- Customers ----
@@ -103,4 +105,10 @@ public class LoyaltySettingsDto
     public int SilverThreshold { get; set; }
     public int GoldThreshold { get; set; }
     public int PlatinumThreshold { get; set; }
+    /// <summary>Whether customers may pay with points (with <see cref="IsEnabled"/>).</summary>
+    public bool RedemptionEnabled { get; set; }
+    /// <summary>Money one point pays for.</summary>
+    public decimal PointValue { get; set; } = LoyaltyDefaults.PointValue;
+    /// <summary>Fewest points per sale.</summary>
+    public int MinRedeemPoints { get; set; } = LoyaltyDefaults.MinRedeemPoints;
 }

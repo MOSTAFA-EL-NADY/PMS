@@ -33,6 +33,9 @@ public class UpdateLoyaltySettingsCommandHandler : IRequestHandler<UpdateLoyalty
         settings.SilverThreshold = r.SilverThreshold;
         settings.GoldThreshold = r.GoldThreshold;
         settings.PlatinumThreshold = r.PlatinumThreshold;
+        settings.RedemptionEnabled = r.RedemptionEnabled;
+        settings.PointValue = r.PointValue;
+        settings.MinRedeemPoints = r.MinRedeemPoints;
         await _uow.SaveChangesAsync(ct);
         return settings.ToDto();
     }

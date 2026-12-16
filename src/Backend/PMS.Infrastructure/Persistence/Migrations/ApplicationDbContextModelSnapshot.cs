@@ -390,8 +390,22 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsEnabled")
                         .HasColumnType("boolean");
 
+                    b.Property<int>("MinRedeemPoints")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(100);
+
                     b.Property<int>("PlatinumThreshold")
                         .HasColumnType("integer");
+
+                    b.Property<decimal>("PointValue")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasDefaultValue(0.10m);
+
+                    b.Property<bool>("RedemptionEnabled")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("SilverThreshold")
                         .HasColumnType("integer");
@@ -410,6 +424,8 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.ToTable("LoyaltySettings", null, t =>
                         {
                             t.HasCheckConstraint("CK_LoyaltySettings_AmountPerPoint", "\"AmountPerPoint\" > 0");
+
+                            t.HasCheckConstraint("CK_LoyaltySettings_Redemption", "\"PointValue\" > 0 AND \"MinRedeemPoints\" > 0");
 
                             t.HasCheckConstraint("CK_LoyaltySettings_Thresholds", "\"SilverThreshold\" > 0 AND \"SilverThreshold\" < \"GoldThreshold\" AND \"GoldThreshold\" < \"PlatinumThreshold\"");
                         });
@@ -491,6 +507,13 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("PaidAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<decimal?>("PointValue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<int?>("Points")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Reference")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
@@ -509,7 +532,10 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantID", "OrderId");
 
-                    b.ToTable("Payments", (string)null);
+                    b.ToTable("Payments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Payments_Points", "(\"Points\" IS NULL) = (\"PointValue\" IS NULL) AND (\"Points\" IS NULL OR \"Points\" > 0)");
+                        });
                 });
 
             modelBuilder.Entity("PMS.Domain.Entities.Product", b =>
@@ -1363,6 +1389,13 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("OriginalOrderId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal>("PointsRefundValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("PointsRefunded")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Reason")
                         .HasColumnType("integer");
 
@@ -1405,6 +1438,8 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Returns", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Returns_PointsRefund", "\"PointsRefunded\" >= 0 AND \"PointsRefundValue\" >= 0 AND \"PointsRefundValue\" <= \"RefundTotal\"");
+
                             t.HasCheckConstraint("CK_Returns_RefundTotal", "\"RefundTotal\" >= 0");
                         });
                 });

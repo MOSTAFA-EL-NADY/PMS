@@ -37,4 +37,28 @@ public class LoyaltyLedger : ILoyaltyLedger
         // Added explicitly: its id may already be set (idempotent adjustments).
         await _db.LoyaltyTransactions.AddAsync(entry, ct);
     }
+
+    public async Task SpendAsync(LoyaltyTransaction entry, CancellationToken ct = default)
+    {
+        var tenantId = _db.CurrentTenantId;
+        var points = -entry.Points;
+        var now = DateTime.UtcNow;
+
+        // The balance check and the deduction are one statement: no read-then-write race.
+        var updated = await _db.Database.ExecuteSqlAsync($"""
+            UPDATE "Customers"
+            SET "LoyaltyPoints" = "LoyaltyPoints" - {points},
+                "UpdatedAt" = {now}
+            WHERE "TenantID" = {tenantId} AND "Id" = {entry.CustomerId} AND "LoyaltyPoints" >= {points}
+            """, ct);
+        if (updated != 1)
+        {
+            var balance = await _db.Customers.Where(c => c.Id == entry.CustomerId).Select(c => (int?)c.LoyaltyPoints).FirstOrDefaultAsync(ct)
+                ?? throw new NotFoundException(ErrorCodes.Customer.NotFound, "Customer not found.");
+            throw new BusinessRuleException(ErrorCodes.Loyalty.InsufficientPoints,
+                $"The customer has {balance} points, not {points}.", ("balance", balance), ("points", points));
+        }
+
+        await _db.LoyaltyTransactions.AddAsync(entry, ct);
+    }
 }
