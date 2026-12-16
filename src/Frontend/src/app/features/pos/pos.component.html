@@ -2,6 +2,8 @@
 <div class="pos">
   <!-- ============ Catalog ============ -->
   <section class="catalog" [attr.aria-label]="t('nav.products')">
+    <!-- While the sale drawer is open (narrow screens) the catalog behind it is inert; the notice is not. -->
+    <div class="catalog-part" [attr.inert]="saleOpen() ? '' : null">
     <div class="catalog-head">
       <div class="scan">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7V5a2 2 0 012-2h2"/><path d="M17 3h2a2 2 0 012 2v2"/><path d="M21 17v2a2 2 0 01-2 2h-2"/><path d="M7 21H5a2 2 0 01-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
@@ -36,12 +38,14 @@
     @if (!connectivity.online()) {
       <div class="offline-banner" role="status">{{ t('pos.offline.banner') }}</div>
     }
+    </div>
 
     @if (notice()) {
       <div class="pos-notice" role="alert">{{ notice() }}</div>
     }
 
-    <div class="categories" role="toolbar" [attr.aria-label]="t('fields.category')">
+    <div class="catalog-part" [attr.inert]="saleOpen() ? '' : null">
+    <div class="categories" role="group" [attr.aria-label]="t('fields.category')">
       @for (cat of categories(); track cat) {
         <button type="button" class="cat-pill" [class.active]="activeCategory()===cat" [attr.aria-pressed]="activeCategory()===cat"
                 (click)="setCategory(cat)">{{ cat === 'All' ? t('common.all') : cat }}</button>
@@ -53,7 +57,7 @@
     } @else if (itemsError()) {
       <div class="grid-state error">{{ itemsError() }}</div>
     } @else if (!items().length && !loadingItems()) {
-      <div class="grid-state">{{ t('pos.noItems') }}</div>
+      <div class="grid-state">{{ t(hasFilter ? 'pos.noItems' : 'pos.noProducts') }}</div>
     }
 
     <div class="product-grid" [class.loading]="loadingItems()">
@@ -76,15 +80,16 @@
         </button>
       }
     </div>
+    </div>
   </section>
 
   <!-- ============ Current sale ============ -->
-  @if (saleOpen()) { <div class="scrim" (click)="saleOpen.set(false)" aria-hidden="true"></div> }
+  @if (saleOpen()) { <div class="scrim" (click)="closeSale()" aria-hidden="true"></div> }
   <aside class="cart-panel" [class.open]="saleOpen()" [attr.aria-label]="t('pos.currentSale')">
     <div class="cart-header">
       <span class="cart-title">{{ t('pos.currentSale') }}</span>
       <span class="cart-count">{{ t('pos.itemsInSale', { count: (cart.itemCount() | appNumber) }) }}</span>
-      <button type="button" class="sale-close" (click)="saleOpen.set(false)" [attr.aria-label]="t('common.close')">
+      <button type="button" class="sale-close" (click)="closeSale()" [attr.aria-label]="t('common.close')">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
@@ -102,9 +107,12 @@
         @let priced = cart.priced()[i];
         @let own = ownDiscount(priced.entries);
         <div class="cart-item" [class.just-added]="justAdded() === item.variantId" [class.discounted]="own > 0">
-          <span class="cart-item-name">{{ item.name }}</span>
+          <span class="cart-item-name" [title]="item.name">{{ item.name }}</span>
           <span class="cart-item-price">
-            @if (own > 0) { <s class="was-price" [attr.aria-label]="t('pos.discount.wasPrice', { amount: (priced.gross | money) })">{{ priced.gross | money }}</s> }
+            @if (own > 0) {
+              <span class="visually-hidden">{{ t('pos.discount.wasPrice', { amount: (priced.gross | money) }) }}</span>
+              <s class="was-price" aria-hidden="true">{{ priced.gross | money }}</s>
+            }
             {{ (priced.gross - own) | money }}
           </span>
           <span class="cart-item-sku">{{ item.sku }}@if (attributeText(item.attributeValues)) { / {{ attributeText(item.attributeValues) }} }</span>
@@ -168,37 +176,38 @@
   </aside>
 
   <!-- Narrow screens: the sale is a drawer; this bar keeps it in reach. -->
-  <div class="sale-bar">
-    <button type="button" class="sale-bar-summary" (click)="saleOpen.set(true)" [attr.aria-label]="t('pos.viewSale')">
+  <div class="sale-bar" [attr.inert]="saleOpen() ? '' : null">
+    <button type="button" class="sale-bar-summary" (click)="openSale()" [attr.aria-label]="t('pos.viewSale')">
       <span>{{ t('pos.itemsInSale', { count: (cart.itemCount() | appNumber) }) }}</span>
       <strong>{{ cart.total() | money }}</strong>
     </button>
-    <button type="button" class="sale-bar-pay" (click)="openPayment()" [disabled]="cart.isEmpty()">{{ t('pos.payment') }}</button>
+    <button type="button" class="sale-bar-pay" (click)="openPayment()" [disabled]="cart.isEmpty() || !!cart.pricingError()">{{ t('pos.payment') }}</button>
   </div>
 </div>
 
 <!-- ============ Payment ============ -->
 @if (showPayment()) {
   <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&!completing()&&!lastOrder() ? closePayment() : null">
-    <div class="modal-panel" style="max-width:600px" role="dialog" aria-modal="true" [attr.aria-label]="t('pos.payment')">
+    <!-- Escape is handled by onKeydown (it must not close while a sale is completing). -->
+    <div class="modal-panel payment-panel" appDialog [attr.aria-label]="t('pos.payment')">
       @if (!lastOrder()) {
         <div class="modal-header">
           <div>
             <div class="modal-title">{{ t('pos.payment') }}</div>
-            <div style="font-size:13px;color:var(--text-muted)">{{ t('pos.totalDue') }}</div>
-            <div style="font-size:28px;font-weight:700;font-variant-numeric:tabular-nums">{{ cart.total() | money }}</div>
+            <div class="due-label">{{ t('pos.totalDue') }}</div>
+            <div class="due-amount">{{ cart.total() | money }}</div>
             @if (payments().length) {
               <div class="remaining-due">{{ t('pos.split.remaining') }} <strong>{{ remaining | money }}</strong></div>
             }
           </div>
-          <button class="modal-close" (click)="closePayment()" [disabled]="completing()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          <button type="button" class="modal-close" (click)="closePayment()" [disabled]="completing()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </div>
         <div class="modal-body">
           @if (payments().length) {
             <ul class="applied-payments" [attr.aria-label]="t('pos.split.applied')">
               @for (p of payments(); track $index) {
                 <li class="applied-payment">
-                  <span>{{ t('sales.payment.' + p.method) }}@if (p.reference) { <span class="applied-ref" dir="ltr">{{ p.reference }}</span> }@if (p.points) { <span class="applied-ref">{{ t('pos.points.count', { points: (p.points | appNumber) }) }}</span> }</span>
+                  <span>{{ t('sales.payment.' + p.method) }}@if (p.reference) { <span class="applied-ref"><bdi dir="ltr">{{ p.reference }}</bdi></span> }@if (p.points) { <span class="applied-ref">{{ t('pos.points.count', { points: (p.points | appNumber) }) }}</span> }</span>
                   <strong>{{ p.amount | money }}</strong>
                   <button type="button" class="applied-remove" (click)="removePayment($index)" [disabled]="completing()"
                           [attr.aria-label]="t('pos.split.remove', { method: t('sales.payment.' + p.method), amount: (p.amount | money) })">
@@ -209,8 +218,9 @@
             </ul>
           }
           <div class="payment-methods" role="radiogroup" [attr.aria-label]="t('sales.paymentMethod')">
-            @for (m of paymentMethods; track m) {
-              <button type="button" class="pm-btn" role="radio" [attr.aria-checked]="method()===m" [class.selected]="method()===m" (click)="selectMethod(m)">
+            @for (m of paymentMethods; track m; let i = $index) {
+              <button type="button" class="pm-btn" role="radio" [attr.aria-checked]="method()===m" [class.selected]="method()===m"
+                      [attr.tabindex]="method()===m ? 0 : -1" (click)="selectMethod(m)" (keydown)="onMethodKey($event, i)">
                 {{ t('sales.payment.' + m) }}
               </button>
             }
@@ -218,9 +228,9 @@
           @if (method()==='cash') {
             <div class="cash-flow">
               <label class="cash-label" for="cash-tendered">{{ t('pos.amountTendered') }}</label>
-              <div class="cash-input-wrap">
+              <div class="cash-input-wrap" dir="ltr">
                 <span class="currency-sign">{{ currencySymbol }}</span>
-                <input id="cash-tendered" type="number" class="cash-input" [(ngModel)]="tendered" min="0" step="0.01" placeholder="0.00" dir="ltr">
+                <input id="cash-tendered" type="number" class="cash-input" [(ngModel)]="tendered" min="0" step="0.01" placeholder="0.00">
               </div>
               <div class="quick-amounts">
                 @for (amt of quickAmounts(); track amt) {
@@ -237,9 +247,9 @@
             <div class="points-entry">
               <div class="points-balance">{{ t('pos.points.balance', { customer: cart.customer()?.name, points: ((cart.customer()?.loyaltyPoints ?? 0) | appNumber) }) }}</div>
               <label class="form-label" for="points-to-spend">{{ t('pos.points.spend') }}</label>
-              <div class="cash-input-wrap">
-                <input id="points-to-spend" type="number" class="cash-input" [(ngModel)]="points" min="0" step="1" [max]="maxPoints"
-                       [placeholder]="(maxPoints | appNumber)" dir="ltr" autocomplete="off">
+              <div class="cash-input-wrap" dir="ltr">
+                <input id="points-to-spend" type="number" class="cash-input no-sign" [(ngModel)]="points" min="0" step="1" [max]="maxPoints"
+                       [placeholder]="(maxPoints | appNumber)" autocomplete="off">
               </div>
               <div class="quick-amounts">
                 <button type="button" class="quick-amt" (click)="points=maxPoints" [disabled]="!maxPoints">{{ t('pos.points.useMax', { points: (maxPoints | appNumber) }) }}</button>
@@ -249,15 +259,15 @@
                 <span class="change-value" data-testid="points-worth">{{ pointsAmount | money }}</span>
               </div>
               <div class="td-muted points-rules">{{ t('pos.points.rules', { value: (cart.redemption()!.pointValue | money), min: (cart.redemption()!.minPoints | appNumber) }) }}</div>
-              @if (pointsError) { <div class="error-msg" role="alert" style="color:var(--color-error)">{{ pointsError }}</div> }
+              @if (pointsError) { <div class="error-msg" role="alert">{{ pointsError }}</div> }
             </div>
           } @else {
             <div class="form-group">
               <label class="form-label" for="payment-amount">{{ t('pos.split.amount') }}</label>
-              <div class="cash-input-wrap">
+              <div class="cash-input-wrap" dir="ltr">
                 <span class="currency-sign">{{ currencySymbol }}</span>
                 <input id="payment-amount" type="number" class="cash-input" [(ngModel)]="amount" min="0" step="0.01"
-                       [placeholder]="(remaining | appNumber:2)" dir="ltr">
+                       [placeholder]="(remaining | appNumber:2)">
               </div>
             </div>
             <div class="form-group">
@@ -268,7 +278,7 @@
           @if (canAddPayment) {
             <div class="split-hint">{{ t('pos.split.hint', { rest: ((remaining - entryAmount) | money) }) }}</div>
           }
-          @if (paymentError()) { <div class="error-msg" role="alert" style="color:var(--color-error);margin-top:12px">{{ paymentError() }}</div> }
+          @if (paymentError()) { <div class="error-msg payment-error" role="alert">{{ paymentError() }}</div> }
         </div>
         <div class="modal-footer">
           <button type="button" class="modal-cancel" (click)="closePayment()" [disabled]="completing()">{{ t('common.cancel') }}</button>
@@ -287,7 +297,7 @@
           </div>
           @if (lastOrder()!.status === 'PendingSync') {
             <div class="success-title">{{ t('pos.offline.savedTitle') }}</div>
-            <div class="success-order" dir="ltr">{{ t('pos.offline.reference', { ref: lastOrder()!.number }) }}</div>
+            <div class="success-order">{{ t('pos.offline.reference', { ref: lastOrder()!.number }) }}</div>
             <div class="success-offline">{{ t('pos.offline.savedHint') }}</div>
           } @else {
             <div class="success-title">{{ t('pos.success') }}</div>

@@ -60,7 +60,29 @@ export const FIELD_LENGTHS = {
   /** Mirror `FieldLengths.PromotionName` / `DiscountReason`. */
   promotionName: 200,
   discountReason: 200,
+  /** Mirror `FieldLengths.ProductName` / `Sku` / `Barcode`. */
+  productName: 200,
+  sku: 64,
+  barcode: 64,
+  /** Mirror `FieldLengths.CategoryName` / `AttributeKey` / `AttributeLabel` / `AttributeValue`. */
+  categoryName: 100,
+  attributeKey: 50,
+  attributeLabel: 100,
+  attributeValue: 100,
+  /** Mirrors `FieldLengths.StoreName`. */
+  storeName: 200,
+  /** Mirror `FieldLengths.TransferNotes` / `AuditReason` (stock adjustment reason). */
+  transferNotes: 500,
+  auditReason: 500,
+  /** Mirrors `FieldLengths.Username`. */
+  username: 150,
 } as const;
+
+/**
+ * "No filter" value of list filters (category, status, …). Empty, so it can never collide with a
+ * real value such as a category the user named "All"; the label shown is `common.all`.
+ */
+export const ALL_FILTER = '';
 
 /** Category suggestions on the expense form (labels `expenses.suggested.*`); users may type any other. */
 export const EXPENSE_SUGGESTED_CATEGORIES = [
@@ -166,6 +188,12 @@ export const EXPORT = {
     date: 'yyyy-mm-dd',
     dateTime: 'yyyy-mm-dd hh:mm',
   },
+} as const;
+
+/** Account rules — mirror `AccountRules` (PMS.Application, Identity/RegisterTenant). */
+export const ACCOUNT_RULES = {
+  /** Mirrors `AccountRules.MinPasswordLength`. */
+  minPasswordLength: 8,
 } as const;
 
 /** Products list: total stock below this shows the "low" badge. */

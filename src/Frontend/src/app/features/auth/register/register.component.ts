@@ -7,6 +7,7 @@ import { ParticleCanvasComponent } from '../../../shared/components/particle-can
 import { AuthService } from '../../../core/auth/auth.service';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
+import { ACCOUNT_RULES } from '../../../core/config/app-constants';
 
 @Component({
   selector: 'app-register',
@@ -25,6 +26,8 @@ export class RegisterComponent {
   email = '';
   password = '';
   storeName = '';
+  showPassword = false;
+  readonly minPasswordLength = ACCOUNT_RULES.minPasswordLength;
 
   loading = signal(false);
   error = signal<string | null>(null);
@@ -36,8 +39,8 @@ export class RegisterComponent {
       this.error.set(this.transloco.translate('auth.register.missingFields'));
       return;
     }
-    if (this.password.length < 8) {
-      this.error.set(this.transloco.translate('auth.register.passwordTooShort'));
+    if (this.password.length < this.minPasswordLength) {
+      this.error.set(this.transloco.translate('auth.register.passwordTooShort', { min: this.minPasswordLength }));
       return;
     }
     this.loading.set(true);

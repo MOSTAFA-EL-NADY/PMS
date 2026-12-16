@@ -8,6 +8,7 @@ import { SuppliersApi } from '../../core/api/purchasing.api';
 import { FIELD_LENGTHS, PAGE_SIZES, UI_TIMINGS } from '../../core/config/app-constants';
 import { ErrorMessageService } from '../../core/i18n/error-message.service';
 import { SaveSupplierRequest, Supplier } from '../../core/models/purchasing.models';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 
 type StatusFilter = 'all' | 'active' | 'inactive';
@@ -26,7 +27,7 @@ interface SupplierForm {
 @Component({
   selector: 'app-suppliers',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslocoDirective, ...LOCALE_PIPES],
+  imports: [FormsModule, RouterLink, TranslocoDirective, DialogDirective, ...LOCALE_PIPES],
   templateUrl: './suppliers.component.html',
   styleUrl: './suppliers.component.scss'
 })

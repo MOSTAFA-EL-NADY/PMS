@@ -9,6 +9,7 @@ import { PAGE_SIZES, SALES_PERIOD_DAYS, UI_TIMINGS } from '../../core/config/app
 import { ErrorMessageService } from '../../core/i18n/error-message.service';
 import { Store } from '../../core/models/inventory.models';
 import { ReturnSummary, ReturnTotals, SalesReturn } from '../../core/models/return.models';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 import { ReturnSlipComponent } from './return-slip/return-slip.component';
 import { ReturnWizardComponent } from './return-wizard/return-wizard.component';
@@ -19,7 +20,7 @@ type Period = 'today' | 'week' | 'month' | 'all';
 @Component({
   selector: 'app-returns',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ReturnWizardComponent, ReturnSlipComponent, ...LOCALE_PIPES],
+  imports: [FormsModule, TranslocoDirective, ReturnWizardComponent, ReturnSlipComponent, DialogDirective, ...LOCALE_PIPES],
   templateUrl: './returns.component.html',
   styleUrl: './returns.component.scss'
 })
@@ -53,6 +54,8 @@ export class ReturnsComponent implements OnInit {
   selected = signal<SalesReturn | null>(null);
   detailLoading = signal(false);
   detailError = signal<string | null>(null);
+  /** The return the detail dialog is showing (or loading), for "Try again". */
+  private detailRow: ReturnSummary | null = null;
 
   private load$ = new Subject<number>();
 
@@ -102,6 +105,11 @@ export class ReturnsComponent implements OnInit {
     this.load$.next(page);
   }
 
+  /** The list failed to load: ask again for the same page. */
+  retry(): void {
+    this.load$.next(this.page());
+  }
+
   openWizard(): void {
     this.wizardOpen.set(true);
   }
@@ -116,6 +124,7 @@ export class ReturnsComponent implements OnInit {
   }
 
   open(row: ReturnSummary): void {
+    this.detailRow = row;
     this.selected.set(null);
     this.detailError.set(null);
     this.detailLoading.set(true);
@@ -123,6 +132,11 @@ export class ReturnsComponent implements OnInit {
       next: r => { this.selected.set(r); this.detailLoading.set(false); },
       error: e => { this.detailError.set(this.errors.message(e)); this.detailLoading.set(false); },
     });
+  }
+
+  /** The return failed to load: ask again. */
+  retryDetail(): void {
+    if (this.detailRow) this.open(this.detailRow);
   }
 
   closeDetail(): void {

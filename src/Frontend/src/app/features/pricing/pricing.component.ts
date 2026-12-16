@@ -12,8 +12,9 @@ import { PromotionFormComponent, lastDay } from './promotion-form/promotion-form
 
 type StatusFilter = 'all' | PromotionStatusCode;
 
+/** Expired is neutral (nothing to fix), switched off is a warning — the KPI borders use the same colours. */
 const STATUS_BADGE: Record<PromotionStatusCode, string> = {
-  active: 'badge-success', scheduled: 'badge-info', expired: 'badge-error', inactive: 'badge-warning',
+  active: 'badge-success', scheduled: 'badge-info', expired: 'badge-muted', inactive: 'badge-warning',
 };
 const STATUS_COLOR: Record<PromotionStatusCode, string> = {
   active: 'var(--color-success)', scheduled: 'var(--color-info)', expired: 'var(--text-muted)', inactive: 'var(--color-warning)',

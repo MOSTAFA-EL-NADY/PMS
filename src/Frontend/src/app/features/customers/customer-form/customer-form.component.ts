@@ -5,6 +5,7 @@ import { CustomersApi } from '../../../core/api/customers.api';
 import { FIELD_LENGTHS } from '../../../core/config/app-constants';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { Customer, SaveCustomerRequest } from '../../../core/models/customer.models';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { uuidv7 } from '../../../shared/utils/uuid';
 
 /**
@@ -14,7 +15,7 @@ import { uuidv7 } from '../../../shared/utils/uuid';
 @Component({
   selector: 'app-customer-form',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective],
+  imports: [FormsModule, TranslocoDirective, DialogDirective],
   templateUrl: './customer-form.component.html',
   styleUrl: './customer-form.component.scss',
 })
@@ -40,6 +41,8 @@ export class CustomerFormComponent implements OnInit {
   notes = '';
   saving = signal(false);
   error = signal<string | null>(null);
+  /** Which field the client-side error is about (marks it aria-invalid); null for server errors. */
+  errorField = signal<'name' | 'contact' | null>(null);
   private newId = uuidv7();
 
   ngOnInit(): void {
@@ -51,8 +54,14 @@ export class CustomerFormComponent implements OnInit {
   }
 
   save(): void {
-    if (!this.name.trim()) { this.error.set(this.transloco.translate('customers.form.nameRequired')); return; }
+    this.errorField.set(null);
+    if (!this.name.trim()) {
+      this.errorField.set('name');
+      this.error.set(this.transloco.translate('customers.form.nameRequired'));
+      return;
+    }
     if (!this.phone.trim() && !this.email.trim()) {
+      this.errorField.set('contact');
       this.error.set(this.transloco.translate('errors.CUSTOMER.CONTACT_REQUIRED'));
       return;
     }

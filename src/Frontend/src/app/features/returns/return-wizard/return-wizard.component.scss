@@ -68,8 +68,6 @@
   .btn-ghost { height: 32px; padding: 0 12px; }
 }
 
-.table-scroll { overflow-x: auto; }
-
 .return-lines {
   td { vertical-align: middle; }
   .form-select { min-inline-size: 120px; height: 36px; }
@@ -92,8 +90,10 @@
 .strong { font-weight: 600; }
 .small { font-size: 12px; }
 
-/* Data (names) may be in either script: let each string pick its own direction. */
-.data { unicode-bidi: plaintext; }
+/* Data (names) may be in either script: each string takes its own direction, while alignment stays
+   with the page's (plaintext makes `start` follow the string's script, so pin it per direction). */
+.data { unicode-bidi: plaintext; text-align: left; }
+:host-context([dir='rtl']) .data { text-align: right; }
 
 .wizard-total {
   display: flex;
@@ -161,7 +161,7 @@
 .done-title { font-size: 18px; font-weight: 600; }
 .done-amount { font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-.error-msg { margin-block-start: 12px; color: var(--color-error); font-size: 13px; }
+.error-msg { margin-block-start: 12px; }
 
 @media (max-width: 640px) {
   .find-fields, .refund-grid { grid-template-columns: minmax(0, 1fr); }

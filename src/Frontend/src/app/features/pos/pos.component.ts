@@ -29,10 +29,15 @@ import { SaleCustomerComponent } from './customer/sale-customer.component';
 import { CartCustomer, CartLine, CartStore } from './state/cart.store';
 import { ManualDiscount } from './state/pricing-engine';
 import { DiscountDialogComponent } from './discount/discount-dialog.component';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
+import { radioKeyStep } from './radio-keys';
 import { round2 } from './state/sale-math';
 import { FIELD_LENGTHS, FLOAT_TOLERANCE, POS_QUICK_CASH_MAX_BUTTONS, POS_QUICK_CASH_STEPS, UI_TIMINGS } from '../../core/config/app-constants';
 
 const ALL = 'All';
+
+/** Where the sale becomes a drawer — mirrors the `max-width: 1100px` breakpoint in pos.component.scss. */
+const DRAWER_QUERY = '(max-width: 1100px)';
 
 /** The request never reached the server (offline, or the API is down). */
 const isNetworkError = (e: unknown) => e instanceof ApiRequestError && e.status === 0;
@@ -40,9 +45,9 @@ const isNetworkError = (e: unknown) => e instanceof ApiRequestError && e.status 
 @Component({
   selector: 'app-pos',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ReceiptComponent, OfflineQueueDialogComponent, CustomerPickerComponent, SaleCustomerComponent, DiscountDialogComponent, MediaSrcPipe, AsyncPipe, ...LOCALE_PIPES],
+  imports: [FormsModule, TranslocoDirective, ReceiptComponent, OfflineQueueDialogComponent, CustomerPickerComponent, SaleCustomerComponent, DiscountDialogComponent, DialogDirective, MediaSrcPipe, AsyncPipe, ...LOCALE_PIPES],
   templateUrl: './pos.component.html',
-  styleUrls: ['./pos.component.scss', './pos-discounts.scss', './pos-points.scss']
+  styleUrls: ['./pos.component.scss', './pos-payment.scss', './pos-discounts.scss', './pos-points.scss', './pos-a11y.scss']
 })
 export class PosComponent implements OnInit, AfterViewInit {
   readonly cart = inject(CartStore);
@@ -60,6 +65,7 @@ export class PosComponent implements OnInit, AfterViewInit {
   readonly connectivity = inject(ConnectivityService);
   readonly offlineSales = inject(OfflineSalesService);
   private offlineCatalog = inject(PosOfflineCatalog);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   @ViewChild('scanInput') private scanInput?: ElementRef<HTMLInputElement>;
   @ViewChild(ReceiptComponent) private receipt?: ReceiptComponent;
@@ -133,9 +139,19 @@ export class PosComponent implements OnInit, AfterViewInit {
       untracked(() => this.announceSynced(synced.slice(0, synced.length - this.syncedSeen)));
       this.syncedSeen = synced.length;
     });
+    // Widening the window past the drawer breakpoint closes the drawer (else the catalog stays inert).
+    const drawer = window.matchMedia(DRAWER_QUERY);
+    const onChange = () => { if (!drawer.matches) this.saleOpen.set(false); };
+    drawer.addEventListener('change', onChange);
+    this.destroyRef.onDestroy(() => drawer.removeEventListener('change', onChange));
   }
 
   get currencySymbol(): string { return this.format.currencySymbol; }
+
+  /** A search or a category narrows the grid (else an empty grid means the store has nothing to sell). */
+  get hasFilter(): boolean {
+    return !!this.query.trim() || this.activeCategory() !== ALL;
+  }
 
   get remaining(): number {
     return round2(this.cart.total() - this.payments().reduce((sum, p) => sum + p.amount, 0));
@@ -338,15 +354,33 @@ export class PosComponent implements OnInit, AfterViewInit {
     this.focusScan();
   }
 
+  /** Narrow screens: open the sale drawer, with focus on its close button. */
+  openSale(): void {
+    this.saleOpen.set(true);
+    this.focusLater('.sale-close');
+  }
+
+  /** Close the sale drawer and give focus back to the bar that opened it. */
+  closeSale(): void {
+    if (!this.saleOpen()) return;
+    this.saleOpen.set(false);
+    this.focusLater('.sale-bar-summary');
+  }
+
+  // The payment, discount and offline-queue dialogs use appDialog for focus only; Escape for them is
+  // handled here (this listener runs before theirs), so a completing sale is never closed.
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'F4') { event.preventDefault(); if (!this.showQueue() && !this.discountTarget()) this.openPayment(); }
+    if (event.key === 'F4') {
+      event.preventDefault();
+      if (!this.showQueue() && !this.discountTarget() && !this.showCustomerPicker() && !DialogDirective.anyOpen()) this.openPayment();
+    }
     if (event.key === 'Escape') {
       if (this.showCustomerPicker()) return; // the picker (or its add form) closes itself
       if (this.discountTarget()) { this.closeDiscount(); return; }
       if (this.showQueue()) this.showQueue.set(false);
       else if (this.showPayment() && !this.completing()) this.closePayment();
-      else if (this.saleOpen()) this.saleOpen.set(false);
+      else if (this.saleOpen()) this.closeSale();
     }
   }
 
@@ -362,11 +396,23 @@ export class PosComponent implements OnInit, AfterViewInit {
     this.paymentError.set(null);
     this.lastOrder.set(null);
     this.showPayment.set(true);
+    this.focusEntry();
   }
 
   selectMethod(method: PaymentMethodCode): void {
     this.method.set(method);
     this.paymentError.set(null);
+    this.focusEntry();
+  }
+
+  /** Arrow keys move between payment methods (a radio group with one tab stop). */
+  onMethodKey(event: KeyboardEvent, index: number): void {
+    const methods = this.paymentMethods;
+    const next = radioKeyStep(event, index, methods.length);
+    if (next !== null) {
+      this.method.set(methods[next]);
+      this.paymentError.set(null);
+    }
   }
 
   /** Adds the current entry as a partial payment; the next tender pays the rest. */
@@ -374,6 +420,7 @@ export class PosComponent implements OnInit, AfterViewInit {
     if (!this.canAddPayment) return;
     this.payments.update(list => [...list, this.entryPayment(this.entryAmount)]);
     this.resetEntry();
+    this.focusEntry();
   }
 
   removePayment(index: number): void {
@@ -425,6 +472,7 @@ export class PosComponent implements OnInit, AfterViewInit {
       next: order => {
         this.completing.set(false);
         this.lastOrder.set(order);
+        this.focusLater('.new-txn-btn');
         this.offlineCatalog.recordSale(storeId, request.lines);
         this.cart.completeSale();
         this.refreshItems();
@@ -564,6 +612,7 @@ export class PosComponent implements OnInit, AfterViewInit {
     }
     this.completing.set(false);
     this.lastOrder.set(offlineOrder(sale));
+    this.focusLater('.new-txn-btn');
     this.cart.completeSale();
     this.refreshItems();
   }
@@ -639,5 +688,15 @@ export class PosComponent implements OnInit, AfterViewInit {
 
   private focusScan(): void {
     setTimeout(() => this.scanInput?.nativeElement.focus());
+  }
+
+  /** Focus the payment entry's amount field (cash tendered, card/wallet amount, or points). */
+  private focusEntry(): void {
+    this.focusLater('#cash-tendered, #payment-amount, #points-to-spend');
+  }
+
+  /** Focus an element of this screen after the next render (it may not exist yet). */
+  private focusLater(selector: string): void {
+    setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus());
   }
 }

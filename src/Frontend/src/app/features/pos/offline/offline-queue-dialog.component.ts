@@ -4,6 +4,7 @@ import { ApiError, ApiRequestError } from '../../../core/api/api.service';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { ConnectivityService } from '../../../core/offline/connectivity.service';
 import { OfflineSalesService } from '../../../core/offline/offline-sales.service';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
 import { offlineOrder } from './offline-order';
 
@@ -14,7 +15,7 @@ import { offlineOrder } from './offline-order';
 @Component({
   selector: 'app-offline-queue-dialog',
   standalone: true,
-  imports: [TranslocoDirective, ...LOCALE_PIPES],
+  imports: [TranslocoDirective, DialogDirective, ...LOCALE_PIPES],
   templateUrl: './offline-queue-dialog.component.html',
   styleUrl: './offline-queue-dialog.component.scss',
 })

@@ -68,6 +68,8 @@ export class CustomersComponent implements OnInit {
     ).subscribe(result => {
       this.loading.set(false);
       if (!result) return;
+      // The last row of a later page left the filter (e.g. deactivated under "Active"): step back a page.
+      if (!result.items.length && result.page > 1) { this.load$.next(result.page - 1); return; }
       this.customers.set(result.items);
       this.totalCount.set(result.totalCount);
       this.page.set(result.page);
@@ -104,9 +106,10 @@ export class CustomersComponent implements OnInit {
     this.toggling.set(c.id);
     this.error.set(null);
     this.api.setActive(c.id, !c.isActive).subscribe({
-      next: updated => {
+      next: () => {
         this.toggling.set(null);
-        this.customers.update(list => list.map(x => x.id === updated.id ? updated : x));
+        // Reload rather than patch the row: under the Active/Inactive filter it has to leave the list.
+        this.load$.next(this.page());
         this.loadTotals();
       },
       error: e => { this.toggling.set(null); this.error.set(this.errors.message(e)); },

@@ -32,9 +32,9 @@
   @if (loading()) {
     <div class="card"><div class="empty-state">{{ t('common.loading') }}</div></div>
   } @else if (loadError()) {
-    <div class="card"><div class="empty-state" role="alert" style="color:var(--color-error)">{{ loadError() }}</div></div>
+    <div class="card"><div class="empty-state error" role="alert">{{ loadError() }}</div></div>
   } @else if (customer(); as c) {
-    @if (error()) { <div class="error-msg" role="alert" style="color:var(--color-error);margin-block-end:12px">{{ error() }}</div> }
+    @if (error()) { <div class="error-msg page-error" role="alert">{{ error() }}</div> }
 
     <div class="kpi-grid">
       <div class="kpi-card accent-blue">
@@ -53,8 +53,8 @@
 
     <div class="card contact-card">
       <div class="contact-grid">
-        <div><div class="kpi-label">{{ t('customers.form.phone') }}</div><div dir="ltr" class="contact-value">{{ c.phone || '—' }}</div></div>
-        <div><div class="kpi-label">{{ t('customers.form.email') }}</div><div dir="ltr" class="contact-value">{{ c.email || '—' }}</div></div>
+        <div><div class="kpi-label">{{ t('customers.form.phone') }}</div><div class="contact-value">@if (c.phone) { <bdi dir="ltr">{{ c.phone }}</bdi> } @else { — }</div></div>
+        <div><div class="kpi-label">{{ t('customers.form.email') }}</div><div class="contact-value">@if (c.email) { <bdi dir="ltr">{{ c.email }}</bdi> } @else { — }</div></div>
         <div class="notes"><div class="kpi-label">{{ t('customers.form.notes') }}</div><div class="data contact-value">{{ c.notes || '—' }}</div></div>
       </div>
     </div>
@@ -75,7 +75,7 @@
                 <tr>
                   <td><a class="mono link" [routerLink]="['/sales']" [queryParams]="{ order: o.id }">{{ o.number }}</a></td>
                   <td class="td-muted">{{ o.transactionDateTime | appDate:'dateTime' }}</td>
-                  <td>{{ t('sales.status.' + o.status) }}</td>
+                  <td><span class="badge" [class]="statusBadge(o.status)"><span class="badge-dot"></span>{{ t('sales.status.' + o.status) }}</span></td>
                   <td class="num strong">{{ o.totalAmount | money }}</td>
                 </tr>
               }
@@ -83,17 +83,13 @@
           </table>
         </div>
         @if (ordersError()) {
-          <div class="empty-state" role="alert" style="color:var(--color-error)">{{ ordersError() }}</div>
+          <div class="empty-state error" role="alert">{{ ordersError() }}</div>
+        } @else if (ordersLoading() && !orders().length) {
+          <div class="empty-state">{{ t('common.loading') }}</div>
         } @else if (!orders().length) {
           <div class="empty-state">{{ t('customers.detail.noPurchases') }}</div>
         }
-        @if (ordersPages() > 1) {
-          <div class="pager">
-            <button type="button" class="btn-ghost" (click)="loadOrders(ordersPage() - 1)" [disabled]="ordersPage() <= 1">{{ t('sales.history.previous') }}</button>
-            <span class="td-muted">{{ ordersPage() | appNumber }} / {{ ordersPages() | appNumber }}</span>
-            <button type="button" class="btn-ghost" (click)="loadOrders(ordersPage() + 1)" [disabled]="ordersPage() >= ordersPages()">{{ t('sales.history.next') }}</button>
-          </div>
-        }
+        <app-report-pager [page]="ordersPage()" [pageCount]="ordersPages()" [total]="ordersTotal()" (pageChange)="loadOrders($event)" />
       </div>
 
       <div class="card">
@@ -111,7 +107,7 @@
                 <tr>
                   <td class="td-muted">{{ e.createdAt | appDate:'dateTime' }}<div class="data">{{ e.user }}</div></td>
                   <td>{{ t('customers.ledger.type.' + e.type) }}</td>
-                  <td class="num strong" [class.negative]="e.points < 0" [class.positive]="e.points > 0" dir="ltr">{{ e.points > 0 ? '+' : '' }}{{ e.points | appNumber }}</td>
+                  <td class="num strong" [class.negative]="e.points < 0" [class.positive]="e.points > 0"><bdi dir="ltr">{{ e.points > 0 ? '+' : '' }}{{ e.points | appNumber }}</bdi></td>
                   <td>
                     @if (e.returnNumber) { <span class="mono">{{ e.returnNumber }}</span> }
                     @else if (e.orderNumber) { <a class="mono link" [routerLink]="['/sales']" [queryParams]="{ order: e.orderId }">{{ e.orderNumber }}</a> }
@@ -123,17 +119,13 @@
           </table>
         </div>
         @if (ledgerError()) {
-          <div class="empty-state" role="alert" style="color:var(--color-error)">{{ ledgerError() }}</div>
+          <div class="empty-state error" role="alert">{{ ledgerError() }}</div>
+        } @else if (ledgerLoading() && !ledger().length) {
+          <div class="empty-state">{{ t('common.loading') }}</div>
         } @else if (!ledger().length) {
           <div class="empty-state">{{ t('customers.detail.noLedger') }}</div>
         }
-        @if (ledgerPages() > 1) {
-          <div class="pager">
-            <button type="button" class="btn-ghost" (click)="loadLedger(ledgerPage() - 1)" [disabled]="ledgerPage() <= 1">{{ t('sales.history.previous') }}</button>
-            <span class="td-muted">{{ ledgerPage() | appNumber }} / {{ ledgerPages() | appNumber }}</span>
-            <button type="button" class="btn-ghost" (click)="loadLedger(ledgerPage() + 1)" [disabled]="ledgerPage() >= ledgerPages()">{{ t('sales.history.next') }}</button>
-          </div>
-        }
+        <app-report-pager [page]="ledgerPage()" [pageCount]="ledgerPages()" [total]="ledgerTotal()" (pageChange)="loadLedger($event)" />
       </div>
     </div>
   }
@@ -145,7 +137,7 @@
 
 @if (adjusting()) {
   <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeAdjust() : null">
-    <form class="modal-panel" role="dialog" aria-modal="true" [attr.aria-label]="t('customers.adjust.title')" novalidate (ngSubmit)="saveAdjust()">
+    <form class="modal-panel" appDialog (dialogClose)="closeAdjust()" novalidate (ngSubmit)="saveAdjust()">
       <div class="modal-header">
         <div class="modal-title">{{ t('customers.adjust.title') }}</div>
         <button type="button" class="modal-close" (click)="closeAdjust()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
@@ -154,15 +146,15 @@
         <div class="form-group">
           <label class="form-label" for="adj-points">{{ t('customers.adjust.points') }}</label>
           <input id="adj-points" name="points" type="number" step="1" dir="ltr" class="form-input" [(ngModel)]="adjustPoints"
-                 [min]="-maxAdjustment" [max]="maxAdjustment">
-          <div class="form-hint">{{ t('customers.adjust.pointsHint') }}</div>
+                 [min]="-maxAdjustment" [max]="maxAdjustment" autofocus aria-describedby="adj-points-hint">
+          <div class="form-hint" id="adj-points-hint">{{ t('customers.adjust.pointsHint') }}</div>
         </div>
         <div class="form-group">
           <label class="form-label" for="adj-note">{{ t('customers.adjust.note') }}</label>
           <input id="adj-note" name="note" class="form-input" [(ngModel)]="adjustNote" [maxlength]="lengths.loyaltyNote"
                  [placeholder]="t('customers.adjust.notePlaceholder')" autocomplete="off">
         </div>
-        @if (adjustError()) { <div class="error-msg" role="alert" style="color:var(--color-error)">{{ adjustError() }}</div> }
+        @if (adjustError()) { <div class="error-msg" role="alert">{{ adjustError() }}</div> }
       </div>
       <div class="modal-footer">
         <button type="button" class="btn-secondary" (click)="closeAdjust()">{{ t('common.cancel') }}</button>

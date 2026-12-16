@@ -4,6 +4,9 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { StoresApi } from '../../../core/api/organization.api';
 import { SaveStoreRequest, Store } from '../../../core/models/inventory.models';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
+import { AppNumberPipe } from '../../../shared/pipes/locale-format.pipes';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
+import { FIELD_LENGTHS } from '../../../core/config/app-constants';
 
 interface StoreForm {
   id?: string;
@@ -16,13 +19,15 @@ interface StoreForm {
 @Component({
   selector: 'app-stores',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective],
+  imports: [FormsModule, TranslocoDirective, AppNumberPipe, DialogDirective],
   templateUrl: './stores.component.html',
   styleUrl: './stores.component.scss'
 })
 export class StoresComponent implements OnInit {
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
+
+  readonly lengths = FIELD_LENGTHS;
 
   stores = signal<Store[]>([]);
   loading = signal(false);
@@ -34,6 +39,7 @@ export class StoresComponent implements OnInit {
   editing: StoreForm | null = null;
 
   readonly activeCount = computed(() => this.stores().filter(s => s.isActive).length);
+  /** Active warehouses only (labelled "Active warehouses"). */
   readonly warehouseCount = computed(() => this.stores().filter(s => s.isWarehouse && s.isActive).length);
 
   constructor(private api: StoresApi) {}

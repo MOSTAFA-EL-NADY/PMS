@@ -76,6 +76,12 @@ export class DashboardComponent implements OnInit {
   });
 
   readonly trendMax = computed(() => Math.max(0, ...(this.data()?.trend ?? []).map(d => d.netSales)));
+  /** Sum of the chart's days and its best day — the chart's text alternative for screen readers. */
+  readonly trendTotal = computed(() => (this.data()?.trend ?? []).reduce((sum, d) => sum + d.netSales, 0));
+  readonly trendBest = computed(() =>
+    (this.data()?.trend ?? []).reduce<SalesTrendPoint | null>((best, d) => (!best || d.netSales > best.netSales ? d : best), null));
+  /** Days the chart shows while "Today" is selected. */
+  readonly trendDays = REPORTS.dashboardTrendDays;
   /** Label every n-th bar so a month of days stays readable. */
   readonly labelStep = computed(() => Math.max(1, Math.ceil((this.data()?.trend.length ?? 0) / REPORTS.maxTrendLabels)));
 

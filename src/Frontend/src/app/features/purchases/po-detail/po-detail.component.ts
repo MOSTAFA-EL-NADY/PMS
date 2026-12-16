@@ -9,6 +9,7 @@ import {
   PAYMENT_STATUS_BADGE, PURCHASE_STATUS_BADGE, PurchaseOrder, PurchaseOrderLine, PurchasePayment,
   ReceivePurchaseOrderRequest, localDate, todayIso,
 } from '../../../core/models/purchasing.models';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
 import { uuidv7 } from '../../../shared/utils/uuid';
 import { round2 } from '../../pos/state/sale-math';
@@ -25,7 +26,7 @@ type Dialog = 'receive' | 'close' | 'cancel' | 'submit' | 'pay' | 'removePayment
 @Component({
   selector: 'app-po-detail',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslocoDirective, ...LOCALE_PIPES],
+  imports: [FormsModule, RouterLink, TranslocoDirective, DialogDirective, ...LOCALE_PIPES],
   templateUrl: './po-detail.component.html',
   styleUrl: './po-detail.component.scss'
 })

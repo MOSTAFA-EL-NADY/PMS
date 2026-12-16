@@ -20,8 +20,8 @@ export class LoginComponent {
 
   email = '';
   password = '';
-  remember = false;
   showPassword = false;
+  readonly year = new Date().getFullYear();
 
   loading = signal(false);
   error = signal<string | null>(null);

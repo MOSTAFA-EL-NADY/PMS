@@ -53,7 +53,7 @@ import { RECEIPT_METHOD_LABELS, printReceipt } from './print-receipt';
               <span>{{ format.receiptMoney(gross(line)) }}</span>
             </div>
             @for (d of lineDiscounts(o, line); track $index) {
-              <div class="r-row r-muted"><span class="r-data">  {{ discountLabel(d) }}</span><span>-{{ format.receiptMoney(d.amount) }}</span></div>
+              <div class="r-row r-muted"><span class="r-data r-indent">{{ discountLabel(d) }}</span><span>-{{ format.receiptMoney(d.amount) }}</span></div>
             }
           </div>
         }

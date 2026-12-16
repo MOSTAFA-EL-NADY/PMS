@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -38,6 +38,7 @@ export class PoEditorComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly lengths = FIELD_LENGTHS;
   readonly limits = PURCHASE_LIMITS;
@@ -63,6 +64,8 @@ export class PoEditorComponent implements OnInit {
   itemSearch = '';
   results = signal<PurchasableVariant[]>([]);
   searching = signal(false);
+  /** A failed item search, shown inside the picker's results (not with the form's errors). */
+  searchError = signal<string | null>(null);
   private search$ = new Subject<string>();
 
   saving = signal(false);
@@ -83,9 +86,10 @@ export class PoEditorComponent implements OnInit {
     this.search$.pipe(
       debounceTime(UI_TIMINGS.posSearchDebounceMs),
       switchMap(term => {
+        this.searchError.set(null);
         if (!term.trim()) return of(null);
         this.searching.set(true);
-        return this.ordersApi.variants(term.trim()).pipe(catchError(e => { this.error.set(this.errors.message(e)); return of(null); }));
+        return this.ordersApi.variants(term.trim()).pipe(catchError(e => { this.searchError.set(this.errors.message(e)); return of(null); }));
       }),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(result => {
@@ -124,6 +128,19 @@ export class PoEditorComponent implements OnInit {
   onSearch(term: string): void {
     this.search$.next(term);
     if (!term.trim()) this.results.set([]);
+  }
+
+  /** Escape or a click outside closes the picker's results (and clears the search). */
+  closePicker(): void {
+    if (!this.itemSearch) return;
+    this.itemSearch = '';
+    this.onSearch('');
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const picker = this.host.nativeElement.querySelector('.picker');
+    if (picker && !picker.contains(event.target as Node)) this.closePicker();
   }
 
   /** Adds the item at its current cost — or one more unit if it's already on the order. */

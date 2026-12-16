@@ -26,13 +26,15 @@
   }
 
   <!-- Report type tabs -->
-  <div class="report-tabs" role="tablist">
-    @for (r of tabs; track r) {
-      <button type="button" role="tab" class="report-tab" [class.active]="tab()===r" [attr.aria-selected]="tab()===r"
-              (click)="setTab(r)">{{ t('reports.tabs.' + r) }}</button>
+  <div class="report-tabs" role="tablist" [attr.aria-label]="t('reports.title')">
+    @for (r of tabs; track r; let i = $index) {
+      <button type="button" role="tab" class="report-tab" [id]="tabId(r)" [class.active]="tab()===r" [attr.aria-selected]="tab()===r"
+              [attr.aria-controls]="tab()===r ? panelId : null" [tabindex]="tab()===r ? 0 : -1"
+              (click)="setTab(r)" (keydown)="onTabKey($event, i)">{{ t('reports.tabs.' + r) }}</button>
     }
   </div>
 
+  <div role="tabpanel" [id]="panelId" [attr.aria-labelledby]="tabId(tab())">
   <!-- Filters -->
   <div class="report-filters">
     @if (tab() !== 'inventory') {
@@ -139,7 +141,9 @@
         <div class="card-header"><div><div class="card-title">{{ t('reports.revenueTrend') }}</div><div class="card-subtitle">{{ t('dashboard.netSalesPerDay') }}</div></div></div>
         <div class="card-body">
           @if (trendMax() > 0) {
-            <div class="chart-bars" data-testid="report-trend" role="img" [attr.aria-label]="t('reports.revenueTrend')">
+            @let best = trendBest()!;
+            <div class="chart-bars" data-testid="report-trend" role="img"
+                 [attr.aria-label]="t('reports.revenueTrend') + ': ' + t('dashboard.trendSummary', { total: (trendTotal() | money), day: (day(best) | appDate), amount: (best.netSales | money) })">
               @for (point of trend(); track point.date; let i = $index) {
                 <div class="chart-bar-group" [title]="(day(point) | appDate) + ' · ' + (point.netSales | money)">
                   <div class="chart-bar-track"><div class="chart-bar" [class.zero]="point.netSales <= 0" [style.height]="barHeight(point.netSales)"></div></div>
@@ -159,7 +163,7 @@
           <div class="card-header"><div class="card-title">{{ t('reports.salesByCategory') }}</div></div>
           <div class="card-body">
             @if (categories.error()) {
-              <div class="empty-state error">{{ categories.error() }}</div>
+              <div class="empty-state error" role="alert">{{ categories.error() }}</div>
             } @else if (categories.items().length) {
               @for (cat of categories.items(); track cat.categoryId) {
                 <div class="cat-row" data-testid="category-row">
@@ -170,6 +174,8 @@
               }
             } @else if (categories.loaded()) {
               <div class="empty-state">{{ t('reports.noSales') }}</div>
+            } @else {
+              <div class="empty-state">{{ t('common.loading') }}</div>
             }
           </div>
           <app-report-pager [page]="categories.page()" [pageCount]="categories.pageCount()" [total]="categories.total()" (pageChange)="categories.goTo($event)" />
@@ -201,7 +207,7 @@
         <div class="card section" data-testid="store-sales">
           <div class="card-header"><div class="card-title">{{ t('reports.salesByStore') }}</div></div>
           @if (storeSales.error()) {
-            <div class="empty-state error">{{ storeSales.error() }}</div>
+            <div class="empty-state error" role="alert">{{ storeSales.error() }}</div>
           } @else if (storeSales.items().length) {
             <div class="table-scroll">
               <table class="data-table">
@@ -221,6 +227,8 @@
             </div>
           } @else if (storeSales.loaded()) {
             <div class="empty-state">{{ t('reports.noSales') }}</div>
+          } @else {
+            <div class="empty-state">{{ t('common.loading') }}</div>
           }
           <app-report-pager [page]="storeSales.page()" [pageCount]="storeSales.pageCount()" [total]="storeSales.total()" (pageChange)="storeSales.goTo($event)" />
         </div>
@@ -323,7 +331,7 @@
     <div class="card section" data-testid="supplier-rows">
       <div class="card-header"><div class="card-title">{{ t('reports.suppliers.title') }}</div></div>
       @if (supplierRows.error()) {
-        <div class="empty-state error">{{ supplierRows.error() }}</div>
+        <div class="empty-state error" role="alert">{{ supplierRows.error() }}</div>
       } @else if (supplierRows.items().length) {
         <div class="table-scroll">
           <table class="data-table">
@@ -360,7 +368,7 @@
     <div class="card section" data-testid="supplier-aging">
       <div class="card-header"><div><div class="card-title">{{ t('reports.suppliers.aging.title') }}</div><div class="card-subtitle">{{ t('reports.suppliers.aging.hint') }}</div></div></div>
       @if (supplierAging.error()) {
-        <div class="empty-state error">{{ supplierAging.error() }}</div>
+        <div class="empty-state error" role="alert">{{ supplierAging.error() }}</div>
       } @else if (supplierAging.items().length) {
         <div class="table-scroll">
           <table class="data-table">
@@ -373,7 +381,7 @@
               @for (a of supplierAging.items(); track a.supplierId) {
                 <tr [attr.data-supplier]="a.supplier">
                   <td class="data">{{ a.supplier }}</td>
-                  @for (b of agingBuckets; track b) { <td class="num" [class.td-muted]="!a.owed[b]">{{ a.owed[b] | money }}</td> }
+                  @for (b of agingBuckets; track b) { <td class="num" [class.zero]="!a.owed[b]">{{ a.owed[b] | money }}</td> }
                   <td class="num strong">{{ a.owed.total | money }}</td>
                 </tr>
               }
@@ -389,6 +397,8 @@
         </div>
       } @else if (supplierAging.loaded()) {
         <div class="empty-state">{{ t('reports.suppliers.aging.empty') }}</div>
+      } @else {
+        <div class="empty-state">{{ t('common.loading') }}</div>
       }
       <app-report-pager [page]="supplierAging.page()" [pageCount]="supplierAging.pageCount()" [total]="supplierAging.total()" (pageChange)="supplierAging.goTo($event)" />
     </div>
@@ -396,7 +406,7 @@
     <div class="card section" data-testid="cost-changes">
       <div class="card-header"><div><div class="card-title">{{ t('reports.suppliers.costChanges.title') }}</div><div class="card-subtitle">{{ t('reports.suppliers.costChanges.hint') }}</div></div></div>
       @if (costChanges.error()) {
-        <div class="empty-state error">{{ costChanges.error() }}</div>
+        <div class="empty-state error" role="alert">{{ costChanges.error() }}</div>
       } @else if (costChanges.items().length) {
         <div class="table-scroll">
           <table class="data-table">
@@ -422,6 +432,8 @@
         </div>
       } @else if (costChanges.loaded()) {
         <div class="empty-state">{{ t('reports.suppliers.costChanges.empty') }}</div>
+      } @else {
+        <div class="empty-state">{{ t('common.loading') }}</div>
       }
       <app-report-pager [page]="costChanges.page()" [pageCount]="costChanges.pageCount()" [total]="costChanges.total()" (pageChange)="costChanges.goTo($event)" />
     </div>
@@ -440,7 +452,7 @@
         </label>
       </div>
       @if (products.error()) {
-        <div class="empty-state error">{{ products.error() }}</div>
+        <div class="empty-state error" role="alert">{{ products.error() }}</div>
       } @else if (products.items().length) {
         <div class="table-scroll">
           <table class="data-table" [class.is-loading]="products.loading()">
@@ -503,7 +515,7 @@
     <div class="card section" data-testid="stock-valuation">
       <div class="card-header"><div><div class="card-title">{{ t('reports.stock.valuation') }}</div><div class="card-subtitle">{{ t('reports.stock.valuationHint') }}</div></div></div>
       @if (valuation.error()) {
-        <div class="empty-state error">{{ valuation.error() }}</div>
+        <div class="empty-state error" role="alert">{{ valuation.error() }}</div>
       } @else if (valuation.items().length) {
         <div class="table-scroll">
           <table class="data-table">
@@ -544,7 +556,7 @@
         </label>
       </div>
       @if (slowMovers.error()) {
-        <div class="empty-state error">{{ slowMovers.error() }}</div>
+        <div class="empty-state error" role="alert">{{ slowMovers.error() }}</div>
       } @else if (slowMovers.items().length) {
         <div class="table-scroll">
           <table class="data-table">
@@ -567,9 +579,12 @@
         </div>
       } @else if (slowMovers.loaded()) {
         <div class="empty-state">{{ t('reports.stock.noSlowMovers') }}</div>
+      } @else {
+        <div class="empty-state">{{ t('common.loading') }}</div>
       }
       <app-report-pager [page]="slowMovers.page()" [pageCount]="slowMovers.pageCount()" [total]="slowMovers.total()" (pageChange)="slowMovers.goTo($event)" />
     </div>
   }
+  </div>
 </div>
 </ng-container>

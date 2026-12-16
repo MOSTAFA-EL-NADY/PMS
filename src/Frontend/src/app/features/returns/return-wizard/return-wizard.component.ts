@@ -12,8 +12,10 @@ import {
   RESTOCKABLE_CONDITIONS, RETURN_CONDITIONS, RETURN_REASONS, ReturnConditionCode, ReturnReasonCode, SalesReturn,
 } from '../../../core/models/return.models';
 import { ConnectivityService } from '../../../core/offline/connectivity.service';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
 import { uuidv7 } from '../../../shared/utils/uuid';
+import { radioKeyStep } from '../../pos/radio-keys';
 import { round2 } from '../../pos/state/sale-math';
 import { refundPreview, returnable } from '../return-math';
 import { ReturnSlipComponent } from '../return-slip/return-slip.component';
@@ -39,7 +41,7 @@ const PAYMENT_METHODS: readonly PaymentMethodCode[] = MONEY_METHODS;
 @Component({
   selector: 'app-return-wizard',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ReturnSlipComponent, ...LOCALE_PIPES],
+  imports: [FormsModule, TranslocoDirective, ReturnSlipComponent, DialogDirective, ...LOCALE_PIPES],
   templateUrl: './return-wizard.component.html',
   styleUrl: './return-wizard.component.scss',
 })
@@ -135,10 +137,15 @@ export class ReturnWizardComponent implements OnInit {
     this.step.set('find');
   }
 
-  setQuantity(choice: LineChoice, value: number | null): void {
+  /**
+   * Clamps what was typed to 0…returnable. The clamped value is written back to the box: when it
+   * equals the model already there, Angular sees no change and would leave e.g. "5" showing while 3 is used.
+   */
+  setQuantity(choice: LineChoice, value: number | null, input?: HTMLInputElement): void {
     const max = returnable(choice.line);
     const quantity = Math.min(max, Math.max(0, Math.floor(Number(value) || 0)));
     this.patch(choice, { quantity });
+    if (input && value !== null && Number(input.value) !== quantity) input.value = String(quantity);
   }
 
   setCondition(choice: LineChoice, condition: ReturnConditionCode): void {
@@ -206,6 +213,18 @@ export class ReturnWizardComponent implements OnInit {
     if (!this.busy()) this.closed.emit();
   }
 
+  /** Backdrop click: closes only where nothing would be lost (before a sale is picked, or once done). */
+  closeFromBackdrop(): void {
+    const step = this.step();
+    if (step === 'find' || step === 'done') this.close();
+  }
+
+  /** Arrow keys move between refund methods (a radio group with one tab stop). */
+  onMethodKey(event: KeyboardEvent, index: number): void {
+    const next = radioKeyStep(event, index, this.methods.length);
+    if (next !== null) this.refundMethod = this.methods[next];
+  }
+
   private useSale(order: SalesOrder): void {
     this.sale.set(order);
     this.error.set(null);
@@ -216,8 +235,9 @@ export class ReturnWizardComponent implements OnInit {
       return;
     }
     this.choices.set(order.lines.map(line => ({ line, quantity: 0, condition: 'good', restock: true })));
-    // Money goes back the way most of it came in; stock goes back where the sale was made.
-    const main = [...order.payments].sort((a, b) => b.amount - a.amount)[0];
+    // Money goes back the way most of it came in (points are never a refund method — the server
+    // gives points back on its own); stock goes back where the sale was made.
+    const main = order.payments.filter(p => MONEY_METHODS.includes(p.method)).sort((a, b) => b.amount - a.amount)[0];
     this.refundMethod = main?.method ?? 'cash';
     this.returnStoreId = order.storeId;
     this.step.set('items');

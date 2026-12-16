@@ -2,7 +2,6 @@
 .ret-kpi { background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 20px 28px; min-inline-size: 140px; }
 .ret-val { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; &.error { color: var(--color-error); } }
 .ret-lbl { font-size: 12px; color: var(--text-muted); margin-block-start: 4px; }
-.td-muted { color: var(--text-muted); font-size: 13px; }
 
 .ret-filters {
   display: flex;
@@ -36,8 +35,6 @@
   &.active { background: var(--color-primary-subtle); border-color: var(--color-primary); color: var(--color-primary-light); }
 }
 
-.table-scroll { overflow-x: auto; }
-
 .ret-row { cursor: pointer; }
 
 .ret-no { font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; font-weight: 600; text-align: start; white-space: nowrap; }
@@ -46,19 +43,12 @@
 .strong { font-weight: 600; }
 .refund { color: var(--color-error); }
 
-/* Data (names, notes) may be in either script: let each string pick its own direction. */
-.data { unicode-bidi: plaintext; }
+/* Data (names, notes) may be in either script: each string takes its own direction, while alignment
+   stays with the page's (plaintext makes `start` follow the string's script, so pin it per direction). */
+.data { unicode-bidi: plaintext; text-align: left; }
+:host-context([dir='rtl']) .data { text-align: right; }
 
-.row-btn { height: 32px; padding: 0 10px; }
-
-.visually-hidden {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
+.retry-btn { margin-block-start: 8px; }
 
 .pager {
   display: flex;

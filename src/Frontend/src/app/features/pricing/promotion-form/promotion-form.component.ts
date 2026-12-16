@@ -12,6 +12,7 @@ import {
   PROMOTION_SCOPES, PROMOTION_TYPES, Promotion, PromotionScopeCode, PromotionTarget, PromotionTypeCode, SavePromotionRequest,
 } from '../../../core/models/pricing.models';
 import { localDate, todayIso } from '../../../core/models/purchasing.models';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -34,7 +35,7 @@ export function lastDay(endsAt: string): string {
 @Component({
   selector: 'app-promotion-form',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective],
+  imports: [FormsModule, TranslocoDirective, DialogDirective],
   templateUrl: './promotion-form.component.html',
   styleUrl: './promotion-form.component.scss',
 })
@@ -67,10 +68,14 @@ export class PromotionFormComponent implements OnInit {
   isActive = true;
 
   categories = signal<CategoryDto[]>([]);
+  /** The categories answered (so an empty list means "none yet", not "still loading"). */
+  categoriesLoaded = signal(false);
   selectedCategories = new Set<string>();
   selectedProducts = signal<PromotionTarget[]>([]);
   productQuery = '';
   productResults = signal<PromotionTarget[]>([]);
+  /** A search has answered for the current text (so "no products match" isn't shown while typing). */
+  productSearched = signal(false);
   private productSearch$ = new Subject<string>();
 
   saving = signal(false);
@@ -91,7 +96,10 @@ export class PromotionFormComponent implements OnInit {
       p.categories.forEach(c => this.selectedCategories.add(c.id));
       this.selectedProducts.set([...p.products]);
     }
-    this.categoriesApi.list().subscribe({ next: c => this.categories.set(c), error: e => this.error.set(this.errors.message(e)) });
+    this.categoriesApi.list().subscribe({
+      next: c => { this.categories.set(c); this.categoriesLoaded.set(true); },
+      error: e => this.error.set(this.errors.message(e)),
+    });
 
     this.productSearch$.pipe(
       debounceTime(UI_TIMINGS.posSearchDebounceMs),
@@ -102,6 +110,7 @@ export class PromotionFormComponent implements OnInit {
     ).subscribe(page => {
       // The list has a row per variant; a promotion targets the product.
       const seen = new Set<string>();
+      this.productSearched.set(page !== null);
       this.productResults.set((page?.items ?? [])
         .filter(i => !seen.has(i.id) && seen.add(i.id))
         .map(i => ({ id: i.id, name: i.name })));
@@ -109,7 +118,31 @@ export class PromotionFormComponent implements OnInit {
   }
 
   onProductQuery(): void {
+    this.productSearched.set(false);
     this.productSearch$.next(this.productQuery.trim());
+  }
+
+  /**
+   * Arrow keys on the "applies to" radio group: Right/Down = next, Left/Up = previous — with Left and
+   * Right swapped in right-to-left layouts, so the arrow points the way the choice moves.
+   */
+  onScopeKey(event: KeyboardEvent, index: number): void {
+    const button = event.currentTarget as HTMLElement;
+    const rtl = getComputedStyle(button).direction === 'rtl';
+    const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
+    const backward = rtl ? 'ArrowRight' : 'ArrowLeft';
+    const last = this.scopes.length - 1;
+    let next: number;
+    switch (event.key) {
+      case forward: case 'ArrowDown': next = index === last ? 0 : index + 1; break;
+      case backward: case 'ArrowUp': next = index === 0 ? last : index - 1; break;
+      case 'Home': next = 0; break;
+      case 'End': next = last; break;
+      default: return;
+    }
+    event.preventDefault();
+    this.scope = this.scopes[next];
+    (button.parentElement?.children[next] as HTMLElement | undefined)?.focus();
   }
 
   toggleCategory(id: string): void {

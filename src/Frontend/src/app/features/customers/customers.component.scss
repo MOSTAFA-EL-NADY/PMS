@@ -1,8 +1,5 @@
 @use '../purchases/purchasing-shared';
 
-.kpi-grid { grid-template-columns: repeat(4, 1fr); margin-block-end: 24px; }
-@media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-
 .cust-link { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; &:hover .cust-name { text-decoration: underline; } }
 .cust-name, .cust-email { display: block; }
 .cust-email { font-size: 11px; }

@@ -62,11 +62,11 @@
                   <span class="cust-avatar" aria-hidden="true">{{ initials(c.name) }}</span>
                   <span>
                     <span class="data strong cust-name">{{ c.name }}</span>
-                    @if (c.email) { <span class="td-muted cust-email" dir="ltr">{{ c.email }}</span> }
+                    @if (c.email) { <span class="td-muted cust-email"><bdi dir="ltr">{{ c.email }}</bdi></span> }
                   </span>
                 </a>
               </td>
-              <td class="td-muted" dir="ltr">{{ c.phone || '—' }}</td>
+              <td class="td-muted">@if (c.phone) { <bdi dir="ltr">{{ c.phone }}</bdi> } @else { — }</td>
               <td class="num">{{ c.orderCount | appNumber }}</td>
               <td class="num strong">{{ c.totalSpent | money }}</td>
               <td class="num" [class.negative]="c.loyaltyPoints < 0">{{ c.loyaltyPoints | appNumber }}</td>
@@ -93,7 +93,7 @@
     @if (loading() && !customers().length) {
       <div class="empty-state">{{ t('common.loading') }}</div>
     } @else if (error()) {
-      <div class="empty-state" role="alert" style="color:var(--color-error)">{{ error() }}</div>
+      <div class="empty-state error" role="alert">{{ error() }}</div>
     } @else if (!customers().length) {
       <div class="empty-state">{{ t('customers.empty') }}</div>
     }

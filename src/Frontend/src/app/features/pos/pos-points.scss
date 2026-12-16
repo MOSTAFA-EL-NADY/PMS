@@ -1,4 +1,4 @@
 // Paying with loyalty points (the payment dialog's points tender).
 .points-entry { display: flex; flex-direction: column; gap: 10px; }
 .points-balance { font-size: 14px; color: var(--text-secondary); }
-.points-rules { font-size: 12px; }
+.points-rules { font-size: 12px; color: var(--text-muted); }

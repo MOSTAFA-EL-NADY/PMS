@@ -5,35 +5,42 @@
       <div class="breadcrumb"><span>{{ t('common.management') }}</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>{{ t('nav.users') }}</span></div>
       <h1 class="page-title">{{ t('users.title') }}</h1>
     </div>
-    <button class="btn-primary" (click)="showModal=true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    <button type="button" class="btn-primary" (click)="openAdd()">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       {{ t('users.add') }}
     </button>
   </div>
 
+  <!-- User management isn't connected to the API yet: say so, so nobody mistakes the sample rows for real users. -->
+  <div class="sample-banner" role="note">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+    <span>{{ t('users.comingSoonBanner') }}</span>
+  </div>
+
   <!-- Filters -->
-  <div style="display:flex;gap:12px;align-items:center;margin-bottom:24px;flex-wrap:wrap">
-    <div class="search-bar" style="flex:1;max-width:320px;height:40px">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-      <input [(ngModel)]="searchQuery" [placeholder]="t('users.searchPlaceholder')">
+  <div class="filters-bar">
+    <div class="search-bar list-search">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input [(ngModel)]="searchQuery" [placeholder]="t('users.searchPlaceholder')" [attr.aria-label]="t('common.search')">
     </div>
-    <div class="role-pills">
+    <div class="role-pills" role="group" [attr.aria-label]="t('users.role')">
       @for (r of roles; track r) {
-        <button class="filter-pill" [class.active]="roleFilter===r" (click)="roleFilter=r">{{ r === 'All' ? t('common.all') : t('roles.' + r) }}</button>
+        <button type="button" class="filter-pill" [class.active]="roleFilter===r" [attr.aria-pressed]="roleFilter===r" (click)="roleFilter=r">{{ r === allFilter ? t('common.all') : t('roles.' + r) }}</button>
       }
     </div>
   </div>
 
   <div class="card">
+    <div class="table-scroll">
     <table class="data-table">
       <thead><tr><th>{{ t('users.user') }}</th><th>{{ t('users.role') }}</th><th>{{ t('fields.storeId') }}</th><th>{{ t('common.status') }}</th><th>{{ t('users.lastLogin') }}</th><th>{{ t('common.actions') }}</th></tr></thead>
       <tbody>
         @for (u of filtered; track u.id) {
           <tr>
             <td>
-              <div style="display:flex;align-items:center;gap:10px">
-                <div class="user-avatar-cell">{{u.initials}}</div>
-                <div><div style="font-weight:500">{{u.name}}</div><div style="font-size:11px;color:var(--text-muted)">{{u.email}}</div></div>
+              <div class="user-cell">
+                <div class="user-avatar-cell" aria-hidden="true">{{u.initials}}</div>
+                <div><div class="user-name">{{u.name}}</div><div class="user-email">{{u.email}}</div></div>
               </div>
             </td>
             <td><span class="badge" [class]="roleBadgeClass(u.role)">{{ t('roles.' + u.role) }}</span></td>
@@ -41,40 +48,43 @@
             <td><span class="badge" [class]="u.status==='Active'?'badge-success':'badge-error'">{{ t(u.status === 'Active' ? 'common.active' : 'common.inactive') }}</span></td>
             <td class="td-muted">{{ u.lastLogin | appDate }}</td>
             <td>
-              <div style="display:flex;gap:4px">
-                <button class="btn-ghost" style="height:32px;padding:0 10px">{{ t('common.edit') }}</button>
+              <div class="action-btns">
+                <button type="button" class="btn-ghost btn-sm" disabled aria-disabled="true" [title]="t('common.comingSoon')">{{ t('common.edit') }}</button>
               </div>
             </td>
           </tr>
         }
       </tbody>
     </table>
+    </div>
   </div>
 </div>
 
 @if (showModal) {
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? (showModal=false) : null">
-    <div class="modal-panel">
-      <div class="modal-header"><div class="modal-title">{{ t('users.addTitle') }}</div><button class="modal-close" (click)="showModal=false" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeModal() : null">
+    <div class="modal-panel" appDialog (dialogClose)="closeModal()">
+      <div class="modal-header"><div class="modal-title">{{ t('users.addTitle') }}</div><button type="button" class="modal-close" (click)="closeModal()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
       <div class="modal-body">
-        <div class="form-group"><label class="form-label">{{ t('users.fullName') }}</label><input class="form-input" [(ngModel)]="newUser.name" [placeholder]="t('auth.register.fullNamePlaceholder')"></div>
-        <div class="form-group"><label class="form-label">{{ t('fields.email') }}</label><input class="form-input" type="email" [(ngModel)]="newUser.email" placeholder="you@company.com"></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-          <div class="form-group"><label class="form-label">{{ t('users.role') }}</label>
-            <select class="form-select" [(ngModel)]="newUser.role">
+        <div class="form-group"><label class="form-label" for="user-name">{{ t('users.fullName') }}</label><input id="user-name" class="form-input" [(ngModel)]="newUser.name" [maxlength]="lengths.username" [placeholder]="t('auth.register.fullNamePlaceholder')"></div>
+        <div class="form-group"><label class="form-label" for="user-email">{{ t('fields.email') }}</label><input id="user-email" class="form-input" type="email" [(ngModel)]="newUser.email" [maxlength]="lengths.email" [placeholder]="t('users.emailPlaceholder')"></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label" for="user-role">{{ t('users.role') }}</label>
+            <select id="user-role" class="form-select" [(ngModel)]="newUser.role">
               @for (r of assignableRoles; track r) { <option [value]="r">{{ t('roles.' + r) }}</option> }
             </select>
           </div>
-          <div class="form-group"><label class="form-label">{{ t('fields.storeId') }}</label>
-            <select class="form-select" [(ngModel)]="newUser.store">
-              <option value="Downtown Store">Downtown Store</option><option value="Uptown Store">Uptown Store</option><option [ngValue]="null">{{ t('users.allStores') }}</option>
+          <div class="form-group"><label class="form-label" for="user-store">{{ t('fields.storeId') }}</label>
+            <select id="user-store" class="form-select" [(ngModel)]="newUser.storeId">
+              <option [ngValue]="null">{{ t('users.allStores') }}</option>
+              @for (s of stores(); track s.id) { <option [ngValue]="s.id">{{ s.name }}</option> }
             </select>
           </div>
         </div>
       </div>
       <div class="modal-footer">
-        <button class="btn-secondary" (click)="showModal=false">{{ t('common.cancel') }}</button>
-        <button class="btn-primary" (click)="save()">{{ t('users.create') }}</button>
+        <button type="button" class="btn-secondary" (click)="closeModal()">{{ t('common.cancel') }}</button>
+        <!-- Creating users isn't connected yet; the button stays visible but inert. -->
+        <button type="button" class="btn-primary" disabled aria-disabled="true" [title]="t('common.comingSoon')">{{ t('users.create') }}</button>
       </div>
     </div>
   </div>

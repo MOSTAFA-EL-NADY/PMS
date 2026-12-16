@@ -1,6 +1,7 @@
 <ng-container *transloco="let t">
-<div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? close() : null">
-  <div class="modal-panel return-wizard" role="dialog" aria-modal="true" [attr.aria-label]="t('returns.wizard.title')">
+<!-- A backdrop click closes only where no work is lost (search, done); Escape is deliberate and closes at any step. -->
+<div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeFromBackdrop() : null">
+  <div class="modal-panel return-wizard" appDialog (dialogClose)="close()" [attr.aria-label]="t('returns.wizard.title')">
     <div class="modal-header">
       <div>
         <div class="modal-title">{{ t('returns.wizard.title') }}</div>
@@ -10,14 +11,14 @@
           </div>
         }
       </div>
-      <button class="modal-close" (click)="close()" [disabled]="busy()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      <button type="button" class="modal-close" (click)="close()" [disabled]="busy()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
 
     @if (step() !== 'done') {
       <ol class="wizard-steps" [attr.aria-label]="t('returns.wizard.steps')">
-        <li [class.active]="step()==='find'" [class.done]="step()!=='find'">{{ t('returns.wizard.stepFind') }}</li>
-        <li [class.active]="step()==='items'" [class.done]="step()==='refund'">{{ t('returns.wizard.stepItems') }}</li>
-        <li [class.active]="step()==='refund'">{{ t('returns.wizard.stepRefund') }}</li>
+        <li [class.active]="step()==='find'" [class.done]="step()!=='find'" [attr.aria-current]="step()==='find' ? 'step' : null">{{ t('returns.wizard.stepFind') }}</li>
+        <li [class.active]="step()==='items'" [class.done]="step()==='refund'" [attr.aria-current]="step()==='items' ? 'step' : null">{{ t('returns.wizard.stepItems') }}</li>
+        <li [class.active]="step()==='refund'" [attr.aria-current]="step()==='refund' ? 'step' : null">{{ t('returns.wizard.stepRefund') }}</li>
       </ol>
     }
 
@@ -39,7 +40,7 @@
               </div>
               <div>
                 <label class="form-label" for="rw-receipt">{{ t('returns.wizard.receiptNumber') }}</label>
-                <input id="rw-receipt" name="receipt" class="form-input" dir="ltr" inputmode="numeric" autocomplete="off"
+                <input id="rw-receipt" name="receipt" class="form-input" dir="ltr" inputmode="numeric" autocomplete="off" autofocus
                        [(ngModel)]="receiptNumber" [placeholder]="t('returns.wizard.receiptPlaceholder')">
               </div>
             </div>
@@ -70,7 +71,7 @@
                       <tr [class.muted-row]="!returnable(c.line)">
                         <td>
                           <div class="data strong">{{ c.line.productName }}</div>
-                          <div class="td-muted" dir="ltr">{{ c.line.sku }}</div>
+                          <div class="td-muted"><bdi dir="ltr">{{ c.line.sku }}</bdi></div>
                           @if (c.line.returnedQuantity > 0) {
                             <div class="td-muted small">{{ t('returns.wizard.alreadyReturned', { count: (c.line.returnedQuantity | appNumber) }) }}</div>
                           }
@@ -78,8 +79,8 @@
                         <td class="num">{{ c.line.quantity | appNumber }}</td>
                         <td class="num">
                           @if (returnable(c.line)) {
-                            <input type="number" class="form-input qty-input" min="0" [max]="returnable(c.line)" step="1"
-                                   [ngModel]="c.quantity" (ngModelChange)="setQuantity(c, $event)"
+                            <input #qty type="number" class="form-input qty-input" min="0" [max]="returnable(c.line)" step="1"
+                                   [ngModel]="c.quantity" (ngModelChange)="setQuantity(c, $event, qty)"
                                    [attr.aria-label]="t('returns.wizard.returnQtyFor', { product: c.line.productName })">
                           } @else {
                             <span class="td-muted">{{ t('returns.wizard.fullyReturned') }}</span>
@@ -136,9 +137,9 @@
 
             <div class="form-label method-label" id="rw-method">{{ t('returns.wizard.refundMethod') }}</div>
             <div class="method-pills" role="radiogroup" aria-labelledby="rw-method">
-              @for (m of methods; track m) {
+              @for (m of methods; track m; let i = $index) {
                 <button type="button" class="method-pill" role="radio" [class.active]="refundMethod===m" [attr.aria-checked]="refundMethod===m"
-                        (click)="refundMethod = m">{{ t('sales.payment.' + m) }}</button>
+                        [attr.tabindex]="refundMethod===m ? 0 : -1" (click)="refundMethod = m" (keydown)="onMethodKey($event, i)">{{ t('sales.payment.' + m) }}</button>
               }
             </div>
 

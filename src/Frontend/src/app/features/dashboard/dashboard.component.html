@@ -23,7 +23,10 @@
   </div>
 
   @if (error()) {
-    <div class="card dash-error" role="alert">{{ error() }}</div>
+    <div class="card dash-error" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" class="btn-ghost btn-sm" (click)="reload()">{{ t('common.retry') }}</button>
+    </div>
   }
 
   @if (data(); as d) {
@@ -72,10 +75,12 @@
     <!-- Sales Trend + Low Stock -->
     <div class="content-grid">
       <div class="card">
-        <div class="card-header"><div><div class="card-title">{{ t('dashboard.salesTrend') }}</div><div class="card-subtitle">{{ t('dashboard.netSalesPerDay') }}</div></div></div>
+        <div class="card-header"><div><div class="card-title">{{ t('dashboard.salesTrend') }}</div><div class="card-subtitle">{{ period() === 'today' ? t('dashboard.lastDays', { days: (trendDays | appNumber) }) : t('dashboard.netSalesPerDay') }}</div></div></div>
         <div class="card-body">
           @if (trendMax() > 0) {
-            <div class="chart-bars" data-testid="dashboard-trend" role="img" [attr.aria-label]="t('dashboard.salesTrend')">
+            @let best = trendBest()!;
+            <div class="chart-bars" data-testid="dashboard-trend" role="img"
+                 [attr.aria-label]="t('dashboard.salesTrend') + ': ' + t('dashboard.trendSummary', { total: (trendTotal() | money), day: (day(best) | appDate), amount: (best.netSales | money) })">
               @for (point of d.trend; track point.date; let i = $index) {
                 <div class="chart-bar-group" [title]="(day(point) | appDate) + ' · ' + (point.netSales | money)">
                   <div class="chart-bar-track"><div class="chart-bar" [class.zero]="point.netSales <= 0" [style.height]="barHeight(point.netSales)"></div></div>
@@ -91,12 +96,12 @@
 
       <div class="card alert-card">
         <div class="card-header">
-          <div style="display:flex;align-items:center">
+          <div class="card-title-row">
             <div class="card-title">{{ t('dashboard.lowStockAlerts') }}</div>
             @if (d.lowStockCount) { <span class="alert-count" data-testid="low-stock-count">{{ d.lowStockCount | appNumber }}</span> }
           </div>
         </div>
-        <div class="card-body" style="padding-bottom:0">
+        <div class="card-body flush-bottom">
           @if (d.lowStock.length) {
             <ul class="alert-list">
               @for (item of d.lowStock; track item.id) {
@@ -105,7 +110,10 @@
                     <div class="alert-name">{{ item.productName }}</div>
                     <div class="alert-sku">{{ t('fields.sku') }}: {{ item.sku }} · {{ item.store }}</div>
                   </div>
-                  <span class="alert-qty" [class]="item.status">{{ item.onHand | appNumber }}</span>
+                  <div class="alert-stock">
+                    <span class="badge" [class.badge-error]="item.status === 'out'" [class.badge-warning]="item.status !== 'out'">{{ t('inventory.status.' + item.status) }}</span>
+                    <span class="alert-qty" [class]="item.status">{{ item.onHand | appNumber }}</span>
+                  </div>
                 </li>
               }
             </ul>
@@ -121,11 +129,11 @@
     <div class="content-grid">
       <div class="card">
         <div class="card-header"><div class="card-title">{{ t('dashboard.recentSales') }}</div></div>
-        <div class="card-body" style="padding-bottom:0">
+        <div class="card-body flush-bottom">
           @if (d.recentSales.length) {
             <div class="table-scroll">
               <table class="data-table">
-                <thead><tr><th>{{ t('sales.time') }}</th><th>{{ t('sales.orderId') }}</th><th>{{ t('fields.items') }}</th><th>{{ t('common.status') }}</th><th style="text-align:end">{{ t('common.total') }}</th></tr></thead>
+                <thead><tr><th>{{ t('sales.time') }}</th><th>{{ t('sales.orderId') }}</th><th>{{ t('fields.items') }}</th><th>{{ t('common.status') }}</th><th class="num">{{ t('common.total') }}</th></tr></thead>
                 <tbody>
                   @for (sale of d.recentSales; track sale.id) {
                     <tr data-testid="recent-sale">
@@ -133,7 +141,7 @@
                       <td>#{{ sale.number }}</td>
                       <td>{{ t('sales.itemsCount', { count: sale.itemCount }) }}</td>
                       <td><span class="badge" [class]="sale.status==='Completed'?'badge-success':sale.status==='Voided'||sale.status==='Returned'?'badge-error':'badge-warning'"><span class="badge-dot"></span>{{ t('sales.status.' + sale.status) }}</span></td>
-                      <td style="text-align:end;font-weight:600">{{ sale.totalAmount | money }}</td>
+                      <td class="num strong">{{ sale.totalAmount | money }}</td>
                     </tr>
                   }
                 </tbody>
@@ -169,7 +177,7 @@
     <!-- Top Products -->
     <div class="card">
       <div class="card-header"><div class="card-title">{{ t('dashboard.topProducts') }}</div></div>
-      <div class="card-body" style="padding-bottom:0">
+      <div class="card-body flush-bottom">
         @if (d.topProducts.length) {
           <div class="table-scroll">
             <table class="data-table">

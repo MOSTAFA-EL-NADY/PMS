@@ -21,8 +21,11 @@
   </div>
 
   <div class="filters">
-    <input type="search" class="form-input search" [(ngModel)]="search" (ngModelChange)="reload()"
-           [placeholder]="t('pricing.searchPlaceholder')" [attr.aria-label]="t('pricing.searchPlaceholder')">
+    <div class="search-bar list-search">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input type="search" [(ngModel)]="search" (ngModelChange)="reload()"
+             [placeholder]="t('pricing.searchPlaceholder')" [attr.aria-label]="t('common.search')">
+    </div>
     <div class="status-tabs" role="toolbar" [attr.aria-label]="t('common.status')">
       @for (s of statuses; track s) {
         <button type="button" class="filter-pill" [class.active]="status===s" [attr.aria-pressed]="status===s" (click)="setStatus(s)">
@@ -32,7 +35,7 @@
     </div>
   </div>
 
-  @if (error()) { <div class="card"><div class="empty-state" role="alert" style="color:var(--color-error)">{{ error() }}</div></div> }
+  @if (error()) { <div class="card"><div class="empty-state error" role="alert">{{ error() }}</div></div> }
 
   <div class="promo-grid">
     @for (p of promotions(); track p.id) {
@@ -84,11 +87,11 @@
     <div class="pager">
       <button type="button" class="btn-ghost" (click)="goToPage(page() - 1)" [disabled]="page() <= 1">
         <svg class="flip-rtl" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-        {{ t('sales.history.previous') }}
+        {{ t('common.pager.prev') }}
       </button>
-      <span class="td-muted">{{ t('customers.pageOf', { page: (page() | appNumber), pages: (pageCount() | appNumber), total: (totalCount() | appNumber) }) }}</span>
+      <span class="td-muted">{{ t('common.pager.pageOf', { page: (page() | appNumber), pages: (pageCount() | appNumber) }) }}</span>
       <button type="button" class="btn-ghost" (click)="goToPage(page() + 1)" [disabled]="page() >= pageCount()">
-        {{ t('sales.history.next') }}
+        {{ t('common.pager.next') }}
         <svg class="flip-rtl" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
       </button>
     </div>

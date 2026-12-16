@@ -18,6 +18,7 @@ import {
   REPORT_PERIODS, ReportPeriod, barHeight, dayCount, parseLocalDate, percentChange, periodDays, toDateInput, toReportRange,
 } from './report-period';
 import { ReportPagerComponent } from './report-pager.component';
+import { focusTab, tabKeyTarget } from './tab-keys';
 import { ProfitReport } from '../../core/models/expense.models';
 import { ExportFormat, ReportExportService } from './export/report-export.service';
 
@@ -122,6 +123,10 @@ export class ReportsComponent implements OnInit {
     };
   });
   readonly trendMax = computed(() => Math.max(0, ...this.trend().map(d => d.netSales)));
+  /** Sum of the trend's days and its best day — the chart's text alternative for screen readers. */
+  readonly trendTotal = computed(() => this.trend().reduce((sum, d) => sum + d.netSales, 0));
+  readonly trendBest = computed(() =>
+    this.trend().reduce<SalesTrendPoint | null>((best, d) => (!best || d.netSales > best.netSales ? d : best), null));
   readonly labelStep = computed(() => Math.max(1, Math.ceil(this.trend().length / REPORTS.maxTrendLabels)));
   readonly categoryMax = computed(() => Math.max(0, ...this.categories.items().map(c => c.netSales)));
   readonly productsHaveEstimates = computed(() => this.products.items().some(p => p.costEstimated));
@@ -147,6 +152,23 @@ export class ReportsComponent implements OnInit {
     });
 
     this.reload();
+  }
+
+  /** Id of the one tab panel (its content follows the selected tab). */
+  readonly panelId = 'reports-panel';
+
+  tabId(tab: ReportTab): string {
+    return `reports-tab-${tab}`;
+  }
+
+  /** Arrow keys (mirrored in RTL), Home and End move between tabs. */
+  onTabKey(event: KeyboardEvent, index: number): void {
+    const target = tabKeyTarget(event, index, this.tabs.length);
+    if (target === null) return;
+    event.preventDefault();
+    if (target === index) return;
+    this.setTab(this.tabs[target]);
+    focusTab(this.tabId(this.tabs[target]));
   }
 
   setTab(tab: ReportTab): void {

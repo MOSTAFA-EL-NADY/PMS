@@ -1,7 +1,8 @@
 import { Component, OnInit, signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { MoneyPipe } from '../../../shared/pipes/locale-format.pipes';
+import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
 import { ProductsApi, CategoriesApi } from '../../../core/api/catalog.api';
 import {
@@ -10,7 +11,7 @@ import {
 import { MediaSrcPipe } from '../../../shared/pipes/media-src.pipe';
 import { AsyncPipe } from '@angular/common';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
-import { PRODUCT_LOW_STOCK_THRESHOLD, SKU_PREFIX_MAX_LENGTH } from '../../../core/config/app-constants';
+import { ALL_FILTER, FIELD_LENGTHS, PRODUCT_LOW_STOCK_THRESHOLD, SKU_PREFIX_MAX_LENGTH } from '../../../core/config/app-constants';
 
 /** One editable row in the variant table. */
 interface VariantForm {
@@ -45,7 +46,7 @@ interface MatrixAxis {
 @Component({
   selector: 'app-products',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, MoneyPipe, MediaSrcPipe, AsyncPipe],
+  imports: [FormsModule, TranslocoDirective, ...LOCALE_PIPES, MediaSrcPipe, AsyncPipe, DialogDirective],
   templateUrl: './products.component.html',
   styleUrl: './products.component.scss'
 })
@@ -57,14 +58,20 @@ export class ProductsComponent implements OnInit {
   /** Tenant currency code shown next to price inputs. */
   get currency(): string { return this.format.currency; }
 
+  readonly allFilter = ALL_FILTER;
+  readonly lengths = FIELD_LENGTHS;
+
   searchQuery = '';
-  categoryFilter = 'All';
-  statusFilter = 'All';
+  categoryFilter: string = ALL_FILTER;
+  /** `ALL_FILTER`, `active` or `draft`. */
+  statusFilter: string = ALL_FILTER;
   showModal = false;
   editingProduct: ProductForm | null = null;
 
   products = signal<ProductListItem[]>([]);
   productCategories = signal<CategoryDto[]>([]);
+  /** Set when the categories couldn't be loaded — shown instead of an empty filter/picker. */
+  categoriesError = signal<string | null>(null);
   loading = signal(false);
   error = signal<string | null>(null);
   saving = signal(false);
@@ -72,6 +79,8 @@ export class ProductsComponent implements OnInit {
   media = signal<ProductMedia[]>([]);
   mediaBusy = signal(false);
   mediaError = signal<string | null>(null);
+  /** Image waiting for the user to confirm its deletion. */
+  pendingImageDelete = signal<ProductMedia | null>(null);
 
   loadingDetail = signal(false);
   matrixError = signal<string | null>(null);
@@ -97,14 +106,15 @@ export class ProductsComponent implements OnInit {
   }
 
   loadCategories() {
+    this.categoriesError.set(null);
     this.categoriesApi.list().subscribe({
       next: cats => this.productCategories.set(cats),
-      error: () => this.productCategories.set([]),
+      error: err => { this.productCategories.set([]); this.categoriesError.set(this.errors.message(err)); },
     });
   }
 
   get categories() {
-    return ['All', ...this.productCategories().map(c => c.name)];
+    return [ALL_FILTER, ...this.productCategories().map(c => c.name)];
   }
 
   get selectableCategories() {
@@ -115,13 +125,14 @@ export class ProductsComponent implements OnInit {
     const term = this.searchQuery.toLowerCase();
     return this.products().filter(p => {
       const matchSearch = !term || p.name.toLowerCase().includes(term) || p.sku.toLowerCase().includes(term);
-      const matchCat = this.categoryFilter === 'All' || p.category === this.categoryFilter;
-      const matchStatus = this.statusFilter === 'All' || p.status === this.statusFilter.toLowerCase();
+      const matchCat = this.categoryFilter === ALL_FILTER || p.category === this.categoryFilter;
+      const matchStatus = this.statusFilter === ALL_FILTER || p.status === this.statusFilter;
       return matchSearch && matchCat && matchStatus;
     });
   }
 
-  stockStatus(p: ProductListItem) {
+  /** Matches the `inventory.status.*` keys (shown as the badge's text for screen readers). */
+  stockStatus(p: ProductListItem): 'unknown' | 'out' | 'low' | 'in-stock' {
     if (p.stock === null || p.stock === undefined) return 'unknown';
     if (p.stock === 0) return 'out';
     if (p.stock < PRODUCT_LOW_STOCK_THRESHOLD) return 'low';
@@ -381,6 +392,7 @@ export class ProductsComponent implements OnInit {
   }
 
   closeModal() {
+    this.pendingImageDelete.set(null);
     this.showModal = false;
     this.editingProduct = null;
     this.media.set([]);
@@ -431,7 +443,16 @@ export class ProductsComponent implements OnInit {
     });
   }
 
+  askRemoveImage(image: ProductMedia) {
+    this.pendingImageDelete.set(image);
+  }
+
+  cancelRemoveImage() {
+    this.pendingImageDelete.set(null);
+  }
+
   removeImage(image: ProductMedia) {
+    this.pendingImageDelete.set(null);
     this.mediaBusy.set(true);
     this.mediaError.set(null);
     this.productsApi.removeMedia(image.id).subscribe({
@@ -450,9 +471,16 @@ export class ProductsComponent implements OnInit {
       return;
     }
 
+    // Compared case-insensitively, but reported as the user typed it (not lowercased).
+    const seen = new Set<string>();
     const duplicate = variants
-      .map(v => v.sku.trim().toLowerCase())
-      .find((sku, i, all) => all.indexOf(sku) !== i);
+      .map(v => v.sku.trim())
+      .find(sku => {
+        const key = sku.toLowerCase();
+        if (seen.has(key)) return true;
+        seen.add(key);
+        return false;
+      });
     if (duplicate) {
       this.error.set(this.transloco.translate('errors.PRODUCT.SKU_DUPLICATE_IN_REQUEST', { sku: duplicate }));
       return;

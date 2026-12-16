@@ -27,17 +27,22 @@
       <div class="cats-left-title-row">
         <div class="cats-left-title">{{ t('nav.categories') }}</div>
         @if (!showHeader) {
-          <button class="btn-secondary" style="height:36px;padding:0 14px;font-size:12px" (click)="openAddCategory()">{{ t('categories.add') }}</button>
+          <button type="button" class="btn-secondary add-category-compact" (click)="openAddCategory()">{{ t('categories.add') }}</button>
         }
       </div>
       <div class="cats-list">
         @for (c of categories(); track c.id) {
-          <button class="cats-item" [class.active]="selectedCategoryName===c.name" (click)="selectCategory(c.name)">
+          <button type="button" class="cats-item" [class.active]="selectedCategoryName===c.name" [attr.aria-pressed]="selectedCategoryName===c.name" (click)="selectCategory(c.name)">
             <div class="cats-item-name">{{c.name}}</div>
             <div class="cats-item-sub">{{ t('categories.attributeCount', { count: c.attributes.length }) }}</div>
           </button>
         }
-        @if (!categories().length) {
+        @if (loadError()) {
+          <div class="empty-state error" role="alert">
+            {{ loadError() }}
+            <div><button type="button" class="btn-ghost btn-sm" (click)="reload()">{{ t('common.retry') }}</button></div>
+          </div>
+        } @else if (loaded() && !categories().length) {
           <div class="empty-state">{{ t('categories.empty') }}</div>
         }
       </div>
@@ -53,36 +58,39 @@
           </div>
         </div>
 
-        <div class="card cats-card" style="margin-top:16px">
+        <form class="card cats-card" novalidate (ngSubmit)="addAttribute()">
           <div class="card-title">{{ t('categories.addAttribute') }}</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="form-row">
             <div class="form-group">
-              <label class="form-label">{{ t('categories.attributeKey') }}</label>
-              <input class="form-input" [(ngModel)]="attributeKey" [placeholder]="t('categories.attributeKeyPlaceholder')">
-              <div class="field-hint">{{ t('categories.attributeKeyHint') }}</div>
+              <label class="form-label" for="attribute-key">{{ t('categories.attributeKey') }}</label>
+              <input id="attribute-key" name="attributeKey" class="form-input" [(ngModel)]="attributeKey" [maxlength]="lengths.attributeKey"
+                     [placeholder]="t('categories.attributeKeyPlaceholder')" aria-describedby="attribute-key-hint">
+              <div id="attribute-key-hint" class="field-hint">{{ t('categories.attributeKeyHint') }}</div>
             </div>
             <div class="form-group">
-              <label class="form-label">{{ t('categories.attributeLabel') }}</label>
-              <input class="form-input" [(ngModel)]="attributeLabel" [placeholder]="t('categories.attributeLabelPlaceholder')">
+              <label class="form-label" for="attribute-label">{{ t('categories.attributeLabel') }}</label>
+              <input id="attribute-label" name="attributeLabel" class="form-input" [(ngModel)]="attributeLabel" [maxlength]="lengths.attributeLabel"
+                     [placeholder]="t('categories.attributeLabelPlaceholder')">
             </div>
           </div>
 
           @if (attributeError) {
-            <div class="error-msg">{{attributeError}}</div>
+            <div class="error-msg" role="alert">{{attributeError}}</div>
           }
 
           <div class="cats-actions">
-            <button class="btn-primary" (click)="addAttribute()" [disabled]="!attributeKey || !attributeLabel">{{ t('categories.addAttribute') }}</button>
+            <button type="submit" class="btn-primary" [disabled]="!attributeKey || !attributeLabel || savingAttribute()">{{ t('categories.addAttribute') }}</button>
           </div>
-        </div>
+        </form>
 
-        <div class="card" style="margin-top:16px">
+        <div class="card cats-table-card">
+          <div class="table-scroll">
           <table class="data-table">
             <thead>
               <tr>
                 <th>{{ t('categories.key') }}</th>
                 <th>{{ t('categories.label') }}</th>
-                <th style="width:120px">{{ t('common.actions') }}</th>
+                <th class="col-actions">{{ t('common.actions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -91,7 +99,7 @@
                   <td class="td-muted">{{a.key}}</td>
                   <td>{{a.label}}</td>
                   <td>
-                    <button class="btn-ghost" style="height:32px;padding:0 10px;color:var(--color-error)" (click)="removeAttribute(a.key)">{{ t('common.remove') }}</button>
+                    <button type="button" class="btn-ghost btn-sm remove-btn" (click)="askRemoveAttribute(a)">{{ t('common.remove') }}</button>
                   </td>
                 </tr>
               }
@@ -104,10 +112,11 @@
               }
             </tbody>
           </table>
+          </div>
         </div>
       } @else {
         <div class="placeholder-msg">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="48" height="48">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="48" height="48">
             <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
           <p>{{ t('categories.selectPrompt') }}</p>
@@ -119,10 +128,11 @@
 
 @if (showAddCategoryModal) {
   <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? (closeAddCategory()) : null">
-    <div class="modal-panel">
+    <!-- A form, so Enter in the name field creates the category. -->
+    <form class="modal-panel" novalidate (ngSubmit)="addCategory()" appDialog (dialogClose)="closeAddCategory()">
       <div class="modal-header">
         <div class="modal-title">{{ t('categories.add') }}</div>
-        <button class="modal-close" (click)="closeAddCategory()" [attr.aria-label]="t('common.close')">
+        <button type="button" class="modal-close" (click)="closeAddCategory()" [attr.aria-label]="t('common.close')">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
           </svg>
@@ -131,17 +141,36 @@
 
       <div class="modal-body">
         <div class="form-group">
-          <label class="form-label">{{ t('categories.name') }}</label>
-          <input class="form-input" [(ngModel)]="newCategoryName" [placeholder]="t('categories.namePlaceholder')">
+          <label class="form-label" for="category-name">{{ t('categories.name') }}</label>
+          <input id="category-name" name="categoryName" class="form-input" [(ngModel)]="newCategoryName" [maxlength]="lengths.categoryName" [placeholder]="t('categories.namePlaceholder')">
         </div>
         @if (categoryError) {
-          <div class="error-msg">{{categoryError}}</div>
+          <div class="error-msg" role="alert">{{categoryError}}</div>
         }
       </div>
 
       <div class="modal-footer">
-        <button class="btn-secondary" (click)="closeAddCategory()">{{ t('common.cancel') }}</button>
-        <button class="btn-primary" (click)="addCategory()" [disabled]="!newCategoryName.trim()">{{ t('common.create') }}</button>
+        <button type="button" class="btn-secondary" (click)="closeAddCategory()">{{ t('common.cancel') }}</button>
+        <button type="submit" class="btn-primary" [disabled]="!newCategoryName.trim() || savingCategory()">{{ savingCategory() ? t('common.saving') : t('common.create') }}</button>
+      </div>
+    </form>
+  </div>
+}
+
+<!-- Remove-attribute confirmation: products in the category stop showing it. -->
+@if (pendingAttributeRemoval(); as attribute) {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? cancelRemoveAttribute() : null">
+    <div class="modal-panel confirm-panel" role="alertdialog" appDialog (dialogClose)="cancelRemoveAttribute()">
+      <div class="modal-header">
+        <div class="modal-title">{{ t('categories.removeAttributeTitle') }}</div>
+      </div>
+      <div class="modal-body">
+        {{ t('categories.removeAttributeConfirm', { label: attribute.label }) }}
+        @if (removeAttributeError()) { <div class="error-msg" role="alert">{{ removeAttributeError() }}</div> }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" autofocus (click)="cancelRemoveAttribute()">{{ t('common.cancel') }}</button>
+        <button type="button" class="btn-danger" (click)="removeAttribute(attribute.key)" [disabled]="removingAttribute()">{{ t('common.remove') }}</button>
       </div>
     </div>
   </div>

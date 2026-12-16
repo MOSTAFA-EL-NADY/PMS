@@ -1,17 +1,19 @@
 <ng-container *transloco="let t">
 <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closed.emit() : null">
-  <div class="modal-panel" style="max-width:760px" role="dialog" aria-modal="true" [attr.aria-label]="t('pos.offline.queueTitle')">
+  <!-- Escape is handled by the POS screen, so appDialog binds no dialogClose. -->
+  <div class="modal-panel queue-panel" appDialog [attr.aria-label]="t('pos.offline.queueTitle')">
     <div class="modal-header">
       <div>
         <div class="modal-title">{{ t('pos.offline.queueTitle') }}</div>
         <div class="queue-sub">{{ t('pos.offline.queueHint') }}</div>
       </div>
-      <button class="modal-close" (click)="closed.emit()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      <button type="button" class="modal-close" (click)="closed.emit()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
     <div class="modal-body">
       @if (!queue().length) {
         <div class="queue-empty">{{ t('pos.offline.queueEmpty') }}</div>
       } @else {
+        <div class="table-scroll">
         <table class="data-table queue-table">
           <thead>
             <tr>
@@ -20,13 +22,13 @@
               <th>{{ t('pos.store') }}</th>
               <th>{{ t('pos.total') }}</th>
               <th>{{ t('common.status') }}</th>
-              <th></th>
+              <th><span class="visually-hidden">{{ t('common.actions') }}</span></th>
             </tr>
           </thead>
           <tbody>
             @for (row of queue(); track row.sale.id) {
               <tr>
-                <td dir="ltr">{{ row.order.number }}</td>
+                <td><bdi dir="ltr">{{ row.order.number }}</bdi></td>
                 <td>{{ row.sale.transactionDateTime | appDate:'dateTime' }}</td>
                 <td>{{ row.sale.store }}</td>
                 <td>{{ row.order.totalAmount | money }}</td>
@@ -43,6 +45,7 @@
             }
           </tbody>
         </table>
+        </div>
       }
 
       @if (offlineSales.synced().length) {
@@ -50,7 +53,7 @@
         <ul class="synced-list">
           @for (s of offlineSales.synced(); track s.id) {
             <li>
-              <span dir="ltr">{{ offlineRef(s.id) }}</span>
+              <bdi dir="ltr">{{ offlineRef(s.id) }}</bdi>
               <span>{{ t('pos.offline.syncedAs', { number: s.number }) }}</span>
               @if (s.stockShortfalls.length) {
                 <span class="queue-error">{{ t('pos.offline.shortfall', { skus: s.stockShortfalls.join(', ') }) }}</span>
@@ -61,8 +64,8 @@
       }
     </div>
     <div class="modal-footer">
-      <button type="button" class="modal-cancel" (click)="closed.emit()">{{ t('common.close') }}</button>
-      <button type="button" class="modal-complete" (click)="syncNow()"
+      <button type="button" class="btn-secondary" (click)="closed.emit()">{{ t('common.close') }}</button>
+      <button type="button" class="btn-primary" (click)="syncNow()"
               [disabled]="!connectivity.online() || offlineSales.syncing() || !offlineSales.pending().length">
         {{ offlineSales.syncing() ? t('pos.offline.syncing') : t('pos.offline.syncNow') }}
       </button>

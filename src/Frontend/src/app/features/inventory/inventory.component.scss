@@ -1,13 +1,37 @@
 .inv-summary { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
-.summary-card { background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 20px 24px; text-align: center; transition: transform 0.2s; &:hover { transform: translateY(-2px); } }
+/* Summary cards are read-only figures, so they don't lift on hover like clickable cards. */
+.summary-card { background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 20px 24px; text-align: center; }
 .summary-card.success { border-top: 3px solid var(--color-success); .summary-value { color: var(--color-success); } }
 .summary-card.warning { border-top: 3px solid var(--color-warning); .summary-value { color: var(--color-warning); } }
 .summary-card.error   { border-top: 3px solid var(--color-error);   .summary-value { color: var(--color-error);   } }
 .summary-card.info    { border-top: 3px solid var(--color-info);    .summary-value { color: var(--color-info);    } }
 .summary-value { font-size: 28px; font-weight: 700; }
 .summary-label { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
-.filters-bar   { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.filters-bar   { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+.list-search   { flex: 1; max-width: 320px; height: 40px; }
+.category-filter { width: 180px; }
 .status-tabs   { display: flex; border: 1px solid var(--border-default); border-radius: var(--radius-sm); overflow: hidden; }
 .status-tab    { padding: 8px 16px; border: none; background: transparent; color: var(--text-muted); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; white-space: nowrap; &:hover { color: var(--text-primary); background: rgba(255,255,255,0.04); } &.active { background: var(--color-primary); color: white; } }
-.td-muted      { color: var(--text-muted); font-size: 13px; }
+
+.cell-strong { font-weight: 500; }
+.cell-qty    { font-weight: 600; }
+.cell-sub    { font-size: 12px; color: var(--text-muted); }
+.attr-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.badge.attr-badge { font-size: 11px; padding: 2px 8px; }
+.btn-ghost.reorder-btn { font-weight: 500; gap: 6px; svg { width: 12px; height: 12px; } }
+
+/* Dialogs */
+.modal-panel.history-modal { max-width: 760px; }
+.current-on-hand { margin: -6px 0 12px; }
+.reorder-item { margin-bottom: 16px; }
+.field-hint { font-size: 12px; margin-top: 6px; }
+.transfer-lines { background: rgba(0,0,0,0.15); }
+.transfer-notes { margin-bottom: 8px; }
+.transfer-line { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+
 @media (max-width: 1024px) { .inv-summary { grid-template-columns: repeat(2,1fr); } }
+@media (max-width: 640px) {
+  /* Let the status tabs wrap instead of running off a phone screen. */
+  .status-tabs { flex-wrap: wrap; }
+  .status-tab  { flex: 1 1 auto; }
+}

@@ -1,10 +1,8 @@
-// Styles shared by the Suppliers and Purchase Orders screens. Logical properties only (RTL-safe).
+// Styles shared by the Suppliers, Purchase Orders and Customers screens. Logical properties only (RTL-safe).
+// .td-muted, .action-btns, .table-scroll and .visually-hidden are global (styles.scss).
 
-.td-muted { color: var(--text-muted); font-size: 13px; }
-.empty-state { padding: 48px; text-align: center; color: var(--text-muted); }
-.action-btns { display: flex; gap: 4px; flex-wrap: wrap; }
+.empty-state { padding: 48px; text-align: center; color: var(--text-muted); &.error { color: var(--color-error); } }
 .row-btn { height: 32px; padding: 0 10px; }
-.table-scroll { overflow-x: auto; }
 .num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .strong { font-weight: 600; }
 .mono { font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; font-weight: 600; white-space: nowrap; }
@@ -15,15 +13,6 @@
 
 /* Data (names, notes) may be in either script: let each string pick its own direction. */
 .data { unicode-bidi: plaintext; }
-
-.visually-hidden {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 
 .filters {
   display: flex;

@@ -1,6 +1,8 @@
 import { Component, OnInit, computed, signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AppDatePipe } from '../../shared/pipes/locale-format.pipes';
+import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
+import { ALL_FILTER, FIELD_LENGTHS } from '../../core/config/app-constants';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { InventoryApi } from '../../core/api/inventory.api';
 import { CategoriesApi } from '../../core/api/catalog.api';
@@ -11,7 +13,7 @@ import { ErrorMessageService } from '../../core/i18n/error-message.service';
 @Component({
   selector: 'app-inventory',
   standalone: true,
-  imports: [FormsModule, AppDatePipe, TranslocoDirective],
+  imports: [FormsModule, ...LOCALE_PIPES, TranslocoDirective, DialogDirective],
   templateUrl: './inventory.component.html',
   styleUrl: './inventory.component.scss'
 })
@@ -19,9 +21,14 @@ export class InventoryComponent implements OnInit {
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
 
+  readonly allFilter = ALL_FILTER;
+  readonly lengths = FIELD_LENGTHS;
+  /** Status tabs: everything, then each `inventory.status.*` code. */
+  readonly statusFilters = [ALL_FILTER, 'in-stock', 'low', 'out'] as const;
+
   searchQuery = '';
-  statusFilter = 'All';
-  categoryFilter = 'All';
+  statusFilter: string = ALL_FILTER;
+  categoryFilter: string = ALL_FILTER;
 
   items = signal<InventoryItem[]>([]);
   stores = signal<Store[]>([]);
@@ -91,14 +98,14 @@ export class InventoryComponent implements OnInit {
     });
   }
 
-  get categories() { return ['All', ...this.categoryNames()]; }
+  get categories() { return [ALL_FILTER, ...this.categoryNames()]; }
 
   get filtered(): InventoryItem[] {
     const term = this.searchQuery.toLowerCase();
     return this.items().filter(i => {
       const matchSearch = !term || i.productName.toLowerCase().includes(term) || i.sku.toLowerCase().includes(term);
-      const matchStatus = this.statusFilter === 'All' || i.status === this.statusFilter;
-      const matchCategory = this.categoryFilter === 'All' || i.category === this.categoryFilter;
+      const matchStatus = this.statusFilter === ALL_FILTER || i.status === this.statusFilter;
+      const matchCategory = this.categoryFilter === ALL_FILTER || i.category === this.categoryFilter;
       return matchSearch && matchStatus && matchCategory;
     });
   }
@@ -252,6 +259,17 @@ export class InventoryComponent implements OnInit {
         this.historyLoading.set(false);
       },
     });
+  }
+
+  /** Badge colour for a transfer status code (`TransferStatus`). */
+  transferBadge(status: string): string {
+    switch (status) {
+      case 'Completed': return 'badge-success';
+      case 'Pending':
+      case 'InTransit': return 'badge-info';
+      case 'Cancelled': return 'badge-error';
+      default: return 'badge-primary';
+    }
   }
 
   toggleTransfer(id: string) {
