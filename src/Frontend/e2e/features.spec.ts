@@ -200,7 +200,7 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
 
     const mainRow = rows(page).filter({ hasText: sku }).filter({ hasText: mainStore });
     await expect(cell(mainRow, 3)).toHaveText('50');
-    await expect(cell(mainRow, 7)).toContainText(ar('inventory.status.in-stock'));
+    await expect(cell(mainRow, 5)).toContainText(ar('inventory.status.in-stock'));
 
     // Adjust: remove 10 with an Arabic reason.
     await mainRow.getByRole('button', { name: ar('inventory.adjust'), exact: true }).click();
@@ -250,8 +250,8 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await expect(modal(page).getByText(ar('inventory.validation.reorderWholeNumber'))).toBeVisible();
     await field(modal(page), ar('fields.reorderPoint')).fill('40');
     await modal(page).getByRole('button', { name: ar('common.save'), exact: true }).click();
-    await expect(cell(mainRow, 7)).toContainText(ar('inventory.status.low'));
-    await expect(cell(mainRow, 8)).toHaveText(/\d{4}/); // localized date with Western digits
+    await expect(cell(mainRow, 5)).toContainText(ar('inventory.status.low'));
+    await expect(cell(mainRow, 6)).toHaveText(/\d{4}/); // localized date with Western digits
   });
 
   test('settings: the default tax rate is saved with an Arabic name', async () => {

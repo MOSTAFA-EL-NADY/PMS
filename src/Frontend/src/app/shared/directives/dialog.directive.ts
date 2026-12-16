@@ -51,7 +51,12 @@ export class DialogDirective implements AfterViewInit, OnDestroy {
     const stack = DialogDirective.open;
     const i = stack.indexOf(this);
     if (i >= 0) stack.splice(i, 1);
-    if (this.opener?.isConnected) this.opener.focus();
+    // Only give focus back if it is still in the dialog (or nowhere). Change detection can run a
+    // frame after the click that closed it, by when the page may already have moved focus on —
+    // e.g. the POS puts it back in the scan bar, and a scanner is already typing there.
+    const active = document.activeElement;
+    const focusLeft = active && active !== document.body && !this.host.contains(active);
+    if (!focusLeft && this.opener?.isConnected) this.opener.focus();
   }
 
   private get isTop(): boolean {
