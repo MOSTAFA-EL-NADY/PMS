@@ -17,7 +17,10 @@ public static class DependencyInjection
         this IServiceCollection services, IConfigurationManager configuration, JwtSettings jwtSettings)
     {
         var connectionString = configuration.GetConnectionString("Postgres")
-            ?? throw new InvalidOperationException("Missing connection string 'Postgres'.");
+            ?? throw new InvalidOperationException(
+                "Missing connection string 'Postgres'. Set it with `dotnet user-secrets set \"ConnectionStrings:Postgres\" " +
+                "\"Host=localhost;Port=5432;Database=pms;Username=postgres;Password=<yours>\" --project src/Backend/PMS.Api` " +
+                "or the ConnectionStrings__Postgres environment variable (see CLAUDE.md, First-time setup).");
 
         // NOTE: ITenantContext is registered by the API layer (HttpTenantContext, JWT-claim based).
         services.AddScoped<TenantSaveChangesInterceptor>();

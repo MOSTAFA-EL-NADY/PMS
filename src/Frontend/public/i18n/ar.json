@@ -101,7 +101,8 @@
       "FILE_MISSING": "لم يتم رفع أي ملف.",
       "FILE_EMPTY": "الملف فارغ.",
       "FILE_TOO_LARGE": "حجم الملف يتجاوز الحد المسموح ({{ maxMb }} ميجابايت).",
-      "UNSUPPORTED_TYPE": "نوع الملف غير مدعوم. الأنواع المسموحة: {{ allowed }}."
+      "UNSUPPORTED_TYPE": "نوع الملف غير مدعوم. الأنواع المسموحة: {{ allowed }}.",
+      "INVALID_PATH": "مسار الملف غير صالح."
     },
     "INVENTORY": {
       "QUANTITY_ZERO": "لا يمكن أن يكون تغيير الكمية صفرًا.",

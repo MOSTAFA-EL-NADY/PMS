@@ -21,6 +21,7 @@ namespace PMS.Api.IntegrationTests;
 public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string ServerConnectionVariable = "PMS_TEST_POSTGRES";
+    private static readonly string TestJwtKey = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48));
     private const string PostgresImage = "postgres:17-alpine";
 
     private static readonly Lazy<Task<string>> Server = new(StartServerAsync);
@@ -46,6 +47,8 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
         // "Testing" env skips the dev-only migrate+seed block in Program.cs; InitializeAsync migrates.
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Postgres", _connectionString);
+        // Jwt:Key is a secret and no longer in appsettings — each test run signs with its own throwaway key.
+        builder.UseSetting("Jwt:Key", TestJwtKey);
     }
 
     async Task IAsyncLifetime.DisposeAsync()

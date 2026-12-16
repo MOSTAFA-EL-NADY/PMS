@@ -16,7 +16,8 @@ import { CheckoutPaymentRequest, CheckoutRequest, PaymentMethodCode, PosItem, Sa
 import { ConnectivityService } from '../../core/offline/connectivity.service';
 import { OfflineSale, OfflineSalesService } from '../../core/offline/offline-sales.service';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
-import { environment } from '../../../environments/environment';
+import { MediaSrcPipe } from '../../shared/pipes/media-src.pipe';
+import { AsyncPipe } from '@angular/common';
 import { offlineOrder } from './offline/offline-order';
 import { OfflineQueueDialogComponent } from './offline/offline-queue-dialog.component';
 import { PosOfflineCatalog } from './offline/pos-offline-catalog.service';
@@ -35,7 +36,7 @@ const isNetworkError = (e: unknown) => e instanceof ApiRequestError && e.status 
 @Component({
   selector: 'app-pos',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ReceiptComponent, OfflineQueueDialogComponent, CustomerPickerComponent, SaleCustomerComponent, ...LOCALE_PIPES],
+  imports: [FormsModule, TranslocoDirective, ReceiptComponent, OfflineQueueDialogComponent, CustomerPickerComponent, SaleCustomerComponent, MediaSrcPipe, AsyncPipe, ...LOCALE_PIPES],
   templateUrl: './pos.component.html',
   styleUrl: './pos.component.scss'
 })
@@ -382,11 +383,6 @@ export class PosComponent implements OnInit, AfterViewInit {
     this.lastOrder.set(null);
     this.showPayment.set(false);
     this.focusScan();
-  }
-
-  /** Stored media URLs are root-relative; resolve them against the API origin. */
-  mediaUrl(url: string): string {
-    return `${environment.mediaBaseUrl}${url}`;
   }
 
   attributeText(values: Record<string, string>): string {

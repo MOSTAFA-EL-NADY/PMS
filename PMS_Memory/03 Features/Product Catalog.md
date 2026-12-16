@@ -19,8 +19,9 @@ status: built-core
   - **SKU prefix**: the generator has an editable prefix with a live example SKU. It defaults to the first variant's SKU *with that variant's own attribute values stripped out* — for `ERPAPORA-EURAPOSTER-30ML` whose attributes are Erpapora / Eura Poster / 30 ML, the prefix is empty and generated SKUs are `ERPAPORA-EURAPOSTER-100ML`. Using the whole SKU as the root (the original behaviour) appended a second combination onto one already there, producing `ERPAPORA-EURAPOSTER-30ML-ERPAPORA-EURAPOSTER-100ML`. Generated SKUs are also de-duplicated against SKUs the product already uses.
 - **Product media** (images):
   - `GET /api/product/{id}/media`, `POST /api/product/{id}/media` (multipart `file`), `PUT /api/product/media/{mediaId}/primary`, `DELETE /api/product/media/{mediaId}`
-  - Storage goes through `IFileStorageService`; `LocalFileStorageService` (offline/dev path) writes to `wwwroot/uploads/products/{tenantId}/{guid}.ext` — **swap this implementation for blob storage, don't change callers**
-  - `ProductMedia.Url` is stored **root-relative**; the Angular side prefixes `environment.mediaBaseUrl`. Never store absolute URLs — they break on a host change.
+  - Storage goes through `IFileStorageService`; `LocalFileStorageService` (offline/dev path) writes to `App_Data/media/uploads/products/{tenantId}/{guid}.ext` — **outside the web root** (`FileStorage:RootPath` overrides; an old `wwwroot/uploads` is moved there once at startup) — **swap this implementation for blob storage, don't change callers**
+  - **Serving is authenticated** (2026-12-16): `MediaController` answers `GET /uploads/{folder}/{tenantId}/{fileName}` — the stored URL itself — `[Authorize]`; `GetMediaFile` query: malformed folder/name → 400 `MEDIA.INVALID_PATH` (validator: exact stored shape, no traversal), another tenant's id, a deleted row or a missing file → 404 `MEDIA.NOT_FOUND` (never 403). `Cache-Control: private, max-age` (`FileStorageSettings.CacheMaxAgeSeconds`, 1 day) + `nosniff`. Covered by `MediaFileTests` and `e2e/media.spec.ts`
+  - `ProductMedia.Url` is stored **root-relative**; the Angular side shows it with the `mediaSrc` pipe (`MediaService`: HttpClient + auth interceptor → `blob:` URL, cached per session, cleared on sign-in/out). Never a plain `<img src>` — it carries no token. Never store absolute URLs — they break on a host change.
   - First image uploaded becomes `IsPrimary`; deleting the primary promotes the next-oldest; `ProductListItemDto.ImageUrl` carries the primary image so the grid shows a real thumbnail
   - Limits live in `FileStorageSettings` (5 MB, jpeg/png/webp/gif), enforced by `UploadProductMediaCommandValidator`
 
@@ -42,7 +43,7 @@ See [[Database Schema]] §2 for full detail. Key point: `Products.BaseCost`/`Bas
 ## Gaps vs. the full spec
 - No multi-store initial stock assignment when creating a product.
 - Images can only be added to a **saved** product — the create modal has no upload step (needs a product id first).
-- Uploaded files are served as **unauthenticated static files** — random GUID names, but anyone with the URL can fetch one. Fine for catalog photos; revisit before storing anything sensitive.
+- Offline POS shows only images the browser already has (this session's blobs, or its private HTTP cache within a day); others show no picture. Caching image blobs in IndexedDB would close this.
 - Seasonal/trend tagging — not started.
 - Barcode/QR SKU generator — **not built** (checked 2026-12-16): no `BarcodeGeneratorService` in the backend and no generator or barcode-rendering library in the frontend; the variant Barcode field is entered by hand. POS scanning of existing EAN-13/QR codes works.
 

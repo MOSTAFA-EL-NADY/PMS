@@ -7,7 +7,8 @@ import { ProductsApi, CategoriesApi } from '../../../core/api/catalog.api';
 import {
   CategoryDto, ProductListItem, ProductMedia, SaveProductRequest, SaveVariantRequest,
 } from '../../../core/models/catalog.models';
-import { environment } from '../../../../environments/environment';
+import { MediaSrcPipe } from '../../../shared/pipes/media-src.pipe';
+import { AsyncPipe } from '@angular/common';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { PRODUCT_LOW_STOCK_THRESHOLD, SKU_PREFIX_MAX_LENGTH } from '../../../core/config/app-constants';
 
@@ -44,7 +45,7 @@ interface MatrixAxis {
 @Component({
   selector: 'app-products',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, MoneyPipe],
+  imports: [FormsModule, TranslocoDirective, MoneyPipe, MediaSrcPipe, AsyncPipe],
   templateUrl: './products.component.html',
   styleUrl: './products.component.scss'
 })
@@ -149,11 +150,6 @@ export class ProductsComponent implements OnInit {
       }
       variant.attributeValues = next;
     }
-  }
-
-  /** Stored media URLs are root-relative; resolve them against the API origin. */
-  mediaUrl(url: string): string {
-    return `${environment.mediaBaseUrl}${url}`;
   }
 
   openAdd() {

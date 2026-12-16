@@ -74,6 +74,7 @@ public static class ErrorCodes
         public const string FileEmpty = "MEDIA.FILE_EMPTY";
         public const string FileTooLarge = "MEDIA.FILE_TOO_LARGE";
         public const string UnsupportedType = "MEDIA.UNSUPPORTED_TYPE";
+        public const string InvalidPath = "MEDIA.INVALID_PATH";
     }
 
     public static class Inventory

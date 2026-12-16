@@ -50,6 +50,15 @@ npm run e2e          # Playwright: localization audit of every screen (en+ar) + 
 
 ### Backend
 
+**First-time setup (secrets).** Nothing secret is committed. The API reads the DB connection string and the JWT signing key from **user-secrets** in Development (and from environment variables — `ConnectionStrings__Postgres`, `Jwt__Key` — everywhere else); it refuses to start, naming the command, if either is missing:
+
+```bash
+dotnet user-secrets set "ConnectionStrings:Postgres" "Host=localhost;Port=5432;Database=pms;Username=postgres;Password=<yours>" --project src/Backend/PMS.Api
+dotnet user-secrets set "Jwt:Key" "<random, 32+ bytes — e.g. openssl rand -base64 48>" --project src/Backend/PMS.Api
+```
+
+Integration tests need neither (Testcontainers or `PMS_TEST_POSTGRES`, and a throwaway key per run); `npm run e2e` starts the API in Development, so it uses your user-secrets. CI's e2e job passes both as env vars (the JWT key generated per run).
+
 ```bash
 dotnet restore                          # Restore NuGet packages
 dotnet build                            # Build entire solution
@@ -66,7 +75,7 @@ dotnet run --project src/Backend/PMS.Api  # Start API (Kestrel)
 ```
 PMS.Domain          → Entities, ValueObjects (Money), Enums (OrderStatus), ITenantScoped interface
 PMS.Application     → CQRS with MediatR, one folder per use case: Features/<Feature>/<UseCase>/ (+ Features/<Feature>/Common/)
-PMS.Infrastructure  → ApplicationDbContext (EF Core/Npgsql), Generic Repositories, LocalFileStorageService (BarcodeGeneratorService and PaymentGatewayAdapter are planned, not built)
+PMS.Infrastructure  → ApplicationDbContext (EF Core/Npgsql), Generic Repositories, LocalFileStorageService (writes to App_Data/media, outside the web root; BarcodeGeneratorService and PaymentGatewayAdapter are planned, not built)
 PMS.SharedKernel    → Shared DTOs (ProductVariantDTO, SaleTransactionDTO) — no business logic
 PMS.Api             → Controllers (Pos, Inventory, Product, Report, User), Program.cs
 ```
@@ -149,6 +158,8 @@ PMS is bilingual. **No feature is done until it is fully localized.** Full refer
 - Use `AsNoTracking()` for read-only queries; avoid N+1 queries
 - Explicit transactions required for Sales, Returns, and Stock Adjustments
 - Optimistic concurrency on `InventoryStock` (EF Core concurrency token)
+- **No secrets in source control** — connection strings, keys and passwords come from user-secrets (dev) or environment variables; `appsettings*.json` holds only non-secret settings.
+- **Uploaded media is never public** — it lives outside the web root and is served only by `MediaController` (`GET /uploads/{folder}/{tenantId}/{file}`, `[Authorize]`, owning tenant only, other tenant → 404). Don't add `UseStaticFiles` for it; the frontend shows media with the `mediaSrc` pipe (token-authenticated blob URLs), never a plain `src`.
 - Centralized exception middleware — never expose stack traces; return unified `ApiResponse<T>` whose errors carry **codes** (see Localization)
 - FluentValidation for all commands; Serilog + Seq for structured logging
 - **Thin handlers (SRP) — validation runs before the handler.** Every command/query that takes input has a FluentValidation validator, executed by the MediatR pipeline (`Common/Behaviors/ValidationBehavior`) before the handler. Anything decidable from the request alone (required, ranges, formats, cross-field checks like cash tendered ≥ amount, duplicates within the request) belongs in the validator with `.WithErrorCode(...)` + `.WithState(...)` params — never an `if … throw` in the handler. Handlers only enforce rules that need state (DB lookups, stock, uniqueness against other rows) via `BusinessRuleException`/`NotFoundException`.

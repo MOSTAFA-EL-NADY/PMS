@@ -4,7 +4,8 @@ using PMS.SharedKernel.Settings;
 namespace PMS.Infrastructure.Services;
 
 /// <summary>
-/// Writes uploads to the API's web root so they can be served as static files.
+/// Writes uploads to a directory OUTSIDE the web root (<see cref="FileStorageSettings.RootPath"/>); they are
+/// served only through the authenticated media endpoint, never as static files.
 /// Files are namespaced per tenant and given random names — the original filename is
 /// never used on disk, which sidesteps path traversal and cross-tenant collisions alike.
 /// </summary>
@@ -21,16 +22,12 @@ public class LocalFileStorageService : IFileStorageService
 
     public async Task<string> SaveAsync(Stream content, string fileName, string folder, CancellationToken ct = default)
     {
-        var extension = Path.GetExtension(fileName);
-        if (string.IsNullOrWhiteSpace(extension) || extension.Length > 10)
-            extension = string.Empty;
-
         var safeFolder = Sanitize(folder);
-        var relativeDir = Path.Combine(_settings.PublicPath, safeFolder, _tenant.TenantId.ToString());
-        var absoluteDir = Path.Combine(_settings.RootPath, relativeDir);
+        var tenantId = _tenant.TenantId;
+        var absoluteDir = Path.Combine(_settings.RootPath, StoredMedia.UrlPrefix, safeFolder, tenantId.ToString());
         Directory.CreateDirectory(absoluteDir);
 
-        var storedName = $"{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
+        var storedName = $"{Guid.NewGuid():N}{SafeExtension(fileName)}";
         var absolutePath = Path.Combine(absoluteDir, storedName);
 
         await using (var target = File.Create(absolutePath))
@@ -38,8 +35,7 @@ public class LocalFileStorageService : IFileStorageService
             await content.CopyToAsync(target, ct);
         }
 
-        // Always forward slashes — this value is a URL, not a filesystem path.
-        return $"/{_settings.PublicPath}/{safeFolder}/{_tenant.TenantId}/{storedName}";
+        return StoredMedia.Url(safeFolder, tenantId, storedName);
     }
 
     public Task DeleteAsync(string url, CancellationToken ct = default)
@@ -51,23 +47,41 @@ public class LocalFileStorageService : IFileStorageService
         return Task.CompletedTask;
     }
 
+    public Task<Stream?> OpenReadAsync(string url, CancellationToken ct = default)
+    {
+        var absolutePath = ResolveStoredPath(url);
+        Stream? stream = absolutePath is not null && File.Exists(absolutePath)
+            ? new FileStream(absolutePath, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 1, useAsync: true)
+            : null;
+        return Task.FromResult(stream);
+    }
+
     /// <summary>
-    /// Maps a stored URL back to disk, refusing anything that escapes the public root.
-    /// Guards against a tampered Url column pointing at e.g. "/uploads/../appsettings.json".
+    /// Maps a stored URL back to disk, refusing anything that escapes the storage root.
+    /// Guards against a tampered Url pointing at e.g. "/uploads/../appsettings.json".
     /// </summary>
     private string? ResolveStoredPath(string url)
     {
         if (string.IsNullOrWhiteSpace(url)) return null;
 
         var relative = url.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
-        var publicRoot = Path.GetFullPath(Path.Combine(_settings.RootPath, _settings.PublicPath));
+        var mediaRoot = Path.GetFullPath(Path.Combine(_settings.RootPath, StoredMedia.UrlPrefix));
         var candidate = Path.GetFullPath(Path.Combine(_settings.RootPath, relative));
 
-        return candidate.StartsWith(publicRoot + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+        return candidate.StartsWith(mediaRoot + Path.DirectorySeparatorChar, StringComparison.Ordinal)
             ? candidate
             : null;
     }
 
+    /// <summary>Lowercase letters/digits only, so every stored name matches <see cref="StoredMedia.FileNamePattern"/>.</summary>
+    private static string SafeExtension(string fileName)
+    {
+        var extension = Path.GetExtension(fileName).ToLowerInvariant();
+        var valid = extension.Length is > 1 and <= StoredMedia.MaxExtensionLength
+                    && extension.Skip(1).All(char.IsAsciiLetterOrDigit);
+        return valid ? extension : string.Empty;
+    }
+
     private static string Sanitize(string folder)
-        => string.Concat(folder.Where(c => char.IsLetterOrDigit(c) || c == '-' || c == '_'));
+        => string.Concat(folder.Where(c => char.IsAsciiLetterOrDigit(c) || c == '-' || c == '_'));
 }

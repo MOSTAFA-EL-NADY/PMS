@@ -32,6 +32,8 @@ logs/
 
 # Uploaded media (local file storage) — user content, never committed
 src/Backend/PMS.Api/wwwroot/uploads/
+# Uploaded media (outside the web root; served only by the authenticated MediaController)
+src/Backend/PMS.Api/App_Data/
 /PMS_Memory/.obsidian/plugins/terminal
 /PMS_Memory/.obsidian/community-plugins.json
 /PMS_Memory/.obsidian/graph.json

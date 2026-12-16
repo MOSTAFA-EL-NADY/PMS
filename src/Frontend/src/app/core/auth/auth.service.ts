@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { ApiService } from '../api/api.service';
+import { MediaService } from '../media/media.service';
 import { AppLanguage, AuthResult, AuthUser, LoginPayload, RegisterPayload } from '../models/auth.models';
 
 const TOKEN_KEY = 'pms_token';
@@ -9,6 +10,7 @@ const USER_KEY = 'pms_user';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private api = inject(ApiService);
+  private media = inject(MediaService);
 
   private _user = signal<AuthUser | null>(this.readUser());
   readonly user = this._user.asReadonly();
@@ -36,6 +38,7 @@ export class AuthService {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     this._user.set(null);
+    this.media.clear();
   }
 
   get token(): string | null {
@@ -44,6 +47,7 @@ export class AuthService {
 
   private persist(result: AuthResult): void {
     localStorage.setItem(TOKEN_KEY, result.token);
+    this.media.clear();
     this.storeUser(result.user);
   }
 

@@ -2,7 +2,7 @@ namespace PMS.Application.Common.Interfaces;
 
 /// <summary>
 /// Binary storage for uploaded media. Implementations return a ROOT-RELATIVE url
-/// (e.g. "/uploads/products/{tenant}/{guid}.jpg") — never an absolute one, so stored
+/// (see <see cref="PMS.SharedKernel.Settings.StoredMedia"/>) — never an absolute one, so stored
 /// rows survive a host or domain change.
 /// </summary>
 public interface IFileStorageService
@@ -13,4 +13,10 @@ public interface IFileStorageService
 
     /// <summary>Removes a file by its stored root-relative URL. A missing file is not an error.</summary>
     Task DeleteAsync(string url, CancellationToken ct = default);
+
+    /// <summary>
+    /// Opens a stored file for reading by its root-relative URL, or returns null when the URL doesn't
+    /// resolve to a file inside the storage root (missing, or an attempt to escape it).
+    /// </summary>
+    Task<Stream?> OpenReadAsync(string url, CancellationToken ct = default);
 }

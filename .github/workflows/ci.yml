@@ -168,7 +168,8 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      # Overrides appsettings.Development.json for the API that Playwright starts.
+      # Secrets are never in appsettings: the API that Playwright starts reads them from env vars
+      # (the throwaway service DB above; Jwt__Key is generated per run in a step below).
       ConnectionStrings__Postgres: Host=localhost;Port=5432;Database=pms;Username=postgres;Password=postgres
     defaults:
       run:
@@ -195,6 +196,10 @@ jobs:
       # The API listens on https://localhost:5002; Kestrel needs a dev certificate to start.
       - name: Create HTTPS dev certificate
         run: dotnet dev-certs https
+
+      # A fresh random signing key per run — never a committed value.
+      - name: Generate JWT signing key
+        run: echo "Jwt__Key=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
 
       # Pre-build so Playwright's webServer start fits its timeout.
       - name: Build API

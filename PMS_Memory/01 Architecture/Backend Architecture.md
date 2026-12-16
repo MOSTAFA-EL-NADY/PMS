@@ -24,6 +24,8 @@ Controllers, currently:
 - `ReturnsController` — `POST /api/returns`, `GET /api/returns` (paged), `GET /api/returns/totals`, `GET /api/returns/{id}` — see [[Returns & Refunds]]
 - `SuppliersController` (`api/suppliers`) — paged list, get, create, update, `PUT /{id}/active` — see [[Purchasing & Suppliers]]
 - `PurchaseOrdersController` (`api/purchase-orders`) — paged list, `/totals`, `/variants` (item picker), get, create/update draft, `/{id}/submit`, `/{id}/cancel`, `/{id}/close`, `/{id}/receipts`
+- `MediaController` (`uploads`) — `GET /uploads/{folder}/{tenantId}/{fileName}`: uploaded media, `[Authorize]`, owning tenant only (other tenant → 404) — see [[Product Catalog]]
+- `StartupSetup` (Api) — reads `Jwt` (fails fast if `Jwt:Key` is missing / < 32 bytes) and `FileStorage` (resolves `App_Data/media`, moves a legacy `wwwroot/uploads` once). No `UseStaticFiles`. Secrets come from user-secrets (dev) / env vars — never `appsettings*.json`
 - `Extensions/ClaimsPrincipalExtensions.GetUserId()` — signed-in user id from the JWT (used by Auth, Pos, Returns and PurchaseOrders controllers)
 - **Explicit transactions:** `IUnitOfWork.ExecuteInTransactionAsync(work)` — real transaction on PostgreSQL (via the execution strategy). Use it for Sales, Returns and Stock Adjustments
 

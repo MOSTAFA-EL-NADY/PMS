@@ -101,7 +101,8 @@
       "FILE_MISSING": "No file was uploaded.",
       "FILE_EMPTY": "The file is empty.",
       "FILE_TOO_LARGE": "The file exceeds the {{ maxMb }} MB limit.",
-      "UNSUPPORTED_TYPE": "Unsupported file type. Allowed: {{ allowed }}."
+      "UNSUPPORTED_TYPE": "Unsupported file type. Allowed: {{ allowed }}.",
+      "INVALID_PATH": "That file path isn't valid."
     },
     "INVENTORY": {
       "QUANTITY_ZERO": "Quantity change cannot be zero.",
