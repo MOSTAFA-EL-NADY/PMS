@@ -156,6 +156,19 @@ export const POS_QUICK_CASH_STEPS = [10, 50, 100] as const;
 /** Most quick-cash buttons the payment dialog shows. */
 export const POS_QUICK_CASH_MAX_BUTTONS = 3;
 
+/** POS cashier shortcuts. */
+export const POS = {
+  /** Largest N a `N*code` scan accepts (adds N units of the code in one lookup). */
+  maxScanMultiplier: 999,
+  /**
+   * Largest quantity typed into a cart line. Above it the box puts the line's quantity back: a
+   * barcode scanned into the box by mistake (8–13 digits) must not be sold as a quantity.
+   */
+  maxTypedQuantity: 9999,
+  /** How long "Clear sale" can be undone, in milliseconds. */
+  undoClearMs: 5000,
+} as const;
+
 /** Sales history periods, in days back from the start of today (today = 1). */
 export const SALES_PERIOD_DAYS = { today: 1, week: 7, month: 30 } as const;
 
@@ -195,6 +208,16 @@ export const ACCOUNT_RULES = {
   /** Mirrors `AccountRules.MinPasswordLength`. */
   minPasswordLength: 8,
 } as const;
+
+/**
+ * Currencies offered when a tenant registers (ISO 4217; one currency per tenant, fixed at
+ * registration). The API accepts any 3-letter code — `RegisterTenantCommandValidator`:
+ * NotEmpty + Length(`FieldLengths.CurrencyCode` = 3) — so this list is the UI's choice, not a
+ * backend rule. The first entry is the form's default.
+ */
+export const REGISTRATION_CURRENCIES = ['EGP', 'SAR', 'AED', 'KWD', 'QAR', 'BHD', 'OMR', 'JOD', 'USD', 'EUR', 'GBP'] as const;
+export type RegistrationCurrency = typeof REGISTRATION_CURRENCIES[number];
+export const DEFAULT_REGISTRATION_CURRENCY: RegistrationCurrency = REGISTRATION_CURRENCIES[0];
 
 /** Products list: total stock below this shows the "low" badge. */
 export const PRODUCT_LOW_STOCK_THRESHOLD = 10;

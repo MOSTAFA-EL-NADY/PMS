@@ -67,3 +67,6 @@ textarea.form-input { block-size: auto; padding-block: 10px; resize: vertical; }
   .pager { flex-wrap: wrap; justify-content: center; }
   .form-row { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* A short yes/no confirmation (role="alertdialog") is narrower than a form dialog. */
+.confirm-panel { max-inline-size: 460px; }

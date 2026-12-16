@@ -147,8 +147,8 @@
 
 <!-- One-off expense dialog -->
 @if (expenseForm; as f) {
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeDialogs() : null">
-    <div class="modal-panel" appDialog (dialogClose)="closeDialogs()">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? dismissForm() : null">
+    <div class="modal-panel" appDialog (dialogClose)="dismissForm()">
       <div class="modal-header">
         <div class="modal-title">{{ t(f.id ? 'expenses.editTitle' : 'expenses.addTitle') }}</div>
         <button type="button" class="modal-close" (click)="closeDialogs()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
@@ -183,6 +183,7 @@
         @if (formError()) { <div class="error-msg" role="alert">{{ formError() }}</div> }
       </form>
       <div class="modal-footer">
+        <app-unsaved-hint [show]="guard.hint()" />
         <button type="button" class="btn-secondary" (click)="closeDialogs()">{{ t('common.cancel') }}</button>
         <button type="submit" form="expense-form" class="btn-primary" [disabled]="saving()">{{ saving() ? t('common.saving') : t('common.save') }}</button>
       </div>
@@ -192,8 +193,8 @@
 
 <!-- Recurring expense dialog -->
 @if (recurringForm; as f) {
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeDialogs() : null">
-    <div class="modal-panel" appDialog (dialogClose)="closeDialogs()">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? dismissForm() : null">
+    <div class="modal-panel" appDialog (dialogClose)="dismissForm()">
       <div class="modal-header">
         <div class="modal-title">{{ t(f.id ? 'expenses.recurring.editTitle' : 'expenses.recurring.addTitle') }}</div>
         <button type="button" class="modal-close" (click)="closeDialogs()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
@@ -241,6 +242,7 @@
         @if (formError()) { <div class="error-msg" role="alert">{{ formError() }}</div> }
       </form>
       <div class="modal-footer">
+        <app-unsaved-hint [show]="guard.hint()" />
         <button type="button" class="btn-secondary" (click)="closeDialogs()">{{ t('common.cancel') }}</button>
         <button type="submit" form="recurring-form" class="btn-primary" [disabled]="saving()">{{ saving() ? t('common.saving') : t('common.save') }}</button>
       </div>

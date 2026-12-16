@@ -59,6 +59,9 @@ export class CustomerDetailComponent implements OnInit {
   ledgerLoading = signal(true);
   readonly ledgerPages = computed(() => Math.max(1, Math.ceil(this.ledgerTotal() / PAGE_SIZES.customerLedger)));
 
+  /** The "Deactivate this customer?" confirmation is open. */
+  confirmingDeactivate = signal(false);
+
   // ---- adjust points dialog ----
   adjusting = signal(false);
   adjustPoints: number | null = null;
@@ -117,9 +120,21 @@ export class CustomerDetailComponent implements OnInit {
     this.customer.set(c);
   }
 
+  /** Deactivating asks first (the customer drops out of the POS); activating doesn't. */
   toggleActive(): void {
     const c = this.customer();
     if (!c) return;
+    if (c.isActive) { this.confirmingDeactivate.set(true); return; }
+    this.setActive(c);
+  }
+
+  confirmDeactivate(): void {
+    this.confirmingDeactivate.set(false);
+    const c = this.customer();
+    if (c) this.setActive(c);
+  }
+
+  private setActive(c: Customer): void {
     this.toggling.set(true);
     this.error.set(null);
     this.api.setActive(c.id, !c.isActive).subscribe({

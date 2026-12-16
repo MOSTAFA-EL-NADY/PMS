@@ -8,6 +8,7 @@ import { CustomersApi } from '../../core/api/customers.api';
 import { PAGE_SIZES, UI_TIMINGS } from '../../core/config/app-constants';
 import { ErrorMessageService } from '../../core/i18n/error-message.service';
 import { CUSTOMER_TIERS, Customer, CustomerTierCode, CustomerTotals, TIER_BADGE } from '../../core/models/customer.models';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 import { initialsOf } from '../../shared/utils/initials';
 import { CustomerFormComponent } from './customer-form/customer-form.component';
@@ -19,7 +20,7 @@ type TierFilter = 'all' | CustomerTierCode;
 @Component({
   selector: 'app-customers',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslocoDirective, CustomerFormComponent, ...LOCALE_PIPES],
+  imports: [FormsModule, RouterLink, TranslocoDirective, CustomerFormComponent, DialogDirective, ...LOCALE_PIPES],
   templateUrl: './customers.component.html',
   styleUrl: './customers.component.scss'
 })
@@ -48,6 +49,8 @@ export class CustomersComponent implements OnInit {
   /** The customer being edited; `null` = adding; `undefined` = dialog closed. */
   editing = signal<Customer | null | undefined>(undefined);
   toggling = signal<string | null>(null);
+  /** The customer waiting for "Deactivate" to be confirmed. */
+  confirmingDeactivate = signal<Customer | null>(null);
 
   private load$ = new Subject<number>();
 
@@ -102,7 +105,19 @@ export class CustomersComponent implements OnInit {
     this.loadTotals();
   }
 
+  /** Deactivating asks first (the customer drops out of the POS); activating doesn't. */
   toggleActive(c: Customer): void {
+    if (c.isActive) { this.confirmingDeactivate.set(c); return; }
+    this.setActive(c);
+  }
+
+  confirmDeactivate(): void {
+    const c = this.confirmingDeactivate();
+    this.confirmingDeactivate.set(null);
+    if (c) this.setActive(c);
+  }
+
+  private setActive(c: Customer): void {
     this.toggling.set(c.id);
     this.error.set(null);
     this.api.setActive(c.id, !c.isActive).subscribe({

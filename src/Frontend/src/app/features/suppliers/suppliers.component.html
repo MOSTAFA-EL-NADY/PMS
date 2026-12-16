@@ -107,8 +107,8 @@
 </div>
 
 @if (editing) {
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeModal() : null">
-    <form class="modal-panel" appDialog (dialogClose)="closeModal()"
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? dismissModal() : null">
+    <form class="modal-panel" appDialog (dialogClose)="dismissModal()"
           novalidate (ngSubmit)="save()">
       <div class="modal-header">
         <div class="modal-title">{{ t(editing.id ? 'suppliers.form.editTitle' : 'suppliers.form.addTitle') }}</div>
@@ -146,10 +146,29 @@
         @if (modalError()) { <div class="error-msg" role="alert">{{ modalError() }}</div> }
       </div>
       <div class="modal-footer">
+        <app-unsaved-hint [show]="guard.hint()" />
         <button type="button" class="btn-secondary" (click)="closeModal()">{{ t('common.cancel') }}</button>
         <button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? t('common.saving') : t('common.save') }}</button>
       </div>
     </form>
+  </div>
+}
+
+@if (confirmingDeactivate(); as s) {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? confirmingDeactivate.set(null) : null">
+    <div class="modal-panel confirm-panel" appDialog (dialogClose)="confirmingDeactivate.set(null)" role="alertdialog">
+      <div class="modal-header">
+        <div class="modal-title">{{ t('suppliers.deactivateDialog.title') }}</div>
+        <button type="button" class="modal-close" (click)="confirmingDeactivate.set(null)" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p>{{ t('suppliers.deactivateDialog.body', { name: s.name }) }}</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="confirmingDeactivate.set(null)">{{ t('common.cancel') }}</button>
+        <button type="button" class="btn-danger" (click)="confirmDeactivate()">{{ t('suppliers.deactivate') }}</button>
+      </div>
+    </div>
   </div>
 }
 </ng-container>

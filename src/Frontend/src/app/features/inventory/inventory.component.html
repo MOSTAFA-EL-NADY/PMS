@@ -65,7 +65,8 @@
       <thead>
         <tr>
           <th>{{ t('inventory.columns.product') }}</th><th>{{ t('fields.sku') }}</th><th>{{ t('fields.storeId') }}</th>
-          <th>{{ t('inventory.columns.onHand') }}</th><th>{{ t('inventory.columns.reserved') }}</th><th>{{ t('inventory.columns.available') }}</th>
+          <!-- Reserved / Available stay in the API but are hidden until reservations exist (they'd always read 0 / on hand). -->
+          <th>{{ t('inventory.columns.onHand') }}</th>
           <th>{{ t('inventory.columns.reorderPoint') }}</th><th>{{ t('common.status') }}</th><th>{{ t('inventory.columns.lastUpdated') }}</th><th>{{ t('common.actions') }}</th>
         </tr>
       </thead>
@@ -86,8 +87,6 @@
             <td class="td-muted">{{item.sku}}</td>
             <td>{{item.store}}</td>
             <td class="cell-qty">{{ item.onHand | appNumber }}</td>
-            <td class="td-muted">{{ item.reserved | appNumber }}</td>
-            <td class="cell-strong">{{ item.available | appNumber }}</td>
             <td>
               <button type="button" class="btn-ghost btn-sm reorder-btn"
                       (click)="openReorder(item)" [title]="t('inventory.reorder.editFor', { sku: item.sku })"
@@ -126,8 +125,8 @@
 
 <!-- Add Item to Stock Modal -->
 @if (addOpen()) {
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeAdd() : null">
-    <div class="modal-panel" appDialog (dialogClose)="closeAdd()">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? dismissAdd() : null">
+    <div class="modal-panel" appDialog (dialogClose)="dismissAdd()">
       <div class="modal-header">
         <div class="modal-title">{{ t('inventory.add.title') }}</div>
         <button class="modal-close" (click)="closeAdd()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
@@ -162,6 +161,7 @@
         @if (modalError()) { <div class="error-msg" role="alert">{{modalError()}}</div> }
       </div>
       <div class="modal-footer">
+        <app-unsaved-hint [show]="formGuard.hint()" />
         <button class="btn-secondary" (click)="closeAdd()">{{ t('common.cancel') }}</button>
         <button class="btn-primary" (click)="submitAdd()" [disabled]="saving() || !stockable().length">{{ saving() ? t('inventory.add.submitting') : t('inventory.add.submit') }}</button>
       </div>
@@ -171,8 +171,8 @@
 
 <!-- Adjust Stock Modal -->
 @if (adjustOpen()) {
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeAdjust() : null">
-    <div class="modal-panel" appDialog (dialogClose)="closeAdjust()">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? dismissAdjust() : null">
+    <div class="modal-panel" appDialog (dialogClose)="dismissAdjust()">
       <div class="modal-header">
         <div class="modal-title">{{ t('inventory.adjustStock') }}</div>
         <button class="modal-close" (click)="closeAdjust()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
@@ -207,6 +207,7 @@
         @if (modalError()) { <div class="error-msg" role="alert">{{modalError()}}</div> }
       </div>
       <div class="modal-footer">
+        <app-unsaved-hint [show]="formGuard.hint()" />
         <button class="btn-secondary" (click)="closeAdjust()">{{ t('common.cancel') }}</button>
         <button class="btn-primary" (click)="submitAdjust()" [disabled]="saving()">{{ saving() ? t('common.saving') : t('inventory.adjustForm.submit') }}</button>
       </div>
@@ -216,8 +217,8 @@
 
 <!-- Transfer Stock Modal -->
 @if (transferOpen()) {
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeTransfer() : null">
-    <div class="modal-panel" appDialog (dialogClose)="closeTransfer()">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? dismissTransfer() : null">
+    <div class="modal-panel" appDialog (dialogClose)="dismissTransfer()">
       <div class="modal-header">
         <div class="modal-title">{{ t('inventory.transferStock') }}</div>
         <button class="modal-close" (click)="closeTransfer()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
@@ -252,6 +253,7 @@
         @if (modalError()) { <div class="error-msg" role="alert">{{modalError()}}</div> }
       </div>
       <div class="modal-footer">
+        <app-unsaved-hint [show]="formGuard.hint()" />
         <button class="btn-secondary" (click)="closeTransfer()">{{ t('common.cancel') }}</button>
         <button class="btn-primary" (click)="submitTransfer()" [disabled]="saving()">{{ saving() ? t('inventory.transferForm.submitting') : t('inventory.transfer') }}</button>
       </div>

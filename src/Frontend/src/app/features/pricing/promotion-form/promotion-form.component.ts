@@ -13,6 +13,7 @@ import {
 } from '../../../core/models/pricing.models';
 import { localDate, todayIso } from '../../../core/models/purchasing.models';
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
+import { DirtyGuard, UnsavedHintComponent } from '../../../shared/utils/dirty-guard';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -35,7 +36,7 @@ export function lastDay(endsAt: string): string {
 @Component({
   selector: 'app-promotion-form',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, DialogDirective],
+  imports: [FormsModule, TranslocoDirective, DialogDirective, UnsavedHintComponent],
   templateUrl: './promotion-form.component.html',
   styleUrl: './promotion-form.component.scss',
 })
@@ -80,6 +81,11 @@ export class PromotionFormComponent implements OnInit {
 
   saving = signal(false);
   error = signal<string | null>(null);
+  /** Keeps the dialog open on an outside click / Escape once something was changed. */
+  readonly guard = new DirtyGuard(() => [
+    this.name, this.type, this.value, this.buyQuantity, this.getQuantity, this.scope, this.startDate, this.endDate, this.isActive,
+    [...this.selectedCategories].sort(), this.selectedProducts().map(p => p.id),
+  ]);
 
   ngOnInit(): void {
     const p = this.promotion();
@@ -96,6 +102,7 @@ export class PromotionFormComponent implements OnInit {
       p.categories.forEach(c => this.selectedCategories.add(c.id));
       this.selectedProducts.set([...p.products]);
     }
+    this.guard.mark();
     this.categoriesApi.list().subscribe({
       next: c => { this.categories.set(c); this.categoriesLoaded.set(true); },
       error: e => this.error.set(this.errors.message(e)),
@@ -116,6 +123,9 @@ export class PromotionFormComponent implements OnInit {
         .map(i => ({ id: i.id, name: i.name })));
     });
   }
+
+  /** Backdrop click or Escape: closes unless there are unsaved changes. */
+  dismiss(): void { this.guard.dismiss(() => this.closed.emit()); }
 
   onProductQuery(): void {
     this.productSearched.set(false);

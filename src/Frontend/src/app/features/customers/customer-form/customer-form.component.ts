@@ -6,6 +6,7 @@ import { FIELD_LENGTHS } from '../../../core/config/app-constants';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { Customer, SaveCustomerRequest } from '../../../core/models/customer.models';
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
+import { DirtyGuard, UnsavedHintComponent } from '../../../shared/utils/dirty-guard';
 import { uuidv7 } from '../../../shared/utils/uuid';
 
 /**
@@ -15,7 +16,7 @@ import { uuidv7 } from '../../../shared/utils/uuid';
 @Component({
   selector: 'app-customer-form',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, DialogDirective],
+  imports: [FormsModule, TranslocoDirective, DialogDirective, UnsavedHintComponent],
   templateUrl: './customer-form.component.html',
   styleUrl: './customer-form.component.scss',
 })
@@ -44,6 +45,8 @@ export class CustomerFormComponent implements OnInit {
   /** Which field the client-side error is about (marks it aria-invalid); null for server errors. */
   errorField = signal<'name' | 'contact' | null>(null);
   private newId = uuidv7();
+  /** Keeps the dialog open on an outside click / Escape once something was typed. */
+  readonly guard = new DirtyGuard(() => [this.name, this.phone, this.email, this.notes]);
 
   ngOnInit(): void {
     const c = this.customer();
@@ -51,7 +54,11 @@ export class CustomerFormComponent implements OnInit {
     this.phone = c?.phone ?? this.initialPhone();
     this.email = c?.email ?? '';
     this.notes = c?.notes ?? '';
+    this.guard.mark();
   }
+
+  /** Backdrop click or Escape: closes unless there are unsaved changes. */
+  dismiss(): void { this.guard.dismiss(() => this.closed.emit()); }
 
   save(): void {
     this.errorField.set(null);

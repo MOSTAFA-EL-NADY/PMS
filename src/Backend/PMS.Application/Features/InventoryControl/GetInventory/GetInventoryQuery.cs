@@ -5,9 +5,14 @@ using PMS.SharedKernel.Dtos;
 
 namespace PMS.Application.Features.InventoryControl.GetInventory;
 
+/// <summary>
+/// Stock rows, by product name. <paramref name="StoreId"/> null = every store; set, it must be one of
+/// the tenant's stores (inactive included) or the query answers 404 <c>STORE.NOT_FOUND</c>.
+/// </summary>
 public record GetInventoryQuery(
     string? Search = null,
     string? Category = null,
     string? Status = null,
     int Page = Paging.FirstPage,
-    int PageSize = Paging.InventoryPageSize) : IRequest<PagedResult<InventoryItemDto>>, IPagedQuery;
+    int PageSize = Paging.InventoryPageSize,
+    Guid? StoreId = null) : IRequest<PagedResult<InventoryItemDto>>, IPagedQuery;

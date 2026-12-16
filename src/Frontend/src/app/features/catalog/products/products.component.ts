@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
+import { DirtyGuard, UnsavedHintComponent } from '../../../shared/utils/dirty-guard';
 import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
 import { ProductsApi, CategoriesApi } from '../../../core/api/catalog.api';
 import {
@@ -46,7 +47,7 @@ interface MatrixAxis {
 @Component({
   selector: 'app-products',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ...LOCALE_PIPES, MediaSrcPipe, AsyncPipe, DialogDirective],
+  imports: [FormsModule, TranslocoDirective, ...LOCALE_PIPES, MediaSrcPipe, AsyncPipe, DialogDirective, UnsavedHintComponent],
   templateUrl: './products.component.html',
   styleUrl: './products.component.scss'
 })
@@ -67,6 +68,8 @@ export class ProductsComponent implements OnInit {
   statusFilter: string = ALL_FILTER;
   showModal = false;
   editingProduct: ProductForm | null = null;
+  /** Keeps the product dialog open on an outside click / Escape once the form was changed (images save on their own). */
+  readonly guard = new DirtyGuard(() => this.editingProduct);
 
   products = signal<ProductListItem[]>([]);
   productCategories = signal<CategoryDto[]>([]);
@@ -174,6 +177,7 @@ export class ProductsComponent implements OnInit {
     this.media.set([]);
     this.mediaError.set(null);
     this.showModal = true;
+    this.guard.mark();
   }
 
   openEdit(p: ProductListItem) {
@@ -187,6 +191,7 @@ export class ProductsComponent implements OnInit {
       id: p.id, name: p.name, category: p.category,
       price: p.price, cost: p.cost, status: p.status, variants: [],
     };
+    this.guard.mark();
 
     this.productsApi.get(p.id).subscribe({
       next: detail => {
@@ -212,6 +217,7 @@ export class ProductsComponent implements OnInit {
           this.editingProduct.variants = [this.blankVariant(detail.category, true)];
         }
         this.buildAxes(detail.category);
+        this.guard.mark();
         this.loadingDetail.set(false);
       },
       error: e => {
@@ -390,6 +396,9 @@ export class ProductsComponent implements OnInit {
     }
     return Object.keys(sample).length ? this.suggestSku(this.skuPrefix, sample) : '';
   }
+
+  /** Backdrop click or Escape: closes unless the form has unsaved changes. */
+  dismissModal() { this.guard.dismiss(() => this.closeModal()); }
 
   closeModal() {
     this.pendingImageDelete.set(null);

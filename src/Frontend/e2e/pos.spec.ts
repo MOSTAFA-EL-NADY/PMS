@@ -1,5 +1,5 @@
 import { Locator, Page, expect, test } from '@playwright/test';
-import { Session, apiContext, registerTenant, signInWithStorage } from './support/api';
+import { Session, apiContext, registerTenant, seedCatalog, signInWithStorage } from './support/api';
 import { tr } from './support/i18n';
 import { watchConsole } from './support/scanner';
 import { cell, field, modal, rows } from './support/ui';
@@ -18,6 +18,7 @@ import { cell, field, modal, rows } from './support/ui';
  */
 
 const en = (key: string, params?: Record<string, string | number>) => tr('en', key, params);
+const ar = (key: string, params?: Record<string, string | number>) => tr('ar', key, params);
 
 const run = Date.now().toString(36);
 const mainStore = 'Main Street';
@@ -1086,5 +1087,194 @@ test.describe.serial('POS full cycle: catalog → stock → scan → checkout �
     const ledger = page.locator('.card', { hasText: en('customers.detail.ledger') }).locator('tbody');
     await expectTexts(ledger, [en('customers.ledger.type.redeem'), '-200', en('customers.ledger.type.redeemReversal'), '+100']);
     await api.dispose();
+  });
+});
+
+// ---------------------------------------------------------------- cashier shortcuts
+
+/**
+ * Enter completes the sale from the amount field, a typed line quantity, `N*code` scans and undoing
+ * "Clear sale". A tenant of its own: one product (120.00, 30 in stock at the home store), no tax.
+ */
+test.describe.serial('POS shortcuts: Enter to pay, typed quantity, N*code, undo Clear sale', () => {
+  let page: Page;
+  let session: Session;
+  let consoleProblems: string[];
+  const mug = { name: 'Steel Mug', sku: `MUG-${run.toUpperCase()}` };
+  const undoBar = () => page.locator('.pos-undo');
+  const qtyBox = () => line(page, mug.sku).getByRole('spinbutton', { name: en('pos.qtyFor', { name: mug.name }) });
+
+  test.beforeAll(async ({ browser }) => {
+    session = await registerTenant({ lang: 'en', organizationName: `POS Shortcuts ${run}` });
+    await seedCatalog(session, { category: 'Kitchen', product: mug.name, sku: mug.sku });
+    page = await browser.newPage({ viewport: { width: 1440, height: 900 }, ignoreHTTPSErrors: true });
+    consoleProblems = watchConsole(page);
+    await signInWithStorage(page, session);
+    await page.goto('/pos');
+    await expect(scanBar(page)).toBeFocused();
+  });
+
+  test.afterAll(async () => {
+    expect(consoleProblems.filter(p => !p.includes('Failed to load resource'))).toEqual([]);
+    await page.close();
+  });
+
+  test('N*code adds N in one scan, capped at the stock; 0 or more than the limit is refused', async () => {
+    await expect(page.locator('.scan-hint')).toHaveText(en('pos.scanHint'));
+    await scan(page, `3*${mug.sku}`);
+    await expect(page.locator('.cart-item')).toHaveCount(1);
+    await expect(line(page, mug.sku).locator('.qty-value')).toHaveText('3');
+    await expect(qtyBox()).toHaveValue('3');
+    await expect(scanBar(page)).toHaveValue('');
+
+    // × and "x " (letter x, then a space) work too, on the same line.
+    await scan(page, `2 × ${mug.sku}`);
+    await expect(qtyBox()).toHaveValue('5');
+    await scan(page, `2x ${mug.sku.toLowerCase()}`);
+    await expect(qtyBox()).toHaveValue('7');
+
+    for (const bad of [`0*${mug.sku}`, `1000*${mug.sku}`]) {
+      await scan(page, bad);
+      await expect(notice(page)).toHaveText(en('pos.scanQuantityInvalid', { max: 999 }));
+      await expect(scanBar(page)).toHaveValue(bad); // kept so the cashier can fix it
+      await scanBar(page).fill('');
+    }
+    await expect(qtyBox()).toHaveValue('7');
+
+    // More than the stock: as many as there are, like adding them one by one.
+    await scan(page, `40*${mug.sku}`);
+    await expect(notice(page)).toHaveText(en('pos.notEnoughStock', { sku: mug.sku, onHand: 30 }));
+    await expect(qtyBox()).toHaveValue('30');
+    await expect(page.locator('.cart-count')).toHaveText(en('pos.itemsInSale', { count: 30 }));
+  });
+
+  test('typing a quantity on the line updates its total; it stays between 1 and the stock', async () => {
+    await qtyBox().fill('2');
+    await qtyBox().press('Enter');
+    await expect(line(page, mug.sku).locator('.qty-value')).toHaveText('2');
+    await expect(line(page, mug.sku).locator('.cart-item-price')).toContainText('240.00');
+    await expect(scanBar(page)).toBeFocused(); // Enter goes back to scanning
+
+    // More than in stock: capped, and said so.
+    await qtyBox().fill('99');
+    await qtyBox().press('Tab');
+    await expect(notice(page)).toHaveText(en('pos.notEnoughStock', { sku: mug.sku, onHand: 30 }));
+    await expect(qtyBox()).toHaveValue('30');
+    await expect(line(page, mug.sku).locator('.qty-value')).toHaveText('30');
+
+    // Empty puts the quantity back; zero keeps the line at one (− removes it).
+    await qtyBox().fill('');
+    await qtyBox().press('Tab');
+    await expect(qtyBox()).toHaveValue('30');
+    // A barcode scanned into the box by mistake is not a quantity.
+    await qtyBox().fill('4006381333931');
+    await qtyBox().press('Tab');
+    await expect(qtyBox()).toHaveValue('30');
+    await qtyBox().fill('0');
+    await qtyBox().press('Enter');
+    await expect(qtyBox()).toHaveValue('1');
+    await expect(line(page, mug.sku).locator('.cart-item-price')).toContainText('120.00');
+  });
+
+  test('Enter in the cash field completes the sale — only once it covers the total', async () => {
+    await page.keyboard.press('F4');
+    const dialog = payment(page);
+    await expect(dialog.locator('#cash-tendered')).toBeFocused();
+    await expect(dialog.locator('.enter-hint')).toHaveText(en('pos.enterToComplete'));
+
+    // Not enough: Enter does nothing (the entry waits for another tender).
+    await dialog.locator('#cash-tendered').fill('20');
+    await dialog.locator('#cash-tendered').press('Enter');
+    await expect(dialog.locator('.modal-complete')).toBeDisabled();
+    await expect(dialog.locator('.modal-split')).toBeVisible();
+    await expect(success(page)).toHaveCount(0);
+
+    await dialog.locator('#cash-tendered').fill('200');
+    await dialog.locator('#cash-tendered').press('Enter');
+    await expect(success(page)).toContainText(en('pos.success'));
+    await expect(success(page).locator('.success-order')).toHaveText(en('pos.orderNumber', { id: 1 }));
+    await expect(success(page).locator('.success-change')).toContainText('80.00');
+    await page.getByRole('button', { name: en('pos.newTransaction') }).click();
+    await expect(page.locator('.cart-item')).toHaveCount(0);
+  });
+
+  test('Clear sale can be undone — the same lines, quantities and customer come back', async () => {
+    const customer = 'Mona Fathy';
+    const api = await apiContext(session.token);
+    const created = await api.post('customers', { data: { name: customer, phone: '+20 100 555 0311' } });
+    expect(created.ok(), await created.text()).toBe(true);
+    await api.dispose();
+
+    await page.locator('.customer-add').click();
+    const picker = page.getByRole('dialog', { name: en('pos.customer.pickTitle') });
+    await picker.getByRole('searchbox').fill('5550311');
+    await picker.locator('.result', { hasText: customer }).click();
+    await scan(page, `4*${mug.sku}`);
+    await expect(qtyBox()).toHaveValue('4');
+    const total = await page.locator('.cart-totals .grand .total-value').innerText();
+
+    await page.getByRole('button', { name: en('pos.void') }).click();
+    await expect(page.locator('.cart-item')).toHaveCount(0);
+    await expect(page.locator('.customer-add')).toBeVisible();
+    await expect(undoBar()).toContainText(en('pos.cleared'));
+    await expect(scanBar(page)).toBeFocused();
+
+    await undoBar().getByRole('button', { name: en('pos.undo') }).click();
+    await expect(undoBar()).toHaveCount(0);
+    await expect(qtyBox()).toHaveValue('4');
+    await expect(page.getByTestId('sale-customer')).toContainText(customer);
+    await expect(page.locator('.cart-totals .grand .total-value')).toHaveText(total);
+    await expect(page.getByRole('button', { name: en('pos.void') })).toBeVisible();
+  });
+
+  test('the undo goes away once something is added, and after a few seconds', async () => {
+    await page.getByRole('button', { name: en('pos.void') }).click();
+    await expect(undoBar()).toBeVisible();
+    await scan(page, mug.sku);
+    await expect(undoBar()).toHaveCount(0);
+    await expect(page.locator('.cart-item')).toHaveCount(1);
+    await expect(qtyBox()).toHaveValue('1'); // the new sale, not the cleared one
+
+    await page.getByRole('button', { name: en('pos.void') }).click();
+    await expect(undoBar()).toBeVisible();
+    await expect(undoBar()).toHaveCount(0, { timeout: 10_000 }); // POS.undoClearMs
+    await expect(page.locator('.cart-empty')).toBeVisible();
+  });
+});
+
+test.describe.serial('POS shortcuts in Arabic', () => {
+  let page: Page;
+  const mug = { name: 'كوب صلب', sku: `KOB-${run.toUpperCase()}` };
+
+  test.beforeAll(async ({ browser }) => {
+    const session = await registerTenant({ lang: 'ar', organizationName: `متجر الاختصارات ${run}` });
+    await seedCatalog(session, { category: 'مطبخ', product: mug.name, sku: mug.sku });
+    page = await browser.newPage({ viewport: { width: 1440, height: 900 }, ignoreHTTPSErrors: true });
+    await signInWithStorage(page, session);
+    await page.goto('/pos');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  });
+
+  test.afterAll(async () => { await page.close(); });
+
+  test('3*code adds three, the quantity box takes a typed number, and Clear sale can be undone', async () => {
+    const bar = page.getByPlaceholder(ar('pos.scanPlaceholder'));
+    const item = page.locator('.cart-item').filter({ hasText: mug.sku });
+    const qty = item.getByRole('spinbutton', { name: ar('pos.qtyFor', { name: mug.name }) });
+    await expect(page.locator('.scan-hint')).toHaveText(ar('pos.scanHint'));
+
+    await bar.pressSequentially(`3*${mug.sku}`, { delay: 5 });
+    await bar.press('Enter');
+    await expect(qty).toHaveValue('3');
+    await qty.fill('5');
+    await qty.press('Enter');
+    await expect(item.locator('.qty-value')).toHaveText('5');
+    await expect(page.locator('.cart-count')).toHaveText(ar('pos.itemsInSale', { count: 5 }));
+
+    await page.getByRole('button', { name: ar('pos.void') }).click();
+    await expect(page.locator('.cart-item')).toHaveCount(0);
+    await expect(page.locator('.pos-undo')).toContainText(ar('pos.cleared'));
+    await page.locator('.pos-undo').getByRole('button', { name: ar('pos.undo') }).click();
+    await expect(qty).toHaveValue('5');
   });
 });

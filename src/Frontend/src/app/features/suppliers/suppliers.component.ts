@@ -10,6 +10,7 @@ import { ErrorMessageService } from '../../core/i18n/error-message.service';
 import { SaveSupplierRequest, Supplier } from '../../core/models/purchasing.models';
 import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
+import { DirtyGuard, UnsavedHintComponent } from '../../shared/utils/dirty-guard';
 
 type StatusFilter = 'all' | 'active' | 'inactive';
 
@@ -27,7 +28,7 @@ interface SupplierForm {
 @Component({
   selector: 'app-suppliers',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslocoDirective, DialogDirective, ...LOCALE_PIPES],
+  imports: [FormsModule, RouterLink, TranslocoDirective, DialogDirective, UnsavedHintComponent, ...LOCALE_PIPES],
   templateUrl: './suppliers.component.html',
   styleUrl: './suppliers.component.scss'
 })
@@ -59,6 +60,10 @@ export class SuppliersComponent implements OnInit {
   modalError = signal<string | null>(null);
   /** The supplier whose active flag is being changed (its row button shows progress). */
   toggling = signal<string | null>(null);
+  /** The supplier waiting for "Deactivate" to be confirmed. */
+  confirmingDeactivate = signal<Supplier | null>(null);
+  /** Keeps the add/edit dialog open on an outside click / Escape once something was changed. */
+  readonly guard = new DirtyGuard(() => this.editing);
 
   private load$ = new Subject<number>();
 
@@ -79,6 +84,8 @@ export class SuppliersComponent implements OnInit {
     ).subscribe(result => {
       this.loading.set(false);
       if (!result) return;
+      // The last row of a later page left the filter (e.g. deactivated under "Active"): step back a page.
+      if (!result.items.length && result.page > 1) { this.load$.next(result.page - 1); return; }
       this.suppliers.set(result.items);
       this.totalCount.set(result.totalCount);
       this.page.set(result.page);
@@ -101,6 +108,7 @@ export class SuppliersComponent implements OnInit {
   openAdd(): void {
     this.editing = { name: '', contactName: '', email: '', phone: '', address: '', notes: '' };
     this.modalError.set(null);
+    this.guard.mark();
   }
 
   openEdit(s: Supplier): void {
@@ -109,9 +117,13 @@ export class SuppliersComponent implements OnInit {
       phone: s.phone ?? '', address: s.address ?? '', notes: s.notes ?? '',
     };
     this.modalError.set(null);
+    this.guard.mark();
   }
 
   closeModal(): void { this.editing = null; }
+
+  /** Backdrop click or Escape: closes unless there are unsaved changes. */
+  dismissModal(): void { this.guard.dismiss(() => this.closeModal()); }
 
   save(): void {
     const form = this.editing;
@@ -132,13 +144,26 @@ export class SuppliersComponent implements OnInit {
     });
   }
 
+  /** Deactivating asks first (the supplier drops out of new purchase orders); activating doesn't. */
   toggleActive(s: Supplier): void {
+    if (s.isActive) { this.confirmingDeactivate.set(s); return; }
+    this.setActive(s);
+  }
+
+  confirmDeactivate(): void {
+    const s = this.confirmingDeactivate();
+    this.confirmingDeactivate.set(null);
+    if (s) this.setActive(s);
+  }
+
+  private setActive(s: Supplier): void {
     this.toggling.set(s.id);
     this.error.set(null);
     this.api.setActive(s.id, !s.isActive).subscribe({
-      next: updated => {
+      next: () => {
         this.toggling.set(null);
-        this.suppliers.update(list => list.map(x => x.id === updated.id ? updated : x));
+        // Reload rather than patch the row: under the Active/Inactive filter it has to leave the list.
+        this.load$.next(this.page());
       },
       error: e => { this.toggling.set(null); this.error.set(this.errors.message(e)); },
     });

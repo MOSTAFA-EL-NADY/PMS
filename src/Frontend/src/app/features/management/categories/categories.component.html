@@ -127,9 +127,9 @@
 </div>
 
 @if (showAddCategoryModal) {
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? (closeAddCategory()) : null">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? dismissAddCategory() : null">
     <!-- A form, so Enter in the name field creates the category. -->
-    <form class="modal-panel" novalidate (ngSubmit)="addCategory()" appDialog (dialogClose)="closeAddCategory()">
+    <form class="modal-panel" novalidate (ngSubmit)="addCategory()" appDialog (dialogClose)="dismissAddCategory()">
       <div class="modal-header">
         <div class="modal-title">{{ t('categories.add') }}</div>
         <button type="button" class="modal-close" (click)="closeAddCategory()" [attr.aria-label]="t('common.close')">
@@ -150,6 +150,7 @@
       </div>
 
       <div class="modal-footer">
+        <app-unsaved-hint [show]="categoryGuard.hint()" />
         <button type="button" class="btn-secondary" (click)="closeAddCategory()">{{ t('common.cancel') }}</button>
         <button type="submit" class="btn-primary" [disabled]="!newCategoryName.trim() || savingCategory()">{{ savingCategory() ? t('common.saving') : t('common.create') }}</button>
       </div>

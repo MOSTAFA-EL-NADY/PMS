@@ -9,7 +9,7 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7V5a2 2 0 012-2h2"/><path d="M17 3h2a2 2 0 012 2v2"/><path d="M21 17v2a2 2 0 01-2 2h-2"/><path d="M7 21H5a2 2 0 01-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
         <input #scanInput type="text" class="barcode-input" [(ngModel)]="query" (ngModelChange)="onQueryChange()"
                (keydown.enter)="scan()" [placeholder]="t('pos.scanPlaceholder')" [attr.aria-label]="t('pos.scanPlaceholder')"
-               autocomplete="off">
+               aria-describedby="scan-hint" autocomplete="off">
       </div>
       @if (stores().length > 1) {
         <select class="form-select store-select" [ngModel]="cart.storeId()" (ngModelChange)="selectStore($event)"
@@ -34,6 +34,7 @@
         </button>
       }
     </div>
+    <div id="scan-hint" class="scan-hint">{{ t('pos.scanHint') }}</div>
 
     @if (!connectivity.online()) {
       <div class="offline-banner" role="status">{{ t('pos.offline.banner') }}</div>
@@ -119,7 +120,12 @@
           <span class="qty-controls">
             <button type="button" class="qty-btn" (click)="changeQuantity(item.variantId, -1)"
                     [attr.aria-label]="t(item.quantity === 1 ? 'common.remove' : 'pos.decrease')">−</button>
-            <span class="qty-value" aria-live="polite">{{ item.quantity | appNumber }}</span>
+            <input #qty type="number" class="qty-input" [value]="item.quantity" min="1" [max]="item.onHand" step="1"
+                   inputmode="numeric" autocomplete="off" [attr.aria-label]="t('pos.qtyFor', { name: item.name })"
+                   (change)="commitQuantity(item, qty)" (blur)="commitQuantity(item, qty)"
+                   (keydown.enter)="commitQuantity(item, qty, true)">
+            <!-- Announces quantity changes made with − / + (the box above is what's seen and typed in). -->
+            <span class="qty-value visually-hidden" aria-live="polite">{{ item.quantity | appNumber }}</span>
             <button type="button" class="qty-btn" (click)="changeQuantity(item.variantId, 1)" [attr.aria-label]="t('pos.increase')">+</button>
             <button type="button" class="qty-btn discount-btn" [class.active]="!!item.discount" (click)="openLineDiscount(item)"
                     [attr.aria-label]="t('pos.discount.lineTitle', { name: item.name })" [title]="t('pos.discount.lineTitle', { name: item.name })">
@@ -169,7 +175,12 @@
         <span>{{ t('pos.pay', { amount: (cart.total() | money) }) }}</span>
         <kbd>F4</kbd>
       </button>
-      @if (!cart.isEmpty()) {
+      @if (clearedSale()) {
+        <div class="pos-undo" role="status">
+          <span>{{ t('pos.cleared') }}</span>
+          <button type="button" class="undo-btn" (click)="undoClear()">{{ t('pos.undo') }}</button>
+        </div>
+      } @else if (!cart.isEmpty()) {
         <button type="button" class="void-btn" (click)="voidCart()">{{ t('pos.void') }}</button>
       }
     </div>
@@ -230,8 +241,10 @@
               <label class="cash-label" for="cash-tendered">{{ t('pos.amountTendered') }}</label>
               <div class="cash-input-wrap" dir="ltr">
                 <span class="currency-sign">{{ currencySymbol }}</span>
-                <input id="cash-tendered" type="number" class="cash-input" [(ngModel)]="tendered" min="0" step="0.01" placeholder="0.00">
+                <input id="cash-tendered" type="number" class="cash-input" [(ngModel)]="tendered" min="0" step="0.01" placeholder="0.00"
+                       aria-describedby="enter-hint" (keydown.enter)="completeOnEnter($event)">
               </div>
+              <div id="enter-hint" class="enter-hint">{{ t('pos.enterToComplete') }}</div>
               <div class="quick-amounts">
                 @for (amt of quickAmounts(); track amt) {
                   <button type="button" class="quick-amt" (click)="tendered=amt">{{ amt | money }}</button>
@@ -249,8 +262,9 @@
               <label class="form-label" for="points-to-spend">{{ t('pos.points.spend') }}</label>
               <div class="cash-input-wrap" dir="ltr">
                 <input id="points-to-spend" type="number" class="cash-input no-sign" [(ngModel)]="points" min="0" step="1" [max]="maxPoints"
-                       [placeholder]="(maxPoints | appNumber)" autocomplete="off">
+                       [placeholder]="(maxPoints | appNumber)" autocomplete="off" aria-describedby="enter-hint" (keydown.enter)="completeOnEnter($event)">
               </div>
+              <div id="enter-hint" class="enter-hint">{{ t('pos.enterToComplete') }}</div>
               <div class="quick-amounts">
                 <button type="button" class="quick-amt" (click)="points=maxPoints" [disabled]="!maxPoints">{{ t('pos.points.useMax', { points: (maxPoints | appNumber) }) }}</button>
               </div>
@@ -267,8 +281,9 @@
               <div class="cash-input-wrap" dir="ltr">
                 <span class="currency-sign">{{ currencySymbol }}</span>
                 <input id="payment-amount" type="number" class="cash-input" [(ngModel)]="amount" min="0" step="0.01"
-                       [placeholder]="(remaining | appNumber:2)">
+                       [placeholder]="(remaining | appNumber:2)" aria-describedby="enter-hint" (keydown.enter)="completeOnEnter($event)">
               </div>
+              <div id="enter-hint" class="enter-hint">{{ t('pos.enterToComplete') }}</div>
             </div>
             <div class="form-group">
               <label class="form-label" for="payment-reference">{{ t('pos.reference') }}</label>

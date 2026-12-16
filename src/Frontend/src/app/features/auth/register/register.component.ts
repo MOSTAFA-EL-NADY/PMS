@@ -7,25 +7,32 @@ import { ParticleCanvasComponent } from '../../../shared/components/particle-can
 import { AuthService } from '../../../core/auth/auth.service';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
-import { ACCOUNT_RULES } from '../../../core/config/app-constants';
+import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
+import {
+  ACCOUNT_RULES, DEFAULT_REGISTRATION_CURRENCY, REGISTRATION_CURRENCIES, RegistrationCurrency,
+} from '../../../core/config/app-constants';
 
 @Component({
   selector: 'app-register',
   standalone: true,
   imports: [FormsModule, RouterLink, ParticleCanvasComponent, LanguageSwitcherComponent, TranslocoDirective],
   templateUrl: './register.component.html',
-  styleUrl: '../login/login.component.scss'
+  styleUrls: ['../login/login.component.scss', './register.component.scss']
 })
 export class RegisterComponent {
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
   private language = inject(LanguageService);
+  private format = inject(LocaleFormatService);
 
   organizationName = '';
   fullName = '';
   email = '';
   password = '';
   storeName = '';
+  /** The tenant's one currency; it can't be changed after registration. */
+  currencyCode: RegistrationCurrency = DEFAULT_REGISTRATION_CURRENCY;
+  readonly currencies = REGISTRATION_CURRENCIES;
   showPassword = false;
   readonly minPasswordLength = ACCOUNT_RULES.minPasswordLength;
 
@@ -33,6 +40,12 @@ export class RegisterComponent {
   error = signal<string | null>(null);
 
   constructor(private auth: AuthService, private router: Router) {}
+
+  /** "Egyptian Pound (EGP)" / "جنيه مصري (EGP)" — the name follows the UI language, no per-currency keys. */
+  currencyLabel(code: string): string {
+    const name = this.format.currencyName(code);
+    return name === code ? code : `${name} (${code})`;
+  }
 
   register() {
     if (!this.organizationName || !this.email || !this.password) {
@@ -52,7 +65,7 @@ export class RegisterComponent {
       password: this.password,
       // Default the first store name in the admin's language rather than the API's English fallback.
       storeName: this.storeName.trim() || this.transloco.translate('auth.register.storePlaceholder'),
-      currencyCode: 'USD',
+      currencyCode: this.currencyCode,
       // The language picked on this screen becomes the new admin's saved preference.
       preferredLanguage: this.language.current(),
     }).subscribe({

@@ -32,7 +32,7 @@ const TECHNICAL: RegExp[] = [
   /#\d+\b/g,                                      // receipt numbers: #1, #42 (sequential per store)
   /\b[A-Z][a-z]+\/[A-Za-z_]+\b/g,                 // IANA time zones: America/New_York
   /\b[A-Z]{3}\b/g,                                // ISO currency codes: USD, EGP
-  /\b(SKU|PMS|SMS|F4|JPG|PNG|WebP|GIF|MB|Microsoft 365|English)\b/g,
+  /\b(SKU|PMS|SMS|F4|JPG|PNG|WebP|GIF|MB|Microsoft 365|English|Enter)\b/g,
   /\bUS\$/g,                                      // CLDR's USD symbol in Arabic ("\b" can't follow "$")
   /\bX\b|\bY\b/g,                                 // "Buy X Get Y" promo type in Arabic copy
 ];

@@ -123,8 +123,9 @@ export class DashboardComponent implements OnInit {
           trend: this.reportsApi.salesTrend(toReportRange(trendDays, storeId)).pipe(map(t => t.days)),
           topProducts: this.reportsApi.products(range, 'netSales', card).pipe(map(p => p.items)),
           recentSales: this.posApi.orders({ storeId, ...card }).pipe(map(p => p.items)),
-          out: this.inventoryApi.list({ status: 'out', ...card }),
-          low: this.inventoryApi.list({ status: 'low', ...card }),
+          // Stock alerts follow the store picker like every other card.
+          out: this.inventoryApi.list({ status: 'out', storeId, ...card }),
+          low: this.inventoryApi.list({ status: 'low', storeId, ...card }),
         }).pipe(
           map(r => ({
             summary: r.summary,

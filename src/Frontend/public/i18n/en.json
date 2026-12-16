@@ -258,7 +258,9 @@
       "haveAccount": "Already have an account?",
       "signIn": "Sign in",
       "missingFields": "Organization, email and password are required.",
-      "passwordTooShort": "Password must be at least {{ min }} characters."
+      "passwordTooShort": "Password must be at least {{ min }} characters.",
+      "currency": "Currency",
+      "currencyHint": "Prices and reports use this currency. It can't be changed later."
     },
     "copyright": "© {{ year }} PMS"
   },
@@ -338,7 +340,8 @@
       "prev": "Previous",
       "next": "Next",
       "pageOf": "Page {{ page }} of {{ pages }}"
-    }
+    },
+    "unsavedHint": "You have unsaved changes — save, or press Cancel to discard them."
   },
   "stores": {
     "add": "Add Store",
@@ -411,8 +414,6 @@
     "columns": {
       "product": "Product",
       "onHand": "On Hand",
-      "reserved": "Reserved",
-      "available": "Available",
       "reorderPoint": "Reorder point",
       "lastUpdated": "Last Updated"
     },
@@ -878,6 +879,10 @@
       "notePlaceholder": "e.g. Goodwill for a late delivery",
       "noteRequired": "Enter the reason for the adjustment.",
       "tooLarge": "An adjustment can be at most {{ max }} points."
+    },
+    "deactivateDialog": {
+      "title": "Deactivate customer",
+      "body": "Deactivate {{ name }}? They won't appear in the POS until you activate them again."
     }
   },
   "purchases": {
@@ -931,7 +936,10 @@
         "quantity": "Each quantity must be a whole number of at least 1.",
         "cost": "Each unit cost must be zero or more."
       },
-      "addSupplier": "Add a supplier"
+      "addSupplier": "Add a supplier",
+      "confirmOrderTitle": "Send this order to the supplier?",
+      "confirmOrderBody": "{{ supplier }} · {{ count }} item(s) · {{ total }}. After ordering you can receive it but not edit the lines.",
+      "placeOrder": "Place order"
     },
     "detail": {
       "title": "Purchase order",
@@ -1056,7 +1064,11 @@
     "owedOnly": "Owed only",
     "owedLink": "{{ amount }} owed — orders still to pay to {{ supplier }}",
     "credit": "Credit {{ amount }}",
-    "creditHint": "Paid more than what arrived: the supplier owes this back."
+    "creditHint": "Paid more than what arrived: the supplier owes this back.",
+    "deactivateDialog": {
+      "title": "Deactivate supplier",
+      "body": "Deactivate {{ name }}? They won't appear in new purchase orders until you activate them again."
+    }
   },
   "pricing": {
     "breadcrumb": "Pricing",
@@ -1365,7 +1377,13 @@
       "tooMany": "That is more than is left to pay: at most {{ max }} points.",
       "count": "{{ points }} pts"
     },
-    "noProducts": "This store has no products to sell yet."
+    "noProducts": "This store has no products to sell yet.",
+    "enterToComplete": "Press Enter to complete the sale",
+    "qtyFor": "Quantity for {{ name }}",
+    "scanHint": "Scan or type a barcode · 12*code adds 12",
+    "scanQuantityInvalid": "The quantity before * must be from 1 to {{ max }}.",
+    "cleared": "Sale cleared",
+    "undo": "Undo"
   },
   "expenses": {
     "add": "Add expense",

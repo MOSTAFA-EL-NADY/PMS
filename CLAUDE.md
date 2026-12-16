@@ -220,7 +220,7 @@ All UI follows a dark, minimalist POS-inspired design (Square/Clover style):
 | Token | Value |
 |---|---|
 | Background | `#0a0a0f` |
-| Primary | `#8b5cf6` (purple) |
+| Primary | `#7c3aed` (purple; hover `#6d28d9`, text accents `#a78bfa`) |
 | Success | `#22c55e` (green) |
 | Sidebar | `rgba(20,20,30,0.95)`, 260px wide |
 | Cards | `rgba(35,35,50,0.8)`, 3px purple left border |

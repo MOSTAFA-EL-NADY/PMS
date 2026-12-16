@@ -83,7 +83,7 @@ ROWS = [
  ("Foundation", "Centralized pagination (IPaginator + PagedQueryValidator)", D, D, NA, "P1", "", "Every list endpoint (9, incl. stores/categories/stockable/media lookups); bad page/pageSize is a coded 400 (max 200). Frontend pickers read all pages via ApiService.getAll()."),
  ("Foundation", "Angular standalone shell, routing, lazy loading", NA, D, "Yes", "P0", "", "All authenticated routes are children of ShellComponent."),
 
- ("Auth & Multi-Tenancy", "Tenant registration (Tenant + admin User + Store, one transaction)", D, D, "Yes", "P0", "", "RegisterTenantCommand; ACID."),
+ ("Auth & Multi-Tenancy", "Tenant registration (Tenant + admin User + Store, one transaction)", D, D, "Yes", "P0", "", "RegisterTenantCommand; ACID. Currency picker at registration (default EGP); fixed afterwards."),
  ("Auth & Multi-Tenancy", "Login + JWT", D, D, "Yes", "P0", "", ""),
  ("Auth & Multi-Tenancy", "/me endpoint + route guard", D, D, "Yes", "P0", "", ""),
  ("Auth & Multi-Tenancy", "EF global query filters + TenantID interceptor", D, NA, NA, "P0", "", "Filters applied by looping over every ITenantScoped entity (none can be forgotten). Interceptor stamps TenantID and fails closed: no tenant-less insert, no cross-tenant insert, no tenant change."),
@@ -103,7 +103,7 @@ ROWS = [
  ("Product Catalog", "Barcode / QR generator", N, N, "", "P2", "", "Not built (checked 2026-12-16): no BarcodeGeneratorService in code, no generator in the UI; barcodes are typed in by hand."),
  ("Product Catalog", "Seasonal / trend tagging", N, N, "", "P3", "", ""),
 
- ("Inventory", "Stock list, KPIs and filters", D, D, "Yes", "P0", "", "Status filter (in-stock/low/out) now applied server-side; it was accepted but ignored before."),
+ ("Inventory", "Stock list, KPIs and filters", D, D, "Yes", "P0", "", "Status filter (in-stock/low/out) now applied server-side; it was accepted but ignored before. Optional storeId filter (unknown or other tenant's store → 404). Reserved/Available columns hidden in the UI until reservations exist."),
  ("Inventory", "Stock adjust + immutable audit log", D, D, "Yes", "P0", "", ""),
  ("Inventory", "Stock transfers between stores", D, D, "Yes", "P1", "", "Atomic: source decrement + dest increment + audit in one SaveChanges."),
  ("Inventory", "Transfer history view", D, D, "Yes", "P1", "", "Paged, store filter, expandable line items."),
@@ -112,7 +112,7 @@ ROWS = [
  ("Inventory", "Low-stock alerts / reorder recommendations", N, N, "", "P2", "", "Threshold exists; nothing notifies or auto-suggests."),
  ("Inventory", "Bulk import / export (CSV, Excel)", N, N, "", "P2", "", ""),
  ("Inventory", "Unit conversion (cases/packs to pieces)", N, N, "", "P3", "", ""),
- ("Inventory", "Reserved quantity (stock committed to a sale)", N, NA, "", "P2", "", "Sales now decrement stock directly at checkout; Reserved (held/parked carts) is still always 0."),
+ ("Inventory", "Reserved quantity (stock committed to a sale)", N, NA, "", "P2", "", "Sales now decrement stock directly at checkout; Reserved (held/parked carts) is still always 0; the column is hidden in the inventory UI."),
 
  ("POS & Checkout", "Barcode / SKU scan to cart", D, D, "Yes", "P0", "", "GET /api/pos/items/scan (exact barcode, case-insensitive SKU) + paged item grid with per-store stock; any-language search. QR = hardware scanner in wedge mode (no camera scan). Scan bar clears on Enter so back-to-back scans never merge."),
  ("POS & Checkout", "Cart management (quantities, line edits)", NA, D, "Yes", "P0", "", "NgRx SignalStore (CartStore); quantity capped at store stock. Sale column always visible; drawer + sticky sale bar below 1100px."),
@@ -161,7 +161,7 @@ ROWS = [
  ("Purchasing & Suppliers", "Vendor catalog sync", N, N, "", "P3", "", ""),
  ("Purchasing & Suppliers", "Supplier performance metrics", N, N, "", "P3", "", ""),
 
- ("Reports & Analytics", "Real-time sales dashboard", D, D, "Yes", "P2", "", "Built 2026-11-21: net sales, sales, average sale and refunds vs the previous period; daily trend (user's time zone); low stock; recent sales; payment mix; top products. Today / 7 / 30 days, one store or all."),
+ ("Reports & Analytics", "Real-time sales dashboard", D, D, "Yes", "P2", "", "Built 2026-11-21: net sales, sales, average sale and refunds vs the previous period; daily trend (user's time zone); low stock; recent sales; payment mix; top products. Today / 7 / 30 days, one store or all. Low stock follows the store picker (2026-12-16)."),
  ("Reports & Analytics", "Sales report (net sales, tax, payment methods, categories, stores)", D, D, "Yes", "P2", "", "Voids excluded; returns come off on their own date and store, tax excluded; payment methods show received / refunded / net (tax included). Periods: today, 7 / 30 days, this month, custom (max 367 days)."),
  ("Reports & Analytics", "Product performance tracking", D, D, "Yes", "P2", "", "Units, net sales, cost, gross profit and margin per item, returns netted; sort by net sales / units / profit / margin; paged."),
  ("Reports & Analytics", "Inventory reports (valuation, slow movers)", D, D, "Yes", "P2", "", "Stock on hand at cost and selling price (one store or all); slow movers = in stock, not sold in 30/60/90/180 days. Aging by receipt date not built."),
@@ -176,7 +176,7 @@ ROWS = [
 
  ("Multi-Store & RBAC", "Store management (list / create / edit / deactivate)", D, D, "Yes", "P1", "", "No hard delete by design - deactivate instead."),
  ("Multi-Store & RBAC", "Roles seeded at registration", P, M, "Yes", "P1", "", "Roles exist; no CRUD."),
- ("Multi-Store & RBAC", "User management CRUD / invite", N, M, "Yes", "P1", "", "Cannot add a cashier from the UI yet."),
+ ("Multi-Store & RBAC", "User management CRUD / invite", N, M, "Yes", "P1", "", "Cannot add a cashier from the UI yet. The Users screen shows sample data with a 'coming soon' banner; Create/Edit are disabled."),
  ("Multi-Store & RBAC", "Granular permissions (Permissions / RolePermissions)", N, N, "", "P2", "", "Only [Authorize] today - no permission keys. New infrastructure, not a small addition."),
  ("Multi-Store & RBAC", "Settings (tenant / store configuration)", P, P, "Yes", "P2", "", "Taxes and Loyalty sections are real. General, payments, receipts etc. are still mock."),
 
@@ -195,10 +195,11 @@ ROWS = [
  ("Offline Sync", "Offline receipt (provisional number until sync)", NA, D, "Yes", "P2", "", "Success screen + printed receipt show 'Offline ref' (last 8 hex of the device id) and *** OFFLINE SALE ***; the queue dialog shows the real #n once synced."),
 
  ("Platform & Ops", "NgRx state (cart / session / store context)", NA, P, NA, "P2", "", "@ngrx/signals: POS cart + store context done (CartStore). Session is still AuthService."),
- ("Platform & Ops", "Backend test suite (270: 133 unit + 137 integration, real PostgreSQL) + 8 architecture tests", D, NA, NA, "P1", "", "Runs on PostgreSQL (Testcontainers or PMS_TEST_POSTGRES), fresh DB per test class. Includes domain-rule unit tests (sales, stock, returns, purchase orders), purchasing (suppliers, PO life cycle, receiving, concurrent receipts, supplier payments), returns (refunds, restock, partial, concurrency), offline sync, receipt numbering, DB-integrity tests (tenant filters, fail-closed interceptor, cross-tenant FK), a concurrent-checkout race, multilingual round-trips, POS lookup, checkout, sales history, void, request-validation/paging rules, the inventory status filter, reports, expenses and supplier reports. tests/PMS.ArchitectureTests (NetArchTest) guards layer dependencies and vertical-slice naming."),
+ ("Platform & Ops", "Backend test suite (388: 224 unit + 164 integration, real PostgreSQL) + 8 architecture tests", D, NA, NA, "P1", "", "Runs on PostgreSQL (Testcontainers or PMS_TEST_POSTGRES), fresh DB per test class. Includes domain-rule unit tests (sales, stock, returns, purchase orders), purchasing (suppliers, PO life cycle, receiving, concurrent receipts, supplier payments), returns (refunds, restock, partial, concurrency), offline sync, receipt numbering, DB-integrity tests (tenant filters, fail-closed interceptor, cross-tenant FK), a concurrent-checkout race, multilingual round-trips, POS lookup, checkout, sales history, void, request-validation/paging rules, the inventory status filter, reports, expenses and supplier reports. tests/PMS.ArchitectureTests (NetArchTest) guards layer dependencies and vertical-slice naming."),
  ("Platform & Ops", "Playwright e2e (91 tests, EN+AR audit, full POS cycle + offline + returns + purchasing + supplier payments + reports + customers & loyalty)", NA, D, "Yes", "P1", "", "Every route/dialog in both languages + Arabic-data walkthrough; pos.spec.ts runs the whole POS cycle in English (catalog setup, EAN-13/QR/SKU scans, scanner bursts, all tenders incl. 3-way split, receipt/print, stock race with another till, store switch, history + void, mobile drawer, a return at another store); @heavy reports.spec.ts checks ~1,200 seeded sales against an independent oracle, plus report-export unit tests."),
  ("Platform & Ops", "Frontend unit tests (Karma)", NA, N, NA, "P2", "", "None written yet."),
- ("Platform & Ops", "CI workflow (build, tests, i18n, e2e)", D, D, NA, "P1", "", ".github/workflows/ci.yml: backend build + tests (Testcontainers Postgres), frontend i18n:check + build, Playwright e2e on a Postgres service, on every push/PR to master. All jobs green on GitHub since PR #8 (2026-12-15)."),
+ ("Platform & Ops", "UI/UX review pass (all screens, en + ar, desktop/tablet/phone)", NA, D, "Yes", "P2", "", "2026-12-16: phone navigation drawer, appDialog (Escape/focus/trap) on every modal, contrast (primary #7c3aed, success button), 44px touch targets, table scroll, RTL bdi fixes, dead controls disabled as coming soon, Enter to pay, typed quantity and N*code scan, undo clear sale, confirms for PO order and deactivate, unsaved-changes guard. UI screenshots workflow (.github/workflows/ui-screens.yml) commits before/after shots to docs/ui-review/."),
+("Platform & Ops", "CI workflow (build, tests, i18n, e2e)", D, D, NA, "P1", "", ".github/workflows/ci.yml: backend build + tests (Testcontainers Postgres), frontend i18n:check + build, Playwright e2e on a Postgres service, on every push/PR to master. All jobs green on GitHub since PR #8 (2026-12-15)."),
  ("Platform & Ops", "Quality gates (security scan, analyzers, coverage, Dependabot)", D, D, NA, "P1", "", "PR #9 (2026-12-15): gitleaks + Semgrep CE (PMS rules) + NuGet advisory check in a security job, analyzers + .editorconfig, line-coverage gate (COVERAGE_MIN 88, measured 90.2%), npm audit + format check (report-only), weekly grouped Dependabot PRs, /pms-review with three Claude Code subagents."),
  ("Platform & Ops", "CD (deployment pipeline)", N, N, NA, "P2", "", "No deploy target defined yet."),
  ("Platform & Ops", "Secrets management", P, NA, NA, "P0", "CD / hosting target", "Dev done 2026-12-16: DB password and JWT key out of appsettings - user-secrets locally, env vars in CI, fail-fast if missing. Production secret store comes with CD; rotate the old DB password (still in git history)."),

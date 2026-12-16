@@ -1,6 +1,6 @@
 <ng-container *transloco="let t">
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closed.emit() : null">
-    <form class="modal-panel" appDialog (dialogClose)="closed.emit()" novalidate (ngSubmit)="save()">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? dismiss() : null">
+    <form class="modal-panel" appDialog (dialogClose)="dismiss()" novalidate (ngSubmit)="save()">
       <div class="modal-header">
         <div class="modal-title">{{ t(customer() ? 'customers.form.editTitle' : 'customers.form.addTitle') }}</div>
         <button type="button" class="modal-close" (click)="closed.emit()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
@@ -33,6 +33,7 @@
         @if (error()) { <div class="error-msg form-error" id="cust-form-error" role="alert">{{ error() }}</div> }
       </div>
       <div class="modal-footer">
+        <app-unsaved-hint [show]="guard.hint()" />
         <button type="button" class="btn-secondary" (click)="closed.emit()">{{ t('common.cancel') }}</button>
         <button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? t('common.saving') : t('common.save') }}</button>
       </div>

@@ -16,5 +16,10 @@ public class GetInventoryQueryValidator : PagedQueryValidator<GetInventoryQuery>
             .Must(s => StockStatusCodes.All.Contains(s!))
             .When(x => ListFilters.IsSet(x.Status))
             .WithErrorCode(PMS.SharedKernel.Common.ErrorCodes.Validation.InvalidOption);
+        // Leaving the store out means every store; an empty id is a malformed filter, not "all".
+        RuleFor(x => x.StoreId)
+            .Must(id => id != Guid.Empty)
+            .When(x => x.StoreId.HasValue)
+            .WithErrorCode(PMS.SharedKernel.Common.ErrorCodes.Validation.Invalid);
     }
 }

@@ -39,7 +39,7 @@
   svg { width: 18px; height: 18px; }
   &:hover { color: var(--text-secondary); }
 }
-/* Primary-light on the card clears AA for small text; plain primary (#8b5cf6) does not. */
+/* Primary-light on the card clears AA for small text; plain primary does not. */
 .auth-link { font-size: 13px; font-weight: 500; color: var(--color-primary-light); &:hover { color: var(--text-primary); text-decoration: underline; } }
 .optional { font-weight: 400; }
 .auth-error { margin-bottom: 12px; }

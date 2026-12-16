@@ -91,8 +91,8 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
 
     await field(m, ar('products.name')).fill(product);
     await field(m, ar('fields.category')).selectOption(category);
-    await field(m, ar('products.defaultPrice', { currency: 'USD' })).fill('150');
-    await field(m, ar('products.defaultCost', { currency: 'USD' })).fill('60');
+    await field(m, ar('products.defaultPrice', { currency: 'EGP' })).fill('150');
+    await field(m, ar('products.defaultCost', { currency: 'EGP' })).fill('60');
 
     await m.getByRole('button', { name: ar('products.matrix.show') }).click();
     await m.locator('.matrix-axis', { hasText: 'المقاس' }).locator('input').fill('صغير، كبير');
@@ -125,6 +125,32 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await search.fill('غير موجود');
     await expect(page.getByText(ar('products.noMatches'))).toBeVisible();
     await search.fill('');
+  });
+
+  test('the product dialog keeps unsaved changes on an outside click or Escape', async () => {
+    const overlay = page.locator('.modal-overlay');
+    const hint = modal(page).getByText(ar('common.unsavedHint'));
+
+    // Untouched: an outside click closes it.
+    await page.getByRole('button', { name: ar('products.add') }).click();
+    await expect(modal(page)).toBeVisible();
+    await overlay.click({ position: { x: 5, y: 5 } });
+    await expect(overlay).toHaveCount(0);
+
+    // Typed into: neither an outside click nor Escape closes it; the footer says why.
+    await page.getByRole('button', { name: ar('products.add') }).click();
+    await field(modal(page), ar('products.name')).fill('منتج لم يُحفظ');
+    await overlay.click({ position: { x: 5, y: 5 } });
+    await expect(modal(page)).toBeVisible();
+    await expect(hint).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(modal(page)).toBeVisible();
+    await expect(field(modal(page), ar('products.name'))).toHaveValue('منتج لم يُحفظ');
+
+    // Cancel still closes and discards.
+    await modal(page).getByRole('button', { name: ar('common.cancel'), exact: true }).click();
+    await expect(overlay).toHaveCount(0);
+    await expect(rows(page).filter({ hasText: 'منتج لم يُحفظ' })).toHaveCount(0);
   });
 
   test('a duplicate SKU is reported in Arabic with the SKU interpolated', async () => {
@@ -478,7 +504,18 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await page.getByLabel(ar('purchases.editor.quantityOf', { sku: stockedSku })).fill('10');
     await page.getByLabel(ar('purchases.editor.costOf', { sku: stockedSku })).fill('12.5');
     await expect(page.locator('.po-totals .grand')).toContainText('125.00');
+
+    // "Save and order" asks first, naming the supplier, the line count and the total; Cancel sends nothing.
     await page.getByRole('button', { name: ar('purchases.editor.saveAndOrder') }).click();
+    const confirmOrder = page.getByRole('alertdialog', { name: ar('purchases.editor.confirmOrderTitle') });
+    await expect(confirmOrder).toContainText(supplier);
+    await expect(confirmOrder).toContainText('125.00');
+    await confirmOrder.getByRole('button', { name: ar('common.cancel'), exact: true }).click();
+    await expect(confirmOrder).toHaveCount(0);
+    await expect(page).toHaveURL(/\/purchases\/new$/);
+    await expect(page.getByRole('heading', { name: ar('purchases.editor.newTitle') })).toBeVisible();
+    await page.getByRole('button', { name: ar('purchases.editor.saveAndOrder') }).click();
+    await confirmOrder.getByRole('button', { name: ar('purchases.editor.placeOrder'), exact: true }).click();
 
     await expect(page.getByRole('heading', { name: /PO-\d+/ })).toContainText(ar('purchases.status.Ordered'));
     await expect(page.locator('.facts-card')).toContainText(supplier);
@@ -802,6 +839,36 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await page.getByRole('link', { name: new RegExp(customer) }).click();
     await expect(page.getByTestId('points-balance')).toHaveText('112');
     await expect(ledger.filter({ hasText: ar('customers.ledger.type.redeem') })).toContainText('100');
+  });
+
+  test('deactivating a customer asks first; activating again does not', async () => {
+    const customer = 'منى خالد';
+    await page.getByRole('complementary').getByRole('link', { name: ar('nav.customers') }).click();
+    const row = rows(page).filter({ hasText: customer });
+    // The status badge (the one with a dot); "غير نشط" contains "نشط", so compare the whole text.
+    const status = row.locator('.badge', { has: page.locator('.badge-dot') });
+    await expect(status).toHaveText(ar('common.active'));
+
+    // Cancel keeps her active.
+    await row.getByRole('button', { name: ar('customers.deactivate'), exact: true }).click();
+    const confirm = page.getByRole('alertdialog', { name: ar('customers.deactivateDialog.title') });
+    await expect(confirm).toContainText(ar('customers.deactivateDialog.body', { name: customer }));
+    await confirm.getByRole('button', { name: ar('common.cancel'), exact: true }).click();
+    await expect(confirm).toHaveCount(0);
+    await expect(status).toHaveText(ar('common.active'));
+
+    // Confirmed: she leaves the Active list.
+    await row.getByRole('button', { name: ar('customers.deactivate'), exact: true }).click();
+    await confirm.getByRole('button', { name: ar('customers.deactivate'), exact: true }).click();
+    await expect(row).toHaveCount(0);
+
+    // Activating from the Inactive list needs no confirmation.
+    await page.getByRole('toolbar', { name: ar('common.status') }).getByRole('button', { name: ar('common.inactive'), exact: true }).click();
+    await row.getByRole('button', { name: ar('customers.activate'), exact: true }).click();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await expect(row).toHaveCount(0);
+    await page.getByRole('toolbar', { name: ar('common.status') }).getByRole('button', { name: ar('common.active'), exact: true }).click();
+    await expect(status).toHaveText(ar('common.active'));
   });
 
   test('switching to English is saved per user; data stays as entered', async () => {

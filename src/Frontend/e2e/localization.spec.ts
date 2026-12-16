@@ -275,6 +275,10 @@ for (const lang of LANGS) {
       await page.locator('.qty').first().fill('5');
       findings['/purchases/new › items'] = await capture('/purchases/new › items', { data: [supplierName] });
       await page.getByRole('button', { name: tr(lang, 'purchases.editor.saveAndOrder') }).click();
+      const confirmOrder = page.getByRole('alertdialog');
+      await expect(confirmOrder).toBeVisible();
+      findings['/purchases/new › confirm order'] = await capture('/purchases/new › confirm order', { data: [supplierName] });
+      await confirmOrder.getByRole('button', { name: tr(lang, 'purchases.editor.placeOrder'), exact: true }).click();
       await expect(page.locator('.facts-card')).toBeVisible();
       findings['/purchases/:id › ordered'] = await capture('/purchases/:id › ordered', { data: [supplierName] });
 

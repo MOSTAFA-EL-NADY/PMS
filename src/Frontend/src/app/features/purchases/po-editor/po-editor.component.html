@@ -122,9 +122,27 @@
       <div class="po-actions">
         <a class="btn-secondary" [routerLink]="orderId() ? ['/purchases', orderId()] : ['/purchases']">{{ t('common.cancel') }}</a>
         <button type="submit" class="btn-secondary" [disabled]="saving()">{{ saving() ? t('common.saving') : t('purchases.editor.saveDraft') }}</button>
-        <button type="button" class="btn-primary" (click)="save(true)" [disabled]="saving()">{{ t('purchases.editor.saveAndOrder') }}</button>
+        <button type="button" class="btn-primary" (click)="requestOrder()" [disabled]="saving()">{{ t('purchases.editor.saveAndOrder') }}</button>
       </div>
     </form>
   }
 </div>
+
+@if (confirmingOrder()) {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? confirmingOrder.set(false) : null">
+    <div class="modal-panel confirm-panel" appDialog (dialogClose)="confirmingOrder.set(false)" role="alertdialog">
+      <div class="modal-header">
+        <div class="modal-title">{{ t('purchases.editor.confirmOrderTitle') }}</div>
+        <button type="button" class="modal-close" (click)="confirmingOrder.set(false)" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p>{{ t('purchases.editor.confirmOrderBody', { supplier: supplierName(), count: (lines().length | appNumber), total: (total() | money) }) }}</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="confirmingOrder.set(false)">{{ t('common.cancel') }}</button>
+        <button type="button" class="btn-primary" (click)="placeOrder()" [disabled]="saving()">{{ t('purchases.editor.placeOrder') }}</button>
+      </div>
+    </div>
+  </div>
+}
 </ng-container>

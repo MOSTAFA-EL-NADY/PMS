@@ -4,13 +4,14 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { CategoriesApi } from '../../../core/api/catalog.api';
 import { AttributeDto, CategoryDto } from '../../../core/models/catalog.models';
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
+import { DirtyGuard, UnsavedHintComponent } from '../../../shared/utils/dirty-guard';
 import { FIELD_LENGTHS } from '../../../core/config/app-constants';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 
 @Component({
   selector: 'app-categories',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, DialogDirective],
+  imports: [FormsModule, TranslocoDirective, DialogDirective, UnsavedHintComponent],
   templateUrl: './categories.component.html',
   styleUrl: './categories.component.scss'
 })
@@ -38,6 +39,8 @@ export class CategoriesComponent implements OnInit {
   showAddCategoryModal = false;
   newCategoryName = '';
   categoryError = '';
+  /** Keeps the add-category dialog open on an outside click / Escape once a name was typed. */
+  readonly categoryGuard = new DirtyGuard(() => this.newCategoryName);
 
   selectedCategoryName = '';
   attributeKey = '';
@@ -78,7 +81,10 @@ export class CategoriesComponent implements OnInit {
     this.newCategoryName = '';
     this.categoryError = '';
     this.showAddCategoryModal = true;
+    this.categoryGuard.mark();
   }
+
+  dismissAddCategory() { this.categoryGuard.dismiss(() => this.closeAddCategory()); }
 
   closeAddCategory() {
     this.showAddCategoryModal = false;

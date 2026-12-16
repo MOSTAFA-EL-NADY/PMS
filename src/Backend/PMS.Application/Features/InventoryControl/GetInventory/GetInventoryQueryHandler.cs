@@ -7,23 +7,35 @@ using PMS.Domain.Entities;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 using PMS.Application.Common;
+using PMS.Application.Common.Exceptions;
 
 namespace PMS.Application.Features.InventoryControl.GetInventory;
 
 public class GetInventoryQueryHandler : IRequestHandler<GetInventoryQuery, PagedResult<InventoryItemDto>>
 {
     private readonly IGenericRepository<InventoryStock> _stock;
+    private readonly IGenericRepository<Store> _stores;
     private readonly IPaginator _paginator;
 
-    public GetInventoryQueryHandler(IGenericRepository<InventoryStock> stock, IPaginator paginator)
+    public GetInventoryQueryHandler(
+        IGenericRepository<InventoryStock> stock, IGenericRepository<Store> stores, IPaginator paginator)
     {
         _stock = stock;
+        _stores = stores;
         _paginator = paginator;
     }
 
-    public Task<PagedResult<InventoryItemDto>> Handle(GetInventoryQuery request, CancellationToken ct)
+    public async Task<PagedResult<InventoryItemDto>> Handle(GetInventoryQuery request, CancellationToken ct)
     {
         var query = _stock.Query();
+
+        if (request.StoreId is { } storeId)
+        {
+            // The tenant filter hides other tenants' stores, so a foreign id reads as unknown (404).
+            if (!await _stores.Query().AnyAsync(s => s.Id == storeId, ct))
+                throw new NotFoundException(ErrorCodes.Store.NotFound, "Store not found.");
+            query = query.Where(s => s.StoreId == storeId);
+        }
 
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
@@ -61,7 +73,7 @@ public class GetInventoryQueryHandler : IRequestHandler<GetInventoryQuery, Paged
                     .Select(m => new { Key = m.Value!.Attribute!.Key, m.Value!.ValueName }).ToList()
             });
 
-        return _paginator.PaginateAsync(rows, request,
+        return await _paginator.PaginateAsync(rows, request,
             async (page, token) => (await page.ToListAsync(token)).Select(r =>
         {
             var available = r.QuantityOnHand - r.Reserved;

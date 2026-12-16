@@ -63,6 +63,16 @@
         <input class="form-input" id="store" [(ngModel)]="storeName" name="store" [placeholder]="t('auth.register.storePlaceholder')">
       </div>
 
+      <div class="form-group">
+        <label class="form-label" for="currency">{{ t('auth.register.currency') }}</label>
+        <select class="form-select" id="currency" [(ngModel)]="currencyCode" name="currency" aria-describedby="currency-hint">
+          @for (code of currencies; track code) {
+            <option [value]="code">{{ currencyLabel(code) }}</option>
+          }
+        </select>
+        <p class="currency-hint" id="currency-hint">{{ t('auth.register.currencyHint') }}</p>
+      </div>
+
       @if (error()) {
         <div class="error-msg auth-error" role="alert">{{ error() }}</div>
       }
