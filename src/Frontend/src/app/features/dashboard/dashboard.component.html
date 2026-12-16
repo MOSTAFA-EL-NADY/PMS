@@ -129,11 +129,11 @@
                 <tbody>
                   @for (sale of d.recentSales; track sale.id) {
                     <tr data-testid="recent-sale">
-                      <td class="td-muted">{{ sale.transactionDateTime | appDate:'dateTime' }}</td>
+                      <td class="td-muted nowrap">{{ sale.transactionDateTime | appDate:'dateTime' }}</td>
                       <td>#{{ sale.number }}</td>
                       <td>{{ t('sales.itemsCount', { count: sale.itemCount }) }}</td>
                       <td><span class="badge" [class]="sale.status==='Completed'?'badge-success':sale.status==='Voided'||sale.status==='Returned'?'badge-error':'badge-warning'"><span class="badge-dot"></span>{{ t('sales.status.' + sale.status) }}</span></td>
-                      <td style="text-align:end;font-weight:600">{{ sale.totalAmount | money }}</td>
+                      <td style="text-align:end;font-weight:600" class="nowrap">{{ sale.totalAmount | money }}</td>
                     </tr>
                   }
                 </tbody>
@@ -180,7 +180,7 @@
                     <td>{{ row.productName }}</td>
                     <td class="td-muted">{{ row.sku }}</td>
                     <td>{{ row.quantity | appNumber }}</td>
-                    <td>{{ row.netSales | money }}</td>
+                    <td class="nowrap">{{ row.netSales | money }}</td>
                     <td>
                       @if (row.marginPercent !== null) {
                         <div class="margin-wrap"><div class="margin-bar-bg"><div class="margin-bar-fill" [style.width]="(row.marginPercent > 0 ? row.marginPercent : 0) + '%'"></div></div>{{ row.marginPercent | appPercent:false:1 }}</div>

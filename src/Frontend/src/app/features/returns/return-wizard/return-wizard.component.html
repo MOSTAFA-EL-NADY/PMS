@@ -135,9 +135,9 @@
                       [placeholder]="t('returns.wizard.notePlaceholder')"></textarea>
 
             <div class="form-label method-label" id="rw-method">{{ t('returns.wizard.refundMethod') }}</div>
-            <div class="method-pills" role="radiogroup" aria-labelledby="rw-method">
+            <div class="segmented" role="radiogroup" aria-labelledby="rw-method">
               @for (m of methods; track m) {
-                <button type="button" class="method-pill" role="radio" [class.active]="refundMethod===m" [attr.aria-checked]="refundMethod===m"
+                <button type="button" class="seg-btn" role="radio" [class.active]="refundMethod===m" [attr.aria-checked]="refundMethod===m"
                         (click)="refundMethod = m">{{ t('sales.payment.' + m) }}</button>
               }
             </div>

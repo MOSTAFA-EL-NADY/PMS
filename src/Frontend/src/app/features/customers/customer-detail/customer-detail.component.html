@@ -74,7 +74,7 @@
               @for (o of orders(); track o.id) {
                 <tr>
                   <td><a class="mono link" [routerLink]="['/sales']" [queryParams]="{ order: o.id }">{{ o.number }}</a></td>
-                  <td class="td-muted">{{ o.transactionDateTime | appDate:'dateTime' }}</td>
+                  <td class="td-muted nowrap">{{ o.transactionDateTime | appDate:'dateTime' }}</td>
                   <td>{{ t('sales.status.' + o.status) }}</td>
                   <td class="num strong">{{ o.totalAmount | money }}</td>
                 </tr>

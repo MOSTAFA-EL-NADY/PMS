@@ -3,7 +3,6 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { FormsModule } from '@angular/forms';
 import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher.component';
-import { ParticleCanvasComponent } from '../../../shared/components/particle-canvas/particle-canvas.component';
 import { AuthService } from '../../../core/auth/auth.service';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
@@ -11,7 +10,7 @@ import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [FormsModule, RouterLink, ParticleCanvasComponent, LanguageSwitcherComponent, TranslocoDirective],
+  imports: [FormsModule, RouterLink, LanguageSwitcherComponent, TranslocoDirective],
   templateUrl: './register.component.html',
   styleUrl: '../login/login.component.scss'
 })

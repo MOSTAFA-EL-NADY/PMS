@@ -11,28 +11,28 @@
     </button>
   </div>
 
-  <div class="promo-summary">
+  <div class="stat-strip">
     @for (s of kpis; track s) {
-      <div class="promo-kpi" [style.border-inline-start-color]="color[s]">
-        <div class="promo-kpi-value" [attr.data-testid]="'promo-kpi-' + s">{{ count(s) | appNumber }}</div>
-        <div class="promo-kpi-label">{{ t('pricing.status.' + s) }}</div>
+      <div class="stat" [class.success]="s === 'active'" [class.info]="s === 'scheduled'" [class.warning]="s === 'inactive'">
+        <div class="stat-label">{{ t('pricing.status.' + s) }}</div>
+        <div class="stat-value" [attr.data-testid]="'promo-kpi-' + s">{{ count(s) | appNumber }}</div>
       </div>
     }
   </div>
 
-  <div class="filters">
+  <div class="toolbar">
     <input type="search" class="form-input search" [(ngModel)]="search" (ngModelChange)="reload()"
            [placeholder]="t('pricing.searchPlaceholder')" [attr.aria-label]="t('pricing.searchPlaceholder')">
-    <div class="status-tabs" role="toolbar" [attr.aria-label]="t('common.status')">
+    <div class="segmented" role="toolbar" [attr.aria-label]="t('common.status')">
       @for (s of statuses; track s) {
-        <button type="button" class="filter-pill" [class.active]="status===s" [attr.aria-pressed]="status===s" (click)="setStatus(s)">
+        <button type="button" class="seg-btn" [class.active]="status===s" [attr.aria-pressed]="status===s" (click)="setStatus(s)">
           {{ s === 'all' ? t('common.all') : t('pricing.status.' + s) }}
         </button>
       }
     </div>
   </div>
 
-  @if (error()) { <div class="card"><div class="empty-state" role="alert" style="color:var(--color-error)">{{ error() }}</div></div> }
+  @if (error()) { <div class="card"><div class="empty-state error" role="alert">{{ error() }}</div></div> }
 
   <div class="promo-grid">
     @for (p of promotions(); track p.id) {

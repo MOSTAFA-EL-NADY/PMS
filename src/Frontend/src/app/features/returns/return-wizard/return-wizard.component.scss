@@ -68,8 +68,6 @@
   .btn-ghost { height: 32px; padding: 0 12px; }
 }
 
-.table-scroll { overflow-x: auto; }
-
 .return-lines {
   td { vertical-align: middle; }
   .form-select { min-inline-size: 120px; height: 36px; }
@@ -88,12 +86,7 @@
   white-space: nowrap;
 }
 
-.num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.strong { font-weight: 600; }
 .small { font-size: 12px; }
-
-/* Data (names) may be in either script: let each string pick its own direction. */
-.data { unicode-bidi: plaintext; }
 
 .wizard-total {
   display: flex;
@@ -116,27 +109,8 @@
   margin-block-end: 16px;
 }
 
-.refund-form textarea { resize: vertical; min-block-size: 64px; }
 
 .method-label { margin-block-start: 16px; }
-
-.method-pills { display: flex; gap: 8px; flex-wrap: wrap; }
-
-.method-pill {
-  height: 38px;
-  padding-inline: 18px;
-  border: 1px solid var(--border-default);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.03);
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
-
-  &:hover { border-color: var(--border-hover); color: var(--text-primary); }
-  &.active { background: var(--color-primary-subtle); border-color: var(--color-primary); color: var(--color-primary-light); }
-}
 
 .return-done {
   display: flex;
@@ -161,9 +135,8 @@
 .done-title { font-size: 18px; font-weight: 600; }
 .done-amount { font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-.error-msg { margin-block-start: 12px; color: var(--color-error); font-size: 13px; }
-
 @media (max-width: 640px) {
   .find-fields, .refund-grid { grid-template-columns: minmax(0, 1fr); }
   .wizard-steps { padding-inline: 16px; overflow-x: auto; }
 }
+.error-msg { margin-block-start: 12px; }

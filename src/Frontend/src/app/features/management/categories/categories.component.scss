@@ -1,34 +1,33 @@
 .cats-layout { display: grid; grid-template-columns: 260px 1fr; gap: 24px; align-items: start; }
-.cats-left { background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 16px; }
-.cats-left-title-row { display:flex; align-items:center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.cats-left-title { font-size: 14px; font-weight: 600; color: var(--text-secondary); margin-bottom: 12px; }
-.cats-list { display: flex; flex-direction: column; gap: 8px; }
+.cats-left { background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 8px; position: sticky; top: calc(var(--topbar-height) + 16px); }
+.cats-left-title-row { display:flex; align-items:center; justify-content: space-between; gap: 12px; padding: 8px 8px 10px; }
+.cats-left-title { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+/* A compact, scrollable list: name on the start, attribute count on the end. */
+.cats-list { display: flex; flex-direction: column; gap: 1px; max-block-size: calc(100vh - 220px); overflow-y: auto; }
 .cats-item {
-  width: 100%;
-  text-align: start;
-  border: 1px solid var(--border-default);
-  background: rgba(255,255,255,0.02);
-  border-radius: 10px;
-  padding: 12px 12px;
-  cursor: pointer;
-  transition: all 0.15s;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; height: 36px; padding: 0 10px; flex-shrink: 0;
+  text-align: start; color: var(--text-secondary);
+  border: none; background: transparent; border-radius: var(--radius-sm);
+  cursor: pointer; transition: background 0.15s, color 0.15s;
 }
-.cats-item:hover { transform: translateY(-2px); border-color: rgba(139,92,246,0.35); }
-.cats-item.active { border-color: rgba(139,92,246,0.6); background: var(--color-primary-subtle); }
-.cats-item-name { font-weight: 600; }
-.cats-item-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+.cats-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+.cats-item.active { background: var(--color-primary-subtle); color: var(--text-primary); .cats-item-sub { color: var(--color-primary-light); } }
+.cats-item-name { font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; }
+.cats-item-sub { font-size: 12px; color: var(--text-muted); flex-shrink: 0; }
 
 .cats-right-header { display: flex; align-items: flex-start; justify-content: space-between; }
-.cats-right-title { font-size: 18px; font-weight: 700; }
+.cats-right-title { font-size: 18px; font-weight: 650; }
 .cats-right-sub { font-size: 13px; color: var(--text-muted); margin-top: 6px; }
 
 .cats-card { padding: 18px 18px 16px 18px; }
-.card-title { font-weight: 600; margin-bottom: 14px; }
-.field-hint { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
-.error-msg { margin-top: 12px; color: var(--color-error); font-weight: 600; font-size: 13px; }
+.card-title { margin-bottom: 14px; }
+.error-msg { margin-top: 12px; }
 .cats-actions { margin-top: 16px; display: flex; gap: 12px; }
 
 @media (max-width: 900px) {
   .cats-layout { grid-template-columns: 1fr; }
+  .cats-left { position: static; }
+  .cats-list { max-block-size: 280px; }
 }
 

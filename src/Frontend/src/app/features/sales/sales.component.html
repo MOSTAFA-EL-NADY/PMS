@@ -7,12 +7,12 @@
     </div>
   </div>
 
-  <div class="sales-filters">
-    <input type="search" class="form-input sales-search" [(ngModel)]="search" (ngModelChange)="reload()"
+  <div class="toolbar">
+    <input type="search" class="form-input" [(ngModel)]="search" (ngModelChange)="reload()"
            [placeholder]="t('sales.history.searchPlaceholder')" [attr.aria-label]="t('sales.history.searchPlaceholder')">
-    <div class="period-pills" role="toolbar" [attr.aria-label]="t('sales.history.period')">
+    <div class="segmented" role="toolbar" [attr.aria-label]="t('sales.history.period')">
       @for (p of periods; track p) {
-        <button type="button" class="period-pill" [class.active]="period()===p" [attr.aria-pressed]="period()===p"
+        <button type="button" class="seg-btn" [class.active]="period()===p" [attr.aria-pressed]="period()===p"
                 (click)="setPeriod(p)">{{ t('sales.history.periods.' + p) }}</button>
       }
     </div>
@@ -38,7 +38,7 @@
             <th>{{ t('pos.store') }}</th>
             <th>{{ t('sales.history.cashier') }}</th>
             <th>{{ t('sales.customer') }}</th>
-            <th>{{ t('sales.history.items') }}</th>
+            <th class="num">{{ t('sales.history.items') }}</th>
             <th>{{ t('sales.paymentMethod') }}</th>
             <th class="num">{{ t('pos.total') }}</th>
             <th>{{ t('common.status') }}</th>
@@ -49,12 +49,12 @@
           @for (o of orders(); track o.id) {
             <tr class="sale-row" (click)="open(o)">
               <td class="order-no" dir="ltr">#{{ o.number }}</td>
-              <td class="td-muted">{{ o.transactionDateTime | appDate:'dateTime' }}</td>
-              <td class="data">{{ o.store }}</td>
-              <td class="td-muted data">{{ o.cashier }}</td>
-              <td class="data">{{ o.customer || '—' }}</td>
-              <td>{{ o.itemCount | appNumber }}</td>
-              <td>
+              <td class="td-muted nowrap">{{ o.transactionDateTime | appDate:'dateTime' }}</td>
+              <td class="data nowrap">{{ o.store }}</td>
+              <td class="td-muted data truncate" [title]="o.cashier">{{ o.cashier }}</td>
+              <td class="data truncate">{{ o.customer || '—' }}</td>
+              <td class="num">{{ o.itemCount | appNumber }}</td>
+              <td class="nowrap">
                 @for (m of o.paymentMethods; track m; let last = $last) {{{ t('sales.payment.' + m) }}@if (!last) { · }}
               </td>
               <td class="num strong">{{ o.totalAmount | money }}</td>
@@ -74,7 +74,7 @@
     @if (loading() && !orders().length) {
       <div class="empty-state">{{ t('common.loading') }}</div>
     } @else if (error()) {
-      <div class="empty-state" style="color:var(--color-error)">{{ error() }}</div>
+      <div class="empty-state error">{{ error() }}</div>
     } @else if (!orders().length) {
       <div class="empty-state">{{ t('sales.history.empty') }}</div>
     }
@@ -116,7 +116,7 @@
         @if (detailLoading()) {
           <div class="empty-state">{{ t('common.loading') }}</div>
         } @else if (detailError()) {
-          <div class="empty-state" style="color:var(--color-error)">{{ detailError() }}</div>
+          <div class="empty-state error">{{ detailError() }}</div>
         } @else if (selected(); as o) {
           @if (o.status === 'Voided') {
             <div class="void-banner" role="note">

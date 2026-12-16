@@ -148,7 +148,7 @@ export const REPORTS = {
   /** Days the dashboard trend shows when the period is too short to draw one. */
   dashboardTrendDays: 7,
   /** Most axis labels a trend chart prints; with more days, every n-th day is labelled. */
-  maxTrendLabels: 15,
+  maxTrendLabels: 8,
 } as const;
 
 /** Report exports (Excel / PDF), generated in the browser. */

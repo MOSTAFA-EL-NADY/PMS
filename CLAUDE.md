@@ -220,11 +220,14 @@ All UI follows a dark, minimalist POS-inspired design (Square/Clover style):
 | Token | Value |
 |---|---|
 | Background | `#0a0a0f` |
-| Primary | `#8b5cf6` (purple) |
-| Success | `#22c55e` (green) |
-| Sidebar | `rgba(20,20,30,0.95)`, 260px wide |
-| Cards | `rgba(35,35,50,0.8)`, 3px purple left border |
-| Font | Inter, 14–32px |
+| Surfaces | solid: chrome `#0e0e15`, surface `#13131b` (cards/tables), raised `#1a1a24` (dialogs) — no glass, no particle background |
+| Primary | `#8b5cf6` (purple) — primary action, active filter/nav |
+| Status | success `#22c55e`, warning `#eab308`, error `#ef4444` — badges and dots only, never big coloured numbers |
+| Sidebar | solid, 248px wide |
+| Font | Inter (+ IBM Plex Sans Arabic), tabular numerals everywhere, 12–32px; sentence-case labels |
+| Controls | 36px tall (44px on the POS) |
+
+**Use the shared patterns in `styles.scss`; never restyle them per screen:** `.toolbar` (filter row), `.segmented`/`.seg-btn` (pick-one filters and tabs), `.stat-strip`/`.stat` (summary figures), `.card` > `.table-scroll` > `.data-table` with `.num`/`.mono`/`.nowrap`/`.truncate`/`.col-actions`, `.empty-state`, `.pager`, `.modal-*`, `.badge-*`. Long option lists go in a `<select>`, not wrapping chips. Full reference: `PMS_Memory/05 Design System/Dark Theme Design System.md`.
 
 POS screens: large totals (32px bold), auto-focus barcode input, fast tap feedback.
 

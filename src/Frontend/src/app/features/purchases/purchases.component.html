@@ -12,16 +12,16 @@
   </div>
 
   <!-- One tile per status; a tile is also the status filter. -->
-  <div class="po-summary" role="toolbar" [attr.aria-label]="t('common.status')">
+  <div class="stat-strip po-summary" role="toolbar" [attr.aria-label]="t('common.status')">
     @for (s of statuses; track s) {
-      <button type="button" class="summary-tile" [class.active]="status() === s" [attr.aria-pressed]="status() === s" (click)="setStatus(s)">
-        <span class="summary-num">{{ totalOf(totals(), s) | appNumber }}</span>
-        <span class="badge" [class]="badge[s]">{{ t('purchases.status.' + s) }}</span>
+      <button type="button" [class]="'stat ' + (badge[s] || '').replace('badge-', '')" [class.active]="status() === s" [attr.aria-pressed]="status() === s" (click)="setStatus(s)">
+        <span class="stat-label">{{ t('purchases.status.' + s) }}</span>
+        <span class="stat-value">{{ totalOf(totals(), s) | appNumber }}</span>
       </button>
     }
   </div>
 
-  <div class="filters">
+  <div class="toolbar">
     <input type="search" class="form-input search" [(ngModel)]="search" (ngModelChange)="reload()"
            [placeholder]="t('purchases.searchPlaceholder')" [attr.aria-label]="t('purchases.searchPlaceholder')">
     <select class="form-select" [(ngModel)]="supplierId" (ngModelChange)="reload()" [attr.aria-label]="t('purchases.supplier')">
@@ -70,8 +70,8 @@
               <td class="mono" dir="ltr"><a [routerLink]="['/purchases', po.id]" (click)="$event.stopPropagation()">{{ t('purchases.number', { number: po.number }) }}</a></td>
               <td class="data">{{ po.supplier }}</td>
               <td class="data td-muted">{{ po.store }}</td>
-              <td class="td-muted">{{ po.createdAt | appDate }}</td>
-              <td class="td-muted">{{ po.expectedDate ? (localDate(po.expectedDate) | appDate) : '—' }}</td>
+              <td class="td-muted nowrap">{{ po.createdAt | appDate }}</td>
+              <td class="td-muted nowrap">{{ po.expectedDate ? (localDate(po.expectedDate) | appDate) : '—' }}</td>
               <td class="num">{{ po.unitCount | appNumber }}</td>
               <td class="num strong">{{ po.orderedTotal | money }}</td>
               <td class="num">{{ po.paymentStatus ? (po.paidTotal | money) : '—' }}</td>
@@ -88,7 +88,7 @@
     @if (loading() && !orders().length) {
       <div class="empty-state">{{ t('common.loading') }}</div>
     } @else if (error()) {
-      <div class="empty-state" style="color:var(--color-error)">{{ error() }}</div>
+      <div class="empty-state error">{{ error() }}</div>
     } @else if (!orders().length) {
       <div class="empty-state">{{ t('purchases.empty') }}</div>
     }

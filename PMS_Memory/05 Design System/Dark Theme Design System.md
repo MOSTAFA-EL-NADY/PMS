@@ -6,53 +6,60 @@ tags: [design, ui, ux]
 
 Source: `CLAUDE.md`, `docs/PMS Rules.md` (Styling Guidelines), `docs/product_management_styling.md`, `TEMPLATE-REFERENCE.md`. All PMS UI follows a dark, minimalist, Square/Clover-POS-inspired look. This governs [[Frontend Architecture]] styling decisions.
 
+## Direction (UI polish, 2026-12-16)
+Quiet, solid surfaces; every figure in **tabular numerals** (set on `body`, so columns line up like a till receipt); colour reserved for status (badges, small dots) and the primary action. No glass panels, no particle background, no hover-lift on cards. All tokens and shared patterns live in `src/Frontend/src/styles.scss`; a screen's own `.scss` holds only what is truly specific to it — never a second copy of a shared pattern.
+
 ## Color palette
-| Token | Value |
-|---|---|
-| Background | `#0a0a0f` |
-| Sidebar | `rgba(20,20,30,0.95)` |
-| Panel | `rgba(25,25,40,0.6)` |
-| Card | `rgba(35,35,50,0.8)` |
-| Primary | `#8b5cf6` (purple) |
-| Primary hover | `#7c3aed` |
-| Primary light | `#a78bfa` |
-| Text primary | `#fff` / `rgba(255,255,255,0.9)` |
-| Text secondary | `rgba(255,255,255,0.8)` |
-| Text muted | `rgba(255,255,255,0.6)` |
-| Border | `rgba(255,255,255,0.06)` |
-| Success | `#22c55e` |
-| Warning | `#eab308` |
-| Error | `#ef4444` |
-| Info | `#3b82f6` |
-| Accents | Teal `#14b8a6`, Orange `#f97316`, Pink `#ec4899`, Blue `#3b82f6` |
+| Token | Value | Use |
+|---|---|---|
+| `--bg-page` | `#0a0a0f` | page |
+| `--bg-chrome` | `#0e0e15` | sidebar + topbar (solid) |
+| `--bg-surface` | `#13131b` | cards, tables, stat strips (`--bg-card` aliases it) |
+| `--bg-raised` | `#1a1a24` | dialogs, menus, dropdowns |
+| `--bg-input` | `#0f0f16` | inputs, segmented track |
+| `--border-default` / `--border-strong` | `#23232e` / `#3a3a4c` | hairlines / control borders |
+| `--text-primary` / `-secondary` / `-muted` / `-disabled` | `#ececf1` / `#c4c4d0` / `#8d8da0` / `#5a5a6e` | |
+| Primary | `#8b5cf6` (hover `#7c3aed`, light `#a78bfa`) | primary button, active filter, active nav |
+| Success / Warning / Error / Info | `#22c55e` / `#eab308` / `#ef4444` / `#3b82f6` | badges and status dots only |
 
 ## Typography
-Font: **Inter** (400/500/600/700), with **IBM Plex Sans Arabic** as the fallback for Arabic glyphs (`--font` stack) — Latin text, SKUs and digits stay in Inter.
+Font: **Inter** (400/500/600/700), with **IBM Plex Sans Arabic** as the fallback for Arabic glyphs (`--font` stack) — Latin text, SKUs and digits stay in Inter. SKUs/codes use `--font-mono` via `.mono`.
 | Element | Size / weight |
 |---|---|
-| Page title | 24px / 700 |
-| Section heading | 18px / 600 |
-| Card title | 16px / 600 |
-| Body | 14px / 400 |
+| Page title | 22px / 650 |
+| KPI value (dashboard, reports) | 26px / 650 |
+| Stat-strip value | 22px / 650 |
+| Card / dialog title | 15–16px / 600 |
+| Body, table cells | 14px / 400 |
+| Table headers, labels | 12–13px / 500, muted, **sentence case** (no uppercase) |
+| Buttons | 13px / 500 (primary 600) |
 | **POS totals** | **32px / 700 (critical — largest text on any screen)** |
-| Labels | 12px / 400, muted |
-| Nav / button | 14px / 500 |
 
 ## Spacing & radius
-- Scale: xs=8, sm=16, md=24, lg=32, xl=48px
-- Sidebar width: 260px
-- Radius: sm=8 (buttons/inputs), md=12 (cards), lg=16 (sidebar/modals)
-- Ambient shadow: `0 0 60px rgba(139,92,246,0.06)`
+- Controls: `--control-h` 36px (buttons, inputs, selects); `--control-h-lg` 44px on the till
+- Sidebar width: 248px; page padding 28px 32px, content capped at 1480px
+- Radius: xs=6 (segment buttons), sm=8 (buttons/inputs), md=10 (cards), lg=14 (dialogs)
+
+## Shared patterns (use these — don't restyle per screen)
+| Pattern | Classes | Notes |
+|---|---|---|
+| Page header | `.page-header`, `.breadcrumb`, `.page-title`, `.page-header-actions` | One primary button at most; secondary actions `.btn-secondary`, rarely-used ones `.btn-ghost`. |
+| Filter row | `.toolbar` | Search (`input[type=search]`, `.search-bar` or `.search`) grows to 380px, selects keep their width, everything on one row where it fits. |
+| Pick-one filter / tabs | `.segmented` + `.seg-btn` (`.active`) | Replaces the old `period-pills`, `status-tabs`, `filter-pills`, `role-pills`, `exp-tabs`, `report-tabs`, `method-pills`; `.date-pills/.date-pill` remain as aliases. Long option lists (e.g. 30 categories) use a `<select>`, never wrapping chips. |
+| Summary figures | `.stat-strip` > `.stat` > `.stat-label` + `.stat-value` | One bordered band; `.stat.success/.warning/.error/.info/.primary` add a status dot before the label (never a coloured number). A `button.stat` is clickable, `.active` marks it (Purchases status filter). |
+| Tables | `.card` > `.table-scroll` > `.data-table` | Cell helpers: `.num` (end-aligned, no wrap), `.mono`, `.nowrap`, `.truncate` (ellipsis + `title`), `.td-muted`, `.data` (bidi plaintext), `.strong`; actions column `.col-actions` > `.action-btns` > `.btn-ghost.row-btn`. Dates and money never wrap. |
+| Empty / loading / error | `.empty-state` (`.error`) | Centred in the card, below the header row. |
+| Pager | `.pager` | Inside the card, under the table. |
+| Dialogs | `.modal-overlay` > `.modal-panel` (`.modal-sm/md/lg`) | Raised surface, footer on `--bg-surface`. |
+| Badges | `.badge` + `.badge-success/warning/error/info/primary`, optional `.badge-dot` | Never wrap. |
 
 ## Components
-- **Buttons** — Primary `#8b5cf6`, min 40px tall (56px in POS context); Secondary transparent + border; Ghost; Danger `#ef4444`. The Pay button on checkout must be the visually largest button on screen.
-- **Inputs** — 40px height, 8px radius, primary-color focus border. POS search/barcode input is oversized and **auto-focused** on screen load.
-- **Cards** — `rgba(35,35,50,0.8)`, 14px radius, 24px padding, optional 3px left accent (Teal/Green/Orange/Blue). Hover: `translateY(-2px)` + stronger shadow.
-- **Sidebar** — 260px, `rgba(20,20,30,0.95)`, 16px radius, purple-tinted active nav item with left accent bar.
-- **Tables** — 12px/600 muted headers, 14px body, icon-based row actions. No zebra striping in POS list views.
-- **Modals** — 60% dark overlay, centered, 16px radius, max width 480–600px.
-- **Badges** — pill-shaped: Success green, Warning yellow, Error red.
-- **Icons** — Lucide/Feather style, 18–24px, muted when inactive, primary color when active.
+- **Buttons** — Primary purple (fill), Secondary (surface + strong border), Ghost (text), Danger (red outline). All 36px; the POS Pay button stays the largest control on its screen. Disabled = 45% opacity; the POS Pay button turns into a neutral slab when the sale is empty.
+- **Inputs** — 36px, 8px radius, primary focus ring; checkboxes/radios use `accent-color`. POS barcode input is oversized and **auto-focused**.
+- **Cards** — solid `--bg-surface`, 10px radius, 1px border, no accent border, no hover motion.
+- **Sidebar** — solid chrome, active item = filled purple-tinted row + purple icon (no side bar, so labels never shift). Group labels sentence case.
+- **Modals** — 72% dark overlay, centered, 14px radius, max width 420 / 520 (default) / 560 / 820.
+- **Icons** — Lucide/Feather style, 16–18px, muted when inactive, primary color when active.
 
 ## POS-specific rules (non-negotiable — POS is the flagship screen)
 - Totals (Subtotal, Tax, Discounts, Grand Total) at 32px bold, fixed position, high contrast
@@ -69,7 +76,7 @@ Font: **Inter** (400/500/600/700), with **IBM Plex Sans Arabic** as the fallback
 ## RTL & bilingual layout (Arabic)
 The whole UI mirrors in Arabic (`<html dir="rtl">`). Rules for every new screen:
 - Use **CSS logical properties** only: `margin-inline-start/end`, `padding-inline-*`, `inset-inline-start/end`, `border-inline-start/end`, `border-start-start-radius`…, `text-align: start/end`. Never `left`/`right`.
-- The 3px accent border on cards/nav items is `border-inline-start` — it moves to the right in Arabic.
+- Any accent border is `border-inline-start` — it moves to the right in Arabic. The stat strip's dividers are outlines, so they mirror without any rule.
 - Directional icons (chevrons, arrows, sign-out) get `class="flip-rtl"`; non-directional icons don't.
 - Things logical properties can't express: `background-position` (select arrow) and `translateX` (toggles) need an explicit `[dir='rtl']` / `:host-context([dir='rtl'])` override.
 - Emails, passwords, URLs and phone numbers are typed/shown LTR; phone cells use `dir="ltr"`.

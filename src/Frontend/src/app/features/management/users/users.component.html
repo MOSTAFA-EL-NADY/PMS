@@ -12,14 +12,14 @@
   </div>
 
   <!-- Filters -->
-  <div style="display:flex;gap:12px;align-items:center;margin-bottom:24px;flex-wrap:wrap">
-    <div class="search-bar" style="flex:1;max-width:320px;height:40px">
+  <div class="toolbar">
+    <div class="search-bar">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
       <input [(ngModel)]="searchQuery" [placeholder]="t('users.searchPlaceholder')">
     </div>
-    <div class="role-pills">
+    <div class="segmented">
       @for (r of roles; track r) {
-        <button class="filter-pill" [class.active]="roleFilter===r" (click)="roleFilter=r">{{ r === 'All' ? t('common.all') : t('roles.' + r) }}</button>
+        <button class="seg-btn" [class.active]="roleFilter===r" (click)="roleFilter=r">{{ r === 'All' ? t('common.all') : t('roles.' + r) }}</button>
       }
     </div>
   </div>
@@ -39,7 +39,7 @@
             <td><span class="badge" [class]="roleBadgeClass(u.role)">{{ t('roles.' + u.role) }}</span></td>
             <td>{{ u.store ?? t('users.allStores') }}</td>
             <td><span class="badge" [class]="u.status==='Active'?'badge-success':'badge-error'">{{ t(u.status === 'Active' ? 'common.active' : 'common.inactive') }}</span></td>
-            <td class="td-muted">{{ u.lastLogin | appDate }}</td>
+            <td class="td-muted nowrap">{{ u.lastLogin | appDate }}</td>
             <td>
               <div style="display:flex;gap:4px">
                 <button class="btn-ghost" style="height:32px;padding:0 10px">{{ t('common.edit') }}</button>

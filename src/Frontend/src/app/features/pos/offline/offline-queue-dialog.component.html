@@ -27,9 +27,9 @@
             @for (row of queue(); track row.sale.id) {
               <tr>
                 <td dir="ltr">{{ row.order.number }}</td>
-                <td>{{ row.sale.transactionDateTime | appDate:'dateTime' }}</td>
+                <td class="nowrap">{{ row.sale.transactionDateTime | appDate:'dateTime' }}</td>
                 <td>{{ row.sale.store }}</td>
-                <td>{{ row.order.totalAmount | money }}</td>
+                <td class="nowrap">{{ row.order.totalAmount | money }}</td>
                 <td>
                   <span class="badge" [class.badge-warning]="row.sale.state === 'pending'" [class.badge-error]="row.sale.state === 'rejected'">{{ t('pos.offline.state.' + row.sale.state) }}</span>
                   @if (row.sale.error) { <div class="queue-error" role="alert">{{ rejectionText(row.sale.error) }}</div> }

@@ -1,34 +1,8 @@
 @use './purchasing-shared';
 
-.po-summary { display: flex; flex-wrap: wrap; gap: 12px; margin-block-end: 24px; }
-
-.summary-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  min-inline-size: 120px;
-  padding: 16px 20px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
-
-  &:hover { border-color: var(--border-hover); }
-  &.active { border-color: var(--color-primary); background: var(--color-primary-subtle); }
-}
-
-.summary-num { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
-
 .po-row { cursor: pointer; }
 .po-row a { color: inherit; text-decoration: none; }
 
 .clear-status { height: 36px; padding: 0 12px; }
 .owed { color: var(--color-error); font-weight: 600; }
 
-@media (max-width: 720px) {
-  .summary-tile { flex: 1 1 calc(50% - 12px); min-inline-size: 0; }
-}

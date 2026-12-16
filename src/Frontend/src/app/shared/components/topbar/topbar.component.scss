@@ -2,8 +2,7 @@
   position: fixed; top: 0; inset-inline-start: 0; inset-inline-end: 0; z-index: 200;
   height: var(--topbar-height); display: flex; align-items: center; gap: 16px;
   padding: 0 24px;
-  background: rgba(12, 12, 20, 0.85);
-  backdrop-filter: blur(16px);
+  background: var(--bg-chrome);
   border-bottom: 1px solid var(--border-default);
 }
 .topbar-hamburger {
@@ -13,10 +12,11 @@
 }
 .topbar-store {
   display: flex; align-items: center; gap: 8px;
-  background: rgba(255,255,255,0.04); border: 1px solid var(--border-default);
-  border-radius: 8px; padding: 6px 14px; cursor: pointer;
+  background: transparent; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm); height: 34px; padding: 0 12px; cursor: pointer;
   color: var(--text-primary); font-size: 14px; font-weight: 500;
-  svg { width: 16px; height: 16px; color: var(--text-muted); }
+  white-space: nowrap; max-inline-size: 240px; overflow: hidden; text-overflow: ellipsis;
+  svg { width: 16px; height: 16px; color: var(--text-muted); flex-shrink: 0; }
 }
 .topbar-spacer { flex: 1; }
 .topbar-search { width: 280px; height: 36px; }
@@ -26,27 +26,27 @@
   border: none; background: transparent; color: var(--text-muted); cursor: pointer;
   display: flex; align-items: center; justify-content: center; transition: color 0.15s;
   svg { width: 20px; height: 20px; }
-  &:hover { color: var(--text-primary); background: rgba(255,255,255,0.04); }
+  &:hover { color: var(--text-primary); background: var(--bg-hover); }
 }
 .notif-dot {
   position: absolute; top: 8px; inset-inline-end: 8px;
   width: 8px; height: 8px;
   background: var(--color-error); border-radius: 50%;
-  border: 2px solid rgba(12, 12, 20, 0.85);
+  border: 2px solid var(--bg-chrome);
 }
 .topbar-user {
   display: flex; align-items: center; gap: 10px; cursor: pointer;
   padding: 4px 8px; border-radius: 8px; transition: background 0.15s;
   svg { width: 16px; height: 16px; color: var(--text-muted); }
-  &:hover { background: rgba(255,255,255,0.04); }
+  &:hover { background: var(--bg-hover); }
 }
 .topbar-avatar {
   width: 32px; height: 32px; border-radius: 50%;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover));
+  background: var(--color-primary-subtle); color: var(--color-primary-light);
   display: flex; align-items: center; justify-content: center;
-  font-size: 13px; font-weight: 600; color: white;
+  font-size: 13px; font-weight: 600;
 }
-.topbar-user-name { font-size: 14px; font-weight: 500; }
+.topbar-user-name { font-size: 13px; font-weight: 500; color: var(--text-secondary); max-inline-size: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 @media (max-width: 768px) {
   .topbar-hamburger { display: flex; }

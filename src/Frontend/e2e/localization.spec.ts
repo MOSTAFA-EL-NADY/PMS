@@ -139,7 +139,7 @@ for (const lang of LANGS) {
       await page.goto('/pricing');
       await settle(page);
       await page.locator('.promo-card').getByRole('button', { name: tr(lang, 'common.edit') }).click();
-      await page.locator('.promo-form .filter-pill').nth(1).click();
+      await page.locator('.promo-form .seg-btn').nth(1).click();
       await settle(page);
       findings['/pricing › edit'] = await scan();
       await closeModal(page);

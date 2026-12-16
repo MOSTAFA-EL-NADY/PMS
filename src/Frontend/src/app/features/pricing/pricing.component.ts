@@ -15,10 +15,6 @@ type StatusFilter = 'all' | PromotionStatusCode;
 const STATUS_BADGE: Record<PromotionStatusCode, string> = {
   active: 'badge-success', scheduled: 'badge-info', expired: 'badge-error', inactive: 'badge-warning',
 };
-const STATUS_COLOR: Record<PromotionStatusCode, string> = {
-  active: 'var(--color-success)', scheduled: 'var(--color-info)', expired: 'var(--text-muted)', inactive: 'var(--color-warning)',
-};
-
 /**
  * Promotions the POS applies by itself: a percentage or an amount off, or buy X get Y, on everything,
  * some categories or some products, for a period. Switched off rather than deleted, so past sales
@@ -39,7 +35,6 @@ export class PricingComponent implements OnInit {
   readonly statuses: StatusFilter[] = ['all', ...PROMOTION_STATUSES];
   readonly kpis = PROMOTION_STATUSES;
   readonly badge = STATUS_BADGE;
-  readonly color = STATUS_COLOR;
   readonly lastDay = lastDay;
 
   promotions = signal<Promotion[]>([]);

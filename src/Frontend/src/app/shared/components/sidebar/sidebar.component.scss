@@ -1,8 +1,7 @@
 .sidebar {
   position: fixed; top: var(--topbar-height); inset-inline-start: 0; bottom: 0;
   width: var(--sidebar-width);
-  background: var(--bg-sidebar);
-  backdrop-filter: blur(12px);
+  background: var(--bg-chrome);
   border-inline-end: 1px solid var(--border-default);
   padding: 16px 12px;
   overflow-y: auto; z-index: 150;
@@ -16,38 +15,37 @@
   margin-bottom: 8px;
 }
 .sidebar-brand-icon {
-  width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover));
+  width: 32px; height: 32px; border-radius: var(--radius-sm); flex-shrink: 0;
+  background: var(--color-primary);
   display: flex; align-items: center; justify-content: center;
   svg { width: 20px; height: 20px; color: white; }
 }
-.sidebar-brand-text { font-size: 18px; font-weight: 600; }
-.sidebar-brand-sub  { font-size: 11px; color: var(--text-muted); margin-top: -2px; }
+.sidebar-brand-text { font-size: 16px; font-weight: 650; }
+.sidebar-brand-sub  { font-size: 11px; color: var(--text-muted); margin-top: -2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-inline-size: 170px; }
 
 .nav-group { margin-bottom: 8px; }
 .nav-group-label {
-  font-size: 10px; font-weight: 600; color: var(--text-muted);
-  text-transform: uppercase; letter-spacing: 0.08em;
-  padding: 12px 16px 6px;
+  font-size: 12px; font-weight: 500; color: var(--text-disabled);
+  padding: 14px 12px 6px;
 }
 .nav-item {
   display: flex; align-items: center; gap: 12px;
-  padding: 10px 16px; border-radius: 10px;
+  height: 36px; padding: 0 12px; border-radius: var(--radius-sm);
   color: var(--text-secondary); text-decoration: none;
-  font-size: 14px; font-weight: 500; margin-bottom: 2px;
-  transition: all 0.15s; cursor: pointer;
-  svg { width: 20px; height: 20px; color: var(--text-muted); flex-shrink: 0; }
-  &:hover { background: rgba(255,255,255,0.04); color: var(--text-primary); }
+  font-size: 14px; font-weight: 500; margin-bottom: 1px;
+  transition: background 0.15s, color 0.15s; cursor: pointer;
+  svg { width: 18px; height: 18px; color: var(--text-muted); flex-shrink: 0; }
+  &:hover { background: var(--bg-hover); color: var(--text-primary); }
+  /* Active: a filled row and a purple icon. No side border, so the label never shifts. */
   &.active {
     background: var(--color-primary-subtle);
-    color: var(--color-primary-light);
-    border-inline-start: 3px solid var(--color-primary);
+    color: var(--text-primary);
     svg { color: var(--color-primary-light); }
   }
 }
 .nav-badge {
   margin-inline-start: auto; min-width: 20px; height: 20px; padding: 0 6px;
-  border-radius: 9999px; font-size: 10px; font-weight: 600; color: white;
+  border-radius: 9999px; font-size: 11px; font-weight: 600; color: white;
   display: flex; align-items: center; justify-content: center;
   &.primary { background: var(--color-primary); }
   &.error   { background: var(--color-error);   }
@@ -61,7 +59,7 @@
 }
 .sidebar-footer-avatar {
   width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover));
+  background: var(--color-primary-subtle); color: var(--color-primary-light);
   display: flex; align-items: center; justify-content: center;
   font-size: 12px; font-weight: 600; color: white;
 }
@@ -83,7 +81,7 @@
   .nav-item span, .nav-group-label, .nav-badge,
   .sidebar-footer-info, .sidebar-footer-logout { display: none; }
   .sidebar-brand { padding: 4px 0 12px; justify-content: center; }
-  .nav-item { justify-content: center; padding: 12px; }
+  .nav-item { justify-content: center; padding: 0; height: 40px; }
   .sidebar-footer { justify-content: center; }
 }
 @media (max-width: 768px) { .sidebar { display: none; } }

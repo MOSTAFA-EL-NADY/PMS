@@ -1,7 +1,7 @@
 import { Component, OnInit, signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { MoneyPipe } from '../../../shared/pipes/locale-format.pipes';
+import { MoneyPipe, AppNumberPipe } from '../../../shared/pipes/locale-format.pipes';
 import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
 import { ProductsApi, CategoriesApi } from '../../../core/api/catalog.api';
 import {
@@ -45,7 +45,7 @@ interface MatrixAxis {
 @Component({
   selector: 'app-products',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, MoneyPipe, MediaSrcPipe, AsyncPipe],
+  imports: [AppNumberPipe, FormsModule, TranslocoDirective, MoneyPipe, MediaSrcPipe, AsyncPipe],
   templateUrl: './products.component.html',
   styleUrl: './products.component.scss'
 })

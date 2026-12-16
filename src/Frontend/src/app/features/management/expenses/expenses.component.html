@@ -20,17 +20,17 @@
     </div>
   </div>
 
-  <div class="exp-tabs" role="tablist">
-    <button type="button" role="tab" class="exp-tab" [class.active]="tab()==='expenses'" [attr.aria-selected]="tab()==='expenses'" (click)="setTab('expenses')">{{ t('expenses.tabs.expenses') }}</button>
-    <button type="button" role="tab" class="exp-tab" [class.active]="tab()==='recurring'" [attr.aria-selected]="tab()==='recurring'" (click)="setTab('recurring')">{{ t('expenses.tabs.recurring') }}</button>
+  <div class="segmented exp-tabs" role="tablist">
+    <button type="button" role="tab" class="seg-btn" [class.active]="tab()==='expenses'" [attr.aria-selected]="tab()==='expenses'" (click)="setTab('expenses')">{{ t('expenses.tabs.expenses') }}</button>
+    <button type="button" role="tab" class="seg-btn" [class.active]="tab()==='recurring'" [attr.aria-selected]="tab()==='recurring'" (click)="setTab('recurring')">{{ t('expenses.tabs.recurring') }}</button>
   </div>
 
   <!-- ================= ONE-OFF ================= -->
   @if (tab() === 'expenses') {
-    <div class="exp-filters">
-      <div class="date-pills">
+    <div class="toolbar">
+      <div class="segmented">
         @for (p of periods; track p) {
-          <button type="button" class="date-pill" [class.active]="period()===p" [attr.aria-pressed]="period()===p" (click)="setPeriod(p)">{{ t('expenses.periods.' + p) }}</button>
+          <button type="button" class="seg-btn" [class.active]="period()===p" [attr.aria-pressed]="period()===p" (click)="setPeriod(p)">{{ t('expenses.periods.' + p) }}</button>
         }
       </div>
       @if (stores().length > 1) {
@@ -39,13 +39,13 @@
           @for (s of stores(); track s.id) { <option [value]="s.id">{{ s.name }}</option> }
         </select>
       }
-      <input class="form-input exp-search" type="search" [(ngModel)]="search" (ngModelChange)="reload()"
+      <input class="form-input" type="search" [(ngModel)]="search" (ngModelChange)="reload()"
              [placeholder]="t('expenses.searchPlaceholder')" [attr.aria-label]="t('expenses.searchPlaceholder')" [maxlength]="lengths.expenseCategory">
     </div>
 
-    <div class="exp-summary">
-      <div class="exp-kpi"><div class="exp-val" data-testid="expenses-total">{{ totals().amount | money }}</div><div class="exp-lbl">{{ t('expenses.total') }}</div></div>
-      <div class="exp-kpi"><div class="exp-val" data-testid="expenses-count">{{ totals().count | appNumber }}</div><div class="exp-lbl">{{ t('expenses.count') }}</div></div>
+    <div class="stat-strip exp-summary">
+      <div class="stat"><div class="stat-label">{{ t('expenses.total') }}</div><div class="stat-value" data-testid="expenses-total">{{ totals().amount | money }}</div></div>
+      <div class="stat"><div class="stat-label">{{ t('expenses.count') }}</div><div class="stat-value" data-testid="expenses-count">{{ totals().count | appNumber }}</div></div>
     </div>
 
     <div class="card">
@@ -61,7 +61,7 @@
             <tbody>
               @for (e of expenses(); track e.id) {
                 <tr class="exp-row">
-                  <td class="td-muted">{{ day(e.date) | appDate }}</td>
+                  <td class="td-muted nowrap">{{ day(e.date) | appDate }}</td>
                   <td class="data">{{ e.category }}
                     @if (e.recurringExpenseId) { <span class="badge badge-primary">{{ t('expenses.recurringBadge') }}</span> }
                   </td>

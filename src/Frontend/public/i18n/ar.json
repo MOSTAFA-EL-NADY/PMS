@@ -517,6 +517,10 @@
     },
     "validation": {
       "variantRequired": "أضف نوعًا واحدًا على الأقل له رمز منتج."
+    },
+    "filters": {
+      "allCategories": "كل الفئات",
+      "allStatuses": "كل الحالات"
     }
   },
   "roles": {

@@ -12,18 +12,18 @@
   </div>
 
   <!-- Totals for the current filters -->
-  <div class="ret-summary">
-    <div class="ret-kpi"><div class="ret-val">{{ totals().returnCount | appNumber }}</div><div class="ret-lbl">{{ t('returns.kpi.total') }}</div></div>
-    <div class="ret-kpi"><div class="ret-val">{{ totals().itemCount | appNumber }}</div><div class="ret-lbl">{{ t('returns.kpi.items') }}</div></div>
-    <div class="ret-kpi"><div class="ret-val error">{{ totals().refundTotal | money }}</div><div class="ret-lbl">{{ t('returns.kpi.refunded') }}</div></div>
+  <div class="stat-strip ret-summary">
+    <div class="stat"><div class="stat-label">{{ t('returns.kpi.total') }}</div><div class="stat-value">{{ totals().returnCount | appNumber }}</div></div>
+    <div class="stat"><div class="stat-label">{{ t('returns.kpi.items') }}</div><div class="stat-value">{{ totals().itemCount | appNumber }}</div></div>
+    <div class="stat error"><div class="stat-label">{{ t('returns.kpi.refunded') }}</div><div class="stat-value">{{ totals().refundTotal | money }}</div></div>
   </div>
 
-  <div class="ret-filters">
-    <input type="search" class="form-input ret-search" [(ngModel)]="search" (ngModelChange)="reload()"
+  <div class="toolbar">
+    <input type="search" class="form-input" [(ngModel)]="search" (ngModelChange)="reload()"
            [placeholder]="t('returns.searchPlaceholder')" [attr.aria-label]="t('returns.searchPlaceholder')">
-    <div class="period-pills" role="toolbar" [attr.aria-label]="t('sales.history.period')">
+    <div class="segmented" role="toolbar" [attr.aria-label]="t('sales.history.period')">
       @for (p of periods; track p) {
-        <button type="button" class="period-pill" [class.active]="period()===p" [attr.aria-pressed]="period()===p"
+        <button type="button" class="seg-btn" [class.active]="period()===p" [attr.aria-pressed]="period()===p"
                 (click)="setPeriod(p)">{{ t('sales.history.periods.' + p) }}</button>
       }
     </div>
@@ -45,7 +45,7 @@
             <th>{{ t('sales.time') }}</th>
             <th>{{ t('pos.store') }}</th>
             <th>{{ t('returns.processedBy') }}</th>
-            <th>{{ t('sales.history.items') }}</th>
+            <th class="num">{{ t('sales.history.items') }}</th>
             <th>{{ t('returns.wizard.reason') }}</th>
             <th>{{ t('returns.wizard.refundMethod') }}</th>
             <th class="num">{{ t('returns.refund') }}</th>
@@ -57,12 +57,12 @@
             <tr class="ret-row" (click)="open(r)">
               <td class="ret-no" dir="ltr">{{ t('returns.number', { number: r.number }) }}</td>
               <td class="ret-no" dir="ltr">#{{ r.orderNumber }}</td>
-              <td class="td-muted">{{ r.returnDateTime | appDate:'dateTime' }}</td>
-              <td class="data">{{ r.store }}</td>
-              <td class="td-muted data">{{ r.user }}</td>
-              <td>{{ r.itemCount | appNumber }}</td>
+              <td class="td-muted nowrap">{{ r.returnDateTime | appDate:'dateTime' }}</td>
+              <td class="data nowrap">{{ r.store }}</td>
+              <td class="td-muted data truncate" [title]="r.user">{{ r.user }}</td>
+              <td class="num">{{ r.itemCount | appNumber }}</td>
               <td class="td-muted">{{ t('returns.reasons.' + r.reason) }}</td>
-              <td>{{ t('sales.payment.' + r.refundMethod) }}</td>
+              <td class="nowrap">{{ t('sales.payment.' + r.refundMethod) }}</td>
               <td class="num strong refund">{{ r.refundTotal | money }}</td>
               <td>
                 <button type="button" class="btn-ghost row-btn" (click)="$event.stopPropagation(); open(r)">{{ t('sales.history.view') }}</button>
@@ -75,7 +75,7 @@
     @if (loading() && !returns().length) {
       <div class="empty-state">{{ t('common.loading') }}</div>
     } @else if (error()) {
-      <div class="empty-state" style="color:var(--color-error)">{{ error() }}</div>
+      <div class="empty-state error">{{ error() }}</div>
     } @else if (!returns().length) {
       <div class="empty-state">{{ t('returns.empty') }}</div>
     }
@@ -119,7 +119,7 @@
         @if (detailLoading()) {
           <div class="empty-state">{{ t('common.loading') }}</div>
         } @else if (detailError()) {
-          <div class="empty-state" style="color:var(--color-error)">{{ detailError() }}</div>
+          <div class="empty-state error">{{ detailError() }}</div>
         } @else if (selected(); as r) {
           <dl class="detail-facts">
             <div><dt>{{ t('returns.originalSale') }}</dt><dd><span dir="ltr">#{{ r.orderNumber }}</span> · {{ r.orderDateTime | appDate:'dateTime' }} · <span class="data">{{ r.orderStore }}</span></dd></div>

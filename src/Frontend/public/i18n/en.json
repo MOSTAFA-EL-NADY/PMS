@@ -517,6 +517,10 @@
     },
     "validation": {
       "variantRequired": "Add at least one variant with a SKU."
+    },
+    "filters": {
+      "allCategories": "All categories",
+      "allStatuses": "All statuses"
     }
   },
   "roles": {

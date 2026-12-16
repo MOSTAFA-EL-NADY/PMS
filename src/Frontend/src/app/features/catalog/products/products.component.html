@@ -18,28 +18,29 @@
   </div>
 
   <!-- Filters -->
-  <div class="filters-bar">
-    <div class="search-bar" style="flex:1;max-width:320px;height:40px">
+  <div class="toolbar">
+    <div class="search-bar">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-      <input type="text" [(ngModel)]="searchQuery" [placeholder]="t('inventory.searchPlaceholder')">
+      <input type="search" [(ngModel)]="searchQuery" [placeholder]="t('inventory.searchPlaceholder')" [attr.aria-label]="t('inventory.searchPlaceholder')">
     </div>
-    <div class="filter-pills">
+    <select class="form-select" [(ngModel)]="categoryFilter" [attr.aria-label]="t('fields.category')">
       @for (cat of categories; track cat) {
-        <button class="filter-pill" [class.active]="categoryFilter===cat" (click)="categoryFilter=cat">{{ cat === 'All' ? t('common.all') : cat }}</button>
+        <option [value]="cat">{{ cat === 'All' ? t('products.filters.allCategories') : cat }}</option>
       }
-    </div>
-    <select class="form-select" [(ngModel)]="statusFilter" style="width:140px">
-      <option value="All">{{ t('common.all') }}</option><option value="Active">{{ t('products.status.active') }}</option><option value="Draft">{{ t('products.status.draft') }}</option>
+    </select>
+    <select class="form-select" [(ngModel)]="statusFilter" [attr.aria-label]="t('common.status')">
+      <option value="All">{{ t('products.filters.allStatuses') }}</option><option value="Active">{{ t('products.status.active') }}</option><option value="Draft">{{ t('products.status.draft') }}</option>
     </select>
   </div>
 
   <!-- Table -->
-  <div class="card" style="margin-top:24px">
+  <div class="card">
+    <div class="table-scroll">
     <table class="data-table">
       <thead>
         <tr>
-          <th>{{ t('inventory.columns.product') }}</th><th>{{ t('fields.sku') }}</th><th>{{ t('fields.category') }}</th>
-          <th>{{ t('fields.price') }}</th><th>{{ t('products.stock') }}</th><th>{{ t('common.status') }}</th><th>{{ t('common.actions') }}</th>
+          <th class="col-name">{{ t('inventory.columns.product') }}</th><th>{{ t('fields.sku') }}</th><th>{{ t('fields.category') }}</th>
+          <th class="num">{{ t('fields.price') }}</th><th class="num">{{ t('products.stock') }}</th><th>{{ t('common.status') }}</th><th class="col-actions"><span class="visually-hidden">{{ t('common.actions') }}</span></th>
         </tr>
       </thead>
       <tbody>
@@ -56,51 +57,52 @@
                   }
                 </div>
                 <div>
-                  <div>{{p.name}}</div>
+                  <div class="data" style="font-weight:500">{{p.name}}</div>
                   @if (p.variantCount > 1) {
-                    <div style="font-size:11px;color:var(--text-muted);margin-top:2px">
+                    <div class="td-muted" style="font-size:12px;margin-top:2px">
                       {{ t(p.isPrimary ? 'products.defaultOfVariants' : 'products.oneOfVariants', { count: p.variantCount }) }}
                     </div>
                   }
                 </div>
               </div>
             </td>
-            <td class="td-muted">{{p.sku}}</td>
+            <td class="mono td-muted">{{p.sku}}</td>
             <td>
-              <div>{{p.category}}</div>
+              <div class="data">{{p.category}}</div>
               @if (attributePairs(p).length) {
                 <!-- Each row is one variant, so these describe exactly this row. -->
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
                   @for (entry of attributePairs(p); track entry[0]) {
-                    <span class="badge badge-primary" style="font-size:10px;padding:2px 8px">{{entry[0]}}: {{entry[1]}}</span>
+                    <span class="badge badge-primary" style="font-size:11px">{{entry[0]}}: {{entry[1]}}</span>
                   }
                 </div>
               }
             </td>
-            <td>{{ p.price | money }}</td>
-            <td>
+            <td class="num">{{ p.price | money }}</td>
+            <td class="num">
               @if (p.stock === null || p.stock === undefined) {
                 <span class="td-muted" [title]="t('products.stockUnavailable')">—</span>
               } @else {
                 <span class="badge" [class]="stockStatus(p)==='in-stock'?'badge-success':stockStatus(p)==='low'?'badge-warning':'badge-error'">
-                  {{p.stock}}
+                  <span class="badge-dot"></span>{{ p.stock | appNumber }}
                 </span>
               }
             </td>
             <td><span class="badge" [class]="p.status==='active'?'badge-success':'badge-primary'">{{ t('products.status.' + p.status) }}</span></td>
-            <td>
+            <td class="col-actions">
               <div class="action-btns">
-                <button class="btn-ghost" style="height:32px;padding:0 10px" (click)="openEdit(p)">{{ t('common.edit') }}</button>
+                <button class="btn-ghost row-btn" (click)="openEdit(p)">{{ t('common.edit') }}</button>
               </div>
             </td>
           </tr>
         }
       </tbody>
     </table>
+    </div>
     @if (loading()) {
       <div class="empty-state">{{ t('products.loading') }}</div>
     } @else if (error() && !showModal) {
-      <div class="empty-state" style="color:var(--color-error)">{{error()}}</div>
+      <div class="empty-state error">{{error()}}</div>
     } @else if (filtered.length === 0) {
       <div class="empty-state">{{ t('products.noMatches') }}</div>
     }

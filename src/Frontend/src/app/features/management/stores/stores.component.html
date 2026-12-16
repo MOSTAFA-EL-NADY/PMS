@@ -13,18 +13,18 @@
     </div>
   </div>
 
-  <div class="inv-summary">
-    <div class="summary-card success">
-      <div class="summary-value">{{activeCount()}}</div>
-      <div class="summary-label">{{ t('common.active') }}</div>
+  <div class="stat-strip">
+    <div class="stat success">
+      <div class="stat-label">{{ t('common.active') }}</div>
+      <div class="stat-value">{{ activeCount() | appNumber }}</div>
     </div>
-    <div class="summary-card info">
-      <div class="summary-value">{{warehouseCount()}}</div>
-      <div class="summary-label">{{ t('stores.warehouses') }}</div>
+    <div class="stat">
+      <div class="stat-label">{{ t('stores.warehouses') }}</div>
+      <div class="stat-value">{{ warehouseCount() | appNumber }}</div>
     </div>
-    <div class="summary-card info">
-      <div class="summary-value">{{stores().length}}</div>
-      <div class="summary-label">{{ t('common.total') }}</div>
+    <div class="stat">
+      <div class="stat-label">{{ t('common.total') }}</div>
+      <div class="stat-value">{{ stores().length | appNumber }}</div>
     </div>
   </div>
 

@@ -11,27 +11,27 @@
     </button>
   </div>
 
-  <div class="kpi-grid">
-    <div class="kpi-card accent-teal"><div class="kpi-label">{{ t('customers.kpi.total') }}</div><div class="kpi-value">{{ (totals()?.activeCustomers ?? 0) | appNumber }}</div></div>
-    <div class="kpi-card accent-pink"><div class="kpi-label">{{ t('customers.kpi.platinum') }}</div><div class="kpi-value">{{ (totals()?.byTier?.Platinum ?? 0) | appNumber }}</div></div>
-    <div class="kpi-card accent-orange"><div class="kpi-label">{{ t('customers.kpi.avgSpend') }}</div><div class="kpi-value">{{ (totals()?.averageSpend ?? 0) | money }}</div></div>
-    <div class="kpi-card accent-blue"><div class="kpi-label">{{ t('customers.kpi.points') }}</div><div class="kpi-value">{{ (totals()?.pointsOutstanding ?? 0) | appNumber }}</div></div>
+  <div class="stat-strip">
+    <div class="stat"><div class="stat-label">{{ t('customers.kpi.total') }}</div><div class="stat-value">{{ (totals()?.activeCustomers ?? 0) | appNumber }}</div></div>
+    <div class="stat"><div class="stat-label">{{ t('customers.kpi.platinum') }}</div><div class="stat-value">{{ (totals()?.byTier?.Platinum ?? 0) | appNumber }}</div></div>
+    <div class="stat"><div class="stat-label">{{ t('customers.kpi.avgSpend') }}</div><div class="stat-value">{{ (totals()?.averageSpend ?? 0) | money }}</div></div>
+    <div class="stat"><div class="stat-label">{{ t('customers.kpi.points') }}</div><div class="stat-value">{{ (totals()?.pointsOutstanding ?? 0) | appNumber }}</div></div>
   </div>
 
-  <div class="filters">
+  <div class="toolbar">
     <input type="search" class="form-input search" [(ngModel)]="search" (ngModelChange)="reload()"
            [placeholder]="t('customers.searchPlaceholder')" [attr.aria-label]="t('customers.searchPlaceholder')">
     <!-- Loop variable is `tr`, not `t`: `t` is the translate function in this template. -->
-    <div class="status-tabs" role="toolbar" [attr.aria-label]="t('customers.tierLabel')">
+    <div class="segmented" role="toolbar" [attr.aria-label]="t('customers.tierLabel')">
       @for (tr of tiers; track tr) {
-        <button type="button" class="status-tab" [class.active]="tier===tr" [attr.aria-pressed]="tier===tr" (click)="setTier(tr)">
+        <button type="button" class="seg-btn" [class.active]="tier===tr" [attr.aria-pressed]="tier===tr" (click)="setTier(tr)">
           {{ tr === 'all' ? t('common.all') : t('customers.tier.' + tr) }}
         </button>
       }
     </div>
-    <div class="status-tabs" role="toolbar" [attr.aria-label]="t('common.status')">
+    <div class="segmented" role="toolbar" [attr.aria-label]="t('common.status')">
       @for (s of statuses; track s) {
-        <button type="button" class="status-tab" [class.active]="status===s" [attr.aria-pressed]="status===s" (click)="setStatus(s)">
+        <button type="button" class="seg-btn" [class.active]="status===s" [attr.aria-pressed]="status===s" (click)="setStatus(s)">
           {{ t(s === 'all' ? 'common.all' : 'common.' + s) }}
         </button>
       }
@@ -71,7 +71,7 @@
               <td class="num strong">{{ c.totalSpent | money }}</td>
               <td class="num" [class.negative]="c.loyaltyPoints < 0">{{ c.loyaltyPoints | appNumber }}</td>
               <td><span class="badge" [class]="tierBadge[c.tier]">{{ t('customers.tier.' + c.tier) }}</span></td>
-              <td class="td-muted">{{ c.lastPurchaseAt ? (c.lastPurchaseAt | appDate) : '—' }}</td>
+              <td class="td-muted nowrap">{{ c.lastPurchaseAt ? (c.lastPurchaseAt | appDate) : '—' }}</td>
               <td>
                 <span class="badge" [class]="c.isActive ? 'badge-success' : 'badge-error'">
                   <span class="badge-dot"></span>{{ t(c.isActive ? 'common.active' : 'common.inactive') }}
@@ -93,7 +93,7 @@
     @if (loading() && !customers().length) {
       <div class="empty-state">{{ t('common.loading') }}</div>
     } @else if (error()) {
-      <div class="empty-state" role="alert" style="color:var(--color-error)">{{ error() }}</div>
+      <div class="empty-state error" role="alert">{{ error() }}</div>
     } @else if (!customers().length) {
       <div class="empty-state">{{ t('customers.empty') }}</div>
     }

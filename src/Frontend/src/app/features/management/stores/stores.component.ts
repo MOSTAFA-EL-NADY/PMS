@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, signal, inject } from '@angular/core';
+import { AppNumberPipe } from '../../../shared/pipes/locale-format.pipes';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { StoresApi } from '../../../core/api/organization.api';
@@ -16,7 +17,7 @@ interface StoreForm {
 @Component({
   selector: 'app-stores',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective],
+  imports: [AppNumberPipe, FormsModule, TranslocoDirective],
   templateUrl: './stores.component.html',
   styleUrl: './stores.component.scss'
 })

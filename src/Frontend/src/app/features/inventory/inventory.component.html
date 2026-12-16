@@ -6,51 +6,51 @@
       <h1 class="page-title">{{ t('nav.inventory') }}</h1>
     </div>
     <div class="page-header-actions">
-      <button class="btn-secondary" (click)="openAdd()">{{ t('inventory.addItem') }}</button>
-      <button class="btn-secondary" (click)="openHistory()">{{ t('inventory.transferHistory') }}</button>
-      <button class="btn-secondary" (click)="openTransfer()" [disabled]="!items().length">{{ t('inventory.transferStock') }}</button>
-      <button class="btn-secondary" (click)="openAdjust()" [disabled]="!items().length">{{ t('inventory.adjustStock') }}</button>
-      <button class="btn-primary">
+      <button class="btn-ghost" (click)="openHistory()">{{ t('inventory.transferHistory') }}</button>
+      <button class="btn-ghost">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         {{ t('common.export') }}
       </button>
+      <button class="btn-secondary" (click)="openAdd()">{{ t('inventory.addItem') }}</button>
+      <button class="btn-secondary" (click)="openTransfer()" [disabled]="!items().length">{{ t('inventory.transferStock') }}</button>
+      <button class="btn-primary" (click)="openAdjust()" [disabled]="!items().length">{{ t('inventory.adjustStock') }}</button>
     </div>
   </div>
 
   <!-- Summary KPIs -->
-  <div class="inv-summary">
-    <div class="summary-card success">
-      <div class="summary-value">{{inStockCount()}}</div>
-      <div class="summary-label">{{ t('inventory.status.in-stock') }}</div>
+  <div class="stat-strip">
+    <div class="stat success">
+      <div class="stat-label">{{ t('inventory.status.in-stock') }}</div>
+      <div class="stat-value">{{ inStockCount() | appNumber }}</div>
     </div>
-    <div class="summary-card warning">
-      <div class="summary-value">{{lowStockCount()}}</div>
-      <div class="summary-label">{{ t('inventory.status.low') }}</div>
+    <div class="stat warning">
+      <div class="stat-label">{{ t('inventory.status.low') }}</div>
+      <div class="stat-value">{{ lowStockCount() | appNumber }}</div>
     </div>
-    <div class="summary-card error">
-      <div class="summary-value">{{outOfStockCount()}}</div>
-      <div class="summary-label">{{ t('inventory.status.out') }}</div>
+    <div class="stat error">
+      <div class="stat-label">{{ t('inventory.status.out') }}</div>
+      <div class="stat-value">{{ outOfStockCount() | appNumber }}</div>
     </div>
-    <div class="summary-card info">
-      <div class="summary-value">{{totalCount()}}</div>
-      <div class="summary-label">{{ t('inventory.totalSkus') }}</div>
+    <div class="stat">
+      <div class="stat-label">{{ t('inventory.totalSkus') }}</div>
+      <div class="stat-value">{{ totalCount() | appNumber }}</div>
     </div>
   </div>
 
   <!-- Filters -->
-  <div class="filters-bar" style="margin-bottom:24px">
-    <div class="search-bar" style="flex:1;max-width:320px;height:40px">
+  <div class="toolbar">
+    <div class="search-bar">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
       <input [(ngModel)]="searchQuery" [placeholder]="t('inventory.searchPlaceholder')">
     </div>
-    <select class="form-select" [(ngModel)]="categoryFilter" style="width:180px">
+    <select class="form-select" [(ngModel)]="categoryFilter" [attr.aria-label]="t('inventory.allCategories')">
       @for (category of categories; track category) {
         <option [value]="category">{{ category === 'All' ? t('inventory.allCategories') : category }}</option>
       }
     </select>
-    <div class="status-tabs">
+    <div class="segmented">
       @for (s of ['All','in-stock','low','out']; track s) {
-        <button class="status-tab" [class.active]="statusFilter===s" (click)="statusFilter=s">
+        <button class="seg-btn" [class.active]="statusFilter===s" (click)="statusFilter=s">
           {{ s === 'All' ? t('common.all') : t('inventory.status.' + s) }}
         </button>
       }
@@ -59,35 +59,36 @@
 
   <!-- Table -->
   <div class="card">
+    <div class="table-scroll">
     <table class="data-table">
       <thead>
         <tr>
-          <th>{{ t('inventory.columns.product') }}</th><th>{{ t('fields.sku') }}</th><th>{{ t('fields.storeId') }}</th>
-          <th>{{ t('inventory.columns.onHand') }}</th><th>{{ t('inventory.columns.reserved') }}</th><th>{{ t('inventory.columns.available') }}</th>
-          <th>{{ t('inventory.columns.reorderPoint') }}</th><th>{{ t('common.status') }}</th><th>{{ t('inventory.columns.lastUpdated') }}</th><th>{{ t('common.actions') }}</th>
+          <th class="col-name">{{ t('inventory.columns.product') }}</th><th>{{ t('fields.sku') }}</th><th>{{ t('fields.storeId') }}</th>
+          <th class="num">{{ t('inventory.columns.onHand') }}</th><th class="num">{{ t('inventory.columns.reserved') }}</th><th class="num">{{ t('inventory.columns.available') }}</th>
+          <th class="num">{{ t('inventory.columns.reorderPoint') }}</th><th>{{ t('common.status') }}</th><th>{{ t('inventory.columns.lastUpdated') }}</th><th class="col-actions"><span class="visually-hidden">{{ t('common.actions') }}</span></th>
         </tr>
       </thead>
       <tbody>
         @for (item of filtered; track item.id) {
           <tr>
             <td>
-              <div style="font-weight:500">{{item.productName}}</div>
-              <div style="font-size:11px;color:var(--text-muted)">{{item.category}}</div>
+              <div class="data" style="font-weight:500">{{item.productName}}</div>
+              <div class="td-muted data" style="font-size:12px">{{item.category}}</div>
               @if (attributePairs(item).length) {
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
                   @for (entry of attributePairs(item); track entry[0]) {
-                    <span class="badge badge-primary" style="font-size:10px;padding:2px 8px">{{entry[0]}}: {{entry[1]}}</span>
+                    <span class="badge badge-primary" style="font-size:11px">{{entry[0]}}: {{entry[1]}}</span>
                   }
                 </div>
               }
             </td>
-            <td class="td-muted">{{item.sku}}</td>
-            <td>{{item.store}}</td>
-            <td style="font-weight:600">{{item.onHand}}</td>
-            <td class="td-muted">{{item.reserved}}</td>
-            <td style="font-weight:500">{{item.available}}</td>
-            <td>
-              <button class="btn-ghost" style="height:28px;padding:0 8px;font-weight:500"
+            <td class="mono td-muted">{{item.sku}}</td>
+            <td class="data nowrap">{{item.store}}</td>
+            <td class="num strong">{{ item.onHand | appNumber }}</td>
+            <td class="num td-muted">{{ item.reserved | appNumber }}</td>
+            <td class="num">{{ item.available | appNumber }}</td>
+            <td class="num">
+              <button class="btn-ghost row-btn"
                       (click)="openReorder(item)" [title]="t('inventory.reorder.editFor', { sku: item.sku })">
                 {{item.reorderPoint}}
               </button>
@@ -98,21 +99,22 @@
                 {{ t('inventory.status.' + item.status) }}
               </span>
             </td>
-            <td class="td-muted">{{ item.lastUpdated | appDate }}</td>
-            <td>
+            <td class="td-muted nowrap">{{ item.lastUpdated | appDate }}</td>
+            <td class="col-actions">
               <div class="action-btns">
-                <button class="btn-ghost" style="height:32px;padding:0 10px" (click)="openAdjust(item)">{{ t('inventory.adjust') }}</button>
-                <button class="btn-ghost" style="height:32px;padding:0 10px" (click)="openTransfer(item)">{{ t('inventory.transfer') }}</button>
+                <button class="btn-ghost row-btn" (click)="openAdjust(item)">{{ t('inventory.adjust') }}</button>
+                <button class="btn-ghost row-btn" (click)="openTransfer(item)">{{ t('inventory.transfer') }}</button>
               </div>
             </td>
           </tr>
         }
       </tbody>
     </table>
+    </div>
     @if (loading()) {
       <div class="empty-state">{{ t('inventory.loading') }}</div>
     } @else if (error()) {
-      <div class="empty-state" style="color:var(--color-error)">{{error()}}</div>
+      <div class="empty-state error">{{error()}}</div>
     } @else if (filtered.length === 0) {
       <div class="empty-state">{{ t('inventory.noMatches') }}</div>
     }
@@ -306,7 +308,7 @@
         @if (historyLoading()) {
           <div class="empty-state">{{ t('inventory.history.loading') }}</div>
         } @else if (historyError()) {
-          <div class="empty-state" style="color:var(--color-error)">{{historyError()}}</div>
+          <div class="empty-state error">{{historyError()}}</div>
         } @else if (!history().length) {
           <div class="empty-state">{{ t('inventory.history.empty') }}</div>
         } @else {
@@ -318,7 +320,7 @@
               <!-- Loop variable is `tr`, not `t`: `t` is the translate function in this template. -->
               @for (tr of history(); track tr.id) {
                 <tr>
-                  <td class="td-muted">{{ tr.transferDate | appDate:'dateTime' }}</td>
+                  <td class="td-muted nowrap">{{ tr.transferDate | appDate:'dateTime' }}</td>
                   <td>{{tr.sourceStore}}</td>
                   <td>{{tr.destinationStore}}</td>
                   <td style="font-weight:600">{{tr.totalQuantity}}</td>

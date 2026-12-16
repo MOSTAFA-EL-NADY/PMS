@@ -48,9 +48,9 @@
 
         <div class="form-group">
           <span class="form-label" id="promo-scope-label">{{ t('pricing.form.appliesTo') }}</span>
-          <div class="scope-options" role="radiogroup" aria-labelledby="promo-scope-label">
+          <div class="segmented" role="radiogroup" aria-labelledby="promo-scope-label">
             @for (s of scopes; track s) {
-              <button type="button" class="filter-pill" role="radio" [attr.aria-checked]="scope===s" [class.active]="scope===s" (click)="scope = s">
+              <button type="button" class="seg-btn" role="radio" [attr.aria-checked]="scope===s" [class.active]="scope===s" (click)="scope = s">
                 {{ t('pricing.scope.' + s) }}
               </button>
             }

@@ -499,7 +499,7 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
 
     // The list shows it under its status tile; the stock rose by 4.
     await page.getByRole('complementary').getByRole('link', { name: ar('nav.purchases') }).click();
-    await page.locator('.summary-tile', { hasText: ar('purchases.status.PartiallyReceived') }).click();
+    await page.locator('.po-summary .stat', { hasText: ar('purchases.status.PartiallyReceived') }).click();
     await expect(rows(page)).toHaveCount(1);
     await expect(rows(page).first()).toContainText(supplier);
     await page.getByRole('complementary').getByRole('link', { name: ar('nav.inventory') }).click();
