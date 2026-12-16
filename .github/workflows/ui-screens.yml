@@ -1,0 +1,86 @@
+name: UI screenshots
+
+# Not a quality gate: replays the localization audit at desktop and tablet widths (en + ar) and
+# uploads a full-page screenshot of every screen, dialog and state, for UI/UX review.
+# Run it from the Actions tab, or push to a ui review branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/ui-*', 'feature/ui-*']
+
+concurrency:
+  group: ui-screens-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  NODE_VERSION: '24'
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  screens:
+    name: Screenshots (desktop + tablet, en + ar)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pms
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ConnectionStrings__Postgres: Host=localhost;Port=5432;Database=pms;Username=postgres;Password=postgres
+    defaults:
+      run:
+        working-directory: src/Frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: src/Frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Create HTTPS dev certificate
+        run: dotnet dev-certs https
+
+      - name: Generate JWT signing key
+        run: echo "Jwt__Key=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+
+      - name: Build API
+        run: dotnet build ../Backend/PMS.Api
+
+      - name: Capture screenshots
+        run: npx playwright test -c playwright.screens.config.ts
+
+      - name: Upload screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-screens
+          path: |
+            src/Frontend/ui-shots
+            src/Frontend/test-results
+          retention-days: 14
