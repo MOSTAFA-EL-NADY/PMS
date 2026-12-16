@@ -21,8 +21,9 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 - **Phase 5 — Purchasing & Suppliers** (2026-11-07): suppliers CRUD, purchase orders (draft → ordered → received / closed / cancelled), receiving against a PO (stock + cost + `Receipt` audit), partial supplier payments, amount owed per supplier
 - **Phase 6 — Reports & Dashboard** (2026-11-21): real dashboard, `/reports` (sales, products, stock valuation, slow movers, profit, suppliers), cost-at-time-of-sale snapshot, Excel/PDF export in the user's language
 - **Expenses** (2026-11-21): one-off + recurring expenses, net profit (P&L)
+- **CRM & Loyalty** (2026-12-16): customer register + customer page (purchase history, points ledger, manual adjustments), customer on a POS sale (offline too), points earned per sale and reversed on void / returns, computed tiers, Settings → Loyalty
 - **CI + quality gates** (2026-12-15): GitHub Actions on every push/PR to `master` — backend build + tests on PostgreSQL + architecture tests + coverage gate, security job (gitleaks, Semgrep CE, NuGet advisories), i18n check + production build, Playwright e2e; Dependabot
-- **Testing**: 210 backend tests (91 unit + 119 integration on real PostgreSQL) + architecture tests; 88 Playwright tests — localization audit of every screen in both languages, an Arabic-data walkthrough of every implemented feature, the full POS cycle incl. offline, and a heavy reports suite checked against an independent oracle (`npm run e2e`)
+- **Testing**: 269 backend tests (133 unit + 136 integration on real PostgreSQL) + 8 architecture tests; 90 Playwright tests — localization audit of every screen in both languages, an Arabic-data walkthrough of every implemented feature, the full POS cycle incl. offline, and a heavy reports suite checked against an independent oracle (`npm run e2e`)
 
 **Legend:** `Done` = implemented & verified · `Partial` = started, with gaps · `Mock` = UI exists but uses static data (already localized) · `Not started` = no backend or frontend yet
 
@@ -34,19 +35,19 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 
 | # | Feature / Module | Backend | Frontend | Target Phase | Notes | Localization requirements when built |
 |---|---|---|---|---|---|---|
-| 1 | POS / Checkout (cart, scan, pay, complete sale) | Done | Done | Phase 4 | **Done:** scan/search, NgRx cart, taxed checkout, split tender, English printed receipt, sales history, void. **Left (other modules):** discounts (#3), hold/park, email/SMS receipts (#21), payment gateway (#20), customer on a sale (#5). | On-screen POS in cashier's language; **printed receipts English-only**; payment methods/statuses as codes; checkout failures as `ErrorCodes`; product search works on any-language names |
+| 1 | POS / Checkout (cart, scan, pay, complete sale) | Done | Done | Phase 4 | **Done:** scan/search, NgRx cart, taxed checkout, split tender, English printed receipt, sales history, void. **Left (other modules):** discounts (#3), hold/park, email/SMS receipts (#21), payment gateway (#20). Customer on a sale: done with CRM (#5). | On-screen POS in cashier's language; **printed receipts English-only**; payment methods/statuses as codes; checkout failures as `ErrorCodes`; product search works on any-language names |
 | 2 | Tax (VAT) | Done | Done | Phase 4 | **One default rate per tenant** (`/api/tax-rate/default`), tax-exclusive prices, per-line tax snapshot + SalesOrders.TaxTotal. Edited in Settings → Taxes. | Tax names are data; rates via `appPercent`, amounts via `money` |
 | 3 | Discounts & Promotions | Not started | Mock | Next | Discounts, Promotions tables; `pricing` screen is mock. | Promo type/status as codes (`pricing.type.*`, `pricing.status.*`); offer text composed from keys, never concatenated English; coupon errors as codes |
-| 4 | Returns & Refunds | Done | Done | Phase 5 | **Built 2026-10-31.** **Left:** loyalty reversal, exchanges, offline/no-receipt returns, gateway refunds, manager approval. | Reasons/conditions as fixed codes (`returns.reasons.*`, `returns.conditions.*`) + free-text note as data; `RETURN.*` error codes; return slip English-only |
-| 5 | Customers / CRM | Not started | Mock | Next | Customers table + CRUD; `customers` screen is mock. | Names in any language, search on Arabic names; phones LTR; tier as a code |
-| 6 | Loyalty (points & tiers) | Not started | Not started | Next | LoyaltyTiers + LoyaltyTransactions ledger. | Tier names as codes or tenant data (decide); points via `appNumber` |
+| 4 | Returns & Refunds | Done | Done | Phase 5 | **Built 2026-10-31.** Loyalty points reversed on return (2026-12-16). **Left:** exchanges, offline/no-receipt returns, gateway refunds, manager approval. | Reasons/conditions as fixed codes (`returns.reasons.*`, `returns.conditions.*`) + free-text note as data; `RETURN.*` error codes; return slip English-only |
+| 5 | Customers / CRM | Done | Done | Phase 7 | **Built 2026-12-16:** customers CRUD + deactivate, search (name / email / phone digits in any script), customer page with purchase history, customer on a POS sale (picker, quick-add, offline from recent customers). **Left:** segmented promotions, marketing messages, import, merging duplicates. | Done: names any language, phones LTR and matched on digits, tier as a code, `CUSTOMER.*` codes |
+| 6 | Loyalty (points & tiers) | Done | Done | Phase 7 | **Built 2026-12-16:** `LoyaltyTransactions` ledger (earn, void / return reversal, adjustments), atomic balances, tiers computed from lifetime points against tenant thresholds, Settings → Loyalty. **Left:** redeeming points (with discounts, #3). | Done: tiers and ledger types as codes, points via `appNumber`, `LOYALTY.*` codes |
 | 7 | Suppliers | Done | Done | Phase 5 | **Built 2026-11-07:** CRUD, deactivate, case-insensitive names, amount owed per supplier. **Left:** statements, payment methods, performance metrics. | Supplier data any language; status as code |
 | 8 | Purchase Orders / Receiving | Done | Done | Phase 5 | **Built 2026-11-07:** PO life cycle, receiving against a PO (partial, idempotent, 409 on a concurrent receipt; stock + cost + `Receipt` audit), partial supplier payments. **Left:** manual receipt (no PO), printed/emailed PO, supplier returns, landed costs, vendor catalog sync. | PO status as code (`purchases.status.*`); receiving errors as codes |
 | 9 | Reports & Dashboard | Done | Done | Phase 6 | **Built 2026-11-21:** `/api/report/*`, dashboard + `/reports`, Excel/PDF export (browser, user's language), Profit tab (net profit with expenses), Suppliers tab. **Left:** cashier report (2c), stock aging by receipt date, scheduled reports. | **Reports follow the user's language**; APIs return numbers/ISO dates/codes |
 | 10 | Expenses | Done | Done | Phase 6 | **Built 2026-11-21:** one-off + recurring, created on read. **Left (by design):** expense categories table, input VAT, attachments. | Category is free text (data) |
 | 11 | User management | Partial | Mock | Next | Roles seeded; no user CRUD/invite. `users` screen is mock. | Roles as codes (`roles.*`); set the new user's initial `PreferredLanguage` on invite/edit |
 | 12 | Permissions / RBAC granularity | Not started | Not started | Next | Permissions, RolePermissions tables; endpoints only check `[Authorize]`. Today any signed-in user can void, return, receive POs, change costs, record supplier payments and see margins. | Permission names/descriptions as keys; 403 responses as an `ErrorCodes` code |
-| 13 | Settings | Partial | Partial | Next | Taxes section is real; general, currency, payment methods, receipts etc. are mock. Tenants have no time zone yet. | Currency names from `Intl` (already); time-zone ids shown as-is |
+| 13 | Settings | Partial | Partial | Next | Taxes and Loyalty sections are real; general, currency, payment methods, receipts etc. are mock. Tenants have no time zone yet. | Currency names from `Intl` (already); time-zone ids shown as-is |
 | 14 | NgRx state (cart/session/store context) | — | Partial | Phase 4 | `@ngrx/signals` CartStore holds the POS cart + store context; session still in AuthService. | Keep language in `LanguageService` (or move it into the session slice) |
 | 15 | Offline mode (IndexedDB + batch sync) | Done | Partial | Phase 4 | **Done:** `/api/pos/sync`, IndexedDB queue, auto sync, offline catalog + receipt. **Left:** service worker — reloading or opening the app offline fails. | Service worker must cache `i18n/*.json` + fonts; queued-sync failures keep error codes |
 
@@ -59,7 +60,7 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 | 16 | Product edit | No multi-store initial stock on create; images can only be added after the product is first saved. |
 | 17 | Barcode generator | Not built — no `BarcodeGeneratorService` in the code and no generator in the UI (checked 2026-12-16); barcodes are typed in by hand. Scanning existing EAN-13/QR codes at the POS works. |
 | 18 | Inventory | Reorder **alerts** / recommendations, bulk import/export and unit conversion not built; reserved qty always 0 (needs hold/park). |
-| 19 | Mock screens | Customers, pricing, users and most of settings still read mock data (`StaticDataService` / inline lists). They are fully localized; keep their translation keys when wiring the real API. |
+| 19 | Mock screens | Pricing, users and most of settings still read mock data (`StaticDataService` / inline lists). They are fully localized; keep their translation keys when wiring the real API. |
 
 ---
 
@@ -78,8 +79,8 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 ---
 
 ### Summary counts
-- Core features: **15** — Done on both layers: **7** (POS, tax, returns, suppliers, POs, reports, expenses)
-- Backend not started: **4** (discounts, CRM, loyalty, permissions); partial: **2** (user management, settings)
-- Frontend mock / not started: **5** (discounts, CRM, loyalty, user management, permissions)
+- Core features: **15** — Done on both layers: **9** (POS, tax, returns, CRM, loyalty, suppliers, POs, reports, expenses)
+- Backend not started: **2** (discounts, permissions); partial: **2** (user management, settings)
+- Frontend mock / not started: **3** (discounts, user management, permissions)
 - Partial gaps in done modules: **4**
 - Cross-cutting / ops items: **7**

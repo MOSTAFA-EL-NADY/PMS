@@ -1,42 +1,117 @@
-import { Component } from '@angular/core';
-import { TranslocoDirective } from '@jsverse/transloco';
-import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { StaticDataService } from '../../core/services/static-data.service';
+import { RouterLink } from '@angular/router';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
+import { CustomersApi } from '../../core/api/customers.api';
+import { PAGE_SIZES, UI_TIMINGS } from '../../core/config/app-constants';
+import { ErrorMessageService } from '../../core/i18n/error-message.service';
+import { CUSTOMER_TIERS, Customer, CustomerTierCode, CustomerTotals, TIER_BADGE } from '../../core/models/customer.models';
+import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
+import { initialsOf } from '../../shared/utils/initials';
+import { CustomerFormComponent } from './customer-form/customer-form.component';
 
+type StatusFilter = 'all' | 'active' | 'inactive';
+type TierFilter = 'all' | CustomerTierCode;
+
+/** Customer register: who buys, what they spent and the points they hold. Deactivated, never deleted. */
 @Component({
   selector: 'app-customers',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ...LOCALE_PIPES],
+  imports: [FormsModule, RouterLink, TranslocoDirective, CustomerFormComponent, ...LOCALE_PIPES],
   templateUrl: './customers.component.html',
   styleUrl: './customers.component.scss'
 })
-export class CustomersComponent {
-  searchQuery = '';
-  tierFilter  = 'All';
-  /** Tier codes → `customers.tier.*` (`All` → `common.all`). */
-  tiers = ['All','Bronze','Silver','Gold','Platinum'];
+export class CustomersComponent implements OnInit {
+  private api = inject(CustomersApi);
+  private errors = inject(ErrorMessageService);
+  private destroyRef = inject(DestroyRef);
 
-  constructor(public data: StaticDataService) {}
+  readonly statuses: StatusFilter[] = ['all', 'active', 'inactive'];
+  readonly tiers: TierFilter[] = ['all', ...CUSTOMER_TIERS];
+  readonly tierBadge = TIER_BADGE;
 
-  get filtered() {
-    return this.data.customers.filter(c => {
-      const matchSearch = !this.searchQuery || c.name.toLowerCase().includes(this.searchQuery.toLowerCase()) || c.email.toLowerCase().includes(this.searchQuery.toLowerCase());
-      const matchTier   = this.tierFilter === 'All' || c.tier === this.tierFilter;
-      return matchSearch && matchTier;
+  customers = signal<Customer[]>([]);
+  totals = signal<CustomerTotals | null>(null);
+  totalCount = signal(0);
+  page = signal(1);
+  loading = signal(false);
+  error = signal<string | null>(null);
+
+  search = '';
+  status: StatusFilter = 'active';
+  tier: TierFilter = 'all';
+
+  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.totalCount() / PAGE_SIZES.customers)));
+
+  /** The customer being edited; `null` = adding; `undefined` = dialog closed. */
+  editing = signal<Customer | null | undefined>(undefined);
+  toggling = signal<string | null>(null);
+
+  private load$ = new Subject<number>();
+
+  ngOnInit(): void {
+    this.load$.pipe(
+      debounceTime(UI_TIMINGS.listReloadDebounceMs),
+      switchMap(page => {
+        this.loading.set(true);
+        this.error.set(null);
+        return this.api.list({
+          search: this.search.trim() || undefined,
+          isActive: this.status === 'all' ? undefined : this.status === 'active',
+          tier: this.tier === 'all' ? undefined : this.tier,
+          page,
+        }).pipe(catchError(e => { this.error.set(this.errors.message(e)); return of(null); }));
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(result => {
+      this.loading.set(false);
+      if (!result) return;
+      this.customers.set(result.items);
+      this.totalCount.set(result.totalCount);
+      this.page.set(result.page);
+    });
+    this.reload();
+    this.loadTotals();
+  }
+
+  reload(): void { this.load$.next(1); }
+
+  private loadTotals(): void {
+    this.api.totals().subscribe({ next: t => this.totals.set(t), error: () => this.totals.set(null) });
+  }
+
+  setStatus(status: StatusFilter): void { this.status = status; this.reload(); }
+  setTier(tier: TierFilter): void { this.tier = tier; this.reload(); }
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.pageCount()) return;
+    this.load$.next(page);
+  }
+
+  openAdd(): void { this.editing.set(null); }
+  openEdit(c: Customer): void { this.editing.set(c); }
+  closeForm(): void { this.editing.set(undefined); }
+
+  saved(): void {
+    this.closeForm();
+    this.load$.next(this.page());
+    this.loadTotals();
+  }
+
+  toggleActive(c: Customer): void {
+    this.toggling.set(c.id);
+    this.error.set(null);
+    this.api.setActive(c.id, !c.isActive).subscribe({
+      next: updated => {
+        this.toggling.set(null);
+        this.customers.update(list => list.map(x => x.id === updated.id ? updated : x));
+        this.loadTotals();
+      },
+      error: e => { this.toggling.set(null); this.error.set(this.errors.message(e)); },
     });
   }
 
-  tierBadgeClass(tier: string) {
-    return { Bronze:'badge-primary', Silver:'badge-info', Gold:'badge-warning', Platinum:'badge-success' }[tier] ?? 'badge-primary';
-  }
-
-  get totalCustomers()  { return this.data.customers.length; }
-  get platinumCount()   { return this.data.customers.filter(c => c.tier === 'Platinum').length; }
-  get avgSpend()        { return Math.round(this.data.customers.reduce((s,c)=>s+c.totalSpent,0)/this.data.customers.length); }
-  get totalPoints()     { return this.data.customers.reduce((s,c)=>s+c.loyaltyPoints,0); }
-
-  getInitials(name: string): string {
-    return name.split(' ').map(n => n[0]).join('');
-  }
+  readonly initials = initialsOf;
 }

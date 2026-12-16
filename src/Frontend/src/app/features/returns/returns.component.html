@@ -147,6 +147,7 @@
           <div class="detail-totals">
             <div class="grand"><span>{{ t('returns.refund') }}</span><span>{{ r.refundTotal | money }}</span></div>
             <div class="td-muted"><span>{{ t('returns.wizard.refundMethod') }}</span><span>{{ t('sales.payment.' + r.refundMethod) }}</span></div>
+            @if (r.pointsReversed > 0) { <div class="td-muted"><span>{{ t('returns.pointsReversed') }}</span><span>{{ r.pointsReversed | appNumber }}</span></div> }
           </div>
 
           <app-return-slip [salesReturn]="r" />

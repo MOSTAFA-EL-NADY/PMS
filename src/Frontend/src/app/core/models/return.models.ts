@@ -58,6 +58,8 @@ export interface SalesReturn {
   note?: string | null;
   refundMethod: PaymentMethodCode;
   refundTotal: number;
+  /** Loyalty points taken back from the sale's customer (0 when none). */
+  pointsReversed: number;
   lines: ReturnLine[];
 }
 

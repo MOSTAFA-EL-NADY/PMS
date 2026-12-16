@@ -1,0 +1,39 @@
+<ng-container *transloco="let t">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closed.emit() : null">
+    <form class="modal-panel" role="dialog" aria-modal="true" [attr.aria-label]="t(customer() ? 'customers.form.editTitle' : 'customers.form.addTitle')"
+          novalidate (ngSubmit)="save()">
+      <div class="modal-header">
+        <div class="modal-title">{{ t(customer() ? 'customers.form.editTitle' : 'customers.form.addTitle') }}</div>
+        <button type="button" class="modal-close" (click)="closed.emit()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="cust-name">{{ t('customers.form.name') }}</label>
+          <input id="cust-name" name="name" class="form-input" [(ngModel)]="name" [maxlength]="lengths.customerName"
+                 [placeholder]="t('customers.form.namePlaceholder')" autocomplete="off">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="cust-phone">{{ t('customers.form.phone') }}</label>
+            <input id="cust-phone" name="phone" type="tel" dir="ltr" class="form-input" [(ngModel)]="phone" [maxlength]="lengths.phone" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cust-email">{{ t('customers.form.email') }}</label>
+            <input id="cust-email" name="email" type="email" dir="ltr" class="form-input" [(ngModel)]="email" [maxlength]="lengths.email" autocomplete="off">
+          </div>
+        </div>
+        <div class="form-hint">{{ t('customers.form.contactHint') }}</div>
+        <div class="form-group">
+          <label class="form-label" for="cust-notes">{{ t('customers.form.notes') }}</label>
+          <textarea id="cust-notes" name="notes" class="form-input" rows="3" [(ngModel)]="notes" [maxlength]="lengths.customerNotes"
+                    [placeholder]="t('common.optional')"></textarea>
+        </div>
+        @if (error()) { <div class="error-msg" role="alert" style="color:var(--color-error);white-space:pre-line">{{ error() }}</div> }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="closed.emit()">{{ t('common.cancel') }}</button>
+        <button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? t('common.saving') : t('common.save') }}</button>
+      </div>
+    </form>
+  </div>
+</ng-container>

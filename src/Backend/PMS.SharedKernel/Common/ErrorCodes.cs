@@ -144,6 +144,31 @@ public static class ErrorCodes
         public const string Inactive = "SUPPLIER.INACTIVE";
     }
 
+    public static class Customer
+    {
+        public const string NotFound = "CUSTOMER.NOT_FOUND";
+        /// <summary>A deactivated customer can't be put on a new sale.</summary>
+        public const string Inactive = "CUSTOMER.INACTIVE";
+        /// <summary>Another customer has this phone number (same digits). Param: phone.</summary>
+        public const string PhoneTaken = "CUSTOMER.PHONE_TAKEN";
+        /// <summary>Another customer has this email (ignoring case). Param: email.</summary>
+        public const string EmailTaken = "CUSTOMER.EMAIL_TAKEN";
+        /// <summary>A customer needs a phone number or an email, to be found again.</summary>
+        public const string ContactRequired = "CUSTOMER.CONTACT_REQUIRED";
+        /// <summary>The phone number has no digits.</summary>
+        public const string PhoneInvalid = "CUSTOMER.PHONE_INVALID";
+    }
+
+    public static class Loyalty
+    {
+        /// <summary>A manual adjustment of zero points changes nothing.</summary>
+        public const string AdjustmentZero = "LOYALTY.ADJUSTMENT_ZERO";
+        /// <summary>Money per point must be above zero and at most the limit. Param: max.</summary>
+        public const string AmountPerPointInvalid = "LOYALTY.AMOUNT_PER_POINT_INVALID";
+        /// <summary>Tier thresholds must rise: 0 &lt; silver &lt; gold &lt; platinum ≤ the limit. Param: max.</summary>
+        public const string ThresholdsOrder = "LOYALTY.THRESHOLDS_ORDER";
+    }
+
     public static class Purchase
     {
         public const string NotFound = "PURCHASE.NOT_FOUND";

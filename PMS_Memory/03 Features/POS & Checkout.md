@@ -34,7 +34,7 @@ Offline: if connectivity drops mid-transaction, POS stays functional, sale is fl
 ## Step 1 — ✅ done (branch `feature/pos-checkout`): schema + item lookup
 - **Tables** (migration `AddSalesAndPos`): `SalesOrders`, `SalesOrderLines`, `Payments`, `TaxRates`. Guid PKs (device-generated ids sync without remapping), composite `(TenantID, …)` FKs, tenant query filters. Totals `numeric(18,2)`, unit prices `(18,4)`, rates `(7,4)`.
   - `SalesOrderLine` **snapshots** `ProductName`, `Sku`, `TaxRatePercent` — receipts/history survive renames and rate edits. `TaxRateId` is nullable (untaxed lines).
-  - `SalesOrder.CustomerId` is a nullable column with **no FK yet** (Customers table comes with CRM).
+  - `SalesOrder.CustomerId` (nullable, composite FK to `Customers` since 2026-12-16): the cart's customer bar / picker sets it; the sale earns loyalty points in the checkout transaction and the receipt prints customer, points earned and balance — see [[CRM & Loyalty]].
   - **Payment method is a fixed code enum** `PaymentMethod { Cash, Card, Wallet }` on `Payments.Method` — **no `PaymentMethods` table** (product decision, 2026-10-03). `Payment.TenderedAmount` (cash handed over) and `Reference` (card/wallet terminal id).
   - `OrderStatus` now `Completed, PendingSync, Returned, PartiallyReturned, Voided` (append-only to keep stored ints stable).
 - **Endpoints** (`PosController`, `[Authorize]`, one folder per use case under `Features/SalesAndPos/` (`ScanPosItem/`, `SearchPosItems/`, …)):

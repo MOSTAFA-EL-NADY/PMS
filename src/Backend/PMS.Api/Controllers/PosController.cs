@@ -67,13 +67,17 @@ public class PosController : ControllerBase
         return Ok(ApiResponse<SyncOfflineSalesResultDto>.Ok(await _sender.Send(new SyncOfflineSalesCommand(userId, request), ct)));
     }
 
-    /// <summary>Sales history, newest first. <c>from</c>/<c>to</c> are UTC; <c>search</c> matches a receipt number (exact), product or SKU.</summary>
+    /// <summary>
+    /// Sales history, newest first. <c>from</c>/<c>to</c> are UTC; <c>search</c> matches a receipt number (exact),
+    /// product or SKU; <c>customerId</c> keeps one customer's purchases.
+    /// </summary>
     [HttpGet("orders")]
     public async Task<ActionResult<ApiResponse<PagedResult<SalesOrderSummaryDto>>>> Orders(
         [FromQuery] Guid? storeId, [FromQuery] string? status, [FromQuery] DateTime? from, [FromQuery] DateTime? to,
-        [FromQuery] string? search, [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize, CancellationToken ct = default)
+        [FromQuery] string? search, [FromQuery] Guid? customerId,
+        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize, CancellationToken ct = default)
         => Ok(ApiResponse<PagedResult<SalesOrderSummaryDto>>.Ok(
-            await _sender.Send(new GetSalesOrdersQuery(storeId, status, from, to, search, page, pageSize), ct)));
+            await _sender.Send(new GetSalesOrdersQuery(storeId, status, from, to, search, page, pageSize, customerId), ct)));
 
     /// <summary>
     /// Voids a completed sale (one transaction: stock restored, Void audit rows, order kept as Voided).

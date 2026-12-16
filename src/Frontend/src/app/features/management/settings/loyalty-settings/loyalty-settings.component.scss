@@ -1,0 +1,8 @@
+.settings-group { display: flex; flex-direction: column; gap: 16px; max-inline-size: 640px; }
+.form-group { margin-block-end: 0; }
+.toggle-row { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; input { margin-block-start: 3px; } }
+.toggle-title { display: block; font-weight: 500; }
+.hint { display: block; font-size: 12px; margin-block-start: 4px; }
+.td-muted { color: var(--text-muted); }
+.tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 700px) { .tiers { grid-template-columns: minmax(0, 1fr); } }

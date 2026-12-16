@@ -1,0 +1,46 @@
+<ng-container *transloco="let t">
+  @if (loadError()) {
+    <div class="error-msg" role="alert" style="color:var(--color-error)">{{ loadError() }}</div>
+  } @else if (form(); as f) {
+    <form class="settings-group" novalidate (ngSubmit)="save()">
+      <label class="toggle-row">
+        <input type="checkbox" name="isEnabled" [(ngModel)]="f.isEnabled">
+        <span>
+          <span class="toggle-title">{{ t('settings.loyalty.enabled') }}</span>
+          <span class="td-muted hint">{{ t('settings.loyalty.enabledHint') }}</span>
+        </span>
+      </label>
+
+      <div class="form-group">
+        <label class="form-label" for="loy-amount">{{ t('settings.loyalty.amountPerPoint') }}</label>
+        <input id="loy-amount" name="amountPerPoint" class="form-input" type="number" dir="ltr" min="0" [step]="amountStep"
+               [max]="limits.maxAmountPerPoint" [(ngModel)]="f.amountPerPoint">
+        <div class="td-muted hint">{{ t('settings.loyalty.amountHint', { amount: (f.amountPerPoint | money) }) }}</div>
+      </div>
+
+      <div class="tiers">
+        <div class="form-group">
+          <label class="form-label" for="loy-silver">{{ t('settings.loyalty.threshold', { tier: t('customers.tier.Silver') }) }}</label>
+          <input id="loy-silver" name="silver" class="form-input" type="number" dir="ltr" min="1" step="1" [(ngModel)]="f.silverThreshold">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="loy-gold">{{ t('settings.loyalty.threshold', { tier: t('customers.tier.Gold') }) }}</label>
+          <input id="loy-gold" name="gold" class="form-input" type="number" dir="ltr" min="1" step="1" [(ngModel)]="f.goldThreshold">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="loy-platinum">{{ t('settings.loyalty.threshold', { tier: t('customers.tier.Platinum') }) }}</label>
+          <input id="loy-platinum" name="platinum" class="form-input" type="number" dir="ltr" min="1" step="1" [(ngModel)]="f.platinumThreshold">
+        </div>
+      </div>
+      <div class="td-muted hint">{{ t('settings.loyalty.tiersHint') }}</div>
+
+      @if (error()) { <div class="error-msg" role="alert" style="color:var(--color-error)">{{ error() }}</div> }
+      @if (saved()) { <div role="status" style="color:var(--color-success);font-size:13px">{{ t('settings.loyalty.saved') }}</div> }
+      <div>
+        <button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? t('common.saving') : t('common.save') }}</button>
+      </div>
+    </form>
+  } @else {
+    <div class="td-muted">{{ t('common.loading') }}</div>
+  }
+</ng-container>

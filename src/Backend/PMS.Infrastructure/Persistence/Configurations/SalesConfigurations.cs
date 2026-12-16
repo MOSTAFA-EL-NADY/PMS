@@ -53,13 +53,19 @@ public class SalesOrderConfiguration : IEntityTypeConfiguration<SalesOrder>
             .HasForeignKey(x => new { x.TenantID, x.VoidedByUserId })
             .HasPrincipalKey(u => new { u.TenantID, u.Id })
             .OnDelete(DeleteBehavior.Restrict);
+        // Optional (NULL CustomerId skips the check); customers are deactivated, never deleted.
+        b.HasOne(x => x.Customer).WithMany()
+            .HasForeignKey(x => new { x.TenantID, x.CustomerId })
+            .HasPrincipalKey(c => new { c.TenantID, c.Id })
+            .OnDelete(DeleteBehavior.Restrict);
 
         // Receipt numbers are sequential per store and never repeat (see ReceiptNumberAllocator).
         b.HasIndex(x => new { x.TenantID, x.StoreId, x.ReceiptNumber }).IsUnique();
         // Sales history: newest first, for all stores or one store (also serves the Store FK).
         b.HasIndex(x => new { x.TenantID, x.TransactionDateTime }).IsDescending(false, true);
         b.HasIndex(x => new { x.TenantID, x.StoreId, x.TransactionDateTime }).IsDescending(false, false, true);
-        b.HasIndex(x => new { x.TenantID, x.CustomerId });
+        // A customer's purchase history, newest first (also serves the Customer FK).
+        b.HasIndex(x => new { x.TenantID, x.CustomerId, x.TransactionDateTime }).IsDescending(false, false, true);
     }
 }
 

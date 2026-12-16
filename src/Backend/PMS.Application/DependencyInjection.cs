@@ -2,6 +2,7 @@ using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using PMS.Application.Common.Behaviors;
+using PMS.Application.Common.Loyalty;
 using PMS.Application.Common.Pagination;
 using PMS.Application.Features.ProductManagement.Common;
 using System.Globalization;
@@ -23,6 +24,7 @@ public static class DependencyInjection
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
         services.AddSingleton<IPaginator, Paginator>();
         services.AddScoped<ProductVariantSynchronizer>();
+        services.AddScoped<SaleLoyalty>();
         return services;
     }
 }

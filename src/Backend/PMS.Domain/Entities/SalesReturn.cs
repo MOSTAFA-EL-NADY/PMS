@@ -31,4 +31,6 @@ public class SalesReturn : AuditableEntity, ITenantScoped
     public Store? Store { get; set; }
     public User? User { get; set; }
     public ICollection<SalesReturnLine> Lines { get; set; } = new List<SalesReturnLine>();
+    /// <summary>Loyalty points this return took back from the sale's customer.</summary>
+    public ICollection<LoyaltyTransaction> LoyaltyTransactions { get; set; } = new List<LoyaltyTransaction>();
 }

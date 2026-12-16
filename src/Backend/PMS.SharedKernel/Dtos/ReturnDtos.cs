@@ -53,6 +53,8 @@ public class ReturnDto
     public string? Note { get; set; }
     public string RefundMethod { get; set; } = string.Empty;
     public decimal RefundTotal { get; set; }
+    /// <summary>Loyalty points this return took back from the sale's customer (0 or more).</summary>
+    public int PointsReversed { get; set; }
     public List<ReturnLineDto> Lines { get; set; } = new();
 }
 

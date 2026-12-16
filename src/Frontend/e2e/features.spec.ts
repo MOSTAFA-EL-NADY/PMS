@@ -311,7 +311,7 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await page.keyboard.press('F4');
     await page.locator('.cash-input').fill('100');
     await expect(page.locator('.split-hint')).toContainText('71.00');
-    await page.getByRole('button', { name: ar('pos.split.add', { amount: '' }).trim() }).click();
+    await page.getByRole('dialog').getByRole('button', { name: ar('pos.split.add', { amount: '' }).trim() }).click();
     await expect(page.locator('.applied-payment')).toHaveCount(1);
     await expect(page.locator('.remaining-due')).toContainText('71.00');
     await page.getByRole('radio', { name: ar('sales.payment.card') }).click();
@@ -675,6 +675,91 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await expect(page.getByTestId('suppliers-owed')).toHaveText(/(^|[^\d,.])0\.00/);
     await expect(page.getByTestId('supplier-aging')).toContainText(ar('reports.suppliers.aging.empty'));
     await expect(page.getByText(ar('reports.suppliers.owedIsNow'))).toBeVisible();
+  });
+
+  test('customers and loyalty: an Arabic customer earns points at the POS, an adjustment takes the balance below zero', async () => {
+    const customer = 'منى خالد';
+    const sidebar = page.getByRole('complementary');
+
+    // Loyalty is off until it is switched on: 1 point per 10.00 paid.
+    await sidebar.getByRole('link', { name: ar('nav.settings') }).click();
+    await page.locator('.settings-nav-item', { hasText: ar('settings.sections.loyalty') }).click();
+    const loyalty = page.locator('app-loyalty-settings');
+    await expect(loyalty.getByRole('checkbox')).not.toBeChecked();
+    await loyalty.getByRole('checkbox').check();
+    await field(loyalty, ar('settings.loyalty.threshold', { tier: ar('customers.tier.Gold') })).fill('100');
+    await loyalty.getByRole('button', { name: ar('common.save'), exact: true }).click();
+    await expect(loyalty.getByRole('alert')).toHaveText(ar('errors.LOYALTY.THRESHOLDS_ORDER', { max: '100000000' }));
+    await field(loyalty, ar('settings.loyalty.threshold', { tier: ar('customers.tier.Gold') })).fill('2000');
+    await loyalty.getByRole('button', { name: ar('common.save'), exact: true }).click();
+    await expect(loyalty.getByRole('status')).toHaveText(ar('settings.loyalty.saved'));
+
+    // A customer with an Arabic name and a phone typed in Arabic-Indic digits.
+    await sidebar.getByRole('link', { name: ar('nav.customers') }).click();
+    await expect(page.getByText(ar('customers.empty'))).toBeVisible();
+    await page.getByRole('button', { name: ar('customers.add') }).click();
+    await field(modal(page), ar('customers.form.name')).fill(customer);
+    await modal(page).getByRole('button', { name: ar('common.save'), exact: true }).click();
+    await expect(modal(page).getByRole('alert')).toHaveText(ar('errors.CUSTOMER.CONTACT_REQUIRED'));
+    await field(modal(page), ar('customers.form.phone')).fill('٠١٠٠٥٥٥١٢٣٤');
+    await modal(page).getByRole('button', { name: ar('common.save'), exact: true }).click();
+    await expect(modal(page)).toHaveCount(0);
+    const row = rows(page).filter({ hasText: customer });
+    await expect(row).toContainText(ar('customers.tier.Bronze'));
+
+    // The same number in Western digits is the same phone: refused, in Arabic.
+    await page.getByRole('button', { name: ar('customers.add') }).click();
+    await field(modal(page), ar('customers.form.name')).fill('عميل آخر');
+    await field(modal(page), ar('customers.form.phone')).fill('01005551234');
+    await modal(page).getByRole('button', { name: ar('common.save'), exact: true }).click();
+    await expect(modal(page).getByRole('alert')).toHaveText(ar('errors.CUSTOMER.PHONE_TAKEN', { phone: '01005551234' }));
+    await modal(page).getByRole('button', { name: ar('common.cancel') }).click();
+
+    // POS: find her by the Western digits, sell one item: 150 + 14% = 171.00 → 17 points.
+    await sidebar.getByRole('link', { name: ar('nav.pos') }).click();
+    await page.getByRole('button', { name: ar('pos.customer.add') }).click();
+    const picker = page.getByRole('dialog', { name: ar('pos.customer.pickTitle') });
+    await picker.getByRole('searchbox').fill('5551234');
+    await picker.locator('.result', { hasText: customer }).click();
+    await expect(page.getByTestId('sale-customer')).toContainText(customer);
+    const scanBar = page.getByPlaceholder(ar('pos.scanPlaceholder'));
+    await scanBar.fill(stockedSku);
+    await scanBar.press('Enter');
+    await expect(page.locator('.cart-totals .grand')).toContainText('171.00');
+    await page.keyboard.press('F4');
+    await page.getByRole('button', { name: ar('pos.exact') }).click();
+    await page.getByRole('button', { name: ar('pos.completeSale') }).click();
+    const success = page.locator('.success-screen');
+    await expect(success.locator('.success-points')).toContainText(ar('pos.customer.earned', { customer }));
+    await expect(success.locator('.success-points')).toContainText('17');
+    await expect(success.locator('.receipt-print')).toContainText('Points earned');
+    await page.getByRole('button', { name: ar('pos.newTransaction') }).click();
+
+    // Sales history names the customer.
+    await sidebar.getByRole('link', { name: ar('nav.sales') }).click();
+    await expect(rows(page).first()).toContainText(customer);
+
+    // The customer page: 17 points, the sale, the ledger; then −20 by hand leaves −3, in red.
+    await sidebar.getByRole('link', { name: ar('nav.customers') }).click();
+    await page.getByRole('link', { name: new RegExp(customer) }).click();
+    await expect(page.getByTestId('points-balance')).toHaveText('17');
+    const ledger = page.locator('.card', { hasText: ar('customers.detail.ledger') }).locator('tbody tr');
+    await expect(ledger).toHaveCount(1);
+    await expect(ledger.first()).toContainText(ar('customers.ledger.type.earn'));
+    await expect(page.locator('.card', { hasText: ar('customers.detail.purchases') }).locator('tbody tr')).toHaveCount(1);
+
+    await page.getByRole('button', { name: ar('customers.adjust.button') }).click();
+    await field(modal(page), ar('customers.adjust.points')).fill('-20');
+    await modal(page).getByRole('button', { name: ar('common.save'), exact: true }).click();
+    await expect(modal(page).getByRole('alert')).toHaveText(ar('customers.adjust.noteRequired'));
+    await field(modal(page), ar('customers.adjust.note')).fill('تصحيح رصيد');
+    await modal(page).getByRole('button', { name: ar('common.save'), exact: true }).click();
+    await expect(modal(page)).toHaveCount(0);
+    await expect(page.getByTestId('points-balance')).toHaveText(/[-\u2212]3$/);   // Arabic may mark the sign
+    await expect(page.getByTestId('points-balance')).toHaveClass(/negative/);
+    await expect(ledger).toHaveCount(2);
+    await expect(ledger.first()).toContainText('تصحيح رصيد');
+    await expect(ledger.first()).toContainText(ar('customers.ledger.type.adjustment'));
   });
 
   test('switching to English is saved per user; data stays as entered', async () => {

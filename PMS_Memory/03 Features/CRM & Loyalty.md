@@ -1,34 +1,68 @@
 ---
 tags: [feature, crm, loyalty]
-status: not-started
+status: done
 ---
 
 # CRM & Loyalty
 
-**Status: 🔴 not started on the backend; `features/customers/customers.component.ts` is a mock screen only.**
+**Status: 🟢 built (2026-12-16, branch `feature/crm-loyalty`).** A real customer register (replacing the mock), a customer page with purchase history and the points ledger, manual point adjustments, a customer on a POS sale (search or quick-add, offline too), points earned per sale and taken back on void / return, four tiers, and **Settings → Loyalty**. Redeeming points as payment is **deferred to the discounts feature** ([[Pricing, Discounts & Promotions]]). No permission check yet (RBAC planned last).
 
-## Spec
-Customer profiles & purchase history, loyalty program (points/tiers/rewards), targeted/segmented promotions, tracked preferences and buying patterns.
+## Decisions (2026-12-16)
+- **One `Name` field** (not first/last) — any language.
+- **Phone or email required** (at least one; `CUSTOMER.CONTACT_REQUIRED`); phone optional on its own. Both unique per tenant: phone compared on its **digits** (`PhoneDigits`, any script's digits → Western, so `٠١٠٠…` = `0100…`), email case-insensitively.
+- **Points on the full amount paid, tax included**: `floor(total / AmountPerPoint)` (default 1 point per 10.00). Off by default (`IsEnabled = false`) until the tenant switches it on.
+- **A negative balance is allowed** (an adjustment or a reversal can take it below zero); the UI shows it in red.
+- **Tiers** Bronze / Silver / Gold / Platinum from **lifetime points** against the tenant's thresholds (default 500 / 2,000 / 5,000; below Silver = Bronze). The tier is **computed, not stored**, so changing thresholds re-tiers everyone at once. Manual adjustments don't count toward lifetime points or the tier.
+- Customers are **deactivated, never deleted** (sales keep pointing at them). A deactivated customer can't be put on a new online sale (`CUSTOMER.INACTIVE`).
 
-## Data model (spec only — no migration yet)
-- **Customers** — CustomerID, TenantID, FirstName, LastName, Email, Phone, DateJoined, LoyaltyTierID (nullable FK), **CurrentLoyaltyPoints** (a *cached* balance, not the source of truth)
-- **LoyaltyTransactions** — LoyaltyTxnID, TenantID, CustomerID, OrderID (nullable), ReturnID (nullable), PointsDelta, Reason, Timestamp — this ledger is the **source of truth** for points; `Customers.CurrentLoyaltyPoints` is maintained from it
-- **LoyaltyTiers** — TierID, TenantID, Name, RequiredPointsThreshold — each tenant configures its own tiers
+## Points rules
+- The **ledger** (`LoyaltyTransactions`) is the source of truth. `Customers.LoyaltyPoints` / `LifetimePoints` are a cache updated **atomically** (`UPDATE … SET LoyaltyPoints = LoyaltyPoints + n`, `LoyaltyLedger`) in the same transaction as the ledger row — concurrent sales for one customer never lose points.
+- **Earn** — on checkout and offline sync, in the sale's transaction. An idempotent retry of a checkout doesn't earn twice.
+- **Void** — reverses whatever the sale still holds (earned − already reversed).
+- **Return** — proportional and cumulative: after each return the sale keeps `⌊earned × (total − refunded) / total⌋`; the difference is reversed (e.g. 51 points, two returns → 17 + 34). The entry carries both the sale and the return.
+- **Offline sync** — a sale for a customer deactivated meanwhile still earns (it was sold); a customer the server doesn't know is **dropped from the sale**, which syncs anyway with `customerWarning = CUSTOMER.NOT_FOUND` (the till says so).
+- **Adjustment** — signed, non-zero, ≤ 1,000,000, a reason required; idempotent on the entry id.
 
-## Important schema decision: no CustomerPurchases junction
-An earlier draft had a `CustomerPurchases` junction table. It was **removed** — a sale links to at most one customer via a nullable `SalesOrders.CustomerID`. Purchase history is just a query: `SELECT * FROM SalesOrders WHERE CustomerID = ...`. Don't reintroduce a junction table for this.
+## Endpoints
+| Endpoint | |
+|---|---|
+| `GET /api/customers?search&tier&isActive` (paged) | A–Z; search by name / email (trigram) or phone digits |
+| `GET /api/customers/totals` | active customers, by tier, points outstanding, average spend |
+| `GET /api/customers/{id}` | profile + order count, net spend, last purchase, tier |
+| `POST /api/customers` (optional client `id`, idempotent) / `PUT /{id}` / `PUT /{id}/active` | |
+| `GET /api/customers/{id}/loyalty` (paged) | ledger, newest first, with receipt / return numbers |
+| `POST /api/customers/{id}/loyalty/adjustments` | manual adjustment |
+| `GET` / `PUT /api/loyalty/settings` | the tenant's rules (defaults when never saved) |
+| `GET /api/pos/orders?customerId=` | purchase history (existing endpoint, new filter) |
 
-## How this plugs into other modules
-- [[POS & Checkout]] — checkout can optionally attach a `CustomerID` to the order (customer lookup at checkout, e.g. by phone/email — indexed `(TenantID, Phone)`, `(TenantID, Email)`)
-- [[Returns & Refunds]] — a return must write a reversing `LoyaltyTransactions` row (negative `PointsDelta`) if the original sale earned points
-- Segmented/targeted promotions (mentioned in the top-level feature list) would key off `LoyaltyTierID` or purchase history, but no rule engine for this exists yet — treat as future scope beyond the base CRUD + ledger
+Checkout / offline sync take `customerId`; `SalesOrderDto` adds `customerId`, `customer`, `pointsEarned`, `customerPointsBalance`; `ReturnDto.pointsReversed`.
+
+Errors: `CUSTOMER.NOT_FOUND`, `CUSTOMER.INACTIVE`, `CUSTOMER.PHONE_TAKEN` (`phone`), `CUSTOMER.EMAIL_TAKEN` (`email`), `CUSTOMER.CONTACT_REQUIRED`, `CUSTOMER.PHONE_INVALID`, `LOYALTY.ADJUSTMENT_ZERO`, `LOYALTY.AMOUNT_PER_POINT_INVALID` (`max`), `LOYALTY.THRESHOLDS_ORDER` (`max`).
+
+## Tables (migration `AddCustomersAndLoyalty`)
+- `Customers` — Id, TenantID, Name (200), Phone (40), PhoneDigits, Email (256), Notes (1000), IsActive, LoyaltyPoints, LifetimePoints. Unique `(TenantID, PhoneDigits)` and `(TenantID, lower(Email))` (filtered NOT NULL); `(TenantID, Name)`; trigram GIN on name, email, phone digits.
+- `LoyaltyTransactions` — Id, TenantID, CustomerId, Type (Earn / ReturnReversal / VoidReversal / Adjustment), Points (CHECK ≠ 0), SalesOrderId?, SalesReturnId?, UserId, Note (200), CreatedAt. Composite Restrict FKs; indexes by customer + date, order, return, user.
+- `LoyaltySettings` — one row per tenant (unique TenantID): IsEnabled, AmountPerPoint (CHECK > 0), Silver/Gold/PlatinumThreshold (CHECK ascending).
+- `SalesOrders.CustomerId` now has a composite FK to `Customers` (Restrict); index `(TenantID, CustomerId, TransactionDateTime DESC)`.
+
+## Frontend
+- `/customers`: KPIs from `/totals`, search, tier and status filters, pager, add/edit dialog, activate/deactivate; names link to the customer page.
+- `/customers/:id`: points balance (red below zero) + lifetime points, orders, spend, last purchase, contact card, purchase history (links to `/sales?order=`), points ledger, **Adjust points** dialog, edit, (de)activate.
+- POS: the cart's **customer bar** (`SaleCustomerComponent`) opens the **customer picker** (search; **New customer** quick-add with a client id). Online it searches the API; offline it searches the customers recently picked on this till (`PosRecentCustomers`, 50, in the offline snapshots store) and quick-add is disabled. The success screen shows points earned; the English receipt prints customer, points earned and balance (not on an offline sale — the server works them out at sync).
+- Sales history: customer column and link in the detail, points earned; `?order=<id>` opens a sale. Returns detail and return slip show points taken back.
+- Settings → **Loyalty** (`LoyaltySettingsComponent`): on/off, amount per point, tier thresholds.
+- Code: `core/api/customers.api.ts`, `core/models/customer.models.ts`, `features/customers/` (list, `customer-form/`, `customer-detail/`), `features/pos/customer/`, `features/management/settings/loyalty-settings/`. Mock customers removed from `StaticDataService`.
 
 ## Localization
-The mock screen is fully localized. When building it for real:
-- Customer names/emails are data in any language; search must work on Arabic names (see `MultilingualDataTests` for the pattern).
-- Phone numbers render LTR (`dir="ltr"`) inside RTL pages.
-- Tier is a code (`Bronze`/`Silver`/`Gold`/`Platinum` → `customers.tier.*`); points via `appNumber`, spend via `money`.
-- Marketing messages (email/SMS) have no UI to translate codes — they'll need server-side templates per customer language.
+Namespaces `customers.*` (incl. `form`, `detail`, `ledger.type.*`, `adjust`), `pos.customer.*`, `pos.offline.customerDropped`, `settings.sections.loyalty`, `settings.loyalty.*`, `sales.history.pointsEarned`, `returns.pointsReversed`, `errors.CUSTOMER.*`, `errors.LOYALTY.*`, new `fields.*` (en + ar). Names, emails and notes are data in any script; phones render LTR; tier and ledger type are codes; the receipt is English.
+
+## Tests
+- Unit: `LoyaltyRulesTests` (points, tiers, reversal math, phone digits incl. Arabic-Indic / Persian), `CustomerValidationTests`.
+- Integration (17): `CustomersTests` (CRUD, Arabic data, contacts unique by digits / case, filters, totals, tenant isolation) and `LoyaltyTests` (settings + codes, earn + receipt fields, idempotent retry, inactive / unknown customer, void, proportional returns, adjustments below zero, re-tiering, offline earn + drop, 8 concurrent sales).
+- e2e: POS spec (online + offline sale with a customer, points after sync, customer page); features spec Arabic walkthrough (loyalty settings, Arabic customer with Arabic-Indic phone, duplicate phone refused, POS sale earns 17, adjustment to −3); localization audit (list, dialogs, customer page, adjust dialog, POS picker, Settings → Loyalty in en + ar).
+
+## Not built
+Redemption (with discounts), segmented / targeted promotions, marketing messages, customer import, merging duplicates, birthdays / preferences.
 
 ## Related
-[[POS & Checkout]] · [[Returns & Refunds]] · [[Database Schema]] §6 · [[Localization]] · [[Implementation Status]]
+[[POS & Checkout]] · [[Returns & Refunds]] · [[Offline Sync]] · [[Database Schema]] §6 · [[Localization]] · [[Implementation Status]]

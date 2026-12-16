@@ -137,7 +137,7 @@ for (const lang of LANGS) {
 
       await page.goto('/settings');
       await settle(page);
-      for (const section of ['general', 'stores', 'payments', 'taxes', 'categories', 'receipts', 'integrations', 'security']) {
+      for (const section of ['general', 'stores', 'payments', 'taxes', 'loyalty', 'categories', 'receipts', 'integrations', 'security']) {
         await page.locator('.settings-nav-item', { hasText: tr(lang, `settings.sections.${section}`) }).click();
         await settle(page);
         findings[`/settings › ${section}`] = await scan();
@@ -356,6 +356,66 @@ for (const lang of LANGS) {
       await settle(page);
       await expect(page.getByTestId('supplier-rows').locator('tbody tr')).toHaveCount(1);
       findings['/reports › suppliers'] = await scan({ data: [supplierName] });
+
+      // Customers and loyalty: settings, the add dialog (with a client-side error), the list, the
+      // customer page, a points adjustment, and the POS picker with a sale that earns points.
+      const customerName = other === 'ar' ? 'منى خالد' : 'Mona Khaled';
+      const adjustNote = other === 'ar' ? 'تعويض تأخير' : 'Late delivery';
+      await page.goto('/settings');
+      await settle(page);
+      await page.locator('.settings-nav-item', { hasText: tr(lang, 'settings.sections.loyalty') }).click();
+      await page.locator('app-loyalty-settings input[type=checkbox]').check();
+      await page.locator('app-loyalty-settings').getByRole('button', { name: tr(lang, 'common.save'), exact: true }).click();
+      await expect(page.getByText(tr(lang, 'settings.loyalty.saved'))).toBeVisible();
+      findings['/settings › loyalty saved'] = await scan();
+
+      await page.goto('/customers');
+      await settle(page);
+      findings['/customers › empty'] = await scan();
+      await page.getByRole('button', { name: tr(lang, 'customers.add') }).click();
+      await page.locator('#cust-name').fill(customerName);
+      await page.locator('.modal-panel').getByRole('button', { name: tr(lang, 'common.save'), exact: true }).click();
+      await expect(page.locator('.modal-panel .error-msg')).toBeVisible();
+      findings['/customers › add'] = await scan({ data: [customerName] });
+      await page.locator('#cust-phone').fill('0100 555 1234');
+      await page.locator('.modal-panel').getByRole('button', { name: tr(lang, 'common.save'), exact: true }).click();
+      await expect(page.locator('.modal-overlay')).toHaveCount(0);
+      findings['/customers › list'] = await scan({ data: [customerName] });
+
+      await page.goto('/pos');
+      await settle(page);
+      await page.locator('.customer-add').click();
+      await expect(page.locator('.picker .result')).toHaveCount(1);
+      findings['/pos › customer picker'] = await scan({ data: [customerName] });
+      await page.locator('.picker .result').first().click();
+      await page.locator('.product-tile:not(.out)').first().click();
+      findings['/pos › sale with customer'] = await scan({ data: [customerName] });
+      await page.locator('.pay-btn').click();
+      await page.getByRole('button', { name: tr(lang, 'pos.exact') }).click();
+      await page.getByRole('button', { name: tr(lang, 'pos.completeSale') }).click();
+      await expect(page.locator('.success-points')).toBeVisible();
+      findings['/pos › success with points'] = await scan({ data: [customerName] });
+      await page.getByRole('button', { name: tr(lang, 'pos.newTransaction') }).click();
+
+      await page.goto('/customers');
+      await settle(page);
+      await page.locator('.cust-link').first().click();
+      await expect(page.getByTestId('points-balance')).toBeVisible();
+      await settle(page);
+      findings['/customers/:id'] = await scan({ data: [customerName] });
+      await page.getByRole('button', { name: tr(lang, 'customers.adjust.button') }).click();
+      await page.locator('.modal-panel').getByRole('button', { name: tr(lang, 'common.save'), exact: true }).click();
+      await expect(page.locator('.modal-panel .error-msg')).toBeVisible();
+      findings['/customers/:id › adjust'] = await scan({ data: [customerName] });
+      await page.locator('#adj-points').fill('-500');
+      await page.locator('#adj-note').fill(adjustNote);
+      await page.locator('.modal-panel').getByRole('button', { name: tr(lang, 'common.save'), exact: true }).click();
+      await expect(page.locator('.modal-overlay')).toHaveCount(0);
+      await expect(page.locator('.kpi-value.negative')).toBeVisible();
+      findings['/customers/:id › adjusted'] = await scan({ data: [customerName, adjustNote] });
+      await page.getByRole('button', { name: tr(lang, 'common.edit'), exact: true }).click();
+      findings['/customers/:id › edit'] = await scan({ data: [customerName, adjustNote] });
+      await closeModal(page);
 
       // POS offline: banner, an offline sale, its success screen and the device's queue.
       await page.goto('/pos');

@@ -56,6 +56,11 @@ public static class FieldLengths
     public const int CloseReason = 500;
     public const int PaymentNote = 500;
 
+    // Customers & loyalty
+    public const int CustomerName = 200;
+    public const int CustomerNotes = 1000;
+    public const int LoyaltyNote = 200;
+
     // Expenses
     public const int ExpenseCategory = 100;
     public const int ExpenseNote = 500;

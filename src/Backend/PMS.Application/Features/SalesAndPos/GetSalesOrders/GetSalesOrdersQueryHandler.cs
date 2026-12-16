@@ -32,6 +32,8 @@ public class GetSalesOrdersQueryHandler
 
         if (request.StoreId is { } storeId && storeId != Guid.Empty)
             query = query.Where(o => o.StoreId == storeId);
+        if (request.CustomerId is { } customerId && customerId != Guid.Empty)
+            query = query.Where(o => o.CustomerId == customerId);
         // Unknown status codes are ignored rather than rejected, like the other list filters.
         if (Enum.TryParse<OrderStatus>(request.Status, ignoreCase: true, out var status))
             query = query.Where(o => o.Status == status);
@@ -63,6 +65,8 @@ public class GetSalesOrdersQueryHandler
                 o.StoreId,
                 Store = o.Store!.Name,
                 Cashier = o.Cashier!.Username,
+                o.CustomerId,
+                Customer = o.Customer != null ? o.Customer.Name : null,
                 o.TransactionDateTime,
                 o.Status,
                 ItemCount = o.Lines.Sum(l => l.Quantity),
@@ -79,6 +83,8 @@ public class GetSalesOrdersQueryHandler
             StoreId = o.StoreId,
             Store = o.Store,
             Cashier = o.Cashier,
+            CustomerId = o.CustomerId,
+            Customer = o.Customer,
             TransactionDateTime = o.TransactionDateTime,
             Status = o.Status.ToString(),
             ItemCount = o.ItemCount,

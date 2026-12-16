@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Loyalty;
 using PMS.Application.Features.SalesAndPos.Common;
 using PMS.Application.Interfaces;
 using PMS.Domain.Common;
@@ -20,6 +21,8 @@ namespace PMS.Application.Features.SalesAndPos.SyncOfflineSales;
 /// fine, and stock is taken out even below zero — the shortfall is reported back. A sale is
 /// rejected only when it can't be recorded at all (unknown store, item or cashier; payments that
 /// don't add up); the device keeps rejected sales. Resending is safe: known ids are "duplicate".
+/// A sale for a customer earns their points under today's rules; a customer who is unknown here
+/// is dropped from the sale (with a warning) rather than losing the sale.
 /// </summary>
 public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCommand, SyncOfflineSalesResultDto>
 {
@@ -31,16 +34,17 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
     private readonly IGenericRepository<Store> _stores;
     private readonly IGenericRepository<User> _users;
     private readonly IReceiptNumberAllocator _receiptNumbers;
+    private readonly SaleLoyalty _loyalty;
     private readonly IUnitOfWork _uow;
 
     public SyncOfflineSalesCommandHandler(
         IGenericRepository<SalesOrder> orders, IGenericRepository<ProductVariant> variants,
         IGenericRepository<InventoryStock> stock, IGenericRepository<InventoryAuditLog> audit,
         IGenericRepository<TaxRate> taxRates, IGenericRepository<Store> stores, IGenericRepository<User> users,
-        IReceiptNumberAllocator receiptNumbers, IUnitOfWork uow)
+        IReceiptNumberAllocator receiptNumbers, SaleLoyalty loyalty, IUnitOfWork uow)
     {
         _orders = orders; _variants = variants; _stock = stock; _audit = audit; _taxRates = taxRates;
-        _stores = stores; _users = users; _receiptNumbers = receiptNumbers; _uow = uow;
+        _stores = stores; _users = users; _receiptNumbers = receiptNumbers; _loyalty = loyalty; _uow = uow;
     }
 
     public async Task<SyncOfflineSalesResultDto> Handle(SyncOfflineSalesCommand command, CancellationToken ct)
@@ -58,9 +62,10 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
 
         try
         {
-            var (number, shortfalls) = await _uow.ExecuteInTransactionAsync(tx => RecordAsync(sale, userId, tx), ct);
+            var (number, shortfalls, customerWarning) = await _uow.ExecuteInTransactionAsync(tx => RecordAsync(sale, userId, tx), ct);
             var synced = Outcome(sale.Id, OfflineSaleStatuses.Synced, number);
             synced.StockShortfalls = shortfalls;
+            synced.CustomerWarning = customerWarning;
             return synced;
         }
         catch (AppException ex)
@@ -86,7 +91,8 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
         }
     }
 
-    private async Task<(long Number, List<string> Shortfalls)> RecordAsync(OfflineSaleRequest sale, Guid userId, CancellationToken tx)
+    private async Task<(long Number, List<string> Shortfalls, string? CustomerWarning)> RecordAsync(
+        OfflineSaleRequest sale, Guid userId, CancellationToken tx)
     {
         // Deactivated stores, users and items are fine: they were live when the sale happened.
         if (!await _stores.Query().AnyAsync(s => s.Id == sale.StoreId, tx))
@@ -111,13 +117,22 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
             .Where(s => s.StoreId == sale.StoreId && variantIds.Contains(s.VariantId))
             .ToDictionaryAsync(s => s.VariantId, tx);
 
+        // Deactivated customers are fine (like stores and users); an unknown one is dropped.
+        var customerId = sale.CustomerId;
+        string? customerWarning = null;
+        if (customerId is { } requested && !await _loyalty.ExistsAsync(requested, tx))
+        {
+            customerId = null;
+            customerWarning = ErrorCodes.Customer.NotFound;
+        }
+
         var now = DateTime.UtcNow;
         var order = new SalesOrder
         {
             Id = sale.Id,
             StoreId = sale.StoreId,
             CashierUserId = cashierId,
-            CustomerId = sale.CustomerId,
+            CustomerId = customerId,
             TransactionDateTime = AsUtc(sale.TransactionDateTime),
             SyncedAt = now,
             Status = OrderStatus.Completed
@@ -153,8 +168,9 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
 
         order.ReceiptNumber = await _receiptNumbers.NextAsync(order.StoreId, tx);
         await _orders.AddAsync(order, tx);
+        await _loyalty.EarnAsync(order, cashierId, tx);
         await _uow.SaveChangesAsync(tx);
-        return (order.ReceiptNumber, shortfalls);
+        return (order.ReceiptNumber, shortfalls, customerWarning);
     }
 
     private Task<long?> ReceiptNumberOfAsync(Guid orderId, CancellationToken ct)

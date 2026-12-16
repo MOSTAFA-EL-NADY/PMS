@@ -34,6 +34,8 @@ status: done
 | `GET /api/returns/{id}` | `ReturnDto` with lines, original receipt/store/date; 404 `RETURN.NOT_FOUND` |
 - `SalesOrderDto` gained `returnableUntil`, `refundedTotal`; its lines gained `id` and `returnedQuantity`. Sales history filters by `Returned` / `PartiallyReturned`.
 
+- **Loyalty** (2026-12-16): a return on a sale with a customer takes back that share of the points it earned, in the same transaction (cumulative and proportional to what is left of the sale) — `ReturnDto.pointsReversed`, shown on the return detail and slip. See [[CRM & Loyalty]].
+
 ## Frontend
 - `core/api/returns.api.ts`, `core/models/return.models.ts`.
 - `features/returns/returns.component.*` — real API: KPI cards (count, items, refunded) for the current filters, search / period / store filters, paged table, detail dialog with "Print return slip". Mock data (`StaticDataService.returns`) removed.
@@ -51,7 +53,7 @@ status: done
 - E2E: localization audit covers the wizard (items, refund, done), the partly returned sale, `/returns` list, detail, new-return search and "sale not found" in en + ar; `features.spec.ts` returns the Arabic split sale; `pos.spec.ts` returns a whole sale by receipt number at another store.
 
 ## Not built / later
-- Loyalty points reversal (needs [[CRM & Loyalty]]), exchanges, no-receipt returns, offline returns, gateway refunds, manager approval / permissions ([[Multi-Store & RBAC]]).
+- Exchanges, no-receipt returns, offline returns, gateway refunds, manager approval / permissions ([[Multi-Store & RBAC]]).
 
 ## Related
 [[POS & Checkout]] · [[Inventory Management]] · [[CRM & Loyalty]] · [[Database Schema]] · [[Localization]] · [[Implementation Status]]

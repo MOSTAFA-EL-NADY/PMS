@@ -19,20 +19,20 @@ core/
 features/
   auth/         login/, register/
   dashboard/    dashboard.component.ts          (real: report summary/trend/products + sales history + low stock)
-  pos/          pos.component.ts               (real API: scan, grid, checkout, split tender) + state/cart.store.ts (NgRx SignalStore) + state/sale-math.ts + receipt/receipt.component.ts (English-only printed receipt)
+  pos/          pos.component.ts               (real API: scan, grid, checkout, split tender) + state/cart.store.ts (NgRx SignalStore) + state/sale-math.ts + receipt/receipt.component.ts (English-only printed receipt) + customer/ (sale customer bar, customer picker, recent customers kept for offline)
   sales/        sales.component.ts             (real API: sales history, sale detail, reprint, void) — route `/sales`
   catalog/
     products/   products.component.ts          (real API via catalog.api.ts)
   inventory/    inventory.component.ts          (real API via inventory.api.ts)
   reports/      reports.component.ts            (real: sales / products / stock tabs, paged tables)
-  customers/    customers.component.ts          (mock)
+  customers/    customers.component.ts          (real API via customers.api.ts) + customer-form/ (add/edit dialog, reused by the POS) + customer-detail/ (`/customers/:id`)
   purchases/    purchases.component.ts          (real API — list; po-editor/, po-detail/ with receive/close dialogs)
   suppliers/    suppliers.component.ts          (real API)
   pricing/      pricing.component.ts            (mock)
   returns/      returns.component.ts            (real API via returns.api.ts) + return-wizard/, return-slip/
   management/
     users/      users.component.ts              (mock)
-    settings/   settings.component.ts           (mock, except Taxes → real default tax rate)
+    settings/   settings.component.ts           (mock, except Taxes → real default tax rate, Loyalty → loyalty-settings/)
     categories/ categories.component.ts         (real API)
     stores/     stores.component.ts             (real API via organization.api.ts)
 shared/
@@ -52,7 +52,7 @@ This is flatter than the docs describe (`docs/product_management_structure.md` e
 - `core/api/` + `core/models/` = real HTTP integration for **catalog** (`catalog.api.ts`), **inventory** (`inventory.api.ts`), **stores** (`organization.api.ts`), **POS, sales history/void + tax rate** (`pos.api.ts`), **returns** (`returns.api.ts`), **suppliers + purchase orders** (`purchasing.api.ts`) and auth/preferences (`auth.service.ts`).
 - **Tunable numbers live in `core/config/app-constants.ts`** (page sizes, input maxlengths, timings, POS quick-cash steps, money scale) — never inline. Values that mirror a backend constant say which.
 - Every API list is paged. Pickers that need the whole set (stores, categories, stockable variants, product media) use `ApiService.getAll()`, which reads page 1 at the max page size (200) and fetches any remaining pages in parallel — so the client methods still return plain arrays.
-- `core/services/static-data.service.ts` = mock/static data, still the source for **customers, pricing, users, settings (except Taxes)**. `/expenses` (`features/management/expenses`, 2026-11-21) is real from the start. (Dashboard and reports moved to the real API on 2026-11-21 via `core/api/reports.api.ts`; their mock data is gone.) (Purchases and suppliers moved to the real API on 2026-11-07; their mock data is gone.)
+- `core/services/static-data.service.ts` = mock/static data, still the source for **pricing, users, settings (except Taxes and Loyalty)**. Customers moved to the real API on 2026-12-16 (`customers.api.ts`; the mock list was removed). `/expenses` (`features/management/expenses`, 2026-11-21) is real from the start. (Dashboard and reports moved to the real API on 2026-11-21 via `core/api/reports.api.ts`; their mock data is gone.) (Purchases and suppliers moved to the real API on 2026-11-07; their mock data is gone.)
 - Purchasing routes: `/purchases`, `/purchases/new`, `/purchases/:id`, `/purchases/:id/edit` (all lazy `loadComponent`). Shared styles for the two purchasing screens: `features/purchases/purchasing-shared.scss`.
 - See [[Implementation Status]] for the authoritative per-feature breakdown.
 

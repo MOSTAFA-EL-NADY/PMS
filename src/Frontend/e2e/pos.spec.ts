@@ -851,4 +851,77 @@ test.describe.serial('POS full cycle: catalog → stock → scan → checkout �
     await expect(onHand(code.black.sku, uptown)).toHaveText(String(blackAtUptown + 1));
     await expect(onHand(code.white.sku, mainStore)).toHaveText(whiteAtMain);
   });
+
+  // ---------------------------------------------------------------- customers and loyalty
+
+  test('a customer earns points on an online sale and on an offline one once it syncs', async () => {
+    const customer = 'Lina Haddad';
+    const api = await apiContext(session.token);
+    const ok = async (r: Promise<import('@playwright/test').APIResponse>) => {
+      const res = await r;
+      expect(res.ok(), await res.text()).toBeTruthy();
+      return (await res.json()).data;
+    };
+    // 1 point per 10.00 paid; plenty of Cold Brew at Main Street.
+    await ok(api.put('loyalty/settings', { data: { isEnabled: true, amountPerPoint: 10, silverThreshold: 500, goldThreshold: 2000, platinumThreshold: 5000 } }));
+    const { id: customerId } = await ok(api.post('customers', { data: { name: customer, phone: '+20 100 555 0199' } }));
+    const stores = (await ok(api.get('store'))).items as { id: string; name: string }[];
+    const storeId = stores.find(s => s.name === mainStore)!.id;
+    const brew = await ok(api.get('pos/items/scan', { params: { storeId, code: code.coldBrew.sku } }));
+    await ok(api.post('inventory/adjust', { data: { variantId: brew.variantId, storeId, quantityChange: 20, reason: 'e2e loyalty' } }));
+
+    await page.getByRole('link', { name: en('nav.pos') }).click();
+    await expect(page.locator('.net-badge')).toHaveCount(0);
+
+    // Online: find the customer by phone digits, ring up 3 × Cold Brew = 14.85 → 1 point.
+    await page.locator('.customer-add').click();
+    const picker = page.getByRole('dialog', { name: en('pos.customer.pickTitle') });
+    await picker.getByRole('searchbox').fill('5550199');
+    await picker.locator('.result', { hasText: customer }).click();
+    await expect(picker).toHaveCount(0);
+    await expect(page.getByTestId('sale-customer')).toContainText(customer);
+    for (let i = 0; i < 3; i++) await scan(page, code.coldBrew.sku);
+    await expect(page.locator('.cart-totals .grand')).toContainText('14.85');
+    await page.keyboard.press('F4');
+    await payment(page).getByRole('button', { name: en('pos.exact') }).click();
+    await payment(page).getByRole('button', { name: en('pos.completeSale') }).click();
+    await expect(success(page).locator('.success-points')).toContainText('1');
+    await expectTexts(receipt(page), ['Customer', customer, 'Points earned', 'Points balance']);
+    await page.getByRole('button', { name: en('pos.newTransaction') }).click();
+    await expect(page.locator('.customer-add')).toBeVisible();   // the next sale starts without a customer
+
+    // Offline: the picker finds her on this till's recent customers; adding new ones waits for a connection.
+    await page.context().setOffline(true);
+    await expect(page.locator('.net-badge')).toBeVisible();
+    await page.locator('.customer-add').click();
+    await expect(picker.getByText(en('pos.customer.offlineHint'))).toBeVisible();
+    await expect(picker.getByRole('button', { name: en('pos.customer.addNew') })).toBeDisabled();
+    await picker.getByRole('searchbox').fill('lina');
+    await picker.locator('.result', { hasText: customer }).click();
+    // 5 × Cold Brew = 24.75 → 2 points, worked out by the server at sync.
+    for (let i = 0; i < 5; i++) await scan(page, code.coldBrew.sku);
+    await expect(page.locator('.cart-totals .grand')).toContainText('24.75');
+    await page.keyboard.press('F4');
+    await payment(page).getByRole('button', { name: en('pos.exact') }).click();
+    await payment(page).getByRole('button', { name: en('pos.completeSale') }).click();
+    await expect(success(page).locator('.success-title')).toHaveText(en('pos.offline.savedTitle'));
+    await expectTexts(receipt(page), ['Customer', customer]);
+    await expect(receipt(page)).not.toContainText('Points earned');
+    await page.getByRole('button', { name: en('pos.newTransaction') }).click();
+
+    await page.context().setOffline(false);
+    await expect(notice(page)).toHaveText(en('pos.offline.synced', { count: 1 }), { timeout: 30_000 });
+
+    // 1 + 2 = 3 points, one ledger line per sale.
+    await page.getByRole('link', { name: en('nav.customers') }).click();
+    await page.getByRole('link', { name: new RegExp(customer) }).click();
+    await expect(page).toHaveURL(new RegExp(`/customers/${customerId}$`));
+    await expect(page.getByTestId('points-balance')).toHaveText('3');
+    const ledger = page.locator('.card', { hasText: en('customers.detail.ledger') }).locator('tbody tr');
+    await expect(ledger).toHaveCount(2);
+    await expect(ledger.first()).toContainText('+2');
+    const purchases = page.locator('.card', { hasText: en('customers.detail.purchases') }).locator('tbody tr');
+    await expect(purchases).toHaveCount(2);
+    await api.dispose();
+  });
 });

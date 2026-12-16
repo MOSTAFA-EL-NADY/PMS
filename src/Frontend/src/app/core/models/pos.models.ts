@@ -85,6 +85,13 @@ export interface SalesOrder {
   returnableUntil?: string | null;
   /** Money refunded so far, across every return of the sale. */
   refundedTotal: number;
+  customerId?: string | null;
+  /** Customer name (user data, any language). */
+  customer?: string | null;
+  /** Points the sale earned (0 when none). */
+  pointsEarned: number;
+  /** The customer's balance now; null without a customer. */
+  customerPointsBalance?: number | null;
   lines: SalesOrderLine[];
   payments: Payment[];
 }
@@ -101,10 +108,13 @@ export interface SalesOrderSummary {
   totalAmount: number;
   paymentMethods: PaymentMethodCode[];
   voidableUntil?: string | null;
+  customerId?: string | null;
+  customer?: string | null;
 }
 
 export interface SalesOrderFilter {
   storeId?: string;
+  customerId?: string;
   status?: OrderStatusCode;
   /** UTC ISO instants. */
   from?: string;
@@ -136,6 +146,8 @@ export interface OfflineSaleRequest {
   id: string;
   storeId: string;
   cashierUserId?: string;
+  /** A customer the server doesn't know is dropped from the sale (see `customerWarning`). */
+  customerId?: string;
   /** Device clock, UTC ISO. */
   transactionDateTime: string;
   lines: OfflineSaleLineRequest[];
@@ -152,5 +164,7 @@ export interface OfflineSaleResult {
   number?: string | null;
   /** SKUs this sale took below zero — stock to count and correct. */
   stockShortfalls: string[];
+  /** `CUSTOMER.NOT_FOUND` when the sale was kept without its customer. */
+  customerWarning?: string | null;
   error?: ApiError | null;
 }
