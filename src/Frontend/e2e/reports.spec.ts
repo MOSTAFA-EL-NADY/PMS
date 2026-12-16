@@ -1,5 +1,5 @@
 import { Browser, Locator, Page, expect, test } from '@playwright/test';
-import { Workbook, Worksheet } from 'exceljs';
+import { readFile } from 'node:fs/promises';
 import { apiContext, registerTenant, signInWithStorage } from './support/api';
 import { Lang, tr } from './support/i18n';
 import {
@@ -7,6 +7,7 @@ import {
   previous, seedReportData,
 } from './support/report-data';
 import { findUntranslated, watchConsole } from './support/scanner';
+import { XlsxSheet, readXlsx } from './support/read-xlsx';
 
 /**
  * Reports and dashboard under a heavy, known data set (see support/report-data.ts): ~1,200 sales
@@ -95,28 +96,25 @@ async function exportExcel(p: Page, lang: Lang = 'en') {
     p.off('pageerror', onPageError);
     p.off('requestfailed', onRequestFailed);
   });
-  const workbook = new Workbook();
-  await workbook.xlsx.readFile((await file.path())!);
+  const workbook = readXlsx(new Uint8Array(await readFile((await file.path())!)));
   return { workbook, fileName: file.suggestedFilename() };
 }
 
 /** The data rows of a sheet: everything under its frozen header row, whose first cell must be `firstHeader`. */
-function dataRows(sheet: Worksheet, firstHeader: string): unknown[][] {
-  const header = (sheet.views[0] as { ySplit?: number }).ySplit ?? 0;
+function dataRows(sheet: XlsxSheet, firstHeader: string): unknown[][] {
+  const header = sheet.frozenRows;
   expect(header, `frozen header row in sheet ${sheet.name}`).toBeGreaterThan(0);
-  expect(sheet.getRow(header).getCell(1).value).toBe(firstHeader);
+  expect(sheet.cell(header, 1).value).toBe(firstHeader);
   const rows: unknown[][] = [];
   for (let n = header + 1; n <= sheet.rowCount; n++) {
-    const row = sheet.getRow(n);
-    rows.push(Array.from({ length: sheet.columnCount }, (_, i) => row.getCell(i + 1).value));
+    rows.push(Array.from({ length: sheet.columnCount }, (_, i) => sheet.cell(n, i + 1).value));
   }
   return rows;
 }
 
-const metaValue = (sheet: Worksheet, label: string) => {
-  let value: unknown;
-  sheet.eachRow(row => { if (row.getCell(1).value === label) value = row.getCell(2).value; });
-  return value;
+const metaValue = (sheet: XlsxSheet, label: string) => {
+  for (let n = 1; n <= sheet.rowCount; n++) if (sheet.cell(n, 1).value === label) return sheet.cell(n, 2).value;
+  return undefined;
 };
 
 test.describe.serial('@heavy reports and dashboard under a heavy data set', () => {
@@ -551,9 +549,8 @@ test.describe.serial('@heavy reports and dashboard under a heavy data set', () =
       expect(rows[i][5] as number).toBeCloseTo(e.profitCents / 100, 2);
       expect(rows[i][6] as number).toBeCloseTo(e.marginPercent! / 100, 3);
     }
-    const headerRow = (sheet.views[0] as { ySplit: number }).ySplit;
-    expect(sheet.getRow(headerRow + 1).getCell(4).numFmt).toContain('USD');
-    expect(sheet.views[0]).toMatchObject({ state: 'frozen', rightToLeft: false });
+    expect(sheet.cell(sheet.frozenRows + 1, 4).numFmt).toContain('USD');
+    expect(sheet).toMatchObject({ state: 'frozen', rightToLeft: false });
   });
 
   test('export › Excel: sales this month — summary, every day, every category, payments, stores', async () => {
@@ -758,7 +755,7 @@ test.describe.serial('@heavy reports and dashboard under a heavy data set', () =
     const { workbook } = await exportExcel(arPage, 'ar');
     const sheet = workbook.worksheets[0];
     expect(sheet.name).toBe(ar('reports.export.sheets.products'));
-    expect(sheet.views[0]).toMatchObject({ rightToLeft: true });
+    expect(sheet.rightToLeft).toBe(true);
     expect(dataRows(sheet, ar('inventory.columns.product')).length).toBe(oracle.products(range, 'netSales').length);
     expect(problems).toEqual([]);
     await context.close();

@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { Workbook } from 'exceljs';
-import { buildWorkbook, excelValue, excelWorkbookCtor } from '../src/app/features/reports/export/excel-export';
+import writeXlsxFile from 'write-excel-file/universal-single-thread';
+import { meta } from 'write-excel-file/features';
+import { MetaFeature, XlsxWriter, buildSheets, excelValue, workbookProperties, writeWorkbook } from '../src/app/features/reports/export/excel-export';
 import { buildPrintHtml, PrintFormatter } from '../src/app/features/reports/export/pdf-export';
 import {
   ExportContext, buildProductsExport, buildProfitExport, buildSalesExport, buildStockExport, buildSuppliersExport, sheetName,
 } from '../src/app/features/reports/export/report-export.builder';
 import { PeriodTotals, SalesSummary } from '../src/app/core/models/report.models';
+import { readXlsx } from './support/read-xlsx';
 
 /**
  * Unit tests for the report export builders and writers — plain TypeScript, run by the Playwright
@@ -13,6 +15,7 @@ import { PeriodTotals, SalesSummary } from '../src/app/core/models/report.models
  * translation each label uses.
  */
 
+const writeXlsx = writeXlsxFile as unknown as XlsxWriter;
 const t = (key: string, params?: Record<string, unknown>) => (params ? `${key}${JSON.stringify(params)}` : key);
 const ctx = (dir: 'ltr' | 'rtl' = 'ltr'): ExportContext => ({
   t, lang: dir === 'rtl' ? 'ar' : 'en', dir, currency: 'EGP', organization: 'متجر <النخبة>', store: 'Store A', createdAt: 'now',
@@ -154,23 +157,43 @@ test.describe('report export builders', () => {
 
   test('workbook: a sheet per section, frozen header, RTL for Arabic, currency formats, empty sections say so', async () => {
     const doc = buildSalesExport(ctx('rtl'), period, { summary, trend: [], categories: [], stores: [] });
-    const workbook = buildWorkbook(doc, Workbook);
+    expect(buildSheets(doc)).toHaveLength(5);
+
+    // Read back from a real .xlsx file, as Excel would see it.
+    const workbook = readXlsx(new Uint8Array(await writeWorkbook(doc, writeXlsx, meta as MetaFeature)));
     expect(workbook.worksheets).toHaveLength(5);
     const sheet = workbook.worksheets[0];
-    expect(sheet.views[0]).toMatchObject({ state: 'frozen', rightToLeft: true });
-    const headerRow = (sheet.views[0] as { ySplit: number }).ySplit;
-    expect(sheet.getRow(headerRow).getCell(1).value).toBe('reports.export.columns.figure');
-    const netSales = sheet.getRow(headerRow + 1).getCell(2);
+    expect(sheet).toMatchObject({ state: 'frozen', rightToLeft: true });
+    const headerRow = sheet.frozenRows;
+    expect(sheet.cell(headerRow, 1).value).toBe('reports.export.columns.figure');
+    expect(sheet.autoFilter).toMatch(new RegExp(`^A${headerRow}:`));
+    const netSales = sheet.cell(headerRow + 1, 2);
     expect(netSales.value).toBe(490);
     expect(netSales.numFmt).toBe('#,##0.00 "EGP"');
-    expect(sheet.getRow(headerRow + 13).getCell(2).numFmt).toBe('0.0%');
+    expect(sheet.cell(headerRow + 13, 2).numFmt).toBe('0.0%');
     const empty = workbook.worksheets[1];
-    expect(empty.getRow((empty.views[0] as { ySplit: number }).ySplit + 1).getCell(1).value).toBe('reports.export.noData');
+    expect(empty.cell(empty.frozenRows + 1, 1).value).toBe('reports.export.noData');
+    expect(empty.autoFilter).toBeUndefined();
+    expect(workbook.worksheets.map(w => w.name)).toEqual(buildSheets(doc).map(s => s.sheet));
+    expect(workbook.properties).toMatchObject({ title: doc.title, creator: 'PMS', language: 'ar' });
+  });
 
-    // Round-trips through a real .xlsx file.
-    const reread = new Workbook();
-    await reread.xlsx.load(await workbook.xlsx.writeBuffer());
-    expect(reread.worksheets.map(w => w.name)).toEqual(workbook.worksheets.map(w => w.name));
+  test('workbook: dates keep their day, left-to-right for English', async () => {
+    const doc = buildSalesExport(ctx(), period, {
+      summary, categories: [], stores: [], trend: [{ date: '2026-11-21', saleCount: 2, netSales: 50 }],
+    });
+    const workbook = readXlsx(new Uint8Array(await writeWorkbook(doc, writeXlsx, meta as MetaFeature)));
+    const trend = workbook.worksheets[1];
+    expect(trend.rightToLeft).toBe(false);
+    const day = trend.cell(trend.frozenRows + 1, 1);
+    expect(day.value).toEqual(new Date(Date.UTC(2026, 10, 21)));
+    expect(day.numFmt).toBe('yyyy-mm-dd');
+  });
+
+  test('workbook properties name the report, the app and the language', () => {
+    const doc = buildSalesExport(ctx(), period, { summary, trend: [], categories: [], stores: [] });
+    const created = new Date(Date.UTC(2026, 10, 21));
+    expect(workbookProperties(doc, created)).toEqual({ title: doc.title, creator: 'PMS', language: 'en', created });
   });
 
   test('print view: language and direction, numbers formatted, user data escaped', () => {
@@ -184,13 +207,5 @@ test.describe('report export builders', () => {
     expect(html).toContain('متجر &lt;النخبة&gt;');
     expect(html).toContain('<td class="num">$12.50</td>');
     expect(html).toContain('<td class="num">60%</td>');
-  });
-});
-
-test.describe('loading ExcelJS', () => {
-  test('finds Workbook as a named export or under default, and says so when it is missing', () => {
-    expect(excelWorkbookCtor({ Workbook })).toBe(Workbook);
-    expect(excelWorkbookCtor({ default: { Workbook } })).toBe(Workbook);
-    expect(() => excelWorkbookCtor({})).toThrow('ExcelJS loaded without a Workbook export');
   });
 });
