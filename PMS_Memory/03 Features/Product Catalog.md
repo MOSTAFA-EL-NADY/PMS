@@ -44,7 +44,7 @@ See [[Database Schema]] §2 for full detail. Key point: `Products.BaseCost`/`Bas
 - Images can only be added to a **saved** product — the create modal has no upload step (needs a product id first).
 - Uploaded files are served as **unauthenticated static files** — random GUID names, but anyone with the URL can fetch one. Fine for catalog photos; revisit before storing anything sensitive.
 - Seasonal/trend tagging — not started.
-- Barcode/QR SKU generator — described in architecture (`BarcodeGeneratorService`) but not confirmed wired to the catalog UI.
+- Barcode/QR SKU generator — **not built** (checked 2026-12-16): no `BarcodeGeneratorService` in the backend and no generator or barcode-rendering library in the frontend; the variant Barcode field is entered by hand. POS scanning of existing EAN-13/QR codes works.
 
 ## Attribute display order is by Label — everywhere
 
