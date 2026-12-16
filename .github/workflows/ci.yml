@@ -160,7 +160,9 @@ jobs:
     needs: [backend, frontend]
     services:
       postgres:
-        image: postgres:17-alpine
+        # The official postgres image from its AWS mirror, not Docker Hub: the runner pulls service
+        # images before any step can clear the stale Docker Hub login some runner images carry.
+        image: public.ecr.aws/docker/library/postgres:17-alpine
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
