@@ -34,8 +34,41 @@ jobs:
         run: dotnet build --no-restore --configuration Release
 
       # Integration tests start a throwaway PostgreSQL via Testcontainers (Docker is on the runner).
+      # Includes the architecture tests (tests/PMS.ArchitectureTests) and collects coverage.
       - name: Test
-        run: dotnet test --no-build --configuration Release --verbosity normal
+        run: >-
+          dotnet test --no-build --configuration Release --verbosity normal
+          --collect:"XPlat Code Coverage" --results-directory ./TestResults
+
+      - name: Coverage report
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool --version 5.6.3
+          reportgenerator \
+            -reports:"TestResults/**/coverage.cobertura.xml" \
+            -targetdir:coverage-report \
+            -reporttypes:"JsonSummary;MarkdownSummaryGithub;Html" \
+            -assemblyfilters:"+PMS.*;-*Tests" \
+            -classfilters:"-PMS.Infrastructure.Persistence.Migrations.*"
+          cat coverage-report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      # Fails when line coverage drops below COVERAGE_MIN. First measured 90.2% (2026-12-15); raise it as tests are added.
+      - name: Coverage gate
+        env:
+          COVERAGE_MIN: '88'
+        run: bash scripts/ci/check-coverage.sh coverage-report/Summary.json
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage-report
+          retention-days: 7
+
+      # Report-only for now: shows style drift without failing the build.
+      - name: Format check (report-only)
+        continue-on-error: true
+        run: dotnet format PMS.sln --no-restore --verify-no-changes --verbosity minimal
 
   frontend:
     name: Frontend i18n check + build
@@ -61,6 +94,60 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+      # Report-only for now: runtime dependencies with High/Critical advisories.
+      - name: npm audit (report-only)
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
+
+  security:
+    name: Security (secrets, SAST, NuGet advisories)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read   # gitleaks lists the PR's commits
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Free for personal accounts (a license key is only needed for organizations).
+      - name: Secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Semgrep (Community Edition)
+        if: ${{ !cancelled() }}
+        run: pipx install semgrep==1.189.0
+
+      # PMS rules marked ERROR block the PR (tenant filter bypass, raw SQL).
+      - name: Semgrep - PMS rules (blocking)
+        if: ${{ !cancelled() }}
+        run: semgrep scan --metrics=off --disable-version-check --config .semgrep/pms-rules.yml --severity ERROR --error src/Backend
+
+      - name: Semgrep - warnings and community rules (report-only)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: >-
+          semgrep scan --metrics=off --disable-version-check
+          --config .semgrep/pms-rules.yml --config p/csharp --config p/typescript
+          --exclude src/Backend/PMS.Infrastructure/Persistence/Migrations
+          src/Backend src/Frontend/src
+
+      - uses: actions/setup-dotnet@v4
+        if: ${{ !cancelled() }}
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore
+        if: ${{ !cancelled() }}
+        run: dotnet restore
+
+      # Fails on High/Critical advisories in direct or transitive NuGet packages.
+      - name: NuGet vulnerable packages
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci/check-nuget-vulns.sh PMS.sln
 
   e2e:
     name: E2E (Playwright, en + ar)

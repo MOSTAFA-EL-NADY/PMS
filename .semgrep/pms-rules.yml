@@ -1,0 +1,56 @@
+# PMS-specific Semgrep rules (Semgrep Community Edition, runs offline in CI).
+# ERROR rules block the PR; WARNING rules only report.
+rules:
+  - id: pms-ignore-query-filters
+    languages: [csharp]
+    severity: ERROR
+    message: >-
+      IgnoreQueryFilters() turns off the TenantID filter, so this query can read other
+      tenants' rows. Only the login and tenant-registration handlers may use it. If this use
+      is really needed, add the file to this rule's exclude list in the same PR so it gets reviewed.
+    pattern: $Q.IgnoreQueryFilters(...)
+    paths:
+      exclude:
+        - "**/Features/Identity/Login/LoginCommandHandler.cs"
+        - "**/Features/Identity/RegisterTenant/RegisterTenantCommandHandler.cs"
+
+  - id: pms-raw-sql-not-constant
+    languages: [csharp]
+    severity: ERROR
+    message: >-
+      Raw SQL built from a non-constant string can be injected. Use FromSql / ExecuteSql /
+      SqlQuery with an interpolated string (EF Core parameterizes it), or pass parameters.
+    patterns:
+      - pattern-either:
+          - pattern: $X.FromSqlRaw($SQL, ...)
+          - pattern: $X.ExecuteSqlRaw($SQL, ...)
+          - pattern: $X.ExecuteSqlRawAsync($SQL, ...)
+          - pattern: $X.SqlQueryRaw<$T>($SQL, ...)
+      - pattern-not: $X.$M("...", ...)
+      - pattern-not: $X.$M<$T>("...", ...)
+    paths:
+      exclude:
+        - "**/Migrations/**"
+
+  - id: pms-allow-anonymous
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      [AllowAnonymous] opens this endpoint without a token. Check that it is meant to be public
+      (only login, register and refresh are today).
+    pattern-regex: \[\s*AllowAnonymous\s*\]
+
+  - id: pms-log-secret
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      This log call seems to include a password, secret or token. Logs are not a safe place
+      for credentials; log an id or a masked value instead.
+    patterns:
+      - pattern: $LOGGER.$LOG(..., $ARG, ...)
+      - metavariable-regex:
+          metavariable: $LOG
+          regex: ^Log(Trace|Debug|Information|Warning|Error|Critical)$
+      - metavariable-regex:
+          metavariable: $ARG
+          regex: (?i)^[a-z_.]*(password|passwd|secret|token)[a-z_.]*$
