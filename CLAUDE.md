@@ -66,7 +66,7 @@ dotnet run --project src/Backend/PMS.Api  # Start API (Kestrel)
 ```
 PMS.Domain          → Entities, ValueObjects (Money), Enums (OrderStatus), ITenantScoped interface
 PMS.Application     → CQRS with MediatR, one folder per use case: Features/<Feature>/<UseCase>/ (+ Features/<Feature>/Common/)
-PMS.Infrastructure  → ApplicationDbContext (EF Core/Npgsql), Generic Repositories, BarcodeGeneratorService, PaymentGatewayAdapter
+PMS.Infrastructure  → ApplicationDbContext (EF Core/Npgsql), Generic Repositories, LocalFileStorageService (BarcodeGeneratorService and PaymentGatewayAdapter are planned, not built)
 PMS.SharedKernel    → Shared DTOs (ProductVariantDTO, SaleTransactionDTO) — no business logic
 PMS.Api             → Controllers (Pos, Inventory, Product, Report, User), Program.cs
 ```
@@ -174,7 +174,7 @@ PMS is bilingual. **No feature is done until it is fully localized.** Full refer
 
 All free; nothing here needs an API key. GitHub Free can't make checks required on a private repo, so a red check doesn't block the merge button — treat any red job as "don't merge".
 
-**CI (`.github/workflows/ci.yml`), on every push/PR to `master` and `develop`:**
+**CI (`.github/workflows/ci.yml`), on every push/PR to `master`:**
 - `backend` — build, all tests (unit, integration, `tests/PMS.ArchitectureTests`), coverage report (ReportGenerator, artifact `coverage-report`) and a line-coverage gate (`COVERAGE_MIN`, `scripts/ci/check-coverage.sh`); `dotnet format --verify-no-changes` is report-only.
 - `frontend` — i18n check, production build; `npm audit --omit=dev --audit-level=high` is report-only.
 - `security` — gitleaks secret scan (blocking); Semgrep CE with `.semgrep/pms-rules.yml` (ERROR rules block: `IgnoreQueryFilters` outside the two Identity handlers, non-constant raw SQL; WARNING rules and the `p/csharp` + `p/typescript` community packs only report); `scripts/ci/check-nuget-vulns.sh` fails on High/Critical NuGet advisories, direct or transitive.

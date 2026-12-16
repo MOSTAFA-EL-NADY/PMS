@@ -69,7 +69,7 @@ Key entities (all inherit `AuditableEntity` + implement `ITenantScoped`, all use
 - `Persistence/Migrations/` — `InitialCatalog`, `AddIdentity`, `AddInventory` (chronological; POS/Sales/CRM/Purchasing migrations don't exist yet)
 - `Repositories/GenericRepository.cs`, `Repositories/UnitOfWork.cs`
 - `Services/PasswordHasher.cs`, `Services/JwtTokenGenerator.cs`, `Services/DevTenantContext.cs` (dev-only tenant context, presumably bypassing JWT resolution for local dev)
-- `BarcodeGeneratorService`, `PaymentGatewayAdapter` — described in docs as planned; verify presence before relying on them
+- `BarcodeGeneratorService`, `PaymentGatewayAdapter` — **not built** (checked 2026-12-16: no class, interface or registration anywhere; only a line in `PMS.Infrastructure/Services/_placeholder.txt`)
 
 ### PMS.SharedKernel — DTOs, no business logic
 - `Common/ApiResponse.cs` — the unified API response wrapper used by all controllers. Failures carry `errors: ApiError[]`, never user-facing text (see **Error contract** below)

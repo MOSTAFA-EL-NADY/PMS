@@ -100,7 +100,7 @@ ROWS = [
  ("Product Catalog", "Products list shows one row per variant", D, D, "Yes", "P1", "", "Replaced an aggregated view that misreported price and attributes."),
  ("Product Catalog", "Multi-store initial stock on product create", N, N, "", "P2", "", "Known gap."),
  ("Product Catalog", "Attach images during create (before first save)", N, N, "", "P3", "", "Needs a product id first; today images attach after save."),
- ("Product Catalog", "Barcode / QR generator", N, N, "", "P2", "", "BarcodeGeneratorService described in docs, not wired."),
+ ("Product Catalog", "Barcode / QR generator", N, N, "", "P2", "", "Not built (checked 2026-12-16): no BarcodeGeneratorService in code, no generator in the UI; barcodes are typed in by hand."),
  ("Product Catalog", "Seasonal / trend tagging", N, N, "", "P3", "", ""),
 
  ("Inventory", "Stock list, KPIs and filters", D, D, "Yes", "P0", "", "Status filter (in-stock/low/out) now applied server-side; it was accepted but ignored before."),
@@ -168,7 +168,7 @@ ROWS = [
  ("Expenses", "One-off expenses (record, edit, delete, filter)", D, D, "Yes", "P2", "", "Built 2026-11-21: date, amount, text category (any language, suggestions), store or business-wide, note; period / store / search filters with totals."),
  ("Expenses", "Recurring expenses (weekly / monthly / quarterly / yearly)", D, D, "Yes", "P2", "", "Built 2026-11-21: each due date becomes an expense once, created when expenses or profit are read (no background job); pause skips; edits apply forward; delete keeps history."),
  ("Expenses", "Input VAT on expenses, expense categories table, attachments", N, N, "", "P3", "", "Left out to keep the module simple."),
- ("Reports & Analytics", "Export reports (PDF / Excel)", "N/A", D, "Yes", "P3", "", "Built 2026-11-21 in the browser, in the user's language: Excel via ExcelJS (lazy chunk, RTL sheets for Arabic, real number/date cells) and PDF via the browser print dialog. Every row of the visible tab with its filters."),
+ ("Reports & Analytics", "Export reports (PDF / Excel)", "N/A", D, "Yes", "P3", "", "Built 2026-11-21 in the browser, in the user's language: Excel via write-excel-file (replaced ExcelJS 2026-12-16; lazy chunk, RTL sheets for Arabic, real number/date cells) and PDF via the browser print dialog. Every row of the visible tab with its filters."),
 
  ("Multi-Store & RBAC", "Store management (list / create / edit / deactivate)", D, D, "Yes", "P1", "", "No hard delete by design - deactivate instead."),
  ("Multi-Store & RBAC", "Roles seeded at registration", P, M, "Yes", "P1", "", "Roles exist; no CRUD."),
@@ -191,12 +191,14 @@ ROWS = [
  ("Offline Sync", "Offline receipt (provisional number until sync)", NA, D, "Yes", "P2", "", "Success screen + printed receipt show 'Offline ref' (last 8 hex of the device id) and *** OFFLINE SALE ***; the queue dialog shows the real #n once synced."),
 
  ("Platform & Ops", "NgRx state (cart / session / store context)", NA, P, NA, "P2", "", "@ngrx/signals: POS cart + store context done (CartStore). Session is still AuthService."),
- ("Platform & Ops", "Backend test suite (160: 58 unit + 102 integration, real PostgreSQL)", D, NA, NA, "P1", "", "Runs on PostgreSQL (Testcontainers or PMS_TEST_POSTGRES), fresh DB per test class. Includes domain-rule unit tests (sales, stock, returns, purchase orders), purchasing (suppliers, PO life cycle, receiving, concurrent receipts, supplier payments), returns (refunds, restock, partial, concurrency), offline sync, receipt numbering, DB-integrity tests (tenant filters, fail-closed interceptor, cross-tenant FK), a concurrent-checkout race, multilingual round-trips, POS lookup, checkout, sales history, void, request-validation/paging rules and the inventory status filter."),
- ("Platform & Ops", "Playwright e2e (47 tests, EN+AR audit, full POS cycle + offline + returns + purchasing + supplier payments)", NA, D, "Yes", "P1", "", "Every route/dialog in both languages + Arabic-data walkthrough; pos.spec.ts runs the whole POS cycle in English (catalog setup, EAN-13/QR/SKU scans, scanner bursts, all tenders incl. 3-way split, receipt/print, stock race with another till, store switch, history + void, mobile drawer, a return at another store)."),
+ ("Platform & Ops", "Backend test suite (210: 91 unit + 119 integration, real PostgreSQL) + architecture tests", D, NA, NA, "P1", "", "Runs on PostgreSQL (Testcontainers or PMS_TEST_POSTGRES), fresh DB per test class. Includes domain-rule unit tests (sales, stock, returns, purchase orders), purchasing (suppliers, PO life cycle, receiving, concurrent receipts, supplier payments), returns (refunds, restock, partial, concurrency), offline sync, receipt numbering, DB-integrity tests (tenant filters, fail-closed interceptor, cross-tenant FK), a concurrent-checkout race, multilingual round-trips, POS lookup, checkout, sales history, void, request-validation/paging rules, the inventory status filter, reports, expenses and supplier reports. tests/PMS.ArchitectureTests (NetArchTest) guards layer dependencies and vertical-slice naming."),
+ ("Platform & Ops", "Playwright e2e (88 tests, EN+AR audit, full POS cycle + offline + returns + purchasing + supplier payments + reports)", NA, D, "Yes", "P1", "", "Every route/dialog in both languages + Arabic-data walkthrough; pos.spec.ts runs the whole POS cycle in English (catalog setup, EAN-13/QR/SKU scans, scanner bursts, all tenders incl. 3-way split, receipt/print, stock race with another till, store switch, history + void, mobile drawer, a return at another store); @heavy reports.spec.ts checks ~1,200 seeded sales against an independent oracle, plus report-export unit tests."),
  ("Platform & Ops", "Frontend unit tests (Karma)", NA, N, NA, "P2", "", "None written yet."),
- ("Platform & Ops", "CI workflow (build, tests, i18n, e2e)", D, D, NA, "P1", "", ".github/workflows/ci.yml: backend build + tests (Testcontainers Postgres), frontend i18n:check + build, Playwright e2e on a Postgres service. Not yet run on GitHub."),
+ ("Platform & Ops", "CI workflow (build, tests, i18n, e2e)", D, D, NA, "P1", "", ".github/workflows/ci.yml: backend build + tests (Testcontainers Postgres), frontend i18n:check + build, Playwright e2e on a Postgres service, on every push/PR to master. All jobs green on GitHub since PR #8 (2026-12-15)."),
+ ("Platform & Ops", "Quality gates (security scan, analyzers, coverage, Dependabot)", D, D, NA, "P1", "", "PR #9 (2026-12-15): gitleaks + Semgrep CE (PMS rules) + NuGet advisory check in a security job, analyzers + .editorconfig, line-coverage gate (COVERAGE_MIN 88, measured 90.2%), npm audit + format check (report-only), weekly grouped Dependabot PRs, /pms-review with three Claude Code subagents."),
  ("Platform & Ops", "CD (deployment pipeline)", N, N, NA, "P2", "", "No deploy target defined yet."),
  ("Platform & Ops", "Secrets management", N, NA, NA, "P0", "", "DB password is plaintext in appsettings.Development.json."),
+ ("Platform & Ops", "Backend module READMEs (endpoints, tables, rules)", N, NA, NA, "P3", "", "Required by the CLAUDE.md module documentation convention; none written yet. The vault feature notes cover the same ground meanwhile."),
  ("Platform & Ops", "Blob / cloud file storage", N, NA, NA, "P2", "", "Local disk is a deliberate offline-first choice."),
 ]
 
@@ -222,9 +224,9 @@ RISKS = [
  ("Uploaded images are public", "Medium", "Accepted",
   "Product media is served as unauthenticated static files. Random GUID names make URLs unguessable, not protected.",
   "Fine for catalog photos. Move to signed URLs before storing anything sensitive."),
- ("No CD pipeline; CI not yet proven on GitHub", "Low", "Open",
-  "CI now runs backend tests on Postgres, i18n:check, the production build and Playwright e2e on every push/PR to master and develop. No deployment pipeline yet, and the workflow has not run on GitHub yet.",
-  "Watch the first GitHub run; add CD once a hosting target is chosen."),
+ ("No CD pipeline", "Low", "Open",
+  "CI runs backend tests on Postgres, a security scan, i18n:check, the production build and Playwright e2e on every push/PR to master, and has been green on GitHub since PR #8 (2026-12-15). There is no deployment pipeline yet.",
+  "Add CD once a hosting target is chosen."),
  ("InventoryAuditLog has no foreign keys", "Low", "Accepted",
   "Deliberately excluded from composite tenant FKs - it is append-only history meant to outlive what it references. Its VariantId/StoreId are therefore not DB-guarded.",
   "Revisit when an audit-log query is built."),
@@ -233,7 +235,7 @@ RISKS = [
   "Schedule alongside user management."),
  ("POS blocks six other modules", "Medium", "Cleared",
   "The POS stage is complete: checkout, split tender, printed receipts, sales history and void all run on the real API.",
-  "Next: Returns (after the void window), user management, offline app start (service worker) and real reports."),
+  "Returns, purchasing, reports and expenses have since been built on top of it. Still open: user management + RBAC, discounts, CRM and offline app start (service worker)."),
  ("Anyone signed in can void a sale", "Medium", "Open",
   "Void has no permission check (no RBAC yet), and it moves no money: refunds are handed back manually because there is no payment gateway.",
   "Gate void behind a permission when granular RBAC lands; reverse card payments through the gateway once integrated."),
@@ -264,6 +266,12 @@ RISKS = [
  ("Concurrent sales of the last units", "Low", "Accepted",
   "Two tills selling the same last units: the loser gets 409 (xmin), even if stock would still allow it after the winner commits.",
   "The POS retries once with the same order id (checkout is idempotent). Verified: 8 concurrent sales of 3 units -> 3 sold, no oversell."),
+ ("No frontend unit tests", "Low", "Open",
+  "There is not a single Karma spec under src/Frontend/src; front-end logic (cart, offline queue, export builders) is only covered through Playwright e2e and Node-only export tests.",
+  "Add unit specs for the NgRx CartStore and the offline queue first; they hold the most logic."),
+ ("Major dependency bumps can outrun the Angular version", "Low", "Open",
+  "Dependabot opens PRs for packages one major ahead of the app (e.g. @ngrx/signals 22 and @angular/animations 22 while the app is on Angular 20), which cannot be merged on their own.",
+  "Close or ignore lone Angular-family majors; upgrade Angular and its ecosystem together with ng update in a dedicated branch."),
 ]
 
 PHASES = [
@@ -278,8 +286,16 @@ PHASES = [
  ("Phase 7", "Schema hardening - composite tenant FKs enforced at DB level", "Delivered"),
  ("Phase 8", "POS backend - sales schema, item scan/search, checkout transaction, default tax rate", "Delivered"),
  ("Phase 9", "POS screen on the real API - NgRx cart, scan, taxed checkout, Settings > Taxes", "Delivered"),
- ("Next", "POS receipts (English print view) + void a sale", "Not started"),
+ ("Phase 10", "POS completion - split tender, English printed receipt, sales history, void", "Delivered"),
+ ("Phase 11", "Offline POS - IndexedDB queue, offline catalog, /pos/sync", "Delivered"),
+ ("Phase 12", "Returns & refunds against a sale", "Delivered"),
+ ("Phase 13", "Purchasing & suppliers - suppliers, POs, receiving, supplier payments", "Delivered"),
+ ("Phase 14", "Reports & dashboard - real KPIs, reports, export, expenses + profit & loss, supplier reports", "Delivered"),
+ ("Phase 15", "CI + free quality gates - security scan, analyzers, coverage gate, Dependabot", "Delivered"),
  ("Next", "User management & granular RBAC", "Not started"),
+ ("Next", "Pricing, discounts & promotions", "Not started"),
+ ("Next", "CRM & loyalty", "Not started"),
+ ("Next", "Offline app start (service worker)", "Not started"),
 ]
 
 wb = Workbook()

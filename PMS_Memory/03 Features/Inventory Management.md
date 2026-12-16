@@ -25,7 +25,7 @@ status: built
 ## Spec features not yet built
 - Low-stock **alerts** / automated reorder recommendations — the threshold is now editable and drives the `low` badge, but nothing notifies or auto-suggests a reorder
 - Bulk import/export (CSV/Excel)
-- Barcode/QR generation for SKUs (`BarcodeGeneratorService` is described in the architecture docs; verify it exists before relying on it)
+- Barcode/QR generation for SKUs — **not built** (checked 2026-12-16): `BarcodeGeneratorService` exists only in the architecture docs; barcodes are typed in by hand on the variant (unique per tenant)
 - Unit conversion (cases/packs → pieces)
 
 ## Business rules
