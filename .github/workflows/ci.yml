@@ -35,8 +35,13 @@ jobs:
 
       # Integration tests start a throwaway PostgreSQL via Testcontainers (Docker is on the runner).
       # Includes the architecture tests (tests/PMS.ArchitectureTests) and collects coverage.
+      # DOCKER_CONFIG points at an empty folder so image pulls are anonymous: some runner images
+      # carry a stale Docker Hub login in ~/.docker/config.json that makes every pull fail with 401.
       - name: Test
+        env:
+          DOCKER_CONFIG: ${{ runner.temp }}/docker-config
         run: >-
+          mkdir -p "$DOCKER_CONFIG" &&
           dotnet test --no-build --configuration Release --verbosity normal
           --collect:"XPlat Code Coverage" --results-directory ./TestResults
 
