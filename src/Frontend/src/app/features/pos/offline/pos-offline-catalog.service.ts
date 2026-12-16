@@ -5,6 +5,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { PAGE_SIZES } from '../../../core/config/app-constants';
 import { Store } from '../../../core/models/inventory.models';
 import { PosItem, TaxRate } from '../../../core/models/pos.models';
+import { PosPromotion } from '../../../core/models/pricing.models';
 import { OFFLINE_STORES, offlineDb } from '../../../core/offline/offline-db';
 import { OfflineSalesService } from '../../../core/offline/offline-sales.service';
 
@@ -15,6 +16,8 @@ export interface PosOfflineMeta {
   taxRate: TaxRate | null;
   /** Whether the tenant runs the points program (Settings → Loyalty). */
   loyaltyEnabled: boolean;
+  /** Promotions the till may apply (absent in snapshots saved before promotions existed). */
+  promotions?: PosPromotion[];
 }
 
 interface ItemsSnapshot { key: string; items: PosItem[]; savedAt: string }

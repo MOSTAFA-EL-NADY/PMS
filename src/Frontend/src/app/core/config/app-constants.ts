@@ -29,6 +29,9 @@ export const PAGE_SIZES = {
   customerOrders: 10,
   /** Matches the POS customer picker shows for a search. */
   customerPicker: 10,
+  promotions: 24,
+  /** Products the promotion form's picker shows for a search. */
+  promotionPicker: 20,
 } as const;
 
 /** Input `maxlength`s — mirror `PMS.Domain.Common.FieldLengths`. */
@@ -54,6 +57,9 @@ export const FIELD_LENGTHS = {
   customerName: 200,
   customerNotes: 1000,
   loyaltyNote: 200,
+  /** Mirror `FieldLengths.PromotionName` / `DiscountReason`. */
+  promotionName: 200,
+  discountReason: 200,
 } as const;
 
 /** Category suggestions on the expense form (labels `expenses.suggested.*`); users may type any other. */
@@ -72,6 +78,13 @@ export const LOYALTY_LIMITS = {
   maxAdjustmentPoints: 1_000_000,
   maxAmountPerPoint: 1_000_000,
   maxTierThreshold: 100_000_000,
+} as const;
+
+/** Promotion and discount limits — mirror `PromotionLimits` and `ManualDiscountRequestValidator.MaxPercent`. */
+export const PRICING_LIMITS = {
+  maxPercent: 100,
+  maxBuyGetQuantity: 100,
+  maxTargets: 500,
 } as const;
 
 /** Decimals a unit cost keeps — mirrors `DecimalPrecision.PriceScale`. */

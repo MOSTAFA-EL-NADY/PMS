@@ -133,13 +133,21 @@
             <tbody>
               @for (l of o.lines; track l.id) {
                 <tr>
-                  <td><div class="data strong">{{ l.productName }}</div><div class="td-muted" dir="ltr">{{ l.sku }}</div></td>
+                  <td>
+                    <div class="data strong">{{ l.productName }}</div><div class="td-muted" dir="ltr">{{ l.sku }}</div>
+                    @for (d of lineDiscounts(o, l.id); track $index) {
+                      <div class="line-discount">{{ d.source === 'promotion' ? d.name : t('sales.discount.line') }}@if (d.reason) { · <span class="data">{{ d.reason }}</span> } −{{ d.amount | money }}</div>
+                    }
+                  </td>
                   <td class="num">
                     {{ l.quantity | appNumber }}
                     @if (l.returnedQuantity > 0) { <div class="td-muted returned-qty">{{ t('sales.history.returnedQty', { count: (l.returnedQuantity | appNumber) }) }}</div> }
                   </td>
                   <td class="num">{{ l.unitPrice | money }}</td>
-                  <td class="num">{{ l.lineTotal - l.taxAmount | money }}</td>
+                  <td class="num">
+                    {{ l.lineTotal - l.taxAmount | money }}
+                    @if (l.discountAmount > 0) { <div class="td-muted line-discount">{{ t('sales.discount.lineSaved', { amount: (l.discountAmount | money) }) }}</div> }
+                  </td>
                 </tr>
               }
             </tbody>
@@ -147,6 +155,10 @@
 
           <div class="detail-totals">
             <div><span>{{ t('pos.subtotal') }}</span><span>{{ o.subTotal | money }}</span></div>
+            @for (d of orderDiscounts(o); track $index) {
+              <div class="discount-row"><span>{{ t('sales.discount.order') }}@if (d.reason) { · <span class="data">{{ d.reason }}</span> }</span><span>−{{ d.amount | money }}</span></div>
+            }
+            @if (o.discountTotal > 0) { <div class="discount-row" data-testid="sale-discount-total"><span>{{ t('sales.discount.total') }}</span><span>−{{ o.discountTotal | money }}</span></div> }
             @if (o.taxTotal > 0) { <div><span>{{ t('sales.history.tax') }}</span><span>{{ o.taxTotal | money }}</span></div> }
             <div class="grand"><span>{{ t('pos.total') }}</span><span>{{ o.totalAmount | money }}</span></div>
             @for (p of o.payments; track $index) {

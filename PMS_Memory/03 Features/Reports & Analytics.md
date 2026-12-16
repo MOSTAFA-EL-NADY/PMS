@@ -10,7 +10,7 @@ status: done
 ## Rules every report shares (`Features/Reporting/Common/SalesFacts`)
 - **A sale** = a `SalesOrder` in [from, to) whose status is not `Voided` (partly/fully returned sales still count — their returns come off separately).
 - **A return counts on its own date and in the store that took it back**, not on the sale's date.
-- **Money is tax-exclusive**: gross sales = Σ `SubTotal`; refunds come off as their tax-exclusive share, `qty × (LineTotal − TaxAmount) / Quantity` of the original line. Net sales = gross − refunds net. `RefundTotal` (tax included) is shown separately, as are payment-method amounts (tax included).
+- **Money is tax-exclusive and after discounts**: gross sales = Σ (`SubTotal` − `DiscountTotal`) (since 2026-12-16; the summary, P&L and export also show **Discounts** = Σ `DiscountTotal`); refunds come off as their tax-exclusive share, `qty × (LineTotal − TaxAmount) / Quantity` of the original line. Net sales = gross − refunds net. `RefundTotal` (tax included) is shown separately, as are payment-method amounts (tax included).
 - **Cost = cost at the time of sale**: `SalesOrderLines.UnitCost`, copied from `ProductVariants.CostPrice` by checkout and offline sync. Lines sold before the migration were back-filled with the then cost and carry `IsCostEstimated = true`; reports flag any period/item that includes one.
 - Gross profit = net sales − (cost sold − cost returned). Margin % = profit / net sales (null when net sales are 0).
 - Previous period = the same length immediately before `from`.

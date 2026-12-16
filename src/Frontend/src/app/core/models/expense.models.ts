@@ -72,6 +72,8 @@ export interface ExpenseCategoryTotal {
 }
 
 export interface ProfitTotals {
+  /** Discounts given on the period's sales (already off net sales). */
+  discounts: number;
   netSales: number;
   costOfGoods: number;
   grossProfit: number;

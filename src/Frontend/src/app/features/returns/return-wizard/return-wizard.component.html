@@ -107,6 +107,7 @@
                 <span>{{ t('returns.wizard.itemsSelected', { count: (itemCount() | appNumber) }) }}</span>
                 <span>{{ t('returns.wizard.estimatedRefund') }} <strong>{{ refundTotal() | money }}</strong></span>
               </div>
+              @if ((sale()?.discountTotal ?? 0) > 0) { <div class="td-muted discount-hint">{{ t('returns.wizard.discountedSale') }}</div> }
             }
           }
         }

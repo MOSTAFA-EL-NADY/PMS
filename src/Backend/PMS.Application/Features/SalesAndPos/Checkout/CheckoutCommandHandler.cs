@@ -3,11 +3,13 @@ using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Common.Loyalty;
+using PMS.Application.Common.Pricing;
 using PMS.Application.Features.SalesAndPos.Common;
 using PMS.Application.Interfaces;
 using PMS.Domain.Common;
 using PMS.Domain.Entities;
 using PMS.Domain.Enums;
+using PMS.Domain.Pricing;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 
@@ -17,8 +19,9 @@ namespace PMS.Application.Features.SalesAndPos.Checkout;
 /// Sells the cart in ONE explicit transaction: order + lines + payments, the store's next receipt
 /// number, stock decrement (xmin optimistic concurrency → 409 if two tills sell the last unit at
 /// once) and a `Sale` audit row per line. Prices and tax come from the server, never the client:
-/// each line is priced at the variant's selling price and taxed at the tenant's default rate
-/// (tax-exclusive). A sale for a customer gives them their loyalty points in the same transaction.
+/// each line is priced at the variant's selling price, discounted by the promotions running now and
+/// the cashier's manual discounts (<see cref="PricingEngine"/>), and taxed at the tenant's default rate
+/// on what's left (tax-exclusive). A sale for a customer gives them their loyalty points in the same transaction.
 /// Sales rung up offline go through SyncOfflineSales instead.
 /// </summary>
 public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrderDto>
@@ -29,6 +32,7 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
     private readonly IGenericRepository<InventoryAuditLog> _audit;
     private readonly IGenericRepository<TaxRate> _taxRates;
     private readonly IGenericRepository<Store> _stores;
+    private readonly IGenericRepository<Promotion> _promotions;
     private readonly IReceiptNumberAllocator _receiptNumbers;
     private readonly SaleLoyalty _loyalty;
     private readonly IUnitOfWork _uow;
@@ -36,11 +40,11 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
     public CheckoutCommandHandler(
         IGenericRepository<SalesOrder> orders, IGenericRepository<ProductVariant> variants,
         IGenericRepository<InventoryStock> stock, IGenericRepository<InventoryAuditLog> audit,
-        IGenericRepository<TaxRate> taxRates, IGenericRepository<Store> stores,
+        IGenericRepository<TaxRate> taxRates, IGenericRepository<Store> stores, IGenericRepository<Promotion> promotions,
         IReceiptNumberAllocator receiptNumbers, SaleLoyalty loyalty, IUnitOfWork uow)
     {
         _orders = orders; _variants = variants; _stock = stock; _audit = audit;
-        _taxRates = taxRates; _stores = stores; _receiptNumbers = receiptNumbers; _loyalty = loyalty; _uow = uow;
+        _taxRates = taxRates; _stores = stores; _promotions = promotions; _receiptNumbers = receiptNumbers; _loyalty = loyalty; _uow = uow;
     }
 
     public async Task<SalesOrderDto> Handle(CheckoutCommand command, CancellationToken ct)
@@ -55,18 +59,19 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
         if (r.CustomerId is { } customerId)
             await _loyalty.EnsureCanBuyAsync(customerId, ct);
 
-        // The cart may list a variant twice; sell it as one line.
+        // The cart may list a variant twice; sell it as one line — unless the two carry different
+        // manual discounts, which stay separate lines.
         var wanted = r.Lines
-            .GroupBy(l => l.VariantId)
-            .Select(g => (VariantId: g.Key, Quantity: g.Sum(l => l.Quantity)))
+            .GroupBy(l => (l.VariantId, Discount: DiscountKey(l.Discount)))
+            .Select(g => (g.Key.VariantId, Quantity: g.Sum(l => l.Quantity), g.First().Discount))
             .ToList();
-        var variantIds = wanted.Select(w => w.VariantId).ToList();
+        var variantIds = wanted.Select(w => w.VariantId).Distinct().ToList();
 
         var orderId = await _uow.ExecuteInTransactionAsync(async tx =>
         {
             var variants = await _variants.Query().Sellable()
                 .Where(v => variantIds.Contains(v.Id))
-                .Select(v => new { v.Id, v.Sku, v.SellingPrice, v.CostPrice, Name = v.Product!.Name })
+                .Select(v => new { v.Id, v.Sku, v.SellingPrice, v.CostPrice, Name = v.Product!.Name, v.ProductId, v.Product.CategoryId })
                 .ToDictionaryAsync(v => v.Id, tx);
             if (variants.Count != variantIds.Count)
                 throw new BusinessRuleException(ErrorCodes.Sale.ItemNotSellable,
@@ -94,21 +99,28 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
             var movement = new StockMovement(
                 InventoryTransactionType.Sale, AuditReferenceTypes.SalesOrder, order.Id, command.CashierUserId, now);
 
-            foreach (var (variantId, quantity) in wanted)
+            // Checked here as well as in Remove() so the cashier is told WHICH item is short.
+            foreach (var (variantId, quantity) in wanted.GroupBy(w => w.VariantId).Select(g => (g.Key, g.Sum(w => w.Quantity))))
+            {
+                var available = stocks.GetValueOrDefault(variantId)?.QuantityOnHand ?? 0;
+                if (available < quantity)
+                    throw new BusinessRuleException(ErrorCodes.Sale.InsufficientStock,
+                        $"Only {available} of '{variants[variantId].Sku}' in stock (requested {quantity}).",
+                        ("sku", variants[variantId].Sku), ("available", available), ("requested", quantity));
+            }
+
+            foreach (var (variantId, quantity, _) in wanted)
             {
                 var variant = variants[variantId];
-                var stock = stocks.GetValueOrDefault(variantId);
-                // Checked here as well as in Remove() so the cashier is told WHICH item is short.
-                var available = stock?.QuantityOnHand ?? 0;
-                if (stock is null || available < quantity)
-                    throw new BusinessRuleException(ErrorCodes.Sale.InsufficientStock,
-                        $"Only {available} of '{variant.Sku}' in stock (requested {quantity}).",
-                        ("sku", variant.Sku), ("available", available), ("requested", quantity));
-
                 order.AddLine(variantId, variant.Name, variant.Sku, quantity, variant.SellingPrice,
                     taxRate?.Id, taxRate?.RatePercent ?? 0, variant.CostPrice);
-                await _audit.AddAsync(stock.Remove(quantity, movement), tx);
+                await _audit.AddAsync(stocks[variantId].Remove(quantity, movement), tx);
             }
+
+            var promotions = await _promotions.RunningAtAsync(now, tx);
+            var pricingLines = wanted.Select(w => new PricingLine(variants[w.VariantId].ProductId, variants[w.VariantId].CategoryId,
+                w.Quantity, variants[w.VariantId].SellingPrice, w.Discount.ToManual())).ToList();
+            order.ApplyPricing(PricingEngine.Price(pricingLines, r.OrderDiscount.ToManual(), promotions));
 
             foreach (var p in r.Payments)
             {
@@ -126,4 +138,7 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
 
         return (await _orders.Query().FindDtoAsync(orderId, await _loyalty.IsEnabledAsync(ct), ct))!;
     }
+
+    private static string DiscountKey(ManualDiscountRequest? d)
+        => d is null ? string.Empty : $"{d.Kind?.Trim().ToLowerInvariant()}|{d.Value}|{d.Reason?.Trim()}";
 }

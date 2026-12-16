@@ -8,6 +8,8 @@ import { CategoriesApi } from '../../core/api/catalog.api';
 import { StoresApi } from '../../core/api/organization.api';
 import { PosApi, TaxRateApi } from '../../core/api/pos.api';
 import { LoyaltySettingsApi } from '../../core/api/customers.api';
+import { PromotionsApi } from '../../core/api/promotions.api';
+import { PosPromotion } from '../../core/models/pricing.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ErrorMessageService } from '../../core/i18n/error-message.service';
 import { LocaleFormatService } from '../../core/i18n/locale-format.service';
@@ -24,7 +26,9 @@ import { PosOfflineCatalog } from './offline/pos-offline-catalog.service';
 import { ReceiptComponent } from './receipt/receipt.component';
 import { CustomerPickerComponent } from './customer/customer-picker.component';
 import { SaleCustomerComponent } from './customer/sale-customer.component';
-import { CartCustomer, CartStore } from './state/cart.store';
+import { CartCustomer, CartLine, CartStore } from './state/cart.store';
+import { ManualDiscount } from './state/pricing-engine';
+import { DiscountDialogComponent } from './discount/discount-dialog.component';
 import { round2 } from './state/sale-math';
 import { FIELD_LENGTHS, POS_QUICK_CASH_MAX_BUTTONS, POS_QUICK_CASH_STEPS, UI_TIMINGS } from '../../core/config/app-constants';
 
@@ -36,15 +40,16 @@ const isNetworkError = (e: unknown) => e instanceof ApiRequestError && e.status 
 @Component({
   selector: 'app-pos',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ReceiptComponent, OfflineQueueDialogComponent, CustomerPickerComponent, SaleCustomerComponent, MediaSrcPipe, AsyncPipe, ...LOCALE_PIPES],
+  imports: [FormsModule, TranslocoDirective, ReceiptComponent, OfflineQueueDialogComponent, CustomerPickerComponent, SaleCustomerComponent, DiscountDialogComponent, MediaSrcPipe, AsyncPipe, ...LOCALE_PIPES],
   templateUrl: './pos.component.html',
-  styleUrl: './pos.component.scss'
+  styleUrls: ['./pos.component.scss', './pos-discounts.scss']
 })
 export class PosComponent implements OnInit, AfterViewInit {
   readonly cart = inject(CartStore);
   private posApi = inject(PosApi);
   private taxRateApi = inject(TaxRateApi);
   private loyaltySettingsApi = inject(LoyaltySettingsApi);
+  private promotionsApi = inject(PromotionsApi);
   private storesApi = inject(StoresApi);
   private categoriesApi = inject(CategoriesApi);
   private auth = inject(AuthService);
@@ -106,6 +111,8 @@ export class PosComponent implements OnInit, AfterViewInit {
   showQueue = signal(false);
   /** The dialog that attaches a customer to the sale. */
   showCustomerPicker = signal(false);
+  /** The discount being typed: on a line (its variant id) or on the whole sale (`order`). */
+  discountTarget = signal<{ line: CartLine | null } | null>(null);
   /** Synced sales already announced (or synced before this screen opened). */
   private syncedSeen = this.offlineSales.synced().length;
 
@@ -145,11 +152,12 @@ export class PosComponent implements OnInit, AfterViewInit {
   }
 
   get canComplete(): boolean {
-    if (this.completing() || this.cart.isEmpty()) return false;
+    if (this.completing() || this.cart.isEmpty() || this.cart.pricingError()) return false;
     return this.remaining <= 0 || this.entryAmount >= this.remaining;
   }
 
   ngOnInit(): void {
+    this.loadPromotions();
     this.taxRateApi.getDefault().subscribe({
       next: rate => { this.applyTaxRate(rate); void this.offlineCatalog.saveMeta({ taxRate: rate }); },
       error: () => this.offlineCatalog.meta().then(meta => meta && this.applyTaxRate(meta.taxRate)),
@@ -288,9 +296,10 @@ export class PosComponent implements OnInit, AfterViewInit {
 
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'F4') { event.preventDefault(); if (!this.showQueue()) this.openPayment(); }
+    if (event.key === 'F4') { event.preventDefault(); if (!this.showQueue() && !this.discountTarget()) this.openPayment(); }
     if (event.key === 'Escape') {
       if (this.showCustomerPicker()) return; // the picker (or its add form) closes itself
+      if (this.discountTarget()) { this.closeDiscount(); return; }
       if (this.showQueue()) this.showQueue.set(false);
       else if (this.showPayment() && !this.completing()) this.closePayment();
       else if (this.saleOpen()) this.saleOpen.set(false);
@@ -298,7 +307,11 @@ export class PosComponent implements OnInit, AfterViewInit {
   }
 
   openPayment(): void {
-    if (this.cart.isEmpty() || this.showPayment()) return;
+    if (this.cart.isEmpty() || this.showPayment() || this.cart.pricingError()) return;
+    // A promotion may have started or ended (or been edited) since the till loaded them: the total
+    // shown must be the one the server will charge.
+    this.cart.reprice();
+    if (this.connectivity.online()) this.loadPromotions();
     this.saleOpen.set(false);
     this.payments.set([]);
     this.resetEntry();
@@ -344,7 +357,8 @@ export class PosComponent implements OnInit, AfterViewInit {
       id: this.cart.orderId(),
       storeId,
       customerId: this.cart.customer()?.id,
-      lines: this.cart.lines().map(l => ({ variantId: l.variantId, quantity: l.quantity })),
+      lines: this.cart.lines().map(l => ({ variantId: l.variantId, quantity: l.quantity, discount: l.discount ?? undefined })),
+      orderDiscount: this.cart.orderDiscount() ?? undefined,
       payments: remaining > 0 ? [...this.payments(), this.entryPayment(remaining)] : this.payments(),
     };
 
@@ -373,6 +387,48 @@ export class PosComponent implements OnInit, AfterViewInit {
         this.paymentError.set(this.errors.message(e));
       },
     });
+  }
+
+  openLineDiscount(line: CartLine): void {
+    this.discountTarget.set({ line });
+  }
+
+  openOrderDiscount(): void {
+    if (this.cart.isEmpty()) return;
+    this.discountTarget.set({ line: null });
+  }
+
+  /** What the discount being typed would be taken off: the line's gross, or the sale after line discounts. */
+  discountBase(target: { line: CartLine | null }): number {
+    if (target.line) {
+      const index = this.cart.lines().findIndex(l => l.variantId === target.line!.variantId);
+      return this.cart.priced()[index]?.gross ?? 0;
+    }
+    return round2(this.cart.priced().reduce((sum, l) => sum + l.gross - this.ownDiscount(l.entries), 0));
+  }
+
+  /** The line has a promotion that a typed discount would replace. */
+  hasPromotion(line: CartLine): boolean {
+    const index = this.cart.lines().findIndex(l => l.variantId === line.variantId);
+    return this.cart.priced()[index]?.entries.some(e => e.source === 'promotion') ?? false;
+  }
+
+  applyDiscount(discount: ManualDiscount | null): void {
+    const target = this.discountTarget();
+    if (!target) return;
+    if (target.line) this.cart.setLineDiscount(target.line.variantId, discount);
+    else this.cart.setOrderDiscount(discount);
+    this.closeDiscount();
+  }
+
+  closeDiscount(): void {
+    this.discountTarget.set(null);
+    this.focusScan();
+  }
+
+  /** A line's own discounts (promotion or typed), without its share of the order discount. */
+  ownDiscount(entries: { amount: number }[]): number {
+    return round2(entries.reduce((sum, e) => sum + e.amount, 0));
   }
 
   printReceipt(): void {
@@ -429,10 +485,21 @@ export class PosComponent implements OnInit, AfterViewInit {
       taxRateId: this.taxRateId,
       customerId: request.customerId ?? null,
       customer: this.cart.customer()?.name ?? null,
-      lines: this.cart.lines().map(l => ({
-        variantId: l.variantId, name: l.name, sku: l.sku, quantity: l.quantity,
-        unitPrice: l.unitPrice, taxRatePercent: this.cart.taxRatePercent(),
-      })),
+      // Recorded as charged: the server keeps these line discounts and re-splits the order discount.
+      lines: this.cart.lines().map((l, i) => {
+        const priced = this.cart.priced()[i];
+        return {
+          variantId: l.variantId, name: l.name, sku: l.sku, quantity: l.quantity,
+          unitPrice: l.unitPrice, taxRatePercent: this.cart.taxRatePercent(),
+          discounts: priced.entries.map(e => ({
+            source: e.source, promotionId: e.promotionId ?? null, name: e.name ?? null,
+            kind: e.kind ?? null, value: e.value ?? null, amount: e.amount, reason: e.reason ?? null,
+          })),
+          orderShare: round2(priced.discount - this.ownDiscount(priced.entries)),
+        };
+      }),
+      orderDiscount: request.orderDiscount ?? null,
+      orderDiscountAmount: this.cart.orderDiscountAmount() ?? 0,
       payments: request.payments,
       state: 'pending',
     };
@@ -454,6 +521,18 @@ export class PosComponent implements OnInit, AfterViewInit {
     const offline = () => from(this.offlineCatalog.scan(storeId, code));
     if (!this.connectivity.online()) return offline();
     return this.posApi.scan(storeId, code).pipe(catchError(e => (isNetworkError(e) ? offline() : throwError(() => e))));
+  }
+
+  /** Promotions the till applies; kept on the device for offline sales. */
+  private loadPromotions(): void {
+    this.promotionsApi.forPos().subscribe({
+      next: promotions => { this.applyPromotions(promotions); void this.offlineCatalog.saveMeta({ promotions }); },
+      error: () => this.offlineCatalog.meta().then(meta => this.applyPromotions(meta?.promotions ?? [])),
+    });
+  }
+
+  private applyPromotions(promotions: PosPromotion[]): void {
+    this.cart.setPromotions(promotions);
   }
 
   private applyTaxRate(rate: TaxRate | null): void {

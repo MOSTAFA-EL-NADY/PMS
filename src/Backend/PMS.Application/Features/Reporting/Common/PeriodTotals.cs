@@ -21,7 +21,7 @@ public static class PeriodTotals
     {
         var sales = await repos.Orders.Query().Sold(from, to, storeId)
             .GroupBy(_ => 1)
-            .Select(g => new { Count = g.Count(), Gross = g.Sum(o => o.SubTotal), Tax = g.Sum(o => o.TaxTotal) })
+            .Select(g => new { Count = g.Count(), Gross = g.Sum(o => o.SubTotal - o.DiscountTotal), Discounts = g.Sum(o => o.DiscountTotal), Tax = g.Sum(o => o.TaxTotal) })
             .FirstOrDefaultAsync(ct);
         var soldLines = await repos.OrderLines.Query().SoldLines(from, to, storeId)
             .GroupBy(_ => 1)
@@ -60,6 +60,7 @@ public static class PeriodTotals
             ItemsSold = soldLines?.Units ?? 0,
             ItemsReturned = returnedLines?.Units ?? 0,
             GrossSales = gross,
+            Discounts = sales?.Discounts ?? 0,
             TaxCollected = sales?.Tax ?? 0,
             ReturnCount = returns?.Count ?? 0,
             RefundTotal = returns?.Refunded ?? 0,

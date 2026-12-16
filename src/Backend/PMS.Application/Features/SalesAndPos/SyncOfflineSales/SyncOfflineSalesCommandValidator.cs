@@ -1,3 +1,6 @@
+using PMS.Domain.Common;
+using PMS.Domain.Enums;
+using PMS.Application.Common.Pricing;
 using FluentValidation;
 using PMS.Application.Features.SalesAndPos.Common;
 using PMS.SharedKernel.Common;
@@ -48,7 +51,24 @@ public class OfflineSaleValidator : AbstractValidator<OfflineSaleRequest>
             line.RuleFor(l => l.Quantity).GreaterThan(0).LessThanOrEqualTo(SaleLimits.MaxLineQuantity);
             line.RuleFor(l => l.UnitPrice).GreaterThanOrEqualTo(0m);
             line.RuleFor(l => l.TaxRatePercent).InclusiveBetween(0m, SaleLimits.MaxTaxRatePercent);
+            line.RuleForEach(l => l.Discounts).ChildRules(d =>
+            {
+                d.RuleFor(x => x.Source)
+                    .Must(code => PricingCodes.TryParse(code, out DiscountSource s) && s != DiscountSource.ManualOrder)
+                    .WithMessage(x => $"Unknown line discount source '{x.Source}'.")
+                    .WithErrorCode(ErrorCodes.Discount.InvalidKind)
+                    .WithState(x => new Dictionary<string, object?> { ["kind"] = x.Source });
+                d.RuleFor(x => x.Kind)
+                    .Must(code => code is null || PricingCodes.TryParse(code, out DiscountKind _))
+                    .WithMessage(x => $"Unknown discount kind '{x.Kind}'.")
+                    .WithErrorCode(ErrorCodes.Discount.InvalidKind)
+                    .WithState(x => new Dictionary<string, object?> { ["kind"] = x.Kind });
+                d.RuleFor(x => x.Amount).GreaterThanOrEqualTo(0m);
+                d.RuleFor(x => x.Name).MaximumLength(FieldLengths.PromotionName);
+                d.RuleFor(x => x.Reason).MaximumLength(FieldLengths.DiscountReason);
+            });
         });
+        RuleFor(s => s.OrderDiscount!).SetValidator(new ManualDiscountRequestValidator()).When(s => s.OrderDiscount is not null);
 
         RuleFor(s => s.Payments).NotEmpty()
             .WithMessage("At least one payment is required.")

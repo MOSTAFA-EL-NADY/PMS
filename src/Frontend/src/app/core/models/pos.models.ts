@@ -1,4 +1,5 @@
 import { ApiError } from '../api/api.service';
+import { ManualDiscountRequest, OfflineLineDiscountRequest, SaleDiscount } from './pricing.models';
 
 /** Mirrors PMS.SharedKernel PosDtos/SalesDtos. Codes (stockStatus, status, method) are translated by the UI. */
 
@@ -12,6 +13,8 @@ export interface PosItem {
   sku: string;
   barcode?: string | null;
   category: string;
+  /** What category-scoped promotions match. */
+  categoryId: string;
   price: number;
   /** On hand at the selected store. */
   onHand: number;
@@ -32,7 +35,9 @@ export interface CheckoutRequest {
   id: string;
   storeId: string;
   customerId?: string;
-  lines: { variantId: string; quantity: number }[];
+  /** The server applies running promotions itself; only the cashier's own discounts are sent. */
+  lines: { variantId: string; quantity: number; discount?: ManualDiscountRequest }[];
+  orderDiscount?: ManualDiscountRequest;
   payments: CheckoutPaymentRequest[];
 }
 
@@ -46,6 +51,9 @@ export interface SalesOrderLine {
   unitPrice: number;
   taxRatePercent: number;
   taxAmount: number;
+  /** Everything taken off the line (its own discounts plus its share of the order discount). */
+  discountAmount: number;
+  /** What the line was paid: net after discounts, plus tax. */
   lineTotal: number;
   /** Units already handed back. */
   returnedQuantity: number;
@@ -93,6 +101,8 @@ export interface SalesOrder {
   /** The customer's balance now; null without a customer. */
   customerPointsBalance?: number | null;
   lines: SalesOrderLine[];
+  /** Promotions, line and order discounts (an order discount has no `lineId`). */
+  discounts: SaleDiscount[];
   payments: Payment[];
 }
 
@@ -139,6 +149,8 @@ export interface OfflineSaleLineRequest {
   unitPrice: number;
   taxRatePercent: number;
   taxRateId?: string | null;
+  /** The line's promotion or manual discount, as charged. */
+  discounts: OfflineLineDiscountRequest[];
 }
 
 export interface OfflineSaleRequest {
@@ -151,6 +163,8 @@ export interface OfflineSaleRequest {
   /** Device clock, UTC ISO. */
   transactionDateTime: string;
   lines: OfflineSaleLineRequest[];
+  /** The cashier's discount on the whole sale; the server re-splits it over the lines. */
+  orderDiscount?: ManualDiscountRequest | null;
   payments: CheckoutPaymentRequest[];
 }
 

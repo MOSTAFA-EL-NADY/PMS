@@ -1,0 +1,109 @@
+<ng-container *transloco="let t">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closed.emit() : null">
+    <form class="modal-panel promo-form" role="dialog" aria-modal="true" [attr.aria-label]="t(promotion() ? 'pricing.form.editTitle' : 'pricing.new')"
+          novalidate (ngSubmit)="save()">
+      <div class="modal-header">
+        <div class="modal-title">{{ t(promotion() ? 'pricing.form.editTitle' : 'pricing.new') }}</div>
+        <button type="button" class="modal-close" (click)="closed.emit()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="promo-name">{{ t('pricing.name') }}</label>
+          <input id="promo-name" name="name" class="form-input" [(ngModel)]="name" [maxlength]="lengths.promotionName"
+                 [placeholder]="t('pricing.namePlaceholder')" autocomplete="off">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="promo-type">{{ t('common.type') }}</label>
+            <select id="promo-type" name="type" class="form-select" [(ngModel)]="type">
+              @for (ty of types; track ty) { <option [value]="ty">{{ t('pricing.type.' + ty) }}</option> }
+            </select>
+          </div>
+          @if (type === 'percentage') {
+            <div class="form-group">
+              <label class="form-label" for="promo-value">{{ t('pricing.form.percent') }}</label>
+              <input id="promo-value" name="value" type="number" class="form-input" [(ngModel)]="value" min="0" [max]="limits.maxPercent" step="0.01" dir="ltr">
+            </div>
+          } @else if (type === 'fixed') {
+            <div class="form-group">
+              <label class="form-label" for="promo-value">{{ t('pricing.form.amountEach') }}</label>
+              <input id="promo-value" name="value" type="number" class="form-input" [(ngModel)]="value" min="0" step="0.01" dir="ltr">
+            </div>
+          }
+        </div>
+        @if (type === 'buyXGetY') {
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="promo-buy">{{ t('pricing.form.buy') }}</label>
+              <input id="promo-buy" name="buy" type="number" class="form-input" [(ngModel)]="buyQuantity" min="1" [max]="limits.maxBuyGetQuantity" step="1" dir="ltr">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="promo-get">{{ t('pricing.form.getFree') }}</label>
+              <input id="promo-get" name="get" type="number" class="form-input" [(ngModel)]="getQuantity" min="1" [max]="limits.maxBuyGetQuantity" step="1" dir="ltr">
+            </div>
+          </div>
+          <div class="form-hint">{{ t('pricing.form.buyXGetYHint') }}</div>
+        }
+
+        <div class="form-group">
+          <span class="form-label" id="promo-scope-label">{{ t('pricing.form.appliesTo') }}</span>
+          <div class="scope-options" role="radiogroup" aria-labelledby="promo-scope-label">
+            @for (s of scopes; track s) {
+              <button type="button" class="filter-pill" role="radio" [attr.aria-checked]="scope===s" [class.active]="scope===s" (click)="scope = s">
+                {{ t('pricing.scope.' + s) }}
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (scope === 'categories') {
+          <div class="picker" role="group" [attr.aria-label]="t('pricing.form.chooseCategories')">
+            @for (c of categories(); track c.id) {
+              <label class="pick-row"><input type="checkbox" [checked]="selectedCategories.has(c.id)" (change)="toggleCategory(c.id)"><span class="data">{{ c.name }}</span></label>
+            } @empty { <div class="td-muted">{{ t('common.loading') }}</div> }
+          </div>
+        }
+        @if (scope === 'products') {
+          <div class="form-group">
+            <input type="search" name="productQuery" class="form-input" [(ngModel)]="productQuery" (ngModelChange)="onProductQuery()"
+                   [placeholder]="t('pricing.form.searchProducts')" [attr.aria-label]="t('pricing.form.searchProducts')" autocomplete="off">
+            @if (productResults().length) {
+              <div class="picker results">
+                @for (p of productResults(); track p.id) {
+                  <button type="button" class="pick-row pick-btn" (click)="addProduct(p)" [disabled]="isSelectedProduct(p.id)"><span class="data">{{ p.name }}</span></button>
+                }
+              </div>
+            }
+            <div class="chips">
+              @for (p of selectedProducts(); track p.id) {
+                <span class="chip"><span class="data">{{ p.name }}</span>
+                  <button type="button" class="chip-remove" (click)="removeProduct(p.id)" [attr.aria-label]="t('common.remove') + ' ' + p.name">×</button>
+                </span>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="promo-start">{{ t('pricing.startDate') }}</label>
+            <input id="promo-start" name="start" type="date" class="form-input" [(ngModel)]="startDate">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="promo-end">{{ t('pricing.endDate') }}</label>
+            <input id="promo-end" name="end" type="date" class="form-input" [(ngModel)]="endDate">
+            <div class="form-hint">{{ t('pricing.form.endHint') }}</div>
+          </div>
+        </div>
+        <label class="pick-row"><input type="checkbox" name="active" [(ngModel)]="isActive"><span>{{ t('pricing.form.active') }}</span></label>
+
+        @if (error()) { <div class="error-msg" role="alert" style="color:var(--color-error);white-space:pre-line">{{ error() }}</div> }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="closed.emit()">{{ t('common.cancel') }}</button>
+        <button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? t('common.saving') : t(promotion() ? 'common.save' : 'pricing.create') }}</button>
+      </div>
+    </form>
+  </div>
+</ng-container>

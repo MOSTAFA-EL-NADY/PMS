@@ -67,4 +67,8 @@ public static class FieldLengths
 
     /// <summary>Free-text search terms on list endpoints.</summary>
     public const int SearchTerm = 200;
+
+    // Pricing
+    public const int PromotionName = 200;
+    public const int DiscountReason = 200;
 }

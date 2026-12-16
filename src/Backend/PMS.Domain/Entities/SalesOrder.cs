@@ -1,5 +1,6 @@
 using PMS.Domain.Common;
 using PMS.Domain.Enums;
+using PMS.Domain.Pricing;
 using PMS.SharedKernel.Common;
 
 namespace PMS.Domain.Entities;
@@ -38,7 +39,9 @@ public class SalesOrder : AuditableEntity, ITenantScoped
     public DateTime TransactionDateTime { get; set; }
     /// <summary>Set only for sales rung up offline: when the server received them.</summary>
     public DateTime? SyncedAt { get; set; }
+    /// <summary>Sum of the lines before any discount (unit price × quantity), tax-exclusive.</summary>
     public decimal SubTotal { get; set; }
+    /// <summary>Everything taken off — the sum of the lines' <c>LineDiscount</c> (see <see cref="Discounts"/>).</summary>
     public decimal DiscountTotal { get; set; }
     public decimal TaxTotal { get; set; }
     public decimal TotalAmount { get; set; }
@@ -57,6 +60,8 @@ public class SalesOrder : AuditableEntity, ITenantScoped
     public Customer? Customer { get; set; }
     public ICollection<SalesOrderLine> Lines { get; set; } = new List<SalesOrderLine>();
     public ICollection<Payment> Payments { get; set; } = new List<Payment>();
+    /// <summary>The discounts behind <see cref="DiscountTotal"/> (see <see cref="ApplyPricing"/>).</summary>
+    public ICollection<SalesOrderDiscount> Discounts { get; set; } = new List<SalesOrderDiscount>();
     public ICollection<SalesReturn> Returns { get; set; } = new List<SalesReturn>();
     /// <summary>Points this sale earned for its customer, and what voids/returns took back.</summary>
     public ICollection<LoyaltyTransaction> LoyaltyTransactions { get; set; } = new List<LoyaltyTransaction>();
@@ -89,12 +94,52 @@ public class SalesOrder : AuditableEntity, ITenantScoped
             UnitCost = unitCost
         };
         Lines.Add(line);
-
-        SubTotal = Lines.Sum(l => l.LineTotal - l.TaxAmount);
-        TaxTotal = Lines.Sum(l => l.TaxAmount);
-        DiscountTotal = 0;
-        TotalAmount = SubTotal + TaxTotal;
+        Recalculate();
         return line;
+    }
+
+    /// <summary>
+    /// Applies a priced sale (see <see cref="PricingEngine"/>) to the lines added so far, in the order
+    /// they were added: each line's <c>LineDiscount</c> comes off before tax, the discount records are
+    /// kept in <see cref="Discounts"/>, and the totals follow. Call once, after the last <see cref="AddLine"/>.
+    /// </summary>
+    public void ApplyPricing(PricedSale priced)
+    {
+        var lines = Lines.ToList();
+        if (priced.Gross.Count != lines.Count)
+            throw new ArgumentException("The priced sale has a different number of lines.", nameof(priced));
+
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var line = lines[i];
+            line.LineDiscount = priced.LineDiscount(i);
+            var net = priced.Gross[i] - line.LineDiscount;
+            line.TaxAmount = MoneyMath.Tax(net, line.TaxRatePercent);
+            line.LineTotal = net + line.TaxAmount;
+
+            foreach (var entry in priced.LineEntries[i])
+                Discounts.Add(new SalesOrderDiscount
+                {
+                    Line = line, Source = entry.Source, PromotionId = entry.PromotionId, Name = entry.Name,
+                    Kind = entry.Kind, Value = entry.Value, Amount = entry.Amount, Reason = entry.Reason
+                });
+        }
+
+        if (priced.OrderDiscount is { } order)
+            Discounts.Add(new SalesOrderDiscount
+            {
+                Source = DiscountSource.ManualOrder, Kind = order.Kind, Value = order.Value,
+                Amount = order.Amount, Reason = order.Reason
+            });
+        Recalculate();
+    }
+
+    private void Recalculate()
+    {
+        SubTotal = Lines.Sum(l => MoneyMath.Round(l.UnitPrice * l.Quantity));
+        DiscountTotal = Lines.Sum(l => l.LineDiscount);
+        TaxTotal = Lines.Sum(l => l.TaxAmount);
+        TotalAmount = SubTotal - DiscountTotal + TaxTotal;
     }
 
     /// <summary>

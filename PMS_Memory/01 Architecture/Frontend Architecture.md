@@ -28,7 +28,7 @@ features/
   customers/    customers.component.ts          (real API via customers.api.ts) + customer-form/ (add/edit dialog, reused by the POS) + customer-detail/ (`/customers/:id`)
   purchases/    purchases.component.ts          (real API — list; po-editor/, po-detail/ with receive/close dialogs)
   suppliers/    suppliers.component.ts          (real API)
-  pricing/      pricing.component.ts            (mock)
+  pricing/      pricing.component.ts + promotion-form/   (real API — promotions.api.ts)
   returns/      returns.component.ts            (real API via returns.api.ts) + return-wizard/, return-slip/
   management/
     users/      users.component.ts              (mock)
@@ -52,7 +52,7 @@ This is flatter than the docs describe (`docs/product_management_structure.md` e
 - `core/api/` + `core/models/` = real HTTP integration for **catalog** (`catalog.api.ts`), **inventory** (`inventory.api.ts`), **stores** (`organization.api.ts`), **POS, sales history/void + tax rate** (`pos.api.ts`), **returns** (`returns.api.ts`), **suppliers + purchase orders** (`purchasing.api.ts`) and auth/preferences (`auth.service.ts`).
 - **Tunable numbers live in `core/config/app-constants.ts`** (page sizes, input maxlengths, timings, POS quick-cash steps, money scale) — never inline. Values that mirror a backend constant say which.
 - Every API list is paged. Pickers that need the whole set (stores, categories, stockable variants, product media) use `ApiService.getAll()`, which reads page 1 at the max page size (200) and fetches any remaining pages in parallel — so the client methods still return plain arrays.
-- `core/services/static-data.service.ts` = mock/static data, still the source for **pricing, users, settings (except Taxes and Loyalty)**. Customers moved to the real API on 2026-12-16 (`customers.api.ts`; the mock list was removed). `/expenses` (`features/management/expenses`, 2026-11-21) is real from the start. (Dashboard and reports moved to the real API on 2026-11-21 via `core/api/reports.api.ts`; their mock data is gone.) (Purchases and suppliers moved to the real API on 2026-11-07; their mock data is gone.)
+- `core/services/static-data.service.ts` = mock/static data, still the source for **users, settings (except Taxes and Loyalty)**. Pricing moved to the real API on 2026-12-16 (`promotions.api.ts`; the mock promotions were removed; the POS prices sales with `features/pos/state/pricing-engine.ts`, an exact mirror of the server's `PricingEngine`). Customers moved to the real API on 2026-12-16 (`customers.api.ts`; the mock list was removed). `/expenses` (`features/management/expenses`, 2026-11-21) is real from the start. (Dashboard and reports moved to the real API on 2026-11-21 via `core/api/reports.api.ts`; their mock data is gone.) (Purchases and suppliers moved to the real API on 2026-11-07; their mock data is gone.)
 - Purchasing routes: `/purchases`, `/purchases/new`, `/purchases/:id`, `/purchases/:id/edit` (all lazy `loadComponent`). Shared styles for the two purchasing screens: `features/purchases/purchasing-shared.scss`.
 - See [[Implementation Status]] for the authoritative per-feature breakdown.
 

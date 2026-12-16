@@ -732,6 +732,103 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.ToTable("ProductVariants", (string)null);
                 });
 
+            modelBuilder.Entity("PMS.Domain.Entities.Promotion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("BuyQuantity")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("EndsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("GetQuantity")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Scope")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("StartsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TenantID")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantID", "StartsAt");
+
+                    b.HasIndex("TenantID", "IsActive", "EndsAt");
+
+                    b.ToTable("Promotions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Promotions_Period", "\"EndsAt\" IS NULL OR \"EndsAt\" > \"StartsAt\"");
+
+                            t.HasCheckConstraint("CK_Promotions_Value", "\"Value\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.PromotionTarget", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PromotionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantID")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantID", "CategoryId");
+
+                    b.HasIndex("TenantID", "ProductId");
+
+                    b.HasIndex("TenantID", "PromotionId");
+
+                    b.ToTable("PromotionTargets", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PromotionTargets_OneTarget", "(\"CategoryId\" IS NOT NULL) <> (\"ProductId\" IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("PMS.Domain.Entities.PurchaseOrder", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1113,6 +1210,66 @@ namespace PMS.Infrastructure.Persistence.Migrations
                         .IsDescending(false, false, true);
 
                     b.ToTable("SalesOrders", (string)null);
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.SalesOrderDiscount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("LineId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PromotionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantID")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal?>("Value")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantID", "LineId");
+
+                    b.HasIndex("TenantID", "OrderId");
+
+                    b.HasIndex("TenantID", "PromotionId");
+
+                    b.ToTable("SalesOrderDiscounts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SalesOrderDiscounts_Amount", "\"Amount\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("PMS.Domain.Entities.SalesOrderLine", b =>
@@ -1898,6 +2055,34 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("PMS.Domain.Entities.PromotionTarget", b =>
+                {
+                    b.HasOne("PMS.Domain.Entities.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("TenantID", "CategoryId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("PMS.Domain.Entities.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("TenantID", "ProductId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("PMS.Domain.Entities.Promotion", "Promotion")
+                        .WithMany("Targets")
+                        .HasForeignKey("TenantID", "PromotionId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Product");
+
+                    b.Navigation("Promotion");
+                });
+
             modelBuilder.Entity("PMS.Domain.Entities.PurchaseOrder", b =>
                 {
                     b.HasOne("PMS.Domain.Entities.User", "CreatedBy")
@@ -2024,6 +2209,34 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Navigation("Store");
 
                     b.Navigation("VoidedBy");
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.SalesOrderDiscount", b =>
+                {
+                    b.HasOne("PMS.Domain.Entities.SalesOrderLine", "Line")
+                        .WithMany()
+                        .HasForeignKey("TenantID", "LineId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("PMS.Domain.Entities.SalesOrder", "Order")
+                        .WithMany("Discounts")
+                        .HasForeignKey("TenantID", "OrderId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PMS.Domain.Entities.Promotion", "Promotion")
+                        .WithMany()
+                        .HasForeignKey("TenantID", "PromotionId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Line");
+
+                    b.Navigation("Order");
+
+                    b.Navigation("Promotion");
                 });
 
             modelBuilder.Entity("PMS.Domain.Entities.SalesOrderLine", b =>
@@ -2257,6 +2470,11 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Navigation("Stocks");
                 });
 
+            modelBuilder.Entity("PMS.Domain.Entities.Promotion", b =>
+                {
+                    b.Navigation("Targets");
+                });
+
             modelBuilder.Entity("PMS.Domain.Entities.PurchaseOrder", b =>
                 {
                     b.Navigation("Lines");
@@ -2273,6 +2491,8 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("PMS.Domain.Entities.SalesOrder", b =>
                 {
+                    b.Navigation("Discounts");
+
                     b.Navigation("Lines");
 
                     b.Navigation("LoyaltyTransactions");

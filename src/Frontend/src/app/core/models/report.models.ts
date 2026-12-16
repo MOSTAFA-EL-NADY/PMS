@@ -7,7 +7,10 @@ export interface PeriodTotals {
   saleCount: number;
   itemsSold: number;
   itemsReturned: number;
+  /** Sales after discounts, before returns. */
   grossSales: number;
+  /** Promotions and typed discounts given on the period's sales (already off grossSales). */
+  discounts: number;
   taxCollected: number;
   returnCount: number;
   refundTotal: number;

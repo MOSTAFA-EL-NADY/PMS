@@ -1,3 +1,5 @@
+using PMS.Domain.Pricing;
+using PMS.Application.Common.Pricing;
 using System.Globalization;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +19,7 @@ namespace PMS.Application.Features.SalesAndPos.SyncOfflineSales;
 /// <summary>
 /// Records offline sales, each in its OWN transaction, oldest first (so receipt numbers follow
 /// the order the sales happened). The sale already took place, so nothing is re-priced or
-/// re-checked against today's catalog: lines keep the price and tax charged, inactive items are
+/// re-checked against today's catalog: lines keep the price, discounts and tax charged, inactive items are
 /// fine, and stock is taken out even below zero — the shortfall is reported back. A sale is
 /// rejected only when it can't be recorded at all (unknown store, item or cashier; payments that
 /// don't add up); the device keeps rejected sales. Resending is safe: known ids are "duplicate".
@@ -33,6 +35,7 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
     private readonly IGenericRepository<TaxRate> _taxRates;
     private readonly IGenericRepository<Store> _stores;
     private readonly IGenericRepository<User> _users;
+    private readonly IGenericRepository<Promotion> _promotions;
     private readonly IReceiptNumberAllocator _receiptNumbers;
     private readonly SaleLoyalty _loyalty;
     private readonly IUnitOfWork _uow;
@@ -40,11 +43,11 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
     public SyncOfflineSalesCommandHandler(
         IGenericRepository<SalesOrder> orders, IGenericRepository<ProductVariant> variants,
         IGenericRepository<InventoryStock> stock, IGenericRepository<InventoryAuditLog> audit,
-        IGenericRepository<TaxRate> taxRates, IGenericRepository<Store> stores, IGenericRepository<User> users,
+        IGenericRepository<TaxRate> taxRates, IGenericRepository<Store> stores, IGenericRepository<User> users, IGenericRepository<Promotion> promotions,
         IReceiptNumberAllocator receiptNumbers, SaleLoyalty loyalty, IUnitOfWork uow)
     {
         _orders = orders; _variants = variants; _stock = stock; _audit = audit; _taxRates = taxRates;
-        _stores = stores; _users = users; _receiptNumbers = receiptNumbers; _loyalty = loyalty; _uow = uow;
+        _stores = stores; _users = users; _promotions = promotions; _receiptNumbers = receiptNumbers; _loyalty = loyalty; _uow = uow;
     }
 
     public async Task<SyncOfflineSalesResultDto> Handle(SyncOfflineSalesCommand command, CancellationToken ct)
@@ -158,6 +161,7 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
             if (stock.QuantityOnHand < 0 && !shortfalls.Contains(variant.Sku))
                 shortfalls.Add(variant.Sku);
         }
+        order.ApplyPricing(await RecordedPricingAsync(sale, tx));
 
         foreach (var p in sale.Payments)
         {
@@ -172,6 +176,30 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
         await _uow.SaveChangesAsync(tx);
         return (order.ReceiptNumber, shortfalls, customerWarning);
     }
+
+    /// <summary>
+    /// The discounts as the till charged them. A promotion this server doesn't know (e.g. created on
+    /// another tenant's device — never, or since removed) keeps its name but loses the link.
+    /// </summary>
+    private async Task<PricedSale> RecordedPricingAsync(OfflineSaleRequest sale, CancellationToken tx)
+    {
+        var promotionIds = sale.Lines.SelectMany(l => l.Discounts).Where(d => d.PromotionId.HasValue)
+            .Select(d => d.PromotionId!.Value).Distinct().ToList();
+        var known = (await _promotions.Query().Where(p => promotionIds.Contains(p.Id)).Select(p => p.Id).ToListAsync(tx)).ToHashSet();
+
+        var gross = sale.Lines.Select(l => MoneyMath.Round(l.UnitPrice * l.Quantity)).ToList();
+        var entries = sale.Lines.Select(l => (IReadOnlyList<LineDiscountEntry>)l.Discounts.Select(d =>
+        {
+            PricingCodes.TryParse(d.Source, out DiscountSource source); // validated already
+            DiscountKind? kind = PricingCodes.TryParse(d.Kind, out DiscountKind k) ? k : null;
+            var promotionId = d.PromotionId is { } id && known.Contains(id) ? id : (Guid?)null;
+            return new LineDiscountEntry(source, d.Amount, promotionId, Clean(d.Name), kind, d.Value, Clean(d.Reason));
+        }).ToList()).ToList();
+
+        return PricingEngine.Recorded(gross, entries, sale.OrderDiscount.ToManual());
+    }
+
+    private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     private Task<long?> ReceiptNumberOfAsync(Guid orderId, CancellationToken ct)
         => _orders.Query().Where(o => o.Id == orderId).Select(o => (long?)o.ReceiptNumber).FirstOrDefaultAsync(ct);

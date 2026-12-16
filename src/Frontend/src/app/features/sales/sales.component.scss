@@ -113,6 +113,8 @@
 
 .returned-qty { font-size: 12px; }
 .detail-totals .refunded { color: var(--color-error); font-weight: 600; }
+.detail-totals .discount-row, .line-discount { color: var(--color-success); }
+.line-discount { font-size: 11px; margin-top: 2px; }
 
 @media (max-width: 720px) {
   .sales-filters .form-select { flex: 1 1 140px; }

@@ -20,6 +20,7 @@ Controllers, currently:
 - `ReportController` (`api/report`) — read-only reports: `summary`, `profit`, `sales-trend`, `categories`, `stores`, `products`, `inventory-valuation` (+ `/totals`), `slow-movers` — see [[Reports & Analytics]]
 - `PosController` — `GET /api/pos/items/scan`, `GET /api/pos/items`, `POST /api/pos/checkout`, `GET /api/pos/orders` (paged sales history), `GET /api/pos/orders/{id}`, `POST /api/pos/orders/{id}/void` — see [[POS & Checkout]]
 - `TaxRateController` — `GET`/`PUT /api/tax-rate/default` (the tenant's single default rate)
+- `PromotionsController` (`api/promotions`) — paged list (search, status), `/totals`, `/pos` (what the till applies), get, create, update, `PUT /{id}/active`; feature folder `Features/Pricing/` (+ `Common/Pricing/` shared with checkout and sync: codes, manual-discount rules, `RunningAtAsync`); the engine itself is domain code, `PMS.Domain/Pricing/PricingEngine` — see [[Pricing, Discounts & Promotions]]
 - `CustomersController` (`api/customers`) — paged list, `/totals`, get, create, update, `PUT /{id}/active`, `GET /{id}/loyalty` (ledger), `POST /{id}/loyalty/adjustments`; `LoyaltySettingsController` (`api/loyalty/settings`) — `GET`/`PUT` — see [[CRM & Loyalty]]
 - `ReturnsController` — `POST /api/returns`, `GET /api/returns` (paged), `GET /api/returns/totals`, `GET /api/returns/{id}` — see [[Returns & Refunds]]
 - `SuppliersController` (`api/suppliers`) — paged list, get, create, update, `PUT /{id}/active` — see [[Purchasing & Suppliers]]

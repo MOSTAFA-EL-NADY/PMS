@@ -1,7 +1,8 @@
 import { Component, ElementRef, computed, inject, input } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
 import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
-import { PaymentMethodCode, SalesOrder } from '../../../core/models/pos.models';
+import { PaymentMethodCode, SalesOrder, SalesOrderLine } from '../../../core/models/pos.models';
+import { SaleDiscount } from '../../../core/models/pricing.models';
 import { RECEIPT_METHOD_LABELS, printReceipt } from './print-receipt';
 
 /**
@@ -49,14 +50,20 @@ import { RECEIPT_METHOD_LABELS, printReceipt } from './print-receipt';
             <div class="r-data">{{ line.productName }}</div>
             <div class="r-row r-muted">
               <span>{{ line.sku }} · {{ line.quantity }} x {{ format.receiptMoney(line.unitPrice) }}</span>
-              <span>{{ format.receiptMoney(line.lineTotal - line.taxAmount) }}</span>
+              <span>{{ format.receiptMoney(gross(line)) }}</span>
             </div>
+            @for (d of lineDiscounts(o, line); track $index) {
+              <div class="r-row r-muted"><span class="r-data">  {{ discountLabel(d) }}</span><span>-{{ format.receiptMoney(d.amount) }}</span></div>
+            }
           </div>
         }
         <div class="r-rule"></div>
         <div class="r-row"><span>Subtotal</span><span>{{ format.receiptMoney(o.subTotal) }}</span></div>
+        @if (orderDiscount(o); as d) {
+          <div class="r-row"><span class="r-data">{{ discountLabel(d) }}</span><span>-{{ format.receiptMoney(d.amount) }}</span></div>
+        }
         @if (o.discountTotal > 0) {
-          <div class="r-row"><span>Discount</span><span>-{{ format.receiptMoney(o.discountTotal) }}</span></div>
+          <div class="r-row r-strong"><span>You saved</span><span>{{ format.receiptMoney(o.discountTotal) }}</span></div>
         }
         @if (o.taxTotal > 0) {
           <div class="r-row"><span>Tax</span><span>{{ format.receiptMoney(o.taxTotal) }}</span></div>
@@ -100,6 +107,29 @@ export class ReceiptComponent {
 
   readonly tenantName = computed(() => this.auth.user()?.tenantName ?? '');
   readonly itemCount = computed(() => (this.order()?.lines ?? []).reduce((sum, l) => sum + l.quantity, 0));
+
+  /** The line before discounts. */
+  gross(line: SalesOrderLine): number {
+    return Math.round((line.lineTotal - line.taxAmount + (line.discountAmount ?? 0)) * 100) / 100;
+  }
+
+  /** A line's promotion or typed discount. Offline lines have no id yet: theirs point at the variant. */
+  lineDiscounts(order: SalesOrder, line: SalesOrderLine): SaleDiscount[] {
+    const key = line.id || line.variantId;
+    return (order.discounts ?? []).filter(d => d.lineId === key);
+  }
+
+  orderDiscount(order: SalesOrder): SaleDiscount | undefined {
+    return (order.discounts ?? []).find(d => d.source === 'order');
+  }
+
+  /** English, like the rest of the receipt; promotion names and reasons are data. */
+  discountLabel(d: SaleDiscount): string {
+    const pct = d.kind === 'percent' && d.value != null ? ` ${d.value}%` : '';
+    const label = d.source === 'promotion' ? (d.name ?? 'Promotion')
+      : d.source === 'order' ? `Sale discount${pct}` : `Discount${pct}`;
+    return d.reason ? `${label} (${d.reason})` : label;
+  }
 
   methodLabel(method: PaymentMethodCode): string {
     return RECEIPT_METHOD_LABELS[method] ?? method;

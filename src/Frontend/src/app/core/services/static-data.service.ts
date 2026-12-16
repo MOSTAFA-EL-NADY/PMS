@@ -24,12 +24,6 @@ export interface ProductCategory {
   attributes: CategoryAttribute[];
 }
 
-export interface Promotion {
-  id: number; name: string; type: 'percentage' | 'fixed' | 'buyXGetY' | 'bundle';
-  value: number; startDate: string; endDate: string;
-  status: 'Active' | 'Scheduled' | 'Expired'; usageCount: number;
-}
-
 export interface User {
   /** `role` matches the seeded role names; `store: null` = all stores. */
   id: number; name: string; email: string; role: 'Admin' | 'Manager' | 'Cashier';
@@ -131,15 +125,6 @@ export class StaticDataService {
     { id:8,  productName:'Denim Jacket',           sku:'JKT-DNM-005', category:'Outerwear',   onHand:21,  reserved:3,  available:18,  reorderPoint:8,  store:'Downtown',  lastUpdated:'2026-02-27', status:'in-stock', attributeValues: { size: 'M', material: 'Denim', brand: 'StoneWash' } },
     { id:9,  productName:'Polo Shirt Navy',        sku:'PLO-NVY-006', category:'Tops',        onHand:0,   reserved:0,  available:0,   reorderPoint:20, store:'Warehouse', lastUpdated:'2026-02-15', status:'out', attributeValues: { size: 'L', color: 'Navy', brand: 'Classic Line' } },
     { id:10, productName:'Yoga Leggings',          sku:'LGG-YGA-011', category:'Activewear',  onHand:5,   reserved:1,  available:4,   reorderPoint:15, store:'Downtown',  lastUpdated:'2026-02-28', status:'low', attributeValues: { size: 'S', activity: 'Yoga', brand: 'FlowFit' } },
-  ];
-
-  readonly promotions: Promotion[] = [
-    { id:1, name:'Spring Sale 2026',       type:'percentage', value:20, startDate:'2026-03-01', endDate:'2026-03-31', status:'Scheduled', usageCount:0     },
-    { id:2, name:'Clearance Discount',     type:'percentage', value:30, startDate:'2026-02-15', endDate:'2026-03-15', status:'Active',    usageCount:142   },
-    { id:3, name:'Buy 2 Get 1 Free',       type:'buyXGetY',   value:0,  startDate:'2026-02-01', endDate:'2026-02-28', status:'Expired',   usageCount:89    },
-    { id:4, name:'Loyalty Member Discount',type:'percentage', value:10, startDate:'2026-01-01', endDate:'2026-12-31', status:'Active',    usageCount:534   },
-    { id:5, name:'New Collection Bundle',  type:'bundle',     value:15, startDate:'2026-03-10', endDate:'2026-04-10', status:'Scheduled', usageCount:0     },
-    { id:6, name:'Flash Sale Friday',      type:'fixed',      value:5,  startDate:'2026-02-28', endDate:'2026-02-28', status:'Expired',   usageCount:67    },
   ];
 
   readonly users: User[] = [

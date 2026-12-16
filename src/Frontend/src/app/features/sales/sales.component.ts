@@ -172,6 +172,15 @@ export class SalesComponent implements OnInit {
     });
   }
 
+  /** A line's promotion or typed discount (not its share of the sale discount). */
+  lineDiscounts(order: SalesOrder, lineId: string) {
+    return (order.discounts ?? []).filter(d => d.lineId === lineId);
+  }
+
+  orderDiscounts(order: SalesOrder) {
+    return (order.discounts ?? []).filter(d => d.source === 'order');
+  }
+
   statusBadge(status: OrderStatusCode): string {
     switch (status) {
       case 'Voided': return 'badge-error';
