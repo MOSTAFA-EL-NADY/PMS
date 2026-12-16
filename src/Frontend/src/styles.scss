@@ -445,3 +445,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--color-primary)
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
+
+/* Modals render inside page panels, and a panel with backdrop-filter is its own stacking context, so
+   an overlay can't rise above the fixed topbar and sidebar. While one is open, drop the shell below the page. */
+body:has(.modal-overlay) :is(.topbar, .sidebar) { z-index: 0; }
