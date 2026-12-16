@@ -1,20 +1,26 @@
-import type { Workbook, Worksheet } from 'exceljs';
+import type { CellObject, Feature, Row, Sheet } from 'write-excel-file/universal';
+import type { Meta } from 'write-excel-file/features';
 import { EXPORT } from '../../../core/config/app-constants';
 import { sheetName } from './report-export.builder';
 import { CellKind, CellValue, ExportDocument, ExportSection, cellKind, cellValue } from './report-export.model';
 
 /**
  * Writes an {@link ExportDocument} as an .xlsx workbook: one sheet per section, each with the
- * report header, a bold frozen header row and real number / date cells (formatted in the tenant's
- * currency). Sheets read right to left for an Arabic user.
+ * report header, a bold frozen header row with a filter, and real number / date cells (formatted in
+ * the tenant's currency). Sheets read right to left for an Arabic user.
  *
- * `buildWorkbook` takes the ExcelJS constructor so it runs in Node tests too; `downloadExcel` loads
- * ExcelJS on demand (its own chunk — the app's first load doesn't pay for it) and saves the file.
+ * `buildSheets` is plain data, so it runs in Node tests; `downloadExcel` loads write-excel-file on
+ * demand (its own chunk — the app's first load doesn't pay for it) and saves the file.
  */
 
-type WorkbookCtor = new () => Workbook;
+/** The library's `writeXlsxFile` for many sheets: the browser build and the Node test build share it. */
+export type XlsxWriter = (
+  sheets: Sheet<unknown>[],
+  options?: { features?: Feature<unknown>[] },
+) => { toArrayBuffer(): Promise<ArrayBuffer> };
+export type MetaFeature = (meta: Meta) => Feature<unknown>;
 
-const HEADER_FILL = 'FFEDE9FE';   // light purple, readable when printed
+const HEADER_FILL = '#EDE9FE';   // light purple, readable when printed
 const TITLE_SIZE = 14;
 
 /** A UTC date whose fields are the given local wall-clock fields — Excel stores dates without a zone. */
@@ -42,70 +48,66 @@ function numberFormat(kind: CellKind, currency: string): string | undefined {
   return formats[kind]?.replace('{c}', currency);
 }
 
-function addSheet(workbook: Workbook, doc: ExportDocument, section: ExportSection, used: Set<string>): Worksheet {
-  const sheet = workbook.addWorksheet(sheetName(section.title, used));
-  sheet.columns = section.columns.map(c => ({ width: c.width }));
+/** One data cell: numbers and dates carry their format; text stays text. */
+function dataCell(value: string | number | Date | null, format: string | undefined): CellObject | null {
+  if (value === null) return null;
+  if (typeof value === 'string') return { value };
+  if (value instanceof Date) return { value, type: Date, format: format ?? EXPORT.numberFormat.date };
+  return format ? { value, type: Number, format } : { value };
+}
 
-  const title = sheet.addRow([doc.title]);
-  title.font = { bold: true, size: TITLE_SIZE };
-  sheet.addRow([section.title]).font = { bold: true };
-  for (const m of doc.meta) sheet.addRow([m.label, m.value]);
-  for (const note of doc.notes) sheet.addRow([note]).font = { italic: true };
-  sheet.addRow([]);
+function buildSheet(doc: ExportDocument, section: ExportSection, used: Set<string>): Sheet<unknown> {
+  const data: Row[] = [
+    [{ value: doc.title, fontWeight: 'bold', fontSize: TITLE_SIZE }],
+    [{ value: section.title, fontWeight: 'bold' }],
+    ...doc.meta.map(m => [m.label, m.value]),
+    ...doc.notes.map(note => [{ value: note, fontStyle: 'italic' as const }]),
+    [],
+    section.columns.map(c => ({
+      value: c.header, fontWeight: 'bold' as const, backgroundColor: HEADER_FILL, bottomBorderStyle: 'thin' as const,
+    })),
+  ];
+  const headerRow = data.length;   // 1-based row number of the header
 
-  const head = sheet.addRow(section.columns.map(c => c.header));
-  head.font = { bold: true };
-  head.eachCell(cell => {
-    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: HEADER_FILL } };
-    cell.border = { bottom: { style: 'thin' } };
-  });
-  const headerRow = head.number;
-
-  if (section.rows.length === 0) {
-    sheet.addRow([doc.emptyText]).font = { italic: true };
-  }
+  if (section.rows.length === 0) data.push([{ value: doc.emptyText, fontStyle: 'italic' }]);
   for (const cells of section.rows) {
-    const row = sheet.addRow(cells.map((cell, i) => excelValue(cellValue(cell), cellKind(cell, section.columns[i]))));
-    cells.forEach((cell, i) => {
+    data.push(cells.map((cell, i) => {
       const kind = cellKind(cell, section.columns[i]);
-      const format = numberFormat(kind, doc.currency);
-      if (format && row.getCell(i + 1).value !== null && typeof row.getCell(i + 1).value !== 'string') {
-        row.getCell(i + 1).numFmt = format;
-      }
-    });
+      return dataCell(excelValue(cellValue(cell), kind), numberFormat(kind, doc.currency));
+    }));
   }
 
-  sheet.views = [{ state: 'frozen', ySplit: headerRow, rightToLeft: doc.dir === 'rtl' }];
-  if (section.rows.length > 0) {
-    sheet.autoFilter = { from: { row: headerRow, column: 1 }, to: { row: headerRow, column: section.columns.length } };
-  }
-  return sheet;
+  return {
+    sheet: sheetName(section.title, used),
+    data,
+    columns: section.columns.map(c => ({ width: c.width })),
+    stickyRowsCount: headerRow,
+    rightToLeft: doc.dir === 'rtl',
+    ...(section.rows.length > 0 && {
+      autoFilter: { from: { row: headerRow, column: 1 }, to: { row: data.length, column: section.columns.length } },
+    }),
+  };
 }
 
-export function buildWorkbook(doc: ExportDocument, ExcelWorkbook: WorkbookCtor): Workbook {
-  const workbook = new ExcelWorkbook();
-  workbook.creator = 'PMS';
-  workbook.created = new Date();
-  workbook.title = doc.title;
+export function buildSheets(doc: ExportDocument): Sheet<unknown>[] {
   const used = new Set<string>();
-  for (const section of doc.sections) addSheet(workbook, doc, section, used);
-  return workbook;
+  return doc.sections.map(section => buildSheet(doc, section, used));
 }
 
-/** What `import('exceljs')` resolves to: the named exports, or (CommonJS bundled as-is) them under `default`. */
-export type ExcelJsModule = { Workbook?: WorkbookCtor; default?: { Workbook?: WorkbookCtor } };
+/** The file's document properties (File → Info in Excel). */
+export function workbookProperties(doc: ExportDocument, created = new Date()): Meta {
+  return { title: doc.title, creator: 'PMS', language: doc.lang, created };
+}
 
-/** The ExcelJS `Workbook` constructor, whichever shape the bundler gave the module. */
-export function excelWorkbookCtor(mod: ExcelJsModule): WorkbookCtor {
-  const ctor = mod.Workbook ?? mod.default?.Workbook;
-  if (!ctor) throw new Error('ExcelJS loaded without a Workbook export');
-  return ctor;
+/** The .xlsx file's bytes. Takes the writer so the same code runs in the browser and in Node tests. */
+export function writeWorkbook(doc: ExportDocument, write: XlsxWriter, meta: MetaFeature): Promise<ArrayBuffer> {
+  return write(buildSheets(doc), { features: [meta(workbookProperties(doc))] }).toArrayBuffer();
 }
 
 /** Builds the workbook in the browser and downloads `<fileName>.xlsx`. */
 export async function downloadExcel(doc: ExportDocument): Promise<void> {
-  const ExcelWorkbook = excelWorkbookCtor(await import('exceljs') as unknown as ExcelJsModule);
-  const buffer = await buildWorkbook(doc, ExcelWorkbook).xlsx.writeBuffer();
+  const [writer, features] = await Promise.all([import('write-excel-file/browser'), import('write-excel-file/features')]);
+  const buffer = await writeWorkbook(doc, writer.default as unknown as XlsxWriter, features.meta as MetaFeature);
   const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
