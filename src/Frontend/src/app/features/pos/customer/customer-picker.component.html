@@ -1,0 +1,49 @@
+<ng-container *transloco="let t">
+  @if (!adding()) {
+    <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closed.emit() : null">
+      <div class="modal-panel picker" role="dialog" aria-modal="true" [attr.aria-label]="t('pos.customer.pickTitle')">
+        <div class="modal-header">
+          <div class="modal-title">{{ t('pos.customer.pickTitle') }}</div>
+          <button type="button" class="modal-close" (click)="closed.emit()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+        <div class="modal-body">
+          <input #searchInput type="search" class="form-input" [(ngModel)]="term" (ngModelChange)="onTermChange()"
+                 [placeholder]="t('pos.customer.searchPlaceholder')" [attr.aria-label]="t('pos.customer.searchPlaceholder')" autocomplete="off">
+          @if (offline()) { <div class="hint" role="note">{{ t('pos.customer.offlineHint') }}</div> }
+          <ul class="results" role="listbox" [attr.aria-label]="t('pos.customer.results')">
+            @for (c of results(); track c.id) {
+              <li>
+                <button type="button" class="result" role="option" [attr.aria-selected]="false" (click)="pick(c)">
+                  <span class="r-main">
+                    <span class="data strong">{{ c.name }}</span>
+                    @if (c.phone) { <span class="r-phone" dir="ltr">{{ c.phone }}</span> }
+                  </span>
+                  @if (cart.loyaltyEnabled()) {
+                    <span class="r-side">
+                      <span class="badge" [class]="tierBadge[c.tier]">{{ t('customers.tier.' + c.tier) }}</span>
+                      <span class="r-points" [class.negative]="c.loyaltyPoints < 0">{{ t('pos.customer.points', { points: (c.loyaltyPoints | appNumber) }) }}</span>
+                    </span>
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+          @if (error()) {
+            <div class="empty" role="alert" style="color:var(--color-error)">{{ error() }}</div>
+          } @else if (loading() && !results().length) {
+            <div class="empty">{{ t('common.loading') }}</div>
+          } @else if (!results().length) {
+            <div class="empty">{{ t(offline() ? 'pos.customer.noRecent' : 'pos.customer.noMatch') }}</div>
+          }
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" (click)="closed.emit()">{{ t('common.cancel') }}</button>
+          <button type="button" class="btn-primary" (click)="adding.set(true)" [disabled]="offline()"
+                  [attr.title]="offline() ? t('pos.customer.addOffline') : null">{{ t('pos.customer.addNew') }}</button>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <app-customer-form [initialName]="newName" [initialPhone]="newPhone" (saved)="added($event)" (closed)="adding.set(false)" />
+  }
+</ng-container>

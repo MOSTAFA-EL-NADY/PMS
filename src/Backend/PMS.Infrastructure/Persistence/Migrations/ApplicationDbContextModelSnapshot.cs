@@ -17,7 +17,7 @@ namespace PMS.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.8")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gin");
@@ -55,6 +55,62 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantID", "ParentCategoryId");
 
                     b.ToTable("Categories", (string)null);
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.Customer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("LifetimePoints")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("LoyaltyPoints")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("PhoneDigits")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid>("TenantID")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantID", "Name");
+
+                    b.HasIndex("TenantID", "PhoneDigits")
+                        .IsUnique()
+                        .HasFilter("\"PhoneDigits\" IS NOT NULL");
+
+                    b.ToTable("Customers", (string)null);
                 });
 
             modelBuilder.Entity("PMS.Domain.Entities.Expense", b =>
@@ -313,6 +369,104 @@ namespace PMS.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("InventoryStock", (string)null);
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.LoyaltySettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("AmountPerPoint")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("GoldThreshold")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("PlatinumThreshold")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SilverThreshold")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TenantID")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantID")
+                        .IsUnique();
+
+                    b.ToTable("LoyaltySettings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_LoyaltySettings_AmountPerPoint", "\"AmountPerPoint\" > 0");
+
+                            t.HasCheckConstraint("CK_LoyaltySettings_Thresholds", "\"SilverThreshold\" > 0 AND \"SilverThreshold\" < \"GoldThreshold\" AND \"GoldThreshold\" < \"PlatinumThreshold\"");
+                        });
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.LoyaltyTransaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("SalesOrderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("SalesReturnId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantID")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantID", "SalesOrderId");
+
+                    b.HasIndex("TenantID", "SalesReturnId");
+
+                    b.HasIndex("TenantID", "UserId");
+
+                    b.HasIndex("TenantID", "CustomerId", "CreatedAt")
+                        .IsDescending(false, false, true);
+
+                    b.ToTable("LoyaltyTransactions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_LoyaltyTransactions_Points", "\"Points\" <> 0");
+                        });
                 });
 
             modelBuilder.Entity("PMS.Domain.Entities.Payment", b =>
@@ -944,12 +1098,13 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantID", "CashierUserId");
 
-                    b.HasIndex("TenantID", "CustomerId");
-
                     b.HasIndex("TenantID", "TransactionDateTime")
                         .IsDescending(false, true);
 
                     b.HasIndex("TenantID", "VoidedByUserId");
+
+                    b.HasIndex("TenantID", "CustomerId", "TransactionDateTime")
+                        .IsDescending(false, false, true);
 
                     b.HasIndex("TenantID", "StoreId", "ReceiptNumber")
                         .IsUnique();
@@ -1513,6 +1668,15 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Navigation("ParentCategory");
                 });
 
+            modelBuilder.Entity("PMS.Domain.Entities.Customer", b =>
+                {
+                    b.HasOne("PMS.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("PMS.Domain.Entities.Expense", b =>
                 {
                     b.HasOne("PMS.Domain.Entities.RecurringExpense", "RecurringExpense")
@@ -1611,6 +1775,52 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Navigation("Store");
 
                     b.Navigation("Variant");
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.LoyaltySettings", b =>
+                {
+                    b.HasOne("PMS.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.LoyaltyTransaction", b =>
+                {
+                    b.HasOne("PMS.Domain.Entities.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("TenantID", "CustomerId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PMS.Domain.Entities.SalesOrder", "SalesOrder")
+                        .WithMany("LoyaltyTransactions")
+                        .HasForeignKey("TenantID", "SalesOrderId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PMS.Domain.Entities.SalesReturn", "SalesReturn")
+                        .WithMany("LoyaltyTransactions")
+                        .HasForeignKey("TenantID", "SalesReturnId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PMS.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("TenantID", "UserId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("SalesOrder");
+
+                    b.Navigation("SalesReturn");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("PMS.Domain.Entities.Payment", b =>
@@ -1788,6 +1998,12 @@ namespace PMS.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("PMS.Domain.Entities.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("TenantID", "CustomerId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("PMS.Domain.Entities.Store", "Store")
                         .WithMany()
                         .HasForeignKey("TenantID", "StoreId")
@@ -1802,6 +2018,8 @@ namespace PMS.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Cashier");
+
+                    b.Navigation("Customer");
 
                     b.Navigation("Store");
 
@@ -2057,6 +2275,8 @@ namespace PMS.Infrastructure.Persistence.Migrations
                 {
                     b.Navigation("Lines");
 
+                    b.Navigation("LoyaltyTransactions");
+
                     b.Navigation("Payments");
 
                     b.Navigation("Returns");
@@ -2070,6 +2290,8 @@ namespace PMS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("PMS.Domain.Entities.SalesReturn", b =>
                 {
                     b.Navigation("Lines");
+
+                    b.Navigation("LoyaltyTransactions");
                 });
 
             modelBuilder.Entity("PMS.Domain.Entities.StockTransfer", b =>

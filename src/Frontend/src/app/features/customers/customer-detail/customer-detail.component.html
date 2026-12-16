@@ -1,0 +1,174 @@
+<ng-container *transloco="let t">
+<div class="main-panel">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">
+        <a routerLink="/customers">{{ t('nav.customers') }}</a>
+        <svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+        <span class="data">{{ customer()?.name ?? t('customers.detail.title') }}</span>
+      </div>
+      <h1 class="page-title">
+        @if (customer(); as c) {
+          <span class="cust-avatar" aria-hidden="true">{{ initials(c.name) }}</span>
+          <span class="data">{{ c.name }}</span>
+          <span class="badge" [class]="tierBadge[c.tier]">{{ t('customers.tier.' + c.tier) }}</span>
+          @if (!c.isActive) { <span class="badge badge-error"><span class="badge-dot"></span>{{ t('common.inactive') }}</span> }
+        } @else {
+          {{ t('customers.detail.title') }}
+        }
+      </h1>
+    </div>
+    @if (customer(); as c) {
+      <div class="action-btns">
+        <button type="button" class="btn-secondary" (click)="editing.set(true)">{{ t('common.edit') }}</button>
+        <button type="button" class="btn-secondary" (click)="toggleActive()" [disabled]="toggling()">
+          {{ t(c.isActive ? 'customers.deactivate' : 'customers.activate') }}
+        </button>
+        <button type="button" class="btn-primary" (click)="openAdjust()">{{ t('customers.adjust.button') }}</button>
+      </div>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="card"><div class="empty-state">{{ t('common.loading') }}</div></div>
+  } @else if (loadError()) {
+    <div class="card"><div class="empty-state" role="alert" style="color:var(--color-error)">{{ loadError() }}</div></div>
+  } @else if (customer(); as c) {
+    @if (error()) { <div class="error-msg" role="alert" style="color:var(--color-error);margin-block-end:12px">{{ error() }}</div> }
+
+    <div class="kpi-grid">
+      <div class="kpi-card accent-blue">
+        <div class="kpi-label">{{ t('customers.detail.balance') }}</div>
+        <div class="kpi-value" [class.negative]="c.loyaltyPoints < 0" data-testid="points-balance">{{ c.loyaltyPoints | appNumber }}</div>
+        <div class="kpi-compare">{{ t('customers.detail.lifetime', { points: (c.lifetimePoints | appNumber) }) }}</div>
+      </div>
+      <div class="kpi-card accent-teal"><div class="kpi-label">{{ t('customers.orders') }}</div><div class="kpi-value">{{ c.orderCount | appNumber }}</div></div>
+      <div class="kpi-card accent-orange"><div class="kpi-label">{{ t('customers.spent') }}</div><div class="kpi-value">{{ c.totalSpent | money }}</div></div>
+      <div class="kpi-card accent-pink">
+        <div class="kpi-label">{{ t('customers.lastPurchase') }}</div>
+        <div class="kpi-value">{{ c.lastPurchaseAt ? (c.lastPurchaseAt | appDate) : '—' }}</div>
+        <div class="kpi-compare">{{ t('customers.detail.since', { date: (c.createdAt | appDate) }) }}</div>
+      </div>
+    </div>
+
+    <div class="card contact-card">
+      <div class="contact-grid">
+        <div><div class="kpi-label">{{ t('customers.form.phone') }}</div><div dir="ltr" class="contact-value">{{ c.phone || '—' }}</div></div>
+        <div><div class="kpi-label">{{ t('customers.form.email') }}</div><div dir="ltr" class="contact-value">{{ c.email || '—' }}</div></div>
+        <div class="notes"><div class="kpi-label">{{ t('customers.form.notes') }}</div><div class="data contact-value">{{ c.notes || '—' }}</div></div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-header"><div class="card-title">{{ t('customers.detail.purchases') }}</div></div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr>
+              <th>{{ t('customers.detail.receipt') }}</th>
+              <th>{{ t('customers.detail.date') }}</th>
+              <th>{{ t('common.status') }}</th>
+              <th class="num">{{ t('common.total') }}</th>
+            </tr></thead>
+            <tbody>
+              @for (o of orders(); track o.id) {
+                <tr>
+                  <td><a class="mono link" [routerLink]="['/sales']" [queryParams]="{ order: o.id }">{{ o.number }}</a></td>
+                  <td class="td-muted">{{ o.transactionDateTime | appDate:'dateTime' }}</td>
+                  <td>{{ t('sales.status.' + o.status) }}</td>
+                  <td class="num strong">{{ o.totalAmount | money }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (ordersError()) {
+          <div class="empty-state" role="alert" style="color:var(--color-error)">{{ ordersError() }}</div>
+        } @else if (!orders().length) {
+          <div class="empty-state">{{ t('customers.detail.noPurchases') }}</div>
+        }
+        @if (ordersPages() > 1) {
+          <div class="pager">
+            <button type="button" class="btn-ghost" (click)="loadOrders(ordersPage() - 1)" [disabled]="ordersPage() <= 1">{{ t('sales.history.previous') }}</button>
+            <span class="td-muted">{{ ordersPage() | appNumber }} / {{ ordersPages() | appNumber }}</span>
+            <button type="button" class="btn-ghost" (click)="loadOrders(ordersPage() + 1)" [disabled]="ordersPage() >= ordersPages()">{{ t('sales.history.next') }}</button>
+          </div>
+        }
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">{{ t('customers.detail.ledger') }}</div></div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr>
+              <th>{{ t('customers.detail.date') }}</th>
+              <th>{{ t('common.type') }}</th>
+              <th class="num">{{ t('customers.points') }}</th>
+              <th>{{ t('customers.detail.reference') }}</th>
+            </tr></thead>
+            <tbody>
+              @for (e of ledger(); track e.id) {
+                <tr>
+                  <td class="td-muted">{{ e.createdAt | appDate:'dateTime' }}<div class="data">{{ e.user }}</div></td>
+                  <td>{{ t('customers.ledger.type.' + e.type) }}</td>
+                  <td class="num strong" [class.negative]="e.points < 0" [class.positive]="e.points > 0" dir="ltr">{{ e.points > 0 ? '+' : '' }}{{ e.points | appNumber }}</td>
+                  <td>
+                    @if (e.returnNumber) { <span class="mono">{{ e.returnNumber }}</span> }
+                    @else if (e.orderNumber) { <a class="mono link" [routerLink]="['/sales']" [queryParams]="{ order: e.orderId }">{{ e.orderNumber }}</a> }
+                    @if (e.note) { <div class="data td-muted">{{ e.note }}</div> }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (ledgerError()) {
+          <div class="empty-state" role="alert" style="color:var(--color-error)">{{ ledgerError() }}</div>
+        } @else if (!ledger().length) {
+          <div class="empty-state">{{ t('customers.detail.noLedger') }}</div>
+        }
+        @if (ledgerPages() > 1) {
+          <div class="pager">
+            <button type="button" class="btn-ghost" (click)="loadLedger(ledgerPage() - 1)" [disabled]="ledgerPage() <= 1">{{ t('sales.history.previous') }}</button>
+            <span class="td-muted">{{ ledgerPage() | appNumber }} / {{ ledgerPages() | appNumber }}</span>
+            <button type="button" class="btn-ghost" (click)="loadLedger(ledgerPage() + 1)" [disabled]="ledgerPage() >= ledgerPages()">{{ t('sales.history.next') }}</button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>
+
+@if (editing() && customer()) {
+  <app-customer-form [customer]="customer()" (saved)="saved($event)" (closed)="editing.set(false)" />
+}
+
+@if (adjusting()) {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeAdjust() : null">
+    <form class="modal-panel" role="dialog" aria-modal="true" [attr.aria-label]="t('customers.adjust.title')" novalidate (ngSubmit)="saveAdjust()">
+      <div class="modal-header">
+        <div class="modal-title">{{ t('customers.adjust.title') }}</div>
+        <button type="button" class="modal-close" (click)="closeAdjust()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="adj-points">{{ t('customers.adjust.points') }}</label>
+          <input id="adj-points" name="points" type="number" step="1" dir="ltr" class="form-input" [(ngModel)]="adjustPoints"
+                 [min]="-maxAdjustment" [max]="maxAdjustment">
+          <div class="form-hint">{{ t('customers.adjust.pointsHint') }}</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="adj-note">{{ t('customers.adjust.note') }}</label>
+          <input id="adj-note" name="note" class="form-input" [(ngModel)]="adjustNote" [maxlength]="lengths.loyaltyNote"
+                 [placeholder]="t('customers.adjust.notePlaceholder')" autocomplete="off">
+        </div>
+        @if (adjustError()) { <div class="error-msg" role="alert" style="color:var(--color-error)">{{ adjustError() }}</div> }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="closeAdjust()">{{ t('common.cancel') }}</button>
+        <button type="submit" class="btn-primary" [disabled]="adjustSaving()">{{ adjustSaving() ? t('common.saving') : t('common.save') }}</button>
+      </div>
+    </form>
+  </div>
+}
+</ng-container>

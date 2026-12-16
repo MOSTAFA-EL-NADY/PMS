@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Loyalty;
 using PMS.Application.Features.SalesAndPos.Common;
 using PMS.Application.Interfaces;
 using PMS.Domain.Entities;
@@ -16,6 +17,7 @@ namespace PMS.Application.Features.SalesAndPos.VoidSale;
 /// Voids a completed sale in ONE explicit transaction: every line's quantity goes back to the
 /// store's stock with a `Void` audit row, and the order is kept (status Voided, who, when, why).
 /// Both the order and the stock rows carry xmin, so two tills voiding at once can't restock twice.
+/// The customer, if any, loses every point the sale earned.
 /// Money handed back is outside the system: there is no payment gateway to refund through yet.
 /// </summary>
 public class VoidSaleCommandHandler : IRequestHandler<VoidSaleCommand, SalesOrderDto>
@@ -23,13 +25,14 @@ public class VoidSaleCommandHandler : IRequestHandler<VoidSaleCommand, SalesOrde
     private readonly IGenericRepository<SalesOrder> _orders;
     private readonly IGenericRepository<InventoryStock> _stock;
     private readonly IGenericRepository<InventoryAuditLog> _audit;
+    private readonly SaleLoyalty _loyalty;
     private readonly IUnitOfWork _uow;
 
     public VoidSaleCommandHandler(
         IGenericRepository<SalesOrder> orders, IGenericRepository<InventoryStock> stock,
-        IGenericRepository<InventoryAuditLog> audit, IUnitOfWork uow)
+        IGenericRepository<InventoryAuditLog> audit, SaleLoyalty loyalty, IUnitOfWork uow)
     {
-        _orders = orders; _stock = stock; _audit = audit; _uow = uow;
+        _orders = orders; _stock = stock; _audit = audit; _loyalty = loyalty; _uow = uow;
     }
 
     public async Task<SalesOrderDto> Handle(VoidSaleCommand command, CancellationToken ct)
@@ -63,10 +66,11 @@ public class VoidSaleCommandHandler : IRequestHandler<VoidSaleCommand, SalesOrde
                 await _audit.AddAsync(stock.Add(line.Quantity, movement), tx);
             }
 
+            await _loyalty.ReverseVoidAsync(order, command.UserId, tx);
             await _uow.SaveChangesAsync(tx);
             return order.Id;
         }, ct);
 
-        return (await _orders.Query().FindDtoAsync(command.OrderId, ct))!;
+        return (await _orders.Query().FindDtoAsync(command.OrderId, await _loyalty.IsEnabledAsync(ct), ct))!;
     }
 }

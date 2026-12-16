@@ -67,6 +67,7 @@
 .sale-detail { max-width: 640px; }
 
 .detail-meta { font-size: 13px; margin-block-start: 4px; }
+.customer-link { color: var(--color-primary-light); text-decoration: none; &:hover { text-decoration: underline; } }
 
 .void-banner {
   display: flex;

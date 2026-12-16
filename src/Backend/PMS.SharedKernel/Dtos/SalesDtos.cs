@@ -53,6 +53,13 @@ public class SalesOrderDto
     public Guid StoreId { get; set; }
     public string Store { get; set; } = string.Empty;
     public string Cashier { get; set; } = string.Empty;
+    public Guid? CustomerId { get; set; }
+    /// <summary>The customer's name (data, any language); null for a sale without a customer.</summary>
+    public string? Customer { get; set; }
+    /// <summary>Points the sale earned for its customer (before any reversal).</summary>
+    public int PointsEarned { get; set; }
+    /// <summary>The customer's points balance now; null without a customer.</summary>
+    public int? CustomerPointsBalance { get; set; }
     public DateTime TransactionDateTime { get; set; }
     public string Status { get; set; } = string.Empty;
     public decimal SubTotal { get; set; }
@@ -111,6 +118,9 @@ public class SalesOrderSummaryDto
     public Guid StoreId { get; set; }
     public string Store { get; set; } = string.Empty;
     public string Cashier { get; set; } = string.Empty;
+    public Guid? CustomerId { get; set; }
+    /// <summary>The customer's name (data, any language); null for a sale without a customer.</summary>
+    public string? Customer { get; set; }
     public DateTime TransactionDateTime { get; set; }
     public string Status { get; set; } = string.Empty;
     public int ItemCount { get; set; }
@@ -186,6 +196,11 @@ public class OfflineSaleResultDto
     public string? Number { get; set; }
     /// <summary>SKUs whose stock went negative because of this sale — the discrepancy to count and correct.</summary>
     public List<string> StockShortfalls { get; set; } = new();
+    /// <summary>
+    /// Set when the sale named a customer who is gone (another tenant's, or never synced): the
+    /// sale is recorded without them, so no points. A code, `CUSTOMER.NOT_FOUND`.
+    /// </summary>
+    public string? CustomerWarning { get; set; }
     /// <summary>Why it was rejected (a translatable code with params).</summary>
     public ApiError? Error { get; set; }
 }

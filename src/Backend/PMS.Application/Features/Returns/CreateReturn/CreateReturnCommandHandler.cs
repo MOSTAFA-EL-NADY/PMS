@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Loyalty;
 using PMS.Application.Features.Returns.Common;
 using PMS.Application.Features.SalesAndPos.Common;
 using PMS.Application.Interfaces;
@@ -18,7 +19,8 @@ namespace PMS.Application.Features.Returns.CreateReturn;
 /// <see cref="SalesOrder.Return"/>), the store's next return number, the sale's new status and
 /// refunded total, and — for lines marked restock — stock back into the returning store with a
 /// `Return` audit row. The sale row carries xmin, so two tills returning against it at once can't
-/// over-return a line (the loser gets 409). The refund itself is recorded only: there is no
+/// over-return a line (the loser gets 409). The sale's customer, if any, loses the share of the
+/// sale's points the refunds now cover. The refund itself is recorded only: there is no
 /// payment gateway to send it through yet.
 /// </summary>
 public class CreateReturnCommandHandler : IRequestHandler<CreateReturnCommand, ReturnDto>
@@ -29,15 +31,16 @@ public class CreateReturnCommandHandler : IRequestHandler<CreateReturnCommand, R
     private readonly IGenericRepository<InventoryAuditLog> _audit;
     private readonly IGenericRepository<Store> _stores;
     private readonly IReceiptNumberAllocator _numbers;
+    private readonly SaleLoyalty _loyalty;
     private readonly IUnitOfWork _uow;
 
     public CreateReturnCommandHandler(
         IGenericRepository<SalesOrder> orders, IGenericRepository<SalesReturn> returns,
         IGenericRepository<InventoryStock> stock, IGenericRepository<InventoryAuditLog> audit,
-        IGenericRepository<Store> stores, IReceiptNumberAllocator numbers, IUnitOfWork uow)
+        IGenericRepository<Store> stores, IReceiptNumberAllocator numbers, SaleLoyalty loyalty, IUnitOfWork uow)
     {
         _orders = orders; _returns = returns; _stock = stock; _audit = audit;
-        _stores = stores; _numbers = numbers; _uow = uow;
+        _stores = stores; _numbers = numbers; _loyalty = loyalty; _uow = uow;
     }
 
     public async Task<ReturnDto> Handle(CreateReturnCommand command, CancellationToken ct)
@@ -100,6 +103,7 @@ public class CreateReturnCommandHandler : IRequestHandler<CreateReturnCommand, R
                 }
             }
 
+            await _loyalty.ReverseReturnAsync(order, salesReturn, command.UserId, tx);
             await _uow.SaveChangesAsync(tx);
             return salesReturn.Id;
         }, ct);

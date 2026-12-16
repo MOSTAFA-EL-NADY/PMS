@@ -30,6 +30,9 @@ import { RECEIPT_METHOD_LABELS, printReceipt } from './print-receipt';
         }
         <div class="r-row"><span>Date</span><span>{{ format.receiptDate(o.transactionDateTime) }}</span></div>
         <div class="r-row"><span>Cashier</span><span>{{ o.cashier }}</span></div>
+        @if (o.customer) {
+          <div class="r-row"><span>Customer</span><span class="r-data">{{ o.customer }}</span></div>
+        }
         @if (o.status === 'PendingSync') {
           <div class="r-center r-strong">*** OFFLINE SALE ***</div>
           <div class="r-center r-muted">Receipt number assigned on sync</div>
@@ -71,6 +74,15 @@ import { RECEIPT_METHOD_LABELS, printReceipt } from './print-receipt';
         }
         @if (o.refundedTotal > 0) {
           <div class="r-row"><span>Refunded</span><span>-{{ format.receiptMoney(o.refundedTotal) }}</span></div>
+        }
+        @if (o.customerId && o.status !== 'PendingSync' && (o.pointsEarned > 0 || o.customerPointsBalance != null)) {
+          <div class="r-rule"></div>
+          @if (o.pointsEarned > 0) {
+            <div class="r-row"><span>Points earned</span><span>{{ o.pointsEarned }}</span></div>
+          }
+          @if (o.customerPointsBalance != null) {
+            <div class="r-row"><span>Points balance</span><span>{{ o.customerPointsBalance }}</span></div>
+          }
         }
         <div class="r-rule"></div>
         <div class="r-center">Items: {{ itemCount() }}</div>

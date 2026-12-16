@@ -29,6 +29,7 @@ internal static class ReturnProjection
                 r.Note,
                 r.RefundMethod,
                 r.RefundTotal,
+                PointsReversed = -r.LoyaltyTransactions.Sum(t => t.Points),
                 Lines = r.Lines.OrderBy(l => l.ProductName).ThenBy(l => l.Sku).Select(l => new
                 {
                     l.OriginalLineId, l.VariantId, l.ProductName, l.Sku, l.Quantity, l.RefundAmount, l.Condition, l.Restock
@@ -54,6 +55,7 @@ internal static class ReturnProjection
             Note = row.Note,
             RefundMethod = PaymentMethodCodes.ToCode(row.RefundMethod),
             RefundTotal = row.RefundTotal,
+            PointsReversed = row.PointsReversed,
             Lines = row.Lines.Select(l => new ReturnLineDto
             {
                 OrderLineId = l.OriginalLineId,

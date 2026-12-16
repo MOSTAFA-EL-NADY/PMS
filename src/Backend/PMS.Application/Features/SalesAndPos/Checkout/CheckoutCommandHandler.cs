@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Loyalty;
 using PMS.Application.Features.SalesAndPos.Common;
 using PMS.Application.Interfaces;
 using PMS.Domain.Common;
@@ -17,7 +18,8 @@ namespace PMS.Application.Features.SalesAndPos.Checkout;
 /// number, stock decrement (xmin optimistic concurrency → 409 if two tills sell the last unit at
 /// once) and a `Sale` audit row per line. Prices and tax come from the server, never the client:
 /// each line is priced at the variant's selling price and taxed at the tenant's default rate
-/// (tax-exclusive). Sales rung up offline go through SyncOfflineSales instead.
+/// (tax-exclusive). A sale for a customer gives them their loyalty points in the same transaction.
+/// Sales rung up offline go through SyncOfflineSales instead.
 /// </summary>
 public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrderDto>
 {
@@ -28,16 +30,17 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
     private readonly IGenericRepository<TaxRate> _taxRates;
     private readonly IGenericRepository<Store> _stores;
     private readonly IReceiptNumberAllocator _receiptNumbers;
+    private readonly SaleLoyalty _loyalty;
     private readonly IUnitOfWork _uow;
 
     public CheckoutCommandHandler(
         IGenericRepository<SalesOrder> orders, IGenericRepository<ProductVariant> variants,
         IGenericRepository<InventoryStock> stock, IGenericRepository<InventoryAuditLog> audit,
         IGenericRepository<TaxRate> taxRates, IGenericRepository<Store> stores,
-        IReceiptNumberAllocator receiptNumbers, IUnitOfWork uow)
+        IReceiptNumberAllocator receiptNumbers, SaleLoyalty loyalty, IUnitOfWork uow)
     {
         _orders = orders; _variants = variants; _stock = stock; _audit = audit;
-        _taxRates = taxRates; _stores = stores; _receiptNumbers = receiptNumbers; _uow = uow;
+        _taxRates = taxRates; _stores = stores; _receiptNumbers = receiptNumbers; _loyalty = loyalty; _uow = uow;
     }
 
     public async Task<SalesOrderDto> Handle(CheckoutCommand command, CancellationToken ct)
@@ -46,9 +49,11 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
 
         // Idempotent retry: the same client order id never sells twice.
         if (r.Id is { } existingId && await _orders.Query().AnyAsync(o => o.Id == existingId, ct))
-            return (await _orders.Query().FindDtoAsync(existingId, ct))!;
+            return (await _orders.Query().FindDtoAsync(existingId, await _loyalty.IsEnabledAsync(ct), ct))!;
 
         await PosStores.EnsureSellingStoreAsync(_stores, r.StoreId, ct);
+        if (r.CustomerId is { } customerId)
+            await _loyalty.EnsureCanBuyAsync(customerId, ct);
 
         // The cart may list a variant twice; sell it as one line.
         var wanted = r.Lines
@@ -114,10 +119,11 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
 
             order.ReceiptNumber = await _receiptNumbers.NextAsync(order.StoreId, tx);
             await _orders.AddAsync(order, tx);
+            await _loyalty.EarnAsync(order, command.CashierUserId, tx);
             await _uow.SaveChangesAsync(tx);
             return order.Id;
         }, ct);
 
-        return (await _orders.Query().FindDtoAsync(orderId, ct))!;
+        return (await _orders.Query().FindDtoAsync(orderId, await _loyalty.IsEnabledAsync(ct), ct))!;
     }
 }

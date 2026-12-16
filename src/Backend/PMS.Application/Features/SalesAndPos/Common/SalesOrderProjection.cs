@@ -9,7 +9,12 @@ namespace PMS.Application.Features.SalesAndPos.Common;
 /// <summary>The one shape of a sale for checkout results and receipts.</summary>
 internal static class SalesOrderProjection
 {
-    public static async Task<SalesOrderDto?> FindDtoAsync(this IQueryable<SalesOrder> orders, Guid id, CancellationToken ct)
+    /// <summary>
+    /// The sale as the POS, sales history and receipt show it. With loyalty off
+    /// (<paramref name="loyaltyEnabled"/> false) it carries no points at all — the customer page
+    /// still has the ledger.
+    /// </summary>
+    public static async Task<SalesOrderDto?> FindDtoAsync(this IQueryable<SalesOrder> orders, Guid id, bool loyaltyEnabled, CancellationToken ct)
     {
         var row = await orders
             .Where(o => o.Id == id)
@@ -20,6 +25,10 @@ internal static class SalesOrderProjection
                 o.StoreId,
                 Store = o.Store!.Name,
                 Cashier = o.Cashier!.Username,
+                o.CustomerId,
+                Customer = o.Customer != null ? o.Customer.Name : null,
+                CustomerPoints = o.Customer != null ? (int?)o.Customer.LoyaltyPoints : null,
+                PointsEarned = o.LoyaltyTransactions.Where(t => t.Type == LoyaltyTransactionType.Earn).Sum(t => t.Points),
                 o.TransactionDateTime,
                 o.Status,
                 o.SubTotal,
@@ -70,6 +79,10 @@ internal static class SalesOrderProjection
             StoreId = row.StoreId,
             Store = row.Store,
             Cashier = row.Cashier,
+            CustomerId = row.CustomerId,
+            Customer = row.Customer,
+            PointsEarned = loyaltyEnabled ? row.PointsEarned : 0,
+            CustomerPointsBalance = loyaltyEnabled ? row.CustomerPoints : null,
             TransactionDateTime = row.TransactionDateTime,
             Status = row.Status.ToString(),
             SubTotal = row.SubTotal,

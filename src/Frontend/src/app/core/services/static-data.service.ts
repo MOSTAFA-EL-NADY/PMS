@@ -24,12 +24,6 @@ export interface ProductCategory {
   attributes: CategoryAttribute[];
 }
 
-export interface Customer {
-  id: number; name: string; email: string; phone: string;
-  totalOrders: number; totalSpent: number; loyaltyPoints: number;
-  tier: 'Bronze' | 'Silver' | 'Gold' | 'Platinum'; joinDate: string; lastPurchase: string;
-}
-
 export interface Promotion {
   id: number; name: string; type: 'percentage' | 'fixed' | 'buyXGetY' | 'bundle';
   value: number; startDate: string; endDate: string;
@@ -137,17 +131,6 @@ export class StaticDataService {
     { id:8,  productName:'Denim Jacket',           sku:'JKT-DNM-005', category:'Outerwear',   onHand:21,  reserved:3,  available:18,  reorderPoint:8,  store:'Downtown',  lastUpdated:'2026-02-27', status:'in-stock', attributeValues: { size: 'M', material: 'Denim', brand: 'StoneWash' } },
     { id:9,  productName:'Polo Shirt Navy',        sku:'PLO-NVY-006', category:'Tops',        onHand:0,   reserved:0,  available:0,   reorderPoint:20, store:'Warehouse', lastUpdated:'2026-02-15', status:'out', attributeValues: { size: 'L', color: 'Navy', brand: 'Classic Line' } },
     { id:10, productName:'Yoga Leggings',          sku:'LGG-YGA-011', category:'Activewear',  onHand:5,   reserved:1,  available:4,   reorderPoint:15, store:'Downtown',  lastUpdated:'2026-02-28', status:'low', attributeValues: { size: 'S', activity: 'Yoga', brand: 'FlowFit' } },
-  ];
-
-  readonly customers: Customer[] = [
-    { id:1,  name:'Sarah Johnson',  email:'sarah.j@email.com',    phone:'+1 555-0101', totalOrders:24, totalSpent:2840, loyaltyPoints:1420, tier:'Gold',     joinDate:'2024-03-15', lastPurchase:'2026-02-27' },
-    { id:2,  name:'Michael Chen',   email:'m.chen@email.com',      phone:'+1 555-0102', totalOrders:15, totalSpent:1680, loyaltyPoints:840,  tier:'Silver',   joinDate:'2024-06-20', lastPurchase:'2026-02-25' },
-    { id:3,  name:'Emma Williams',  email:'emma.w@email.com',      phone:'+1 555-0103', totalOrders:47, totalSpent:6200, loyaltyPoints:3100, tier:'Platinum', joinDate:'2023-11-01', lastPurchase:'2026-02-28' },
-    { id:4,  name:'James Brown',    email:'james.b@email.com',     phone:'+1 555-0104', totalOrders:8,  totalSpent:640,  loyaltyPoints:320,  tier:'Bronze',   joinDate:'2025-01-10', lastPurchase:'2026-02-20' },
-    { id:5,  name:'Olivia Davis',   email:'olivia.d@email.com',    phone:'+1 555-0105', totalOrders:31, totalSpent:3920, loyaltyPoints:1960, tier:'Gold',     joinDate:'2024-01-05', lastPurchase:'2026-02-26' },
-    { id:6,  name:'William Taylor', email:'w.taylor@email.com',    phone:'+1 555-0106', totalOrders:5,  totalSpent:380,  loyaltyPoints:190,  tier:'Bronze',   joinDate:'2025-06-14', lastPurchase:'2026-02-18' },
-    { id:7,  name:'Ava Martinez',   email:'ava.m@email.com',       phone:'+1 555-0107', totalOrders:19, totalSpent:2100, loyaltyPoints:1050, tier:'Silver',   joinDate:'2024-09-22', lastPurchase:'2026-02-24' },
-    { id:8,  name:'Noah Anderson',  email:'noah.a@email.com',      phone:'+1 555-0108', totalOrders:62, totalSpent:8400, loyaltyPoints:4200, tier:'Platinum', joinDate:'2023-05-30', lastPurchase:'2026-02-28' },
   ];
 
   readonly promotions: Promotion[] = [

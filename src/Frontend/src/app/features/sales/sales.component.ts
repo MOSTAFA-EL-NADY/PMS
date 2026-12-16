@@ -1,6 +1,7 @@
 import { Component, DestroyRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
 import { StoresApi } from '../../core/api/organization.api';
@@ -19,7 +20,7 @@ type Period = 'today' | 'week' | 'month' | 'all';
 @Component({
   selector: 'app-sales',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ReceiptComponent, ReturnWizardComponent, ...LOCALE_PIPES],
+  imports: [FormsModule, RouterLink, TranslocoDirective, ReceiptComponent, ReturnWizardComponent, ...LOCALE_PIPES],
   templateUrl: './sales.component.html',
   styleUrl: './sales.component.scss'
 })
@@ -29,6 +30,7 @@ export class SalesComponent implements OnInit {
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
   private destroyRef = inject(DestroyRef);
+  private route = inject(ActivatedRoute);
 
   @ViewChild(ReceiptComponent) private receipt?: ReceiptComponent;
 
@@ -89,6 +91,10 @@ export class SalesComponent implements OnInit {
     });
 
     this.reload();
+
+    // `/sales?order=<id>` (links from the customer page) opens that sale.
+    const orderId = this.route.snapshot.queryParamMap.get('order');
+    if (orderId) this.openById(orderId);
   }
 
   setPeriod(period: Period): void {
@@ -107,11 +113,15 @@ export class SalesComponent implements OnInit {
   }
 
   open(order: SalesOrderSummary): void {
+    this.openById(order.id);
+  }
+
+  private openById(id: string): void {
     this.selected.set(null);
     this.closeVoid();
     this.detailError.set(null);
     this.detailLoading.set(true);
-    this.posApi.order(order.id).subscribe({
+    this.posApi.order(id).subscribe({
       next: o => { this.selected.set(o); this.detailLoading.set(false); },
       error: e => { this.detailError.set(this.errors.message(e)); this.detailLoading.set(false); },
     });

@@ -7,6 +7,7 @@ import { ApiRequestError } from '../../core/api/api.service';
 import { CategoriesApi } from '../../core/api/catalog.api';
 import { StoresApi } from '../../core/api/organization.api';
 import { PosApi, TaxRateApi } from '../../core/api/pos.api';
+import { LoyaltySettingsApi } from '../../core/api/customers.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { ErrorMessageService } from '../../core/i18n/error-message.service';
 import { LocaleFormatService } from '../../core/i18n/locale-format.service';
@@ -20,7 +21,9 @@ import { offlineOrder } from './offline/offline-order';
 import { OfflineQueueDialogComponent } from './offline/offline-queue-dialog.component';
 import { PosOfflineCatalog } from './offline/pos-offline-catalog.service';
 import { ReceiptComponent } from './receipt/receipt.component';
-import { CartStore } from './state/cart.store';
+import { CustomerPickerComponent } from './customer/customer-picker.component';
+import { SaleCustomerComponent } from './customer/sale-customer.component';
+import { CartCustomer, CartStore } from './state/cart.store';
 import { round2 } from './state/sale-math';
 import { FIELD_LENGTHS, POS_QUICK_CASH_MAX_BUTTONS, POS_QUICK_CASH_STEPS, UI_TIMINGS } from '../../core/config/app-constants';
 
@@ -32,7 +35,7 @@ const isNetworkError = (e: unknown) => e instanceof ApiRequestError && e.status 
 @Component({
   selector: 'app-pos',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ReceiptComponent, OfflineQueueDialogComponent, ...LOCALE_PIPES],
+  imports: [FormsModule, TranslocoDirective, ReceiptComponent, OfflineQueueDialogComponent, CustomerPickerComponent, SaleCustomerComponent, ...LOCALE_PIPES],
   templateUrl: './pos.component.html',
   styleUrl: './pos.component.scss'
 })
@@ -40,6 +43,7 @@ export class PosComponent implements OnInit, AfterViewInit {
   readonly cart = inject(CartStore);
   private posApi = inject(PosApi);
   private taxRateApi = inject(TaxRateApi);
+  private loyaltySettingsApi = inject(LoyaltySettingsApi);
   private storesApi = inject(StoresApi);
   private categoriesApi = inject(CategoriesApi);
   private auth = inject(AuthService);
@@ -99,6 +103,8 @@ export class PosComponent implements OnInit, AfterViewInit {
   // ---- offline ----
   /** The dialog listing sales waiting on this device. */
   showQueue = signal(false);
+  /** The dialog that attaches a customer to the sale. */
+  showCustomerPicker = signal(false);
   /** Synced sales already announced (or synced before this screen opened). */
   private syncedSeen = this.offlineSales.synced().length;
 
@@ -146,6 +152,11 @@ export class PosComponent implements OnInit, AfterViewInit {
     this.taxRateApi.getDefault().subscribe({
       next: rate => { this.applyTaxRate(rate); void this.offlineCatalog.saveMeta({ taxRate: rate }); },
       error: () => this.offlineCatalog.meta().then(meta => meta && this.applyTaxRate(meta.taxRate)),
+    });
+    // Loyalty on or off decides whether the customer bar, picker and receipt show points.
+    this.loyaltySettingsApi.get().subscribe({
+      next: rules => { this.cart.setLoyaltyEnabled(rules.isEnabled); void this.offlineCatalog.saveMeta({ loyaltyEnabled: rules.isEnabled }); },
+      error: () => this.offlineCatalog.meta().then(meta => this.cart.setLoyaltyEnabled(meta?.loyaltyEnabled ?? false)),
     });
     this.categoriesApi.list().subscribe({
       next: cats => {
@@ -264,10 +275,21 @@ export class PosComponent implements OnInit, AfterViewInit {
     this.focusScan();
   }
 
+  pickCustomer(customer: CartCustomer): void {
+    this.cart.setCustomer(customer);
+    this.closeCustomerPicker();
+  }
+
+  closeCustomerPicker(): void {
+    this.showCustomerPicker.set(false);
+    this.focusScan();
+  }
+
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
     if (event.key === 'F4') { event.preventDefault(); if (!this.showQueue()) this.openPayment(); }
     if (event.key === 'Escape') {
+      if (this.showCustomerPicker()) return; // the picker (or its add form) closes itself
       if (this.showQueue()) this.showQueue.set(false);
       else if (this.showPayment() && !this.completing()) this.closePayment();
       else if (this.saleOpen()) this.saleOpen.set(false);
@@ -320,6 +342,7 @@ export class PosComponent implements OnInit, AfterViewInit {
     const request: CheckoutRequest = {
       id: this.cart.orderId(),
       storeId,
+      customerId: this.cart.customer()?.id,
       lines: this.cart.lines().map(l => ({ variantId: l.variantId, quantity: l.quantity })),
       payments: remaining > 0 ? [...this.payments(), this.entryPayment(remaining)] : this.payments(),
     };
@@ -408,6 +431,8 @@ export class PosComponent implements OnInit, AfterViewInit {
       cashier: user.username,
       transactionDateTime: new Date().toISOString(),
       taxRateId: this.taxRateId,
+      customerId: request.customerId ?? null,
+      customer: this.cart.customer()?.name ?? null,
       lines: this.cart.lines().map(l => ({
         variantId: l.variantId, name: l.name, sku: l.sku, quantity: l.quantity,
         unitPrice: l.unitPrice, taxRatePercent: this.cart.taxRatePercent(),
@@ -456,12 +481,15 @@ export class PosComponent implements OnInit, AfterViewInit {
   }
 
   /** Offline sales reached the server: say so (flagging stock that went below zero) and re-read stock. */
-  private announceSynced(fresh: { stockShortfalls: string[] }[]): void {
+  private announceSynced(fresh: { stockShortfalls: string[]; customerWarning?: string | null }[]): void {
     if (!fresh.length) return;
     const shortfalls = [...new Set(fresh.flatMap(s => s.stockShortfalls))];
-    this.flash(shortfalls.length
+    const withoutCustomer = fresh.filter(s => s.customerWarning).length;
+    const parts = [shortfalls.length
       ? this.transloco.translate('pos.offline.syncedShortfall', { count: fresh.length, skus: shortfalls.join(', ') })
-      : this.transloco.translate('pos.offline.synced', { count: fresh.length }));
+      : this.transloco.translate('pos.offline.synced', { count: fresh.length })];
+    if (withoutCustomer) parts.push(this.transloco.translate('pos.offline.customerDropped', { count: withoutCustomer }));
+    this.flash(parts.join(' '));
     const storeId = this.cart.storeId();
     if (storeId) this.offlineCatalog.refresh(storeId);
     this.refreshItems();

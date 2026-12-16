@@ -36,7 +36,16 @@
     "sourceStoreId": "Source store",
     "storeId": "Store",
     "variantId": "Variant",
-    "variants": "Variants"
+    "variants": "Variants",
+    "phone": "Phone",
+    "notes": "Notes",
+    "note": "Note",
+    "points": "Points",
+    "amountPerPoint": "Amount per point",
+    "silverThreshold": "Silver threshold",
+    "goldThreshold": "Gold threshold",
+    "platinumThreshold": "Platinum threshold",
+    "customerId": "Customer"
   },
   "errors": {
     "COMMON": {
@@ -179,6 +188,19 @@
       "RECURRING_NOT_FOUND": "Recurring expense not found.",
       "INVALID_FREQUENCY": "Unknown repeat \"{{ frequency }}\".",
       "END_BEFORE_START": "The end date must be on or after the start date."
+    },
+    "CUSTOMER": {
+      "NOT_FOUND": "Customer not found.",
+      "INACTIVE": "This customer is deactivated. Activate them or choose another customer.",
+      "PHONE_TAKEN": "Another customer already has the phone number {{ phone }}.",
+      "EMAIL_TAKEN": "Another customer already has the email {{ email }}.",
+      "CONTACT_REQUIRED": "Enter a phone number or an email.",
+      "PHONE_INVALID": "Enter a phone number with digits."
+    },
+    "LOYALTY": {
+      "ADJUSTMENT_ZERO": "Enter a whole number of points other than zero.",
+      "AMOUNT_PER_POINT_INVALID": "The amount per point must be more than 0 and at most {{ max }}, with up to 2 decimals.",
+      "THRESHOLDS_ORDER": "Tier thresholds must be whole numbers with Silver < Gold < Platinum, all above 0 and at most {{ max }}."
     }
   },
   "auth": {
@@ -543,7 +565,8 @@
       "printReceipt": "Print receipt",
       "returnItems": "Return items",
       "returnedQty": "{{ count }} returned",
-      "refunded": "Refunded"
+      "refunded": "Refunded",
+      "pointsEarned": "Points earned"
     },
     "void": {
       "action": "Void sale",
@@ -745,12 +768,12 @@
   "customers": {
     "add": "Add Customer",
     "kpi": {
-      "total": "Total Customers",
+      "total": "Active Customers",
       "platinum": "Platinum Members",
       "avgSpend": "Avg. Lifetime Spend",
       "points": "Total Loyalty Pts"
     },
-    "searchPlaceholder": "Search by name or email…",
+    "searchPlaceholder": "Search by name, phone or email…",
     "tier": {
       "Bronze": "Bronze",
       "Silver": "Silver",
@@ -762,7 +785,53 @@
     "spent": "Spent",
     "points": "Loyalty Pts",
     "tierLabel": "Tier",
-    "lastPurchase": "Last Purchase"
+    "lastPurchase": "Last Purchase",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "empty": "No customers match these filters.",
+    "pageOf": "Page {{ page }} of {{ pages }} · {{ total }} customers",
+    "form": {
+      "addTitle": "Add customer",
+      "editTitle": "Edit customer",
+      "name": "Name",
+      "namePlaceholder": "Full name",
+      "nameRequired": "Enter the customer's name.",
+      "phone": "Phone",
+      "email": "Email",
+      "notes": "Notes",
+      "contactHint": "A phone number or an email is required."
+    },
+    "detail": {
+      "title": "Customer",
+      "balance": "Points balance",
+      "lifetime": "{{ points }} lifetime points",
+      "since": "Customer since {{ date }}",
+      "purchases": "Purchase history",
+      "receipt": "Receipt",
+      "date": "Date",
+      "noPurchases": "No purchases yet.",
+      "ledger": "Points history",
+      "reference": "Reference",
+      "noLedger": "No points activity yet."
+    },
+    "ledger": {
+      "type": {
+        "earn": "Earned",
+        "returnReversal": "Return",
+        "voidReversal": "Void",
+        "adjustment": "Adjustment"
+      }
+    },
+    "adjust": {
+      "button": "Adjust points",
+      "title": "Adjust points",
+      "points": "Points",
+      "pointsHint": "Positive adds points, negative takes them away. The balance may go below zero.",
+      "note": "Reason",
+      "notePlaceholder": "e.g. Goodwill for a late delivery",
+      "noteRequired": "Enter the reason for the adjustment.",
+      "tooLarge": "An adjustment can be at most {{ max }} points."
+    }
   },
   "purchases": {
     "title": "Purchase Orders",
@@ -1041,7 +1110,8 @@
       "doneTitle": "Return R-{{ number }} recorded",
       "doneRefund": "Refund method: {{ method }}",
       "done": "Done"
-    }
+    },
+    "pointsReversed": "Points taken back"
   },
   "users": {
     "title": "Users & Roles",
@@ -1065,7 +1135,8 @@
       "categories": "Categories & Attributes",
       "receipts": "Receipts",
       "integrations": "Integrations",
-      "security": "Security"
+      "security": "Security",
+      "loyalty": "Loyalty"
     },
     "general": {
       "title": "General Settings",
@@ -1086,7 +1157,16 @@
       "enabled": "Enabled",
       "disabled": "Disabled"
     },
-    "comingSoon": "{{ section }} settings are coming soon."
+    "comingSoon": "{{ section }} settings are coming soon.",
+    "loyalty": {
+      "enabled": "Customers earn points on sales",
+      "enabledHint": "When off, sales earn nothing; existing balances are kept.",
+      "amountPerPoint": "Amount spent per point",
+      "amountHint": "1 point for every {{ amount }} paid, tax included, rounded down.",
+      "threshold": "{{ tier }} from (lifetime points)",
+      "tiersHint": "Customers below the Silver threshold are Bronze. Tiers follow points earned by sales; manual adjustments don't count.",
+      "saved": "Loyalty settings saved."
+    }
   },
   "pos": {
     "scanPlaceholder": "Scan barcode or search products…",
@@ -1161,7 +1241,23 @@
       },
       "syncedSection": "Synced this session",
       "syncedAs": "Synced as #{{ number }}",
-      "shortfall": "Stock below zero: {{ skus }}"
+      "shortfall": "Stock below zero: {{ skus }}",
+      "customerDropped": "{{ count }} of them were kept without their customer, who no longer exists."
+    },
+    "customer": {
+      "add": "Add customer",
+      "change": "Change",
+      "remove": "Remove customer from the sale",
+      "points": "{{ points }} pts",
+      "pickTitle": "Customer for this sale",
+      "searchPlaceholder": "Search by name, phone or email…",
+      "results": "Customers",
+      "offlineHint": "Offline: showing customers recently served on this till.",
+      "noRecent": "No recent customers on this till.",
+      "noMatch": "No customer matches. Add them as a new customer.",
+      "addNew": "New customer",
+      "addOffline": "Adding customers needs a connection.",
+      "earned": "Points earned by {{ customer }}"
     }
   },
   "expenses": {

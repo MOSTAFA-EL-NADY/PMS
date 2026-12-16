@@ -22,6 +22,13 @@ export const PAGE_SIZES = {
   /** Rows on each dashboard card (top products, recent sales, low stock). */
   dashboardCard: 5,
   expenses: 25,
+  customers: 25,
+  /** A customer's points ledger on the detail page. */
+  customerLedger: 25,
+  /** A customer's purchase history on the detail page. */
+  customerOrders: 10,
+  /** Matches the POS customer picker shows for a search. */
+  customerPicker: 10,
 } as const;
 
 /** Input `maxlength`s — mirror `PMS.Domain.Common.FieldLengths`. */
@@ -43,6 +50,10 @@ export const FIELD_LENGTHS = {
   /** Mirror `FieldLengths.ExpenseCategory` / `ExpenseNote`. */
   expenseCategory: 100,
   expenseNote: 500,
+  /** Mirror `FieldLengths.CustomerName` / `CustomerNotes` / `LoyaltyNote`. */
+  customerName: 200,
+  customerNotes: 1000,
+  loyaltyNote: 200,
 } as const;
 
 /** Category suggestions on the expense form (labels `expenses.suggested.*`); users may type any other. */
@@ -54,6 +65,13 @@ export const EXPENSE_SUGGESTED_CATEGORIES = [
 export const PURCHASE_LIMITS = {
   maxLinesPerOrder: 500,
   maxLineQuantity: 100_000,
+} as const;
+
+/** Loyalty limits — mirror `LoyaltyLimits`. */
+export const LOYALTY_LIMITS = {
+  maxAdjustmentPoints: 1_000_000,
+  maxAmountPerPoint: 1_000_000,
+  maxTierThreshold: 100_000_000,
 } as const;
 
 /** Decimals a unit cost keeps — mirrors `DecimalPrecision.PriceScale`. */
@@ -84,6 +102,8 @@ export const OFFLINE_POS = {
   retryMs: 15_000,
   /** Hex characters of the device id printed as an offline sale's provisional reference. */
   referenceLength: 8,
+  /** Customers picked at the till kept on the device, so the picker still finds them offline. */
+  recentCustomers: 50,
 } as const;
 
 /** POS quick-cash buttons round the amount due up to these steps (e.g. 10 / 50 / 100). */

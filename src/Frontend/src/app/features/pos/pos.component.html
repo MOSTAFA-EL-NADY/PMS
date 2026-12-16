@@ -89,6 +89,8 @@
       </button>
     </div>
 
+    <app-sale-customer (pick)="showCustomerPicker.set(true)" />
+
     <div class="cart-items">
       @if (cart.isEmpty()) {
         <div class="cart-empty">
@@ -245,6 +247,9 @@
             @if (lastOrder()!.changeDue > 0) {
               <div class="success-change"><span>{{ t('pos.changeDue') }}</span><strong>{{ lastOrder()!.changeDue | money }}</strong></div>
             }
+            @if (lastOrder()!.pointsEarned > 0) {
+              <div class="success-points"><span>{{ t('pos.customer.earned', { customer: lastOrder()!.customer }) }}</span><strong>{{ lastOrder()!.pointsEarned | appNumber }}</strong></div>
+            }
           </div>
           <app-receipt [order]="lastOrder()" />
           <button type="button" class="print-btn" (click)="printReceipt()">
@@ -263,4 +268,5 @@
 
 <!-- ============ Offline sales on this device ============ -->
 @if (showQueue()) { <app-offline-queue-dialog (closed)="showQueue.set(false)" /> }
+@if (showCustomerPicker()) { <app-customer-picker (picked)="pickCustomer($event)" (closed)="closeCustomerPicker()" /> }
 </ng-container>

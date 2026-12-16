@@ -34,6 +34,9 @@ export interface OfflineSale {
   /** Device clock, UTC ISO. */
   transactionDateTime: string;
   taxRateId?: string | null;
+  /** The sale's customer, if any — and their name, for the receipt. */
+  customerId?: string | null;
+  customer?: string | null;
   lines: OfflineSaleLine[];
   payments: CheckoutPaymentRequest[];
   state: 'pending' | 'rejected';
@@ -46,6 +49,8 @@ export interface SyncedOfflineSale {
   id: string;
   number: string;
   stockShortfalls: string[];
+  /** `CUSTOMER.NOT_FOUND` when the server kept the sale without its customer. */
+  customerWarning?: string | null;
 }
 
 /**
@@ -170,7 +175,10 @@ export class OfflineSalesService {
       }
       await offlineDb.delete(OFFLINE_STORES.sales, sale.id);
       this.all.update(list => list.filter(s => s.id !== sale.id));
-      synced.push({ id: sale.id, number: result.number ?? '', stockShortfalls: result.stockShortfalls ?? [] });
+      synced.push({
+        id: sale.id, number: result.number ?? '', stockShortfalls: result.stockShortfalls ?? [],
+        customerWarning: result.customerWarning ?? null,
+      });
     }
     if (synced.length) {
       this.synced.update(list => [...synced.reverse(), ...list]);
@@ -196,6 +204,7 @@ function toRequest(sale: OfflineSale): OfflineSaleRequest {
     id: sale.id,
     storeId: sale.storeId,
     cashierUserId: sale.cashierUserId,
+    customerId: sale.customerId ?? undefined,
     transactionDateTime: sale.transactionDateTime,
     lines: sale.lines.map(l => ({
       variantId: l.variantId, quantity: l.quantity, unitPrice: l.unitPrice,

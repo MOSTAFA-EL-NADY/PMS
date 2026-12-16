@@ -27,7 +27,7 @@ public class SalesOrder : AuditableEntity, ITenantScoped
     public Guid TenantID { get; set; }
     public Guid StoreId { get; set; }
     public Guid CashierUserId { get; set; }
-    /// <summary>Optional customer; no FK until the CRM module adds the Customers table.</summary>
+    /// <summary>Optional customer the sale was rung up for (earns them loyalty points).</summary>
     public Guid? CustomerId { get; set; }
     /// <summary>
     /// Sequential per store (1, 2, 3…), assigned by the server when the sale is recorded — at
@@ -54,9 +54,12 @@ public class SalesOrder : AuditableEntity, ITenantScoped
     public Store? Store { get; set; }
     public User? Cashier { get; set; }
     public User? VoidedBy { get; set; }
+    public Customer? Customer { get; set; }
     public ICollection<SalesOrderLine> Lines { get; set; } = new List<SalesOrderLine>();
     public ICollection<Payment> Payments { get; set; } = new List<Payment>();
     public ICollection<SalesReturn> Returns { get; set; } = new List<SalesReturn>();
+    /// <summary>Points this sale earned for its customer, and what voids/returns took back.</summary>
+    public ICollection<LoyaltyTransaction> LoyaltyTransactions { get; set; } = new List<LoyaltyTransaction>();
 
     /// <summary>
     /// Adds a line priced at <paramref name="unitPrice"/> (tax-exclusive) and taxed at

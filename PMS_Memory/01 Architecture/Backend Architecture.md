@@ -20,6 +20,7 @@ Controllers, currently:
 - `ReportController` (`api/report`) — read-only reports: `summary`, `profit`, `sales-trend`, `categories`, `stores`, `products`, `inventory-valuation` (+ `/totals`), `slow-movers` — see [[Reports & Analytics]]
 - `PosController` — `GET /api/pos/items/scan`, `GET /api/pos/items`, `POST /api/pos/checkout`, `GET /api/pos/orders` (paged sales history), `GET /api/pos/orders/{id}`, `POST /api/pos/orders/{id}/void` — see [[POS & Checkout]]
 - `TaxRateController` — `GET`/`PUT /api/tax-rate/default` (the tenant's single default rate)
+- `CustomersController` (`api/customers`) — paged list, `/totals`, get, create, update, `PUT /{id}/active`, `GET /{id}/loyalty` (ledger), `POST /{id}/loyalty/adjustments`; `LoyaltySettingsController` (`api/loyalty/settings`) — `GET`/`PUT` — see [[CRM & Loyalty]]
 - `ReturnsController` — `POST /api/returns`, `GET /api/returns` (paged), `GET /api/returns/totals`, `GET /api/returns/{id}` — see [[Returns & Refunds]]
 - `SuppliersController` (`api/suppliers`) — paged list, get, create, update, `PUT /{id}/active` — see [[Purchasing & Suppliers]]
 - `PurchaseOrdersController` (`api/purchase-orders`) — paged list, `/totals`, `/variants` (item picker), get, create/update draft, `/{id}/submit`, `/{id}/cancel`, `/{id}/close`, `/{id}/receipts`
@@ -44,7 +45,7 @@ Cross-cutting: `Common/Behaviors/ValidationBehavior.cs` (FluentValidation pipeli
 - *No hard-coded values* (rule since 2026-10-30, also in CLAUDE.md) — `Domain/Common/FieldLengths` (shared by EF `HasMaxLength` and validators, so DB and validation can't disagree; also closed gaps: attribute key/label, adjust reason, transfer notes, register full name/store name/email now validated), `Domain/Common/DecimalPrecision` (`HasPrecision` + `MoneyMath` rounding), `Domain/Common/AuditReferenceTypes`, `Application/Common/Pagination/Paging` (controller + query defaults), `Application/Common/ListFilters` (`"All"` sentinel), `SaleLimits`, `AccountRules`, `SharedKernel/Settings/UploadLimits`, `JwtSettings.ClockSkewMinutes`. Swapping the literals changed no column (an empty throwaway migration confirmed it). Leftover: `Domain/Entities/User.PreferredLanguage` still defaults to `"en"` because Domain can't reference `SupportedLanguages` (SharedKernel).
 - Known leftover: `ProductController.UploadMedia` still returns `MEDIA.FILE_MISSING` itself when the multipart has no file part (a binding concern — there is no command to validate without a file).
 
-Feature folders described in the docs but **not yet present in code**: dedicated `Reporting`/`CRM`/`Purchase` feature folders.
+Feature folders described in the docs but **not yet present in code**: none — `Customers` (CRM & loyalty, 2026-12-16) joined the others. Shared loyalty logic: `Application/Common/Loyalty/` (`SaleLoyalty` used by checkout, sync, void and returns) behind `ILoyaltyLedger` (Infrastructure `LoyaltyLedger`: atomic balance update + ledger row).
 
 ### PMS.Domain — entities, enums, value objects
 Key entities (all inherit `AuditableEntity` + implement `ITenantScoped`, all use **Guid PKs** — see note below): `Tenant`, `Store`, `User`, `Role`, `Category`, `ProductAttribute`, `ProductAttributeValue`, `Product`, `ProductVariant`, `VariantAttributeMap`, `ProductMedia`, `InventoryStock`, `InventoryAuditLog`.

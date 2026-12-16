@@ -3,6 +3,7 @@ import { patchState, signalStore, withComputed, withMethods, withState } from '@
 import { PosItem } from '../../../core/models/pos.models';
 import { lineTax, round2 } from './sale-math';
 import { uuidv7 } from '../../../shared/utils/uuid';
+import { CustomerTierCode } from '../../../core/models/customer.models';
 
 export interface CartLine {
   variantId: string;
@@ -13,6 +14,15 @@ export interface CartLine {
   /** Stock at the selected store when the item was added/refreshed — the client-side cap. */
   onHand: number;
   attributeValues: Record<string, string>;
+}
+
+/** The customer the sale is rung up for (earns the points). */
+export interface CartCustomer {
+  id: string;
+  name: string;
+  phone?: string | null;
+  loyaltyPoints: number;
+  tier: CustomerTierCode;
 }
 
 interface CartState {
@@ -26,6 +36,9 @@ interface CartState {
    * (network blip, 409) can never sell twice; replaced once the sale completes.
    */
   orderId: string;
+  customer: CartCustomer | null;
+  /** The tenant runs the points program: with it off the POS shows no points or tiers. */
+  loyaltyEnabled: boolean;
 }
 
 const STORE_KEY = 'pms_pos_store';
@@ -49,6 +62,8 @@ export const CartStore = signalStore(
     lines: [],
     taxRatePercent: 0,
     orderId: uuidv7(),
+    customer: null,
+    loyaltyEnabled: false,
   }),
   withComputed(({ lines, taxRatePercent }) => {
     const nets = computed(() => lines().map(l => round2(l.unitPrice * l.quantity)));
@@ -68,6 +83,14 @@ export const CartStore = signalStore(
       rememberStoreId(storeId);
       // Stock and availability are per store: a cart built for another store doesn't carry over.
       patchState(store, { storeId, lines: [] });
+    },
+
+    setLoyaltyEnabled(loyaltyEnabled: boolean): void {
+      patchState(store, { loyaltyEnabled });
+    },
+
+    setCustomer(customer: CartCustomer | null): void {
+      patchState(store, { customer });
     },
 
     setTaxRate(ratePercent: number): void {
@@ -114,14 +137,14 @@ export const CartStore = signalStore(
       patchState(store, { lines: store.lines().filter(l => l.variantId !== variantId) });
     },
 
-    /** Void: empties the cart but keeps the pending order id (nothing was sold). */
+    /** Void: empties the cart (customer too) but keeps the pending order id (nothing was sold). */
     clear(): void {
-      patchState(store, { lines: [] });
+      patchState(store, { lines: [], customer: null });
     },
 
-    /** After a successful sale: empty cart and a fresh id for the next one. */
+    /** After a successful sale: empty cart, no customer and a fresh id for the next one. */
     completeSale(): void {
-      patchState(store, { lines: [], orderId: uuidv7() });
+      patchState(store, { lines: [], customer: null, orderId: uuidv7() });
     },
   })),
 );

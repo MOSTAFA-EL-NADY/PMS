@@ -44,7 +44,7 @@ Canonical source: `docs/product_management_schema.md`. This note restates it by 
 - **StockTransferLines** — TransferLineID PK, TenantID FK, TransferID FK, VariantID FK, QuantityRequested, QuantityReceived
 
 ## 4. Sales & POS — ✅ tables built and written by checkout (`AddSalesAndPos`, `AddDefaultTaxRate`)
-- **SalesOrders** ✅ — Id (Guid), TenantID, StoreId (composite FK), CashierUserId (composite FK → Users), CustomerId (nullable, **no FK until CRM**), **ReceiptNumber `bigint` (sequential per store, unique `(TenantID, StoreId, ReceiptNumber)`)**, TransactionDateTime (device time for offline sales), **SyncedAt (nullable — set only for offline sales)**, SubTotal, DiscountTotal, TaxTotal, TotalAmount (`numeric(18,2)`), Status (`OrderStatus`: Completed/PendingSync/Returned/PartiallyReturned/Voided), **VoidedAt, VoidedByUserId (composite FK → Users, nullable), VoidReason `varchar(200)`**, **`xmin` concurrency token** (two tills voiding the same sale → one 409, stock never restored twice) — **no payment method on the header**, see Payments. Indexes (TenantID, TransactionDateTime/StoreId/CustomerId/VoidedByUserId)
+- **SalesOrders** ✅ — Id (Guid), TenantID, StoreId (composite FK), CashierUserId (composite FK → Users), CustomerId (nullable, composite FK → Customers, Restrict), **ReceiptNumber `bigint` (sequential per store, unique `(TenantID, StoreId, ReceiptNumber)`)**, TransactionDateTime (device time for offline sales), **SyncedAt (nullable — set only for offline sales)**, SubTotal, DiscountTotal, TaxTotal, TotalAmount (`numeric(18,2)`), Status (`OrderStatus`: Completed/PendingSync/Returned/PartiallyReturned/Voided), **VoidedAt, VoidedByUserId (composite FK → Users, nullable), VoidReason `varchar(200)`**, **`xmin` concurrency token** (two tills voiding the same sale → one 409, stock never restored twice) — **no payment method on the header**, see Payments. Indexes (TenantID, TransactionDateTime/StoreId/CustomerId/VoidedByUserId)
 - **SalesOrderLines** ✅ — Id, TenantID, OrderId (cascade), VariantId (restrict), **snapshots** ProductName/Sku/TaxRatePercent, Quantity, UnitPrice `(18,4)`, LineDiscount, TaxRateId (nullable composite FK), TaxAmount, LineTotal, **UnitCost `(18,4)`** (cost price at the time of sale — snapshot for margins) and **IsCostEstimated** (true for lines back-filled by migration `SalesLineUnitCost`, 2026-11-21, from the then cost price)
 - **Payments** ✅ — Id, TenantID, OrderId (cascade), **Method** (`PaymentMethod` enum: Cash/Card/Wallet), Amount, TenderedAmount (cash), Reference, PaidAt — **multiple payments per order** (split tender); the sole place payment method is recorded
 - ~~PaymentMethods~~ — **not built by decision (2026-10-03)**: payment method is a fixed code enum, not a table
@@ -65,10 +65,10 @@ Written by `CreateReturnCommand` in one transaction with `InventoryStock` and `I
 - **Expenses** ✅ — Id, TenantID, Date (`date`), Amount `numeric(18,2)` (CHECK > 0), Category `varchar(100)` (user text), StoreId (nullable composite FK; null = business-wide), Note `varchar(500)`, RecurringExpenseId (nullable composite FK, Restrict). Indexes `(TenantID, Date DESC)`, `(TenantID, StoreId)`, unique filtered `(TenantID, RecurringExpenseId, Date)` — one expense per due date
 - **RecurringExpenses** ✅ — Id, TenantID, Category, Amount (CHECK > 0), StoreId?, Note, Frequency (`ExpenseFrequency` int: Weekly/Monthly/Quarterly/Yearly), StartDate, EndDate? (CHECK ≥ StartDate), IsActive, LastGeneratedOn? — see [[Expenses]]
 
-## 6. CRM — ❌ not built
-- **Customers** — CustomerID PK, TenantID FK, FirstName, LastName, Email, Phone, DateJoined, LoyaltyTierID FK nullable, CurrentLoyaltyPoints (cached balance)
-- **LoyaltyTransactions** — LoyaltyTxnID PK, TenantID FK, CustomerID FK, OrderID FK nullable, ReturnID FK nullable, PointsDelta, Reason, Timestamp — source of truth for points; enables reversal on returns
-- **LoyaltyTiers** — TierID PK, TenantID FK, Name, RequiredPointsThreshold
+## 6. CRM — ✅ built (migration `AddCustomersAndLoyalty`, 2026-12-16)
+- **Customers** ✅ — Id, TenantID, Name (200; one field, any language), Phone (40), PhoneDigits (normalized digits, unique per tenant when set), Email (256; unique per tenant on `lower(Email)`), Notes (1000), IsActive, **LoyaltyPoints** / **LifetimePoints** (cached balances, updated atomically with each ledger row). Trigram GIN indexes on name, email, phone digits for search.
+- **LoyaltyTransactions** ✅ — Id, TenantID, CustomerId, Type (Earn / ReturnReversal / VoidReversal / Adjustment), Points (signed, CHECK ≠ 0), SalesOrderId?, SalesReturnId?, UserId, Note (200), CreatedAt — **source of truth** for points. Composite Restrict FKs.
+- **LoyaltySettings** ✅ — one row per tenant: IsEnabled, AmountPerPoint, Silver/Gold/PlatinumThreshold (CHECK ascending). Replaces the planned `LoyaltyTiers` table: the four tiers are fixed codes and the tier is computed from lifetime points, not stored.
 - No `CustomerPurchases` junction — a sale links to at most one customer via nullable `SalesOrders.CustomerID`; purchase history is a query over `SalesOrders` by `CustomerID`.
 
 ## 7. Purchasing — ✅ built (migration `AddPurchasing`, 2026-11-07)
@@ -92,7 +92,8 @@ Written by `CreateReturnCommand` in one transaction with `InventoryStock` and `I
 | InventoryStock | (TenantID, VariantID, StoreID) unique | one row per variant/store |
 | SalesOrders | (TenantID, TransactionDateTime DESC), (TenantID, StoreID, TransactionDateTime DESC), (TenantID, CustomerID) | sales history newest-first, all stores / one store (the latter also serves the Store FK) |
 | SalesOrderLines | (TenantID, OrderID), (TenantID, VariantID) | order retrieval, product performance |
-| Customers | (TenantID, Phone), (TenantID, Email) | checkout lookup |
+| Customers | unique (TenantID, PhoneDigits), unique (TenantID, lower(Email)), (TenantID, Name), trigram GIN on lower(Name) / lower(Email) / PhoneDigits | POS picker and list search |
+| LoyaltyTransactions | (TenantID, CustomerId, CreatedAt DESC), (TenantID, SalesOrderId), (TenantID, SalesReturnId) | ledger page; reversals on void / return |
 | Attributes | (TenantID, CategoryID) | attribute UI per category |
 | Users | (TenantID, Email) | login lookup |
 | InventoryAuditLog | (TenantID, ReferenceType, ReferenceID) | trace a document's stock impact |
@@ -108,7 +109,7 @@ PostgreSQL uses B-tree indexes by default — there's no SQL-Server-style "clust
 - **POS transaction** = SalesOrders + SalesOrderLines + Payments + InventoryStock update, one ACID transaction (once built)
 - **Inventory update** = optimistic concurrency via `xmin`; conflict → rollback + prompt cashier to re-scan. Stock is never negative **except** after offline sales (`RemoveAllowingShortfall`) — a negative balance is a discrepancy to count
 - **Offline sync** = UUID PKs generated client-side, `OrderStatus = PendingSync`, no ID remapping needed on sync
-- **Returns** = Returns + ReturnLines + refund + restock + sale status, one transaction (built; loyalty reversal waits on CRM)
+- **Returns** = Returns + ReturnLines + refund + restock + sale status, one transaction (built; loyalty points reversed in the same transaction)
 - **Reporting** = Daily Sales Summary view, Inventory Valuation table, Profitability view — via SQL views/stored procs, not yet built
 
 ## Migration history (actual)
@@ -125,4 +126,4 @@ PostgreSQL uses B-tree indexes by default — there's no SQL-Server-style "clust
 11. `ReceiptNumbersAndOfflineSync` — `Stores.LastReceiptNumber bigint` (receipt counter), `SalesOrders.ReceiptNumber` (backfilled per store in date order) + unique index `(TenantID, StoreId, ReceiptNumber)`, `SalesOrders.SyncedAt`
 12. `AddSalesReturns` — Returns, ReturnLines (composite tenant FKs, CHECK constraints), `SalesOrders.RefundedTotal`, `Stores.LastReturnNumber`, `(TenantID, Id)` unique key on SalesOrderLines
 
-No migrations yet for CRM, Purchasing, Discounts, or Pricing/Promotions tables.
+No migrations yet for Discounts or Pricing/Promotions tables.

@@ -69,6 +69,13 @@
         </div>
       }
 
+      @if (activeSection === 'loyalty') {
+        <div class="settings-section">
+          <h2 class="section-title">{{ t('settings.sections.loyalty') }}</h2>
+          <app-loyalty-settings />
+        </div>
+      }
+
       @if (activeSection === 'payments') {
         <div class="settings-section">
           <h2 class="section-title">{{ t('settings.sections.payments') }}</h2>
@@ -90,7 +97,7 @@
         </div>
       }
 
-      @if (activeSection !== 'general' && activeSection !== 'taxes' && activeSection !== 'payments' && activeSection !== 'categories') {
+      @if (activeSection !== 'general' && activeSection !== 'taxes' && activeSection !== 'loyalty' && activeSection !== 'payments' && activeSection !== 'categories') {
         <div class="settings-section">
           <h2 class="section-title">{{ t('settings.sections.' + activeSection) }}</h2>
           <div class="placeholder-msg">

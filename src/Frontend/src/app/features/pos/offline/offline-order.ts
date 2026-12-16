@@ -45,6 +45,11 @@ export function offlineOrder(sale: OfflineSale): SalesOrder {
     voidableUntil: null,
     returnableUntil: null,
     refundedTotal: 0,
+    customerId: sale.customerId ?? null,
+    customer: sale.customer ?? null,
+    // Points are worked out by the server when the sale syncs.
+    pointsEarned: 0,
+    customerPointsBalance: null,
     lines,
     payments,
   };
