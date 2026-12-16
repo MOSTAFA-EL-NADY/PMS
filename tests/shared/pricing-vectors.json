@@ -53,14 +53,16 @@
       ], "orderAmount": null }
     },
     {
-      "name": "fixed promotion per unit never goes below zero, and covers only its products",
+      "name": "a fixed promotion skips items it would make free, and covers only its products",
       "lines": [
-        { "product": "P1", "category": "C1", "quantity": 3, "unitPrice": 4 },
+        { "product": "P1", "category": "C1", "quantity": 3, "unitPrice": 5 },
+        { "product": "P3", "category": "C1", "quantity": 2, "unitPrice": 8 },
         { "product": "P2", "category": "C1", "quantity": 3, "unitPrice": 10 }
       ],
-      "promotions": [{ "id": "X1", "name": "Five off", "type": "fixed", "value": 5, "scope": "products", "products": ["P1"] }],
+      "promotions": [{ "id": "X1", "name": "Five off", "type": "fixed", "value": 5, "scope": "products", "products": ["P1", "P3"] }],
       "expect": { "lines": [
-        { "entries": [{ "source": "promotion", "promotion": "X1", "amount": 12.00 }], "orderShare": 0 },
+        { "entries": [], "orderShare": 0 },
+        { "entries": [{ "source": "promotion", "promotion": "X1", "amount": 10.00 }], "orderShare": 0 },
         { "entries": [], "orderShare": 0 }
       ], "orderAmount": null }
     },
@@ -164,17 +166,39 @@
       "expect": { "lines": [{ "entries": [{ "source": "promotion", "promotion": "X1", "amount": 1.50 }], "orderShare": 0 }], "orderAmount": null }
     },
     {
-      "name": "a 100% order discount takes the whole sale",
+      "name": "a 100% order discount is refused: the sale can't be free",
       "lines": [
         { "product": "P1", "category": "C1", "quantity": 1, "unitPrice": 7.5 },
         { "product": "P2", "category": "C1", "quantity": 2, "unitPrice": 1.25 }
       ],
       "orderDiscount": { "kind": "percent", "value": 100 },
       "promotions": [],
+      "expectError": "DISCOUNT.FREE_SALE"
+    },
+    {
+      "name": "a manual line discount equal to the price is refused: only buy X get Y makes an item free",
+      "lines": [
+        { "product": "P1", "category": "C1", "quantity": 2, "unitPrice": 5, "discount": { "kind": "amount", "value": 10 } },
+        { "product": "P2", "category": "C1", "quantity": 1, "unitPrice": 20 }
+      ],
+      "promotions": [],
+      "expectError": "DISCOUNT.FREE_ITEM"
+    },
+    {
+      "name": "promotion plus an order amount taking all that is left is refused",
+      "lines": [{ "product": "P1", "category": "C1", "quantity": 1, "unitPrice": 20 }],
+      "orderDiscount": { "kind": "amount", "value": 18 },
+      "promotions": [{ "id": "X1", "name": "Two off", "type": "fixed", "value": 2, "scope": "all" }],
+      "expectError": "DISCOUNT.FREE_SALE"
+    },
+    {
+      "name": "an order amount leaving one cent is fine",
+      "lines": [{ "product": "P1", "category": "C1", "quantity": 1, "unitPrice": 20 }],
+      "orderDiscount": { "kind": "amount", "value": 17.99 },
+      "promotions": [{ "id": "X1", "name": "Two off", "type": "fixed", "value": 2, "scope": "all" }],
       "expect": { "lines": [
-        { "entries": [], "orderShare": 7.50 },
-        { "entries": [], "orderShare": 2.50 }
-      ], "orderAmount": 10.00 }
+        { "entries": [{ "source": "promotion", "promotion": "X1", "amount": 2.00 }], "orderShare": 17.99 }
+      ], "orderAmount": 17.99 }
     }
   ]
 }

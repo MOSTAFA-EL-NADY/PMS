@@ -82,6 +82,7 @@ public static class PricingEngine
         {
             if (lines[i].Discount is not { } manual) continue;
             var amount = Amount(manual, gross[i]);
+            if (amount == gross[i] && amount > 0) throw FreeItem(gross[i]);
             entries[i].Add(new LineDiscountEntry(DiscountSource.ManualLine, amount, Kind: manual.Kind, Value: manual.Value, Reason: Clean(manual.Reason)));
             taken[i] = true;
         }
@@ -103,6 +104,8 @@ public static class PricingEngine
             var amounts = lineEntries[i].Select(e => e.Amount).ToList();
             if (amounts.Any(a => a < 0) || amounts.Sum() > gross[i])
                 throw ExceedsPrice(gross[i]);
+            var typed = lineEntries[i].Where(e => e.Source == DiscountSource.ManualLine).Sum(e => e.Amount);
+            if (typed > 0 && typed >= gross[i]) throw FreeItem(gross[i]);
         }
         return Finish(gross, lineEntries.Select(e => e.Select(x => x with { Amount = MoneyMath.Round(x.Amount) }).ToList()).ToList(), orderDiscount);
     }
@@ -118,6 +121,8 @@ public static class PricingEngine
             order = new OrderDiscountEntry(manual.Kind, manual.Value, amount, Clean(manual.Reason));
             shares = MoneyMath.Allocate(amount, remaining);
         }
+        // Only a buy-X-get-Y promotion may make an item free, and never the whole sale.
+        if (gross.Sum() > 0 && remaining.Sum() - (order?.Amount ?? 0) <= 0) throw FreeSale();
         return new PricedSale(gross, entries, order, shares);
     }
 
@@ -142,9 +147,11 @@ public static class PricingEngine
 
                 foreach (var i in covered)
                 {
+                    // A fixed amount that would make the item free does not apply to it.
+                    if (promotion.Type == PromotionType.Fixed && promotion.Value >= lines[i].UnitPrice) continue;
                     var saving = promotion.Type == PromotionType.Percentage
                         ? MoneyMath.Round(gross[i] * promotion.Value / 100m)
-                        : MoneyMath.Round(Math.Min(promotion.Value, lines[i].UnitPrice) * lines[i].Quantity);
+                        : MoneyMath.Round(promotion.Value * lines[i].Quantity);
                     saving = Math.Min(saving, gross[i]);
                     if (saving > 0 && (best is null || saving > best.Saving))
                         best = new Candidate(promotion, saving, [i], [saving]);
@@ -205,6 +212,12 @@ public static class PricingEngine
 
     private static DomainException ExceedsPrice(decimal max)
         => new(ErrorCodes.Discount.ExceedsPrice, $"A discount can't be more than the price ({max}).", ("max", max));
+
+    private static DomainException FreeItem(decimal price)
+        => new(ErrorCodes.Discount.FreeItem, $"A discount must leave something to pay for the item ({price}).", ("max", price));
+
+    private static DomainException FreeSale()
+        => new(ErrorCodes.Discount.FreeSale, "Discounts can't bring the sale to zero.");
 
     private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 

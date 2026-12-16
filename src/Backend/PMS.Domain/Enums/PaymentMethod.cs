@@ -8,5 +8,7 @@ public enum PaymentMethod
 {
     Cash,
     Card,
-    Wallet
+    Wallet,
+    /// <summary>Loyalty points redeemed at the tenant's point value — a tender, so tax is unchanged. Online only.</summary>
+    Points
 }

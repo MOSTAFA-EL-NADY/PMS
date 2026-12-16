@@ -958,7 +958,7 @@ test.describe.serial('POS full cycle: catalog → stock → scan → checkout �
 
     // 100.00 paid = 1 point.
     let loyalty = await openLoyaltySettings();
-    await expect(loyalty.getByRole('checkbox')).toBeChecked();
+    await expect(loyalty.locator('input[name=isEnabled]')).toBeChecked();
     await loyalty.locator('#loy-amount').fill('100');
     await loyalty.getByRole('button', { name: en('common.save'), exact: true }).click();
     await expect(loyalty.getByRole('status')).toHaveText(en('settings.loyalty.saved'));
@@ -976,7 +976,7 @@ test.describe.serial('POS full cycle: catalog → stock → scan → checkout �
 
     // Switched off: the customer still goes on the sale, but no points or tier show anywhere.
     loyalty = await openLoyaltySettings();
-    await loyalty.getByRole('checkbox').uncheck();
+    await loyalty.locator('input[name=isEnabled]').uncheck();
     await loyalty.getByRole('button', { name: en('common.save'), exact: true }).click();
     await expect(loyalty.getByRole('status')).toHaveText(en('settings.loyalty.saved'));
 
@@ -1008,5 +1008,83 @@ test.describe.serial('POS full cycle: catalog → stock → scan → checkout �
     await page.getByRole('link', { name: en('nav.customers') }).click();
     await page.getByRole('link', { name: new RegExp(customer) }).click();
     await expect(page.getByTestId('points-balance')).toHaveText('4');
+  });
+  test('a customer pays part of a sale with points; a return gives back their share', async () => {
+    const customer = 'Omar Nasser';
+    const api = await apiContext(session.token);
+    const ok = async (r: Promise<import('@playwright/test').APIResponse>) => {
+      const res = await r;
+      expect(res.ok(), await res.text()).toBeTruthy();
+      return (await res.json()).data;
+    };
+    const { id: customerId } = await ok(api.post('customers', { data: { name: customer, phone: '+20 100 555 0277' } }));
+    await ok(api.post(`customers/${customerId}/loyalty/adjustments`, { data: { points: 300, note: 'e2e opening balance' } }));
+    const stores = (await ok(api.get('store'))).items as { id: string; name: string }[];
+    const storeId = stores.find(s => s.name === mainStore)!.id;
+    const brew = await ok(api.get('pos/items/scan', { params: { storeId, code: code.coldBrew.sku } }));
+    await ok(api.post('inventory/adjust', { data: { variantId: brew.variantId, storeId, quantityChange: 10, reason: 'e2e points' } }));
+
+    // Settings → Loyalty: on, and points pay at 0.05 each, at least 20 at a time.
+    await page.getByRole('link', { name: en('nav.settings') }).click();
+    await page.locator('.settings-nav-item', { hasText: en('settings.sections.loyalty') }).click();
+    const loyalty = page.locator('app-loyalty-settings');
+    await loyalty.locator('input[name=isEnabled]').check();
+    await loyalty.locator('#loy-amount').fill('10');
+    await loyalty.locator('input[name=redemptionEnabled]').check();
+    await loyalty.locator('#loy-point-value').fill('0.05');
+    await loyalty.locator('#loy-min-redeem').fill('20');
+    await expect(loyalty.locator('#loy-point-value + .hint')).toContainText('5.00');
+    await loyalty.getByRole('button', { name: en('common.save'), exact: true }).click();
+    await expect(loyalty.getByRole('status')).toHaveText(en('settings.loyalty.saved'));
+
+    // No customer, no points tender.
+    await page.getByRole('link', { name: en('nav.pos') }).click();
+    for (let i = 0; i < 4; i++) await scan(page, code.coldBrew.sku);
+    await expect(page.locator('.cart-totals .grand')).toContainText('19.80');
+    await page.keyboard.press('F4');
+    await expect(payment(page).getByRole('radio', { name: en('sales.payment.points') })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+
+    await page.locator('.customer-add').click();
+    const picker = page.getByRole('dialog', { name: en('pos.customer.pickTitle') });
+    await picker.getByRole('searchbox').fill('5550277');
+    await picker.locator('.result', { hasText: customer }).click();
+    await page.keyboard.press('F4');
+    await payment(page).getByRole('radio', { name: en('sales.payment.points') }).click();
+    await expect(payment(page)).toContainText(en('pos.points.balance', { customer, points: '300' }));
+
+    // Below the minimum: refused before it reaches the server.
+    await payment(page).locator('#points-to-spend').fill('10');
+    await expect(payment(page).getByRole('alert')).toHaveText(en('errors.LOYALTY.BELOW_MIN_REDEEM', { min: 20 }));
+    // 200 points pay 10.00; the rest in cash.
+    await payment(page).locator('#points-to-spend').fill('200');
+    await expect(payment(page).getByTestId('points-worth')).toContainText('10.00');
+    await payment(page).locator('.modal-split').click();
+    await expect(payment(page).locator('.applied-payment')).toContainText(en('pos.points.count', { points: '200' }));
+    await expect(payment(page).getByRole('radio', { name: en('sales.payment.points') })).toHaveCount(0);   // once per sale
+    await payment(page).getByRole('button', { name: en('pos.exact') }).click();
+    await payment(page).getByRole('button', { name: en('pos.completeSale') }).click();
+    await expect(success(page)).toBeVisible();
+    // 9.80 paid in money earns nothing at 10.00 a point; the tax is unchanged.
+    await expect(success(page).locator('.success-points')).toHaveCount(0);
+    await expectTexts(receipt(page), ['Points (200 pts)', '10.00', 'Cash', '9.80']);
+    await page.getByRole('button', { name: en('pos.newTransaction') }).click();
+
+    // Half back: half the points (100 = 5.00) go back to the customer, 4.90 in cash.
+    const orders = (await ok(api.get('pos/orders', { params: { customerId } }))).items as { id: string }[];
+    expect(orders).toHaveLength(1);
+    const sale = await ok(api.get(`pos/orders/${orders[0].id}`));
+    const returned = await ok(api.post('returns', { data: {
+      orderId: sale.id, storeId, reason: 'wrongSize', refundMethod: 'cash',
+      lines: [{ orderLineId: sale.lines[0].id, quantity: 2, condition: 'good', restock: true }],
+    } }));
+    expect([returned.refundTotal, returned.pointsRefunded, returned.pointsRefundValue]).toEqual([9.9, 100, 5]);
+
+    await page.getByRole('link', { name: en('nav.customers') }).click();
+    await page.getByRole('link', { name: new RegExp(customer) }).click();
+    await expect(page.getByTestId('points-balance')).toHaveText('200');
+    const ledger = page.locator('.card', { hasText: en('customers.detail.ledger') }).locator('tbody');
+    await expectTexts(ledger, [en('customers.ledger.type.redeem'), '-200', en('customers.ledger.type.redeemReversal'), '+100']);
+    await api.dispose();
   });
 });

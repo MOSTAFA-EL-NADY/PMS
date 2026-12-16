@@ -2,7 +2,7 @@ import { UI_TIMINGS } from '../../../core/config/app-constants';
 import { PaymentMethodCode } from '../../../core/models/pos.models';
 
 /** Payment methods as printed (slips are English-only). */
-export const RECEIPT_METHOD_LABELS: Record<PaymentMethodCode, string> = { cash: 'Cash', card: 'Card', wallet: 'Wallet' };
+export const RECEIPT_METHOD_LABELS: Record<PaymentMethodCode, string> = { cash: 'Cash', card: 'Card', wallet: 'Wallet', points: 'Points' };
 
 /** Light, 80 mm stylesheet shared by every printed slip (sale receipt, return slip). */
 const PRINT_CSS = `

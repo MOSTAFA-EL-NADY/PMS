@@ -52,7 +52,12 @@ const CONDITION_LABELS: Record<ReturnConditionCode, string> = {
         }
         <div class="r-rule"></div>
         <div class="r-row r-strong r-total"><span>REFUND</span><span>{{ format.receiptMoney(r.refundTotal) }}</span></div>
-        <div class="r-row"><span>Refunded as</span><span>{{ methodLabel(r.refundMethod) }}</span></div>
+        @if (r.pointsRefunded > 0) {
+          <div class="r-row"><span>Points back ({{ r.pointsRefunded }} pts)</span><span>{{ format.receiptMoney(r.pointsRefundValue) }}</span></div>
+          <div class="r-row"><span>{{ methodLabel(r.refundMethod) }}</span><span>{{ format.receiptMoney(r.refundTotal - r.pointsRefundValue) }}</span></div>
+        } @else {
+          <div class="r-row"><span>Refunded as</span><span>{{ methodLabel(r.refundMethod) }}</span></div>
+        }
         @if (r.pointsReversed > 0) {
           <div class="r-row"><span>Points reversed</span><span>-{{ r.pointsReversed }}</span></div>
         }

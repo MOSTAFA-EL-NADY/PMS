@@ -127,7 +127,7 @@ public class ReportsTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(0, summary.Previous.SaleCount);
         Assert.Null(summary.Previous.MarginPercent);
 
-        Assert.Equal(["cash", "card", "wallet"], summary.PaymentMix.Select(m => m.Method));
+        Assert.Equal(["cash", "card", "wallet", "points"], summary.PaymentMix.Select(m => m.Method));
         var cash = summary.PaymentMix[0];
         Assert.Equal((626.99m, 171.00m, 455.99m), (cash.Received, cash.Refunded, cash.Net));
         Assert.All(summary.PaymentMix.Skip(1), m => Assert.Equal(0, m.Received));

@@ -125,12 +125,23 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
             foreach (var p in r.Payments)
             {
                 PaymentMethodCodes.TryParse(p.Method, out var method); // validated already
+                if (method == PaymentMethod.Points)
+                {
+                    // Points pay at the tenant's value; the till must have asked for exactly that.
+                    var rules = await _loyalty.RedemptionRulesAsync(p.Points!.Value, tx);
+                    var payment = order.AddPointsPayment(p.Points.Value, rules.PointValue, now);
+                    if (payment.Amount != MoneyMath.Round(p.Amount))
+                        throw new BusinessRuleException(ErrorCodes.Payment.AmountMismatch,
+                            $"{p.Points} points pay {payment.Amount}, not {p.Amount}.", ("expected", payment.Amount), ("paid", MoneyMath.Round(p.Amount)));
+                    continue;
+                }
                 order.AddPayment(method, p.Amount, p.TenderedAmount, p.Reference, now);
             }
             order.EnsureFullyPaid();
 
             order.ReceiptNumber = await _receiptNumbers.NextAsync(order.StoreId, tx);
             await _orders.AddAsync(order, tx);
+            await _loyalty.SpendAsync(order, command.CashierUserId, tx);
             await _loyalty.EarnAsync(order, command.CashierUserId, tx);
             await _uow.SaveChangesAsync(tx);
             return order.Id;

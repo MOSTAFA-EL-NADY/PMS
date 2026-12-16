@@ -60,7 +60,7 @@ internal static class SalesOrderProjection
                 }).ToList(),
                 Payments = o.Payments.OrderBy(p => p.PaidAt).Select(p => new
                 {
-                    p.Method, p.Amount, p.TenderedAmount, p.Reference, p.PaidAt
+                    p.Method, p.Amount, p.TenderedAmount, p.Reference, p.PaidAt, p.Points
                 }).ToList()
             })
             .FirstOrDefaultAsync(ct);
@@ -75,7 +75,8 @@ internal static class SalesOrderProjection
             TenderedAmount = p.TenderedAmount,
             Change = p.Method == PaymentMethod.Cash && p.TenderedAmount is { } tendered ? tendered - p.Amount : 0,
             Reference = p.Reference,
-            PaidAt = p.PaidAt
+            PaidAt = p.PaidAt,
+            Points = p.Points
         }).ToList();
 
         return new SalesOrderDto

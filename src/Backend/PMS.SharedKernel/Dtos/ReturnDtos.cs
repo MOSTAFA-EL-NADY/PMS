@@ -55,6 +55,10 @@ public class ReturnDto
     public decimal RefundTotal { get; set; }
     /// <summary>Loyalty points this return took back from the sale's customer (0 or more).</summary>
     public int PointsReversed { get; set; }
+    /// <summary>Spent points given back, because part of the sale was paid in points.</summary>
+    public int PointsRefunded { get; set; }
+    /// <summary>What those points are worth: the money handed back is RefundTotal − PointsRefundValue.</summary>
+    public decimal PointsRefundValue { get; set; }
     public List<ReturnLineDto> Lines { get; set; } = new();
 }
 

@@ -78,11 +78,20 @@ export const LOYALTY_LIMITS = {
   maxAdjustmentPoints: 1_000_000,
   maxAmountPerPoint: 1_000_000,
   maxTierThreshold: 100_000_000,
+  maxPointValue: 1_000_000,        // LoyaltyLimits.MaxPointValue
+  maxMinRedeemPoints: 1_000_000,   // LoyaltyLimits.MaxMinRedeemPoints
+  pointValueScale: 4,              // DecimalPrecision.PriceScale
 } as const;
+
+/** How far a typed decimal may sit from its rounded value and still count as "no more decimals" (binary floating point). */
+export const FLOAT_TOLERANCE = 1e-6;
+
+/** Points the Settings → Loyalty hint prices ("100 points pay …"). */
+export const LOYALTY_EXAMPLE_POINTS = 100;
 
 /** Promotion and discount limits — mirror `PromotionLimits` and `ManualDiscountRequestValidator.MaxPercent`. */
 export const PRICING_LIMITS = {
-  maxPercent: 100,
+  maxPercent: 100, // exclusive: a percent discount or promotion is below 100 (mirrors ManualDiscountRequestValidator / PromotionLimits.MaxPercent)
   maxBuyGetQuantity: 100,
   maxTargets: 500,
 } as const;

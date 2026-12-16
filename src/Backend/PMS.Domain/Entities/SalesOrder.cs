@@ -161,6 +161,18 @@ public class SalesOrder : AuditableEntity, ITenantScoped
         return payment;
     }
 
+    /// <summary>A points tender: <paramref name="points"/> at <paramref name="pointValue"/> each, rounded to the cent.</summary>
+    public Payment AddPointsPayment(int points, decimal pointValue, DateTime paidAt)
+    {
+        var payment = AddPayment(PaymentMethod.Points, points * pointValue, null, null, paidAt);
+        payment.Points = points;
+        payment.PointValue = pointValue;
+        return payment;
+    }
+
+    /// <summary>Part of the total paid with points — earns no points.</summary>
+    public decimal PaidInPoints => Payments.Where(p => p.Method == PaymentMethod.Points).Sum(p => p.Amount);
+
     /// <summary>The tenders must add up to the total exactly: <c>PAYMENT.AMOUNT_MISMATCH</c>.</summary>
     public void EnsureFullyPaid()
     {

@@ -163,7 +163,7 @@
             <div class="grand"><span>{{ t('pos.total') }}</span><span>{{ o.totalAmount | money }}</span></div>
             @for (p of o.payments; track $index) {
               <div class="td-muted">
-                <span>{{ t('sales.payment.' + p.method) }}@if (p.reference) { <span dir="ltr"> ({{ p.reference }})</span> }</span>
+                <span>{{ t('sales.payment.' + p.method) }}@if (p.reference) { <span dir="ltr"> ({{ p.reference }})</span> }@if (p.points) { <span> ({{ t('pos.points.count', { points: (p.points | appNumber) }) }})</span> }</span>
                 <span>{{ p.amount | money }}</span>
               </div>
             }

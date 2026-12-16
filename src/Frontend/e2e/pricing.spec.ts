@@ -123,6 +123,10 @@ test.describe.serial('pricing: promotions and discounts in Arabic', () => {
     await dialog.getByRole('button', { name: ar('pos.discount.apply') }).click();
     // More than the line: refused in the dialog, naming the most it can be.
     await expect(dialog.getByRole('alert')).toContainText('20.00');
+    // The whole price would make it free: only buy X get Y may do that.
+    await dialog.locator('#discount-value').fill('20');
+    await dialog.getByRole('button', { name: ar('pos.discount.apply') }).click();
+    await expect(dialog.getByRole('alert')).toContainText('مجانيًا');
     await dialog.locator('#discount-value').fill('5');
     await dialog.locator('#discount-reason').fill('خدش بسيط');
     await dialog.getByRole('button', { name: ar('pos.discount.apply') }).click();
@@ -133,6 +137,15 @@ test.describe.serial('pricing: promotions and discounts in Arabic', () => {
     // 10% off the whole sale: 10% of 195 = 19.50 → 18.00 / 1.50.
     await page.locator('.add-order-discount').click();
     const order = page.getByRole('dialog', { name: ar('pos.discount.orderTitle') });
+    // 100% or everything that is left would make the sale free: refused.
+    await order.locator('#discount-value').fill('100');
+    await order.getByRole('button', { name: ar('pos.discount.apply') }).click();
+    await expect(order.getByRole('alert')).toHaveText(ar('errors.DISCOUNT.INVALID_VALUE', { max: 100 }));
+    await order.getByRole('radio', { name: ar('pos.discount.kinds.amount') }).click();
+    await order.locator('#discount-value').fill('195');
+    await order.getByRole('button', { name: ar('pos.discount.apply') }).click();
+    await expect(order.getByRole('alert')).toHaveText(ar('errors.DISCOUNT.FREE_SALE'));
+    await order.getByRole('radio', { name: ar('pos.discount.kinds.percent') }).click();
     await order.locator('#discount-value').fill('10');
     await expect(order.locator('.discount-preview')).toContainText('19.50');
     await order.getByRole('button', { name: ar('pos.discount.apply') }).click();

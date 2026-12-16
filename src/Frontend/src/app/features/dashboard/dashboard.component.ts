@@ -16,11 +16,12 @@ import { PaymentMix, ProductPerformance, SalesSummary, SalesTrendPoint } from '.
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 import { ReportPeriod, barHeight, lastDays, parseLocalDate, percentChange, periodDays, toReportRange } from '../reports/report-period';
 
-/** Colours of the payment-mix donut, in `PaymentMix` order (cash, card, wallet). */
+/** Colours of the payment-mix donut, in `PaymentMix` order (cash, card, wallet, points). */
 const MIX_COLORS: Record<string, string> = {
   cash: 'var(--color-success)',
   card: 'var(--accent-blue)',
   wallet: 'var(--accent-orange)',
+  points: 'var(--color-primary)',
 };
 
 interface DashboardData {

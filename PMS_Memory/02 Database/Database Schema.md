@@ -128,3 +128,4 @@ PostgreSQL uses B-tree indexes by default — there's no SQL-Server-style "clust
 12. `AddSalesReturns` — Returns, ReturnLines (composite tenant FKs, CHECK constraints), `SalesOrders.RefundedTotal`, `Stores.LastReturnNumber`, `(TenantID, Id)` unique key on SalesOrderLines
 
 … later: `AddPricingAndPromotions` (2026-12-16) — Promotions, PromotionTargets, SalesOrderDiscounts (composite tenant FKs, CHECK constraints).
+… later: `AddPointsRedemption` (2026-12-16) — `Payments.Points` / `PointValue (18,4)` (both null or both set, points > 0; the `Points` payment method = 3), `Returns.PointsRefunded` / `PointsRefundValue (18,2)` (CHECK ≤ RefundTotal), `LoyaltySettings.RedemptionEnabled` / `PointValue` (default 0.10) / `MinRedeemPoints` (default 100). New ledger types `Redeem` (4) and `RedeemReversal` (5).

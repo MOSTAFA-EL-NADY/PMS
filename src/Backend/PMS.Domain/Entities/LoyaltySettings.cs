@@ -1,5 +1,6 @@
 using PMS.Domain.Common;
 using PMS.Domain.Enums;
+using PMS.SharedKernel.Common;
 
 namespace PMS.Domain.Entities;
 
@@ -16,6 +17,8 @@ public class LoyaltySettings : AuditableEntity, ITenantScoped
     public const int DefaultSilverThreshold = 500;
     public const int DefaultGoldThreshold = 2000;
     public const int DefaultPlatinumThreshold = 5000;
+    public const decimal DefaultPointValue = LoyaltyDefaults.PointValue;
+    public const int DefaultMinRedeemPoints = LoyaltyDefaults.MinRedeemPoints;
 
     public Guid TenantID { get; set; }
     public bool IsEnabled { get; set; }
@@ -25,6 +28,18 @@ public class LoyaltySettings : AuditableEntity, ITenantScoped
     public int SilverThreshold { get; set; } = DefaultSilverThreshold;
     public int GoldThreshold { get; set; } = DefaultGoldThreshold;
     public int PlatinumThreshold { get; set; } = DefaultPlatinumThreshold;
+    /// <summary>Whether customers may pay with their points (needs <see cref="IsEnabled"/> too).</summary>
+    public bool RedemptionEnabled { get; set; }
+    /// <summary>Money one point pays for, in the tenant's currency (&gt; 0).</summary>
+    public decimal PointValue { get; set; } = DefaultPointValue;
+    /// <summary>Fewest points that can be spent on one sale.</summary>
+    public int MinRedeemPoints { get; set; } = DefaultMinRedeemPoints;
+
+    /// <summary>Whether points can pay for a sale now.</summary>
+    public bool CanRedeem => IsEnabled && RedemptionEnabled && PointValue > 0;
+
+    /// <summary>What <paramref name="points"/> pay for, rounded to the cent.</summary>
+    public decimal ValueOf(int points) => MoneyMath.Round(points * PointValue);
 
     /// <summary>The rules of a tenant that never saved its own: loyalty off, default rates.</summary>
     public static LoyaltySettings Defaults() => new();

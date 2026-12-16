@@ -147,7 +147,7 @@
           <div class="total-row savings" data-testid="cart-discount"><span class="total-label">{{ t('pos.discount.total') }}</span><span class="total-value">−{{ cart.discount() | money }}</span></div>
         }
         @if (cart.pricingError(); as pe) {
-          <div class="pricing-error" role="alert">{{ t('errors.DISCOUNT.EXCEEDS_PRICE', { max: (pe.max | money) }) }}</div>
+          <div class="pricing-error" role="alert">{{ t('errors.' + pe.code, { max: (pe.max | money) }) }}</div>
         }
         @if (cart.taxRatePercent() > 0) {
           <div class="total-row"><span class="total-label">{{ t('pos.tax', { pct: (cart.taxRatePercent() | appPercent:false:2) }) }}</span><span class="total-value">{{ cart.tax() | money }}</span></div>
@@ -198,7 +198,7 @@
             <ul class="applied-payments" [attr.aria-label]="t('pos.split.applied')">
               @for (p of payments(); track $index) {
                 <li class="applied-payment">
-                  <span>{{ t('sales.payment.' + p.method) }}@if (p.reference) { <span class="applied-ref" dir="ltr">{{ p.reference }}</span> }</span>
+                  <span>{{ t('sales.payment.' + p.method) }}@if (p.reference) { <span class="applied-ref" dir="ltr">{{ p.reference }}</span> }@if (p.points) { <span class="applied-ref">{{ t('pos.points.count', { points: (p.points | appNumber) }) }}</span> }</span>
                   <strong>{{ p.amount | money }}</strong>
                   <button type="button" class="applied-remove" (click)="removePayment($index)" [disabled]="completing()"
                           [attr.aria-label]="t('pos.split.remove', { method: t('sales.payment.' + p.method), amount: (p.amount | money) })">
@@ -232,6 +232,24 @@
                 <span>{{ t('pos.changeDue') }}</span>
                 <span class="change-value">{{ change | money }}</span>
               </div>
+            </div>
+          } @else if (method()==='points') {
+            <div class="points-entry">
+              <div class="points-balance">{{ t('pos.points.balance', { customer: cart.customer()?.name, points: ((cart.customer()?.loyaltyPoints ?? 0) | appNumber) }) }}</div>
+              <label class="form-label" for="points-to-spend">{{ t('pos.points.spend') }}</label>
+              <div class="cash-input-wrap">
+                <input id="points-to-spend" type="number" class="cash-input" [(ngModel)]="points" min="0" step="1" [max]="maxPoints"
+                       [placeholder]="(maxPoints | appNumber)" dir="ltr" autocomplete="off">
+              </div>
+              <div class="quick-amounts">
+                <button type="button" class="quick-amt" (click)="points=maxPoints" [disabled]="!maxPoints">{{ t('pos.points.useMax', { points: (maxPoints | appNumber) }) }}</button>
+              </div>
+              <div class="change-due">
+                <span>{{ t('pos.points.worth') }}</span>
+                <span class="change-value" data-testid="points-worth">{{ pointsAmount | money }}</span>
+              </div>
+              <div class="td-muted points-rules">{{ t('pos.points.rules', { value: (cart.redemption()!.pointValue | money), min: (cart.redemption()!.minPoints | appNumber) }) }}</div>
+              @if (pointsError) { <div class="error-msg" role="alert" style="color:var(--color-error)">{{ pointsError }}</div> }
             </div>
           } @else {
             <div class="form-group">
@@ -305,7 +323,7 @@
 @if (discountTarget(); as target) {
   <app-discount-dialog [title]="target.line ? t('pos.discount.lineTitle', { name: target.line.name }) : t('pos.discount.orderTitle')"
                        [base]="discountBase(target)" [current]="target.line ? (target.line.discount ?? null) : cart.orderDiscount()"
-                       [replacesPromotion]="!!target.line && hasPromotion(target.line)"
+                       [replacesPromotion]="!!target.line && hasPromotion(target.line)" [forSale]="!target.line"
                        (applied)="applyDiscount($event)" (closed)="closeDiscount()" />
 }
 </ng-container>

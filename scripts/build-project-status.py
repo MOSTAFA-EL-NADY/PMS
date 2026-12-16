@@ -147,7 +147,7 @@ ROWS = [
  ("CRM & Loyalty", "Customer on a POS sale (search / quick-add, offline)", D, D, "Yes", "P2", "", "Cart customer bar + picker; quick-add with a client id. Offline: recent customers kept on the till, quick-add off; an unknown customer is dropped at sync, the sale is kept (customerWarning). Receipt prints customer, points earned and balance."),
  ("CRM & Loyalty", "Loyalty points (earn, void / return reversal, manual adjustments)", D, D, "Yes", "P3", "", "Ledger is the source of truth; balances updated atomically (8 concurrent sales tested). Earned on the total paid incl. tax, 1 per AmountPerPoint, rounded down. Balance may go negative. Adjustments need a reason and don't count toward tiers."),
  ("CRM & Loyalty", "Tiers + Settings > Loyalty", D, D, "Yes", "P3", "", "Bronze / Silver / Gold / Platinum computed from lifetime points against tenant thresholds (not stored). Settings > Loyalty: on/off (off by default), amount per point (e.g. 100 = 1 point), thresholds. Switched off: the customer still goes on a sale, but the POS picker, customer bar, success screen and receipt show no points or tier (online and offline); balances and the ledger are kept."),
- ("CRM & Loyalty", "Redeem points as payment", N, N, "", "P3", "Pricing & Promotions", "Next (part 2 of the pricing work): points as a tender with no tax effect, online only."),
+ ("CRM & Loyalty", "Redeem points as payment", D, D, "Yes", "P3", "", "Built 2026-12-16 (branch feature/points-redemption): a Points tender at the tenant's point value (Settings > Loyalty), online only, for the sale's customer; spent atomically; earns only on money; given back by voids and proportionally by returns."),
  ("CRM & Loyalty", "Segmented / targeted promotions", N, N, "", "P3", "Pricing & Promotions", ""),
 
  ("Purchasing & Suppliers", "Purchase order creation & tracking", D, D, "Yes", "P2", "", "Draft -> Ordered -> PartiallyReceived -> Received, plus Closed (short, reason required) and Cancelled. PO-12 numbers per tenant. List with status tiles, search, supplier/store filters; editor with item picker (cost pre-filled); detail page."),
@@ -276,9 +276,9 @@ RISKS = [
  ("Pricing logic exists twice (C# and TypeScript)", "Low", "Accepted",
   "The POS prices the cart in the browser (also offline) with a TypeScript mirror of the server pricing engine; a drift would show a total the server then rejects or changes.",
   "Both run the same shared test vectors (tests/shared/pricing-vectors.json) in dotnet test and npm run e2e; change both and add a vector together."),
- ("A fully discounted sale cannot be completed", "Low", "Open",
-  "Checkout still requires a payment above zero, so a sale discounted to exactly 0 is refused (PAYMENT.REQUIRED).",
-  "Rare at a till. Allow a zero-total sale with no payments if the business needs giveaways."),
+ ("No discount gives an item away", "Low", "Accepted",
+  "By decision (2026-12-16) a discount never reaches 100%: only buy X get Y makes an item free, and a sale can't be discounted to zero, so there are no zero-total sales.",
+  "Enforced by the server, the till and offline sync (DISCOUNT.FREE_ITEM / FREE_SALE). A real giveaway would need its own reason-coded flow."),
  ("Major dependency bumps can outrun the Angular version", "Low", "Open",
   "Dependabot opens PRs for packages one major ahead of the app (e.g. @ngrx/signals 22 and @angular/animations 22 while the app is on Angular 20), which cannot be merged on their own.",
   "Close or ignore lone Angular-family majors; upgrade Angular and its ecosystem together with ng update in a dedicated branch."),
@@ -305,7 +305,7 @@ PHASES = [
  ("Phase 16", "CRM & loyalty - customers, POS customer (offline too), points ledger, tiers, loyalty settings", "Delivered"),
  ("Next", "User management & granular RBAC", "Not started"),
  ("Phase 17", "Pricing - promotions, automatic + manual discounts at the POS (online and offline), shared pricing engine", "Delivered"),
- ("Next", "Redeem loyalty points as payment", "Not started"),
+ ("Phase 18", "Redeem loyalty points as payment - points tender, atomic spend, void/return give-back", "Delivered"),
  ("Next", "Offline app start (service worker)", "Not started"),
 ]
 

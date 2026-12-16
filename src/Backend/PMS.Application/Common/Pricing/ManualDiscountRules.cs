@@ -8,7 +8,7 @@ using PMS.SharedKernel.Dtos;
 
 namespace PMS.Application.Common.Pricing;
 
-/// <summary>A cashier-typed discount: a known kind, a positive value, at most 100 percent, a short reason.</summary>
+/// <summary>A cashier-typed discount: a known kind, a positive value, less than 100 percent (a discount never makes something free), a short reason.</summary>
 public class ManualDiscountRequestValidator : AbstractValidator<ManualDiscountRequest>
 {
     public const decimal MaxPercent = 100m;
@@ -21,8 +21,8 @@ public class ManualDiscountRequestValidator : AbstractValidator<ManualDiscountRe
             .WithErrorCode(ErrorCodes.Discount.InvalidKind)
             .WithState(d => new Dictionary<string, object?> { ["kind"] = d.Kind });
         RuleFor(d => d.Value)
-            .Must((d, v) => v > 0 && (!IsPercent(d) || v <= MaxPercent))
-            .WithMessage("A discount is more than zero, and at most 100%.")
+            .Must((d, v) => v > 0 && (!IsPercent(d) || v < MaxPercent))
+            .WithMessage("A discount is more than zero, and less than 100%.")
             .WithErrorCode(ErrorCodes.Discount.InvalidValue)
             .WithState(_ => new Dictionary<string, object?> { ["max"] = MaxPercent });
         RuleFor(d => d.Reason).MaximumLength(FieldLengths.DiscountReason);

@@ -12,7 +12,7 @@ public class LoyaltyTransaction : AuditableEntity, ITenantScoped
     public Guid TenantID { get; set; }
     public Guid CustomerId { get; set; }
     public LoyaltyTransactionType Type { get; set; }
-    /// <summary>Signed: earned points are positive, reversals negative, adjustments either.</summary>
+    /// <summary>Signed: earned and given-back points are positive, reversals and redeemed points negative, adjustments either.</summary>
     public int Points { get; set; }
     /// <summary>The sale that earned (or, voided, lost) the points.</summary>
     public Guid? SalesOrderId { get; set; }
@@ -30,7 +30,9 @@ public class LoyaltyTransaction : AuditableEntity, ITenantScoped
 
     /// <summary>
     /// Whether the entry counts toward <see cref="Customer.LifetimePoints"/> (and so the tier):
-    /// what sales earn and what returns/voids take back do; manual adjustments only move the balance.
+    /// what sales earn and what returns/voids take back do; manual adjustments and spending points
+    /// only move the balance.
     /// </summary>
-    public static bool CountsTowardTier(LoyaltyTransactionType type) => type != LoyaltyTransactionType.Adjustment;
+    public static bool CountsTowardTier(LoyaltyTransactionType type)
+        => type is LoyaltyTransactionType.Earn or LoyaltyTransactionType.ReturnReversal or LoyaltyTransactionType.VoidReversal;
 }

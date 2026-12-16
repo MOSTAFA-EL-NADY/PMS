@@ -60,6 +60,9 @@ internal static class CustomerProjection
         AmountPerPoint = s.AmountPerPoint,
         SilverThreshold = s.SilverThreshold,
         GoldThreshold = s.GoldThreshold,
-        PlatinumThreshold = s.PlatinumThreshold
+        PlatinumThreshold = s.PlatinumThreshold,
+        RedemptionEnabled = s.RedemptionEnabled,
+        PointValue = s.PointValue,
+        MinRedeemPoints = s.MinRedeemPoints
     };
 }

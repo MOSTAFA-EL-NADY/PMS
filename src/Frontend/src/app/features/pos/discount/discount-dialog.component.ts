@@ -82,6 +82,8 @@ export class DiscountDialogComponent implements OnInit {
   current = input<ManualDiscount | null>(null);
   /** The line has a promotion that this discount would replace. */
   replacesPromotion = input(false);
+  /** A discount on the whole sale (else one line): which "can't be free" message it gets. */
+  forSale = input(false);
 
   applied = output<ManualDiscount | null>();
   closed = output<void>();
@@ -107,12 +109,18 @@ export class DiscountDialogComponent implements OnInit {
 
   apply(): void {
     const value = this.value ?? 0;
-    if (value <= 0 || (this.kind() === 'percent' && value > PRICING_LIMITS.maxPercent)) {
+    if (value <= 0 || (this.kind() === 'percent' && value >= PRICING_LIMITS.maxPercent)) {
       this.error.set(this.transloco.translate('errors.DISCOUNT.INVALID_VALUE', { max: PRICING_LIMITS.maxPercent }));
       return;
     }
     if ((this.preview() ?? 0) > this.base()) {
       this.error.set(this.transloco.translate('errors.DISCOUNT.EXCEEDS_PRICE', { max: this.format.money(this.base()) }));
+      return;
+    }
+    // Only a buy-X-get-Y promotion makes an item free; a typed discount must leave something to pay.
+    if (this.base() > 0 && (this.preview() ?? 0) >= this.base()) {
+      const code = this.forSale() ? 'errors.DISCOUNT.FREE_SALE' : 'errors.DISCOUNT.FREE_ITEM';
+      this.error.set(this.transloco.translate(code, { max: this.format.money(this.base()) }));
       return;
     }
     this.applied.emit({ kind: this.kind(), value, reason: this.reason.trim() || null });

@@ -33,8 +33,9 @@ const STORE_C_STOCK = 200;
 const NEVER_SOLD_STOCK = 5;          // ≤ the default reorder point (15): every one is "low"
 const RECEIVED_QTY = 10;
 
-export type Method = 'cash' | 'card' | 'wallet';
-export const METHODS: Method[] = ['cash', 'card', 'wallet'];
+export type Method = 'cash' | 'card' | 'wallet' | 'points';
+/** Every tender the reports list (the data set pays with the first three; points stay at zero). */
+export const METHODS: Method[] = ['cash', 'card', 'wallet', 'points'];
 
 export interface Item {
   sku: string; name: string; category: string; categoryId: string; variantId: string;

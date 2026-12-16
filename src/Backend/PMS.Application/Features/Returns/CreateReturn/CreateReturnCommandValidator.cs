@@ -26,6 +26,10 @@ public class CreateReturnCommandValidator : AbstractValidator<CreateReturnComman
             .WithMessage(x => $"Unknown refund method '{x.Request.RefundMethod}'.")
             .WithErrorCode(ErrorCodes.Payment.InvalidMethod)
             .WithState(x => new Dictionary<string, object?> { ["method"] = x.Request.RefundMethod });
+        RuleFor(x => x.Request.RefundMethod)
+            .Must(code => !(PaymentMethodCodes.TryParse(code, out var m) && m == PaymentMethod.Points))
+            .WithMessage("Money is refunded as cash, card or wallet; spent points go back by themselves.")
+            .WithErrorCode(ErrorCodes.Payment.PointsNotRefundMethod);
 
         RuleFor(x => x.Request.Lines).NotEmpty()
             .WithMessage("A return needs at least one line.")

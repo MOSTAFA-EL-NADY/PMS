@@ -71,7 +71,7 @@ import { RECEIPT_METHOD_LABELS, printReceipt } from './print-receipt';
         <div class="r-row r-strong r-total"><span>TOTAL</span><span>{{ format.receiptMoney(o.totalAmount) }}</span></div>
         <div class="r-rule"></div>
         @for (p of o.payments; track $index) {
-          <div class="r-row"><span>{{ methodLabel(p.method) }}@if (p.reference) { ({{ p.reference }}) }</span><span>{{ format.receiptMoney(p.amount) }}</span></div>
+          <div class="r-row"><span>{{ methodLabel(p.method) }}@if (p.reference) { ({{ p.reference }}) }@if (p.points) { ({{ p.points }} pts) }</span><span>{{ format.receiptMoney(p.amount) }}</span></div>
           @if (p.method === 'cash' && p.tenderedAmount) {
             <div class="r-row r-muted"><span>Tendered</span><span>{{ format.receiptMoney(p.tenderedAmount) }}</span></div>
           }

@@ -21,7 +21,7 @@ status: done
 ## Endpoints (`ReportController`, `api/report`, all `[Authorize]`, read-only)
 | Endpoint | Returns |
 |---|---|
-| `GET summary?from&to&storeId` | `SalesSummaryDto`: current + previous `PeriodTotalsDto` (sale count, items sold/returned, gross sales, tax, return count, refund total/net, net sales, average sale, cost of goods, gross profit, margin), payment mix (received/refunded/net per method, zeros included), `hasEstimatedCost` |
+| `GET summary?from&to&storeId` | `SalesSummaryDto`: current + previous `PeriodTotalsDto` (sale count, items sold/returned, gross sales, tax, return count, refund total/net, net sales, average sale, cost of goods, gross profit, margin), payment mix (received/refunded/net per method, zeros included; `points` since 2026-12-16 — the points share of a return counts under points, the rest under its refund method), `hasEstimatedCost` |
 | `GET sales-trend?from&to&storeId&timeZone` | every local day in the range (zeros filled) with sale count and net sales |
 | `GET categories` (paged) | net sales, units, gross profit per category |
 | `GET stores` (paged) | sale count, gross, refunds net, net per store |

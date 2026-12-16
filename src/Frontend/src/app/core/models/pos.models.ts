@@ -4,7 +4,10 @@ import { ManualDiscountRequest, OfflineLineDiscountRequest, SaleDiscount } from 
 /** Mirrors PMS.SharedKernel PosDtos/SalesDtos. Codes (stockStatus, status, method) are translated by the UI. */
 
 export type StockStatus = 'in-stock' | 'low' | 'out';
-export type PaymentMethodCode = 'cash' | 'card' | 'wallet';
+export type PaymentMethodCode = 'cash' | 'card' | 'wallet' | 'points';
+
+/** Tenders money can be paid or refunded in; points are spent online only and go back by themselves. */
+export const MONEY_METHODS: readonly PaymentMethodCode[] = ['cash', 'card', 'wallet'];
 
 export interface PosItem {
   variantId: string;
@@ -28,6 +31,8 @@ export interface CheckoutPaymentRequest {
   amount: number;
   tenderedAmount?: number;
   reference?: string;
+  /** Points spent (points only); `amount` is what they are worth. */
+  points?: number;
 }
 
 export interface CheckoutRequest {
@@ -66,6 +71,8 @@ export interface Payment {
   change: number;
   reference?: string | null;
   paidAt: string;
+  /** Points spent (points tender only). */
+  points?: number | null;
 }
 
 /** Order status code from the API, translated as `sales.status.<code>`. */

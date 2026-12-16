@@ -91,6 +91,10 @@ public static class ErrorCodes
     public static class Discount
     {
         public const string ExceedsPrice = "DISCOUNT.EXCEEDS_PRICE";
+        /// <summary>A typed line discount would make the item free; only buy-X-get-Y may (decision 2026-12-16).</summary>
+        public const string FreeItem = "DISCOUNT.FREE_ITEM";
+        /// <summary>Discounts together would bring the sale to zero.</summary>
+        public const string FreeSale = "DISCOUNT.FREE_SALE";
         public const string InvalidKind = "DISCOUNT.INVALID_KIND";
         public const string InvalidValue = "DISCOUNT.INVALID_VALUE";
     }
@@ -186,6 +190,16 @@ public static class ErrorCodes
         public const string AmountPerPointInvalid = "LOYALTY.AMOUNT_PER_POINT_INVALID";
         /// <summary>Tier thresholds must rise: 0 &lt; silver &lt; gold &lt; platinum ≤ the limit. Param: max.</summary>
         public const string ThresholdsOrder = "LOYALTY.THRESHOLDS_ORDER";
+        /// <summary>Money per point must be above zero and at most the limit, 4 decimals. Param: max.</summary>
+        public const string PointValueInvalid = "LOYALTY.POINT_VALUE_INVALID";
+        /// <summary>The fewest points per sale must be 1 or more, at most the limit. Param: max.</summary>
+        public const string MinRedeemInvalid = "LOYALTY.MIN_REDEEM_INVALID";
+        /// <summary>Paying with points is switched off (or loyalty is).</summary>
+        public const string RedemptionDisabled = "LOYALTY.REDEMPTION_DISABLED";
+        /// <summary>Fewer points than the tenant's minimum. Param: min.</summary>
+        public const string BelowMinRedeem = "LOYALTY.BELOW_MIN_REDEEM";
+        /// <summary>The customer has fewer points than asked. Params: balance, points.</summary>
+        public const string InsufficientPoints = "LOYALTY.INSUFFICIENT_POINTS";
     }
 
     public static class Purchase
@@ -239,6 +253,14 @@ public static class ErrorCodes
         public const string TenderTooLow = "PAYMENT.TENDER_TOO_LOW";
         /// <summary>Tendered amount sent for a card/wallet payment.</summary>
         public const string TenderNotCash = "PAYMENT.TENDER_NOT_CASH";
+        /// <summary>Points can't be spent offline (the balance can't be checked).</summary>
+        public const string PointsOffline = "PAYMENT.POINTS_OFFLINE";
+        /// <summary>Paying with points needs the sale's customer.</summary>
+        public const string PointsNeedCustomer = "PAYMENT.POINTS_NEED_CUSTOMER";
+        /// <summary>A points tender needs a whole number of points above zero, once per sale, with no tender/reference.</summary>
+        public const string PointsInvalid = "PAYMENT.POINTS_INVALID";
+        /// <summary>Money is refunded as cash, card or wallet; points go back by themselves.</summary>
+        public const string PointsNotRefundMethod = "PAYMENT.POINTS_NOT_REFUND_METHOD";
     }
 
     public static class Store

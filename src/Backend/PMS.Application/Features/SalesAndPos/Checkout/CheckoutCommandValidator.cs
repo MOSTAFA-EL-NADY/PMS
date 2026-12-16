@@ -28,5 +28,13 @@ public class CheckoutCommandValidator : AbstractValidator<CheckoutCommand>
             .WithMessage("At least one payment is required.")
             .WithErrorCode(ErrorCodes.Payment.Required);
         RuleForEach(x => x.Request.Payments).SetValidator(new PaymentRequestValidator());
+        RuleFor(x => x.Request.CustomerId).NotNull()
+            .When(x => x.Request.Payments.Any(PaymentRequestValidator.IsPoints))
+            .WithMessage("Paying with points needs the sale's customer.")
+            .WithErrorCode(ErrorCodes.Payment.PointsNeedCustomer);
+        RuleFor(x => x.Request.Payments)
+            .Must(p => p.Count(PaymentRequestValidator.IsPoints) <= 1)
+            .WithMessage("Points are spent once per sale.")
+            .WithErrorCode(ErrorCodes.Payment.PointsInvalid);
     }
 }

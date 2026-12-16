@@ -34,6 +34,27 @@
       </div>
       <div class="td-muted hint">{{ t('settings.loyalty.tiersHint') }}</div>
 
+      <label class="toggle-row">
+        <input type="checkbox" name="redemptionEnabled" [(ngModel)]="f.redemptionEnabled">
+        <span>
+          <span class="toggle-title">{{ t('settings.loyalty.redemption') }}</span>
+          <span class="td-muted hint">{{ t('settings.loyalty.redemptionHint') }}</span>
+        </span>
+      </label>
+      <div class="tiers">
+        <div class="form-group">
+          <label class="form-label" for="loy-point-value">{{ t('settings.loyalty.pointValue') }}</label>
+          <input id="loy-point-value" name="pointValue" class="form-input" type="number" dir="ltr" min="0" [step]="pointValueStep"
+                 [max]="limits.maxPointValue" [(ngModel)]="f.pointValue">
+          <div class="td-muted hint">{{ t('settings.loyalty.pointValueHint', { points: (examplePoints | appNumber), amount: (examplePoints * f.pointValue | money) }) }}</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="loy-min-redeem">{{ t('settings.loyalty.minRedeemPoints') }}</label>
+          <input id="loy-min-redeem" name="minRedeemPoints" class="form-input" type="number" dir="ltr" min="1" step="1"
+                 [max]="limits.maxMinRedeemPoints" [(ngModel)]="f.minRedeemPoints">
+        </div>
+      </div>
+
       @if (error()) { <div class="error-msg" role="alert" style="color:var(--color-error)">{{ error() }}</div> }
       @if (saved()) { <div role="status" style="color:var(--color-success);font-size:13px">{{ t('settings.loyalty.saved') }}</div> }
       <div>

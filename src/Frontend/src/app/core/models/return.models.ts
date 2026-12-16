@@ -60,6 +60,10 @@ export interface SalesReturn {
   refundTotal: number;
   /** Loyalty points taken back from the sale's customer (0 when none). */
   pointsReversed: number;
+  /** Spent points given back (part of the sale was paid in points). */
+  pointsRefunded: number;
+  /** What they are worth: the money handed back is refundTotal − pointsRefundValue. */
+  pointsRefundValue: number;
   lines: ReturnLine[];
 }
 

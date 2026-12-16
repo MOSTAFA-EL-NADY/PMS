@@ -39,6 +39,12 @@ export interface CartCustomer {
   tier: CustomerTierCode;
 }
 
+/** Paying with points, when the tenant allows it: what a point is worth and the fewest per sale. */
+export interface PointsRedemption {
+  pointValue: number;
+  minPoints: number;
+}
+
 interface CartState {
   /** Store the till sells from (store context). Remembered on this device. */
   storeId: string | null;
@@ -53,6 +59,8 @@ interface CartState {
   customer: CartCustomer | null;
   /** The tenant runs the points program: with it off the POS shows no points or tiers. */
   loyaltyEnabled: boolean;
+  /** Points can pay for sales (null: they can't). */
+  redemption: PointsRedemption | null;
   /** The cashier's discount on the whole sale. */
   orderDiscount: ManualDiscount | null;
   /** Promotions the till may apply (switched on, not over), in id order. */
@@ -84,6 +92,7 @@ export const CartStore = signalStore(
     orderId: uuidv7(),
     customer: null,
     loyaltyEnabled: false,
+    redemption: null,
     orderDiscount: null,
     promotions: [],
     pricedAt: Date.now(),
@@ -142,6 +151,10 @@ export const CartStore = signalStore(
 
     setLoyaltyEnabled(loyaltyEnabled: boolean): void {
       patchState(store, { loyaltyEnabled });
+    },
+
+    setRedemption(redemption: PointsRedemption | null): void {
+      patchState(store, { redemption });
     },
 
     setCustomer(customer: CartCustomer | null): void {

@@ -12,7 +12,7 @@ export const TIER_BADGE: Record<CustomerTierCode, string> = {
 };
 
 /** Mirrors `LoyaltyTransactionType` (camelCase) — translated as `customers.ledger.type.<code>`. */
-export type LoyaltyTransactionTypeCode = 'earn' | 'returnReversal' | 'voidReversal' | 'adjustment';
+export type LoyaltyTransactionTypeCode = 'earn' | 'returnReversal' | 'voidReversal' | 'adjustment' | 'redeem' | 'redeemReversal';
 
 export interface Customer {
   id: string;
@@ -81,4 +81,10 @@ export interface LoyaltySettings {
   silverThreshold: number;
   goldThreshold: number;
   platinumThreshold: number;
+  /** Customers may pay with points (with `isEnabled`). */
+  redemptionEnabled: boolean;
+  /** Money one point pays for. */
+  pointValue: number;
+  /** Fewest points per sale. */
+  minRedeemPoints: number;
 }

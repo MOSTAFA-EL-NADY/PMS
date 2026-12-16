@@ -13,5 +13,9 @@ public enum LoyaltyTransactionType
     /// <summary>Points taken back because the sale was voided (negative).</summary>
     VoidReversal,
     /// <summary>A manual correction by a user, with a reason (either sign).</summary>
-    Adjustment
+    Adjustment,
+    /// <summary>Points spent paying for a sale (negative).</summary>
+    Redeem,
+    /// <summary>Spent points given back because the sale was voided or items returned (positive).</summary>
+    RedeemReversal
 }
