@@ -290,8 +290,8 @@
   },
   "topbar": {
     "menu": "القائمة",
-    "searchPlaceholder": "ابحث عن منتجات أو طلبات…",
-    "notifications": "الإشعارات"
+    "closeMenu": "إغلاق القائمة",
+    "mainNav": "التنقل الرئيسي"
   },
   "common": {
     "management": "الإدارة",
@@ -334,7 +334,9 @@
       "fri": "الجمعة",
       "sat": "السبت",
       "sun": "الأحد"
-    }
+    },
+    "comingSoon": "قريبًا",
+    "retry": "حاول مرة أخرى"
   },
   "stores": {
     "add": "إضافة فرع",

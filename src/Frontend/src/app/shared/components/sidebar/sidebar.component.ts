@@ -1,5 +1,8 @@
-import { Component, computed, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, DestroyRef, HostListener, computed, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { filter } from 'rxjs';
+import { NavDrawerService } from '../shell/nav-drawer.service';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -31,6 +34,15 @@ export class SidebarComponent {
 
   private auth = inject(AuthService);
   private router = inject(Router);
+  /** Phones: the sidebar is a drawer opened from the topbar's menu button. */
+  readonly drawer = inject(NavDrawerService);
+
+  private readonly closeOnNavigate = this.router.events
+    .pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed(inject(DestroyRef)))
+    .subscribe(() => this.drawer.close());
+
+  @HostListener('document:keydown.escape')
+  closeDrawer(): void { this.drawer.close(); }
 
   // The signed-in user, not placeholders. Role is a code translated via `roles.*`.
   readonly storeName = computed(() => this.auth.user()?.tenantName ?? '');
@@ -70,10 +82,10 @@ export class SidebarComponent {
     {
       items: [
         { label: 'nav.dashboard', route: '/dashboard', icon: 'dashboard' },
-        { label: 'nav.pos', route: '/pos',       icon: 'pos',       badge: { value: 3, type: 'primary' } },
+        { label: 'nav.pos', route: '/pos',       icon: 'pos' },
         { label: 'nav.sales', route: '/sales',     icon: 'sales' },
         { label: 'nav.products', route: '/products',  icon: 'products' },
-        { label: 'nav.inventory', route: '/inventory', icon: 'inventory', badge: { value: 5, type: 'error' } },
+        { label: 'nav.inventory', route: '/inventory', icon: 'inventory' },
         { label: 'nav.customers', route: '/customers', icon: 'customers' },
         { label: 'nav.reports', route: '/reports',   icon: 'reports' },
       ]

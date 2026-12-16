@@ -290,8 +290,8 @@
   },
   "topbar": {
     "menu": "Menu",
-    "searchPlaceholder": "Search products, orders…",
-    "notifications": "Notifications"
+    "closeMenu": "Close menu",
+    "mainNav": "Main navigation"
   },
   "common": {
     "management": "Management",
@@ -334,7 +334,9 @@
       "fri": "Fri",
       "sat": "Sat",
       "sun": "Sun"
-    }
+    },
+    "comingSoon": "Coming soon",
+    "retry": "Try again"
   },
   "stores": {
     "add": "Add Store",
