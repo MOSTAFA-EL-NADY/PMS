@@ -18,10 +18,12 @@
                     <span class="data strong">{{ c.name }}</span>
                     @if (c.phone) { <span class="r-phone" dir="ltr">{{ c.phone }}</span> }
                   </span>
-                  <span class="r-side">
-                    <span class="badge" [class]="tierBadge[c.tier]">{{ t('customers.tier.' + c.tier) }}</span>
-                    <span class="r-points" [class.negative]="c.loyaltyPoints < 0">{{ t('pos.customer.points', { points: (c.loyaltyPoints | appNumber) }) }}</span>
-                  </span>
+                  @if (cart.loyaltyEnabled()) {
+                    <span class="r-side">
+                      <span class="badge" [class]="tierBadge[c.tier]">{{ t('customers.tier.' + c.tier) }}</span>
+                      <span class="r-points" [class.negative]="c.loyaltyPoints < 0">{{ t('pos.customer.points', { points: (c.loyaltyPoints | appNumber) }) }}</span>
+                    </span>
+                  }
                 </button>
               </li>
             }

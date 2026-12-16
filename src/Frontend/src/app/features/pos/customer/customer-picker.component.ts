@@ -11,7 +11,7 @@ import { Customer, TIER_BADGE } from '../../../core/models/customer.models';
 import { ConnectivityService } from '../../../core/offline/connectivity.service';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
 import { CustomerFormComponent } from '../../customers/customer-form/customer-form.component';
-import { CartCustomer } from '../state/cart.store';
+import { CartCustomer, CartStore } from '../state/cart.store';
 import { PosRecentCustomers, toDigits } from './pos-recent-customers.service';
 
 /**
@@ -31,6 +31,7 @@ export class CustomerPickerComponent implements OnInit, AfterViewInit {
   private errors = inject(ErrorMessageService);
   private destroyRef = inject(DestroyRef);
   readonly connectivity = inject(ConnectivityService);
+  readonly cart = inject(CartStore);
 
   picked = output<CartCustomer>();
   closed = output<void>();

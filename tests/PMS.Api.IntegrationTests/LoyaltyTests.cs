@@ -41,11 +41,37 @@ public class LoyaltyTests : IClassFixture<CustomWebApplicationFactory>
             { IsEnabled = true, AmountPerPoint = 5, SilverThreshold = 100, GoldThreshold = 100, PlatinumThreshold = 300 });
         Assert.Equal(ErrorCodes.Loyalty.ThresholdsOrder, (await FirstErrorAsync(badTiers)).Code);
 
-        // While loyalty is off a sale for a customer earns nothing, but the customer is on it.
+        // While loyalty is off a sale for a customer earns nothing and shows no points, but the customer is on it.
         var mona = await CreateCustomerAsync(shop.Client, "منى", "0100");
         var sale = await SellAsync(shop, mona.Id, ("TEE-S", 1));
-        Assert.Equal((mona.Id, "منى", 0, 0), (sale.CustomerId, sale.Customer, sale.PointsEarned, sale.CustomerPointsBalance));
+        Assert.Equal((mona.Id, "منى", 0, (int?)null), (sale.CustomerId, sale.Customer, sale.PointsEarned, sale.CustomerPointsBalance));
         Assert.Empty(await LedgerAsync(shop.Client, mona.Id));
+    }
+
+    [Fact]
+    public async Task SwitchingLoyaltyOff_HidesPointsFromSales_ButKeepsBalancesAndTheLedger()
+    {
+        var shop = await SeedAsync(_factory);
+        await EnableLoyaltyAsync(shop.Client, amountPerPoint: 100m);
+        var mona = await CreateCustomerAsync(shop.Client, "منى", "0100");
+
+        // 2 × 150 + 14% = 342.00 at 100 per point → 3 points.
+        var sale = await SellAsync(shop, mona.Id, ("TEE-S", 2));
+        Assert.Equal((3, (int?)3), (sale.PointsEarned, sale.CustomerPointsBalance));
+
+        var off = await shop.Client.PutAsJsonAsync("/api/loyalty/settings", new LoyaltySettingsDto
+            { IsEnabled = false, AmountPerPoint = 100m, SilverThreshold = 500, GoldThreshold = 2000, PlatinumThreshold = 5000 });
+        await OkAsync<LoyaltySettingsDto>(off);
+
+        // The receipt reprint and a new sale carry no points; nothing more is earned.
+        var reprint = (await shop.Client.GetFromJsonAsync<ApiResponse<SalesOrderDto>>($"/api/pos/orders/{sale.Id}"))!.Data!;
+        Assert.Equal((0, (int?)null), (reprint.PointsEarned, reprint.CustomerPointsBalance));
+        var next = await SellAsync(shop, mona.Id, ("TEE-S", 2));
+        Assert.Equal((mona.Id, 0, (int?)null), (next.CustomerId, next.PointsEarned, next.CustomerPointsBalance));
+
+        // The customer keeps what they had, and the ledger keeps its history.
+        Assert.Equal(3, (await CustomerAsync(shop.Client, mona.Id)).LoyaltyPoints);
+        Assert.Single(await LedgerAsync(shop.Client, mona.Id));
     }
 
     [Fact]

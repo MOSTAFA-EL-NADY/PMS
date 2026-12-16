@@ -924,4 +924,89 @@ test.describe.serial('POS full cycle: catalog → stock → scan → checkout �
     await expect(purchases).toHaveCount(2);
     await api.dispose();
   });
+
+  test('Settings > Loyalty: 100 per point, then switched off — the till shows no points online or offline', async () => {
+    const customer = 'Lina Haddad';   // 3 points from the test above
+    const api = await apiContext(session.token);
+    const stores = (await (await api.get('store')).json()).data.items as { id: string; name: string }[];
+    const storeId = stores.find(s => s.name === mainStore)!.id;
+    const brew = (await (await api.get('pos/items/scan', { params: { storeId, code: code.coldBrew.sku } })).json()).data;
+    await api.post('inventory/adjust', { data: { variantId: brew.variantId, storeId, quantityChange: 30, reason: 'e2e loyalty' } });
+    await api.dispose();
+
+    const openLoyaltySettings = async () => {
+      await page.getByRole('link', { name: en('nav.settings') }).click();
+      await page.locator('.settings-nav-item', { hasText: en('settings.sections.loyalty') }).click();
+      return page.locator('app-loyalty-settings');
+    };
+    const pickCustomer = async () => {
+      await page.locator('.customer-add').click();
+      const picker = page.getByRole('dialog', { name: en('pos.customer.pickTitle') });
+      await picker.getByRole('searchbox').fill('Lina');
+      const result = picker.locator('.result', { hasText: customer });
+      await expect(result).toHaveCount(1);
+      return { picker, result };
+    };
+    const sellColdBrew = async (count: number, total: string) => {
+      for (let i = 0; i < count; i++) await scan(page, code.coldBrew.sku);
+      await expect(page.locator('.cart-totals .grand')).toContainText(total);
+      await page.keyboard.press('F4');
+      await payment(page).getByRole('button', { name: en('pos.exact') }).click();
+      await payment(page).getByRole('button', { name: en('pos.completeSale') }).click();
+      await expect(success(page)).toBeVisible();
+    };
+
+    // 100.00 paid = 1 point.
+    let loyalty = await openLoyaltySettings();
+    await expect(loyalty.getByRole('checkbox')).toBeChecked();
+    await loyalty.locator('#loy-amount').fill('100');
+    await loyalty.getByRole('button', { name: en('common.save'), exact: true }).click();
+    await expect(loyalty.getByRole('status')).toHaveText(en('settings.loyalty.saved'));
+
+    // 21 × Cold Brew = 94.50 + 9.45 tax = 103.95 → 1 point; 3 + 1 = 4.
+    await page.getByRole('link', { name: en('nav.pos') }).click();
+    let { result } = await pickCustomer();
+    await expect(result).toContainText(en('pos.customer.points', { points: 3 }));
+    await result.click();
+    await expect(page.getByTestId('sale-customer')).toContainText(en('pos.customer.points', { points: 3 }));
+    await sellColdBrew(21, '103.95');
+    await expect(success(page).locator('.success-points')).toContainText('1');
+    await expectTexts(receipt(page), ['Customer', customer, 'Points earned', 'Points balance', '4']);
+    await page.getByRole('button', { name: en('pos.newTransaction') }).click();
+
+    // Switched off: the customer still goes on the sale, but no points or tier show anywhere.
+    loyalty = await openLoyaltySettings();
+    await loyalty.getByRole('checkbox').uncheck();
+    await loyalty.getByRole('button', { name: en('common.save'), exact: true }).click();
+    await expect(loyalty.getByRole('status')).toHaveText(en('settings.loyalty.saved'));
+
+    await page.getByRole('link', { name: en('nav.pos') }).click();
+    ({ result } = await pickCustomer());
+    await expect(result.locator('.r-points')).toHaveCount(0);
+    await expect(result.locator('.badge')).toHaveCount(0);
+    await result.click();
+    await expect(page.getByTestId('sale-customer')).toContainText(customer);
+    await expect(page.getByTestId('sale-customer').locator('.customer-points')).toHaveCount(0);
+    await sellColdBrew(21, '103.95');
+    await expect(success(page).locator('.success-points')).toHaveCount(0);
+    await expectTexts(receipt(page), ['Customer', customer]);
+    await expect(receipt(page)).not.toContainText('Points');
+    await page.getByRole('button', { name: en('pos.newTransaction') }).click();
+
+    // Offline too: no points on the picker or the sale.
+    await page.context().setOffline(true);
+    await expect(page.locator('.net-badge')).toBeVisible();
+    ({ result } = await pickCustomer());
+    await expect(result.locator('.r-points')).toHaveCount(0);
+    await result.click();
+    await expect(page.getByTestId('sale-customer').locator('.customer-points')).toHaveCount(0);
+    await page.getByTestId('sale-customer').getByRole('button', { name: en('pos.customer.remove') }).click();
+    await page.context().setOffline(false);
+    await expect(page.locator('.net-badge')).toHaveCount(0);
+
+    // The balance stays as it was (4) — the customer page still has the history.
+    await page.getByRole('link', { name: en('nav.customers') }).click();
+    await page.getByRole('link', { name: new RegExp(customer) }).click();
+    await expect(page.getByTestId('points-balance')).toHaveText('4');
+  });
 });

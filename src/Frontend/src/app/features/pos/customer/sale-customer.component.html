@@ -4,7 +4,9 @@
     <div class="customer-chip" data-testid="sale-customer">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
       <span class="customer-name">{{ c.name }}</span>
-      <span class="customer-points" [class.negative]="c.loyaltyPoints < 0">{{ t('pos.customer.points', { points: (c.loyaltyPoints | appNumber) }) }}</span>
+      @if (cart.loyaltyEnabled()) {
+        <span class="customer-points" [class.negative]="c.loyaltyPoints < 0">{{ t('pos.customer.points', { points: (c.loyaltyPoints | appNumber) }) }}</span>
+      }
       <button type="button" class="customer-change" (click)="pick.emit()">{{ t('pos.customer.change') }}</button>
       <button type="button" class="customer-remove" (click)="cart.setCustomer(null)" [attr.aria-label]="t('pos.customer.remove')">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>

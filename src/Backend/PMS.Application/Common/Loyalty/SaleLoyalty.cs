@@ -41,6 +41,10 @@ public class SaleLoyalty
     public Task<bool> ExistsAsync(Guid customerId, CancellationToken ct)
         => _customers.Query().AnyAsync(c => c.Id == customerId, ct);
 
+    /// <summary>Whether the tenant runs the points program (Settings → Loyalty).</summary>
+    public async Task<bool> IsEnabledAsync(CancellationToken ct)
+        => (await _settings.Query().GetRulesAsync(ct)).IsEnabled;
+
     /// <summary>Gives the sale's customer the points it earns (none without a customer or with loyalty off).</summary>
     public async Task<int> EarnAsync(SalesOrder order, Guid userId, CancellationToken ct)
     {

@@ -13,6 +13,7 @@ status: done
 - **Points on the full amount paid, tax included**: `floor(total / AmountPerPoint)` (default 1 point per 10.00). Off by default (`IsEnabled = false`) until the tenant switches it on.
 - **A negative balance is allowed** (an adjustment or a reversal can take it below zero); the UI shows it in red.
 - **Tiers** Bronze / Silver / Gold / Platinum from **lifetime points** against the tenant's thresholds (default 500 / 2,000 / 5,000; below Silver = Bronze). The tier is **computed, not stored**, so changing thresholds re-tiers everyone at once. Manual adjustments don't count toward lifetime points or the tier.
+- **Loyalty off = no points anywhere at the till** (decision 2026-12-16): the tenant sets the amount per point (e.g. 100 = 1 point) or switches the program off in Settings → Loyalty. With it off, a customer can still be put on a sale, but the sale DTO carries `pointsEarned = 0` and `customerPointsBalance = null` (also on reprints of older sales), and the POS customer bar and picker show no points or tier (the flag is kept in the POS offline meta, so it holds offline). Balances and the ledger stay as they were and still show on the customer screens.
 - Customers are **deactivated, never deleted** (sales keep pointing at them). A deactivated customer can't be put on a new online sale (`CUSTOMER.INACTIVE`).
 
 ## Points rules
@@ -58,8 +59,8 @@ Namespaces `customers.*` (incl. `form`, `detail`, `ledger.type.*`, `adjust`), `p
 
 ## Tests
 - Unit: `LoyaltyRulesTests` (points, tiers, reversal math, phone digits incl. Arabic-Indic / Persian), `CustomerValidationTests`.
-- Integration (17): `CustomersTests` (CRUD, Arabic data, contacts unique by digits / case, filters, totals, tenant isolation) and `LoyaltyTests` (settings + codes, earn + receipt fields, idempotent retry, inactive / unknown customer, void, proportional returns, adjustments below zero, re-tiering, offline earn + drop, 8 concurrent sales).
-- e2e: POS spec (online + offline sale with a customer, points after sync, customer page); features spec Arabic walkthrough (loyalty settings, Arabic customer with Arabic-Indic phone, duplicate phone refused, POS sale earns 17, adjustment to −3); localization audit (list, dialogs, customer page, adjust dialog, POS picker, Settings → Loyalty in en + ar).
+- Integration (18): `CustomersTests` (CRUD, Arabic data, contacts unique by digits / case, filters, totals, tenant isolation) and `LoyaltyTests` (settings + codes, earn + receipt fields, idempotent retry, inactive / unknown customer, void, proportional returns, adjustments below zero, re-tiering, offline earn + drop, 8 concurrent sales, switching loyalty off hides points from sales but keeps balances).
+- e2e: POS spec (online + offline sale with a customer, points after sync, customer page; Settings → Loyalty at 100 per point, then off — no points on the picker, customer bar, success screen or receipt, online and offline); features spec Arabic walkthrough (loyalty settings, Arabic customer with Arabic-Indic phone, duplicate phone refused, POS sale earns 17, adjustment to −3); localization audit (list, dialogs, customer page, adjust dialog, POS picker, Settings → Loyalty in en + ar).
 
 ## Not built
 Redemption (with discounts), segmented / targeted promotions, marketing messages, customer import, merging duplicates, birthdays / preferences.

@@ -7,6 +7,7 @@ import { ApiRequestError } from '../../core/api/api.service';
 import { CategoriesApi } from '../../core/api/catalog.api';
 import { StoresApi } from '../../core/api/organization.api';
 import { PosApi, TaxRateApi } from '../../core/api/pos.api';
+import { LoyaltySettingsApi } from '../../core/api/customers.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { ErrorMessageService } from '../../core/i18n/error-message.service';
 import { LocaleFormatService } from '../../core/i18n/locale-format.service';
@@ -42,6 +43,7 @@ export class PosComponent implements OnInit, AfterViewInit {
   readonly cart = inject(CartStore);
   private posApi = inject(PosApi);
   private taxRateApi = inject(TaxRateApi);
+  private loyaltySettingsApi = inject(LoyaltySettingsApi);
   private storesApi = inject(StoresApi);
   private categoriesApi = inject(CategoriesApi);
   private auth = inject(AuthService);
@@ -150,6 +152,11 @@ export class PosComponent implements OnInit, AfterViewInit {
     this.taxRateApi.getDefault().subscribe({
       next: rate => { this.applyTaxRate(rate); void this.offlineCatalog.saveMeta({ taxRate: rate }); },
       error: () => this.offlineCatalog.meta().then(meta => meta && this.applyTaxRate(meta.taxRate)),
+    });
+    // Loyalty on or off decides whether the customer bar, picker and receipt show points.
+    this.loyaltySettingsApi.get().subscribe({
+      next: rules => { this.cart.setLoyaltyEnabled(rules.isEnabled); void this.offlineCatalog.saveMeta({ loyaltyEnabled: rules.isEnabled }); },
+      error: () => this.offlineCatalog.meta().then(meta => this.cart.setLoyaltyEnabled(meta?.loyaltyEnabled ?? false)),
     });
     this.categoriesApi.list().subscribe({
       next: cats => {

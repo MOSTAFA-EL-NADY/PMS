@@ -13,6 +13,8 @@ export interface PosOfflineMeta {
   stores: Store[];
   categories: string[];
   taxRate: TaxRate | null;
+  /** Whether the tenant runs the points program (Settings → Loyalty). */
+  loyaltyEnabled: boolean;
 }
 
 interface ItemsSnapshot { key: string; items: PosItem[]; savedAt: string }
@@ -57,7 +59,7 @@ export class PosOfflineCatalog {
 
   async saveMeta(patch: Partial<PosOfflineMeta>): Promise<void> {
     const current = await this.meta();
-    const meta: MetaSnapshot = { stores: [], categories: [], taxRate: null, ...current, ...patch, key: this.key('meta') };
+    const meta: MetaSnapshot = { stores: [], categories: [], taxRate: null, loyaltyEnabled: false, ...current, ...patch, key: this.key('meta') };
     await offlineDb.put(OFFLINE_STORES.snapshots, meta).catch(() => undefined);
   }
 

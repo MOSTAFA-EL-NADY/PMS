@@ -49,7 +49,7 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
 
         // Idempotent retry: the same client order id never sells twice.
         if (r.Id is { } existingId && await _orders.Query().AnyAsync(o => o.Id == existingId, ct))
-            return (await _orders.Query().FindDtoAsync(existingId, ct))!;
+            return (await _orders.Query().FindDtoAsync(existingId, await _loyalty.IsEnabledAsync(ct), ct))!;
 
         await PosStores.EnsureSellingStoreAsync(_stores, r.StoreId, ct);
         if (r.CustomerId is { } customerId)
@@ -124,6 +124,6 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
             return order.Id;
         }, ct);
 
-        return (await _orders.Query().FindDtoAsync(orderId, ct))!;
+        return (await _orders.Query().FindDtoAsync(orderId, await _loyalty.IsEnabledAsync(ct), ct))!;
     }
 }

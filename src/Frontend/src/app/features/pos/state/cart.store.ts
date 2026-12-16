@@ -37,6 +37,8 @@ interface CartState {
    */
   orderId: string;
   customer: CartCustomer | null;
+  /** The tenant runs the points program: with it off the POS shows no points or tiers. */
+  loyaltyEnabled: boolean;
 }
 
 const STORE_KEY = 'pms_pos_store';
@@ -61,6 +63,7 @@ export const CartStore = signalStore(
     taxRatePercent: 0,
     orderId: uuidv7(),
     customer: null,
+    loyaltyEnabled: false,
   }),
   withComputed(({ lines, taxRatePercent }) => {
     const nets = computed(() => lines().map(l => round2(l.unitPrice * l.quantity)));
@@ -80,6 +83,10 @@ export const CartStore = signalStore(
       rememberStoreId(storeId);
       // Stock and availability are per store: a cart built for another store doesn't carry over.
       patchState(store, { storeId, lines: [] });
+    },
+
+    setLoyaltyEnabled(loyaltyEnabled: boolean): void {
+      patchState(store, { loyaltyEnabled });
     },
 
     setCustomer(customer: CartCustomer | null): void {

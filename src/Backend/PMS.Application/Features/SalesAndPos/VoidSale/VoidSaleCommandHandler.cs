@@ -71,6 +71,6 @@ public class VoidSaleCommandHandler : IRequestHandler<VoidSaleCommand, SalesOrde
             return order.Id;
         }, ct);
 
-        return (await _orders.Query().FindDtoAsync(command.OrderId, ct))!;
+        return (await _orders.Query().FindDtoAsync(command.OrderId, await _loyalty.IsEnabledAsync(ct), ct))!;
     }
 }
