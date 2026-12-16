@@ -10,8 +10,10 @@ public class PeriodTotalsDto
     public int SaleCount { get; set; }
     public int ItemsSold { get; set; }
     public int ItemsReturned { get; set; }
-    /// <summary>Sales before returns, tax excluded.</summary>
+    /// <summary>Sales before returns, after discounts, tax excluded.</summary>
     public decimal GrossSales { get; set; }
+    /// <summary>Promotions and manual discounts given on those sales (already off <see cref="GrossSales"/>).</summary>
+    public decimal Discounts { get; set; }
     /// <summary>Tax collected on those sales.</summary>
     public decimal TaxCollected { get; set; }
     public int ReturnCount { get; set; }

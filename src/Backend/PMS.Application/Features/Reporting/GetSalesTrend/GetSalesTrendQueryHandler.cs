@@ -28,7 +28,7 @@ public class GetSalesTrendQueryHandler : IRequestHandler<GetSalesTrendQuery, Sal
         // PostgreSQL groups the days in the user's zone, so a daylight-saving change is exact.
         var sales = await _orders.Query().Sold(from, to, request.StoreId)
             .GroupBy(o => ReportDbFunctions.LocalDate(o.TransactionDateTime, timeZone))
-            .Select(g => new { Date = g.Key, Count = g.Count(), Gross = g.Sum(o => o.SubTotal) })
+            .Select(g => new { Date = g.Key, Count = g.Count(), Gross = g.Sum(o => o.SubTotal - o.DiscountTotal) })
             .ToDictionaryAsync(x => x.Date, ct);
         var refunds = await _returnLines.Query().ReturnedLines(from, to, request.StoreId)
             .GroupBy(l => ReportDbFunctions.LocalDate(l.Return!.ReturnDateTime, timeZone))

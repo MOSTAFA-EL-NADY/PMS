@@ -121,6 +121,7 @@
 
       <div class="card stat-strip">
         <div class="stat"><div class="stat-label">{{ t('reports.stats.grossSales') }}</div><div class="stat-value" data-testid="stat-gross-sales">{{ c.grossSales | money }}</div></div>
+        <div class="stat"><div class="stat-label">{{ t('reports.stats.discounts') }}</div><div class="stat-value" data-testid="stat-discounts">{{ c.discounts | money }}</div></div>
         <div class="stat"><div class="stat-label">{{ t('reports.stats.refundNet') }}</div><div class="stat-value" data-testid="stat-refund-net">{{ c.refundNet | money }}</div></div>
         <div class="stat"><div class="stat-label">{{ t('reports.stats.tax') }}</div><div class="stat-value" data-testid="stat-tax">{{ c.taxCollected | money }}</div></div>
         <div class="stat"><div class="stat-label">{{ t('reports.stats.averageSale') }}</div><div class="stat-value" data-testid="stat-average-sale">{{ c.averageSale | money }}</div></div>
@@ -240,6 +241,7 @@
           <div class="kpi-top"><div class="kpi-label">{{ t('reports.kpi.netSales') }}</div></div>
           <div class="kpi-value" data-testid="profit-net-sales">{{ p.current.netSales | money }}</div>
           <div class="kpi-compare">{{ t('common.vsLastPeriod', { value: (p.previous.netSales | money) }) }}</div>
+          @if (p.current.discounts > 0) { <div class="kpi-compare" data-testid="profit-discounts">{{ t('reports.profit.discountsGiven', { value: (p.current.discounts | money) }) }}</div> }
         </div>
         <div class="kpi-card accent-blue">
           <div class="kpi-top">

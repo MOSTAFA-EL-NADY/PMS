@@ -18,6 +18,8 @@ public class CheckoutRequest
     public Guid StoreId { get; set; }
     public Guid? CustomerId { get; set; }
     public List<CheckoutLineRequest> Lines { get; set; } = new();
+    /// <summary>Optional cashier discount on the whole sale (after line discounts, before tax).</summary>
+    public ManualDiscountRequest? OrderDiscount { get; set; }
     public List<CheckoutPaymentRequest> Payments { get; set; } = new();
 }
 
@@ -25,6 +27,8 @@ public class CheckoutLineRequest
 {
     public Guid VariantId { get; set; }
     public int Quantity { get; set; }
+    /// <summary>Optional cashier discount on this line; replaces any promotion. Promotions are applied by the server.</summary>
+    public ManualDiscountRequest? Discount { get; set; }
 }
 
 public class CheckoutPaymentRequest
@@ -79,6 +83,8 @@ public class SalesOrderDto
     /// <summary>Money refunded so far, across every return of the sale.</summary>
     public decimal RefundedTotal { get; set; }
     public List<SalesOrderLineDto> Lines { get; set; } = new();
+    /// <summary>Promotion and manual discounts behind <see cref="DiscountTotal"/>.</summary>
+    public List<SaleDiscountDto> Discounts { get; set; } = new();
     public List<PaymentDto> Payments { get; set; } = new();
 }
 
@@ -91,6 +97,8 @@ public class SalesOrderLineDto
     public string Sku { get; set; } = string.Empty;
     public int Quantity { get; set; }
     public decimal UnitPrice { get; set; }
+    /// <summary>Everything taken off this line, tax-exclusive: its own discount plus its share of the order discount.</summary>
+    public decimal DiscountAmount { get; set; }
     public decimal TaxRatePercent { get; set; }
     public decimal TaxAmount { get; set; }
     public decimal LineTotal { get; set; }
@@ -154,6 +162,8 @@ public class OfflineSaleRequest
     /// <summary>When the sale happened, by the device clock (UTC).</summary>
     public DateTime TransactionDateTime { get; set; }
     public List<OfflineSaleLineRequest> Lines { get; set; } = new();
+    /// <summary>The cashier's discount on the whole sale, as typed; its split across lines is recomputed.</summary>
+    public ManualDiscountRequest? OrderDiscount { get; set; }
     public List<CheckoutPaymentRequest> Payments { get; set; } = new();
 }
 
@@ -168,6 +178,8 @@ public class OfflineSaleLineRequest
     public decimal TaxRatePercent { get; set; }
     /// <summary>The rate's id, if the device knew it. Ignored if that rate no longer exists.</summary>
     public Guid? TaxRateId { get; set; }
+    /// <summary>Line-level discounts as charged (a promotion, or the cashier's) — recorded, not recomputed.</summary>
+    public List<OfflineLineDiscountRequest> Discounts { get; set; } = new();
 }
 
 /// <summary>Outcome codes of one offline sale (<see cref="OfflineSaleResultDto.Status"/>).</summary>

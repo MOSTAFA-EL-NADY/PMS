@@ -62,6 +62,7 @@ public class GetProfitReportQueryHandler : IRequestHandler<GetProfitReportQuery,
 
         return (new ProfitTotalsDto
         {
+            Discounts = sales.Discounts,
             NetSales = sales.NetSales,
             CostOfGoods = sales.CostOfGoods,
             GrossProfit = sales.GrossProfit,

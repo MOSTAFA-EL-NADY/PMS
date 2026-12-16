@@ -77,6 +77,24 @@ public static class ErrorCodes
         public const string InvalidPath = "MEDIA.INVALID_PATH";
     }
 
+    public static class Promotion
+    {
+        public const string NotFound = "PROMOTION.NOT_FOUND";
+        public const string InvalidType = "PROMOTION.INVALID_TYPE";
+        public const string InvalidScope = "PROMOTION.INVALID_SCOPE";
+        public const string InvalidPeriod = "PROMOTION.INVALID_PERIOD";
+        public const string TargetRequired = "PROMOTION.TARGET_REQUIRED";
+        public const string InvalidBuyGet = "PROMOTION.INVALID_BUY_GET";
+        public const string InvalidValue = "PROMOTION.INVALID_VALUE";
+    }
+
+    public static class Discount
+    {
+        public const string ExceedsPrice = "DISCOUNT.EXCEEDS_PRICE";
+        public const string InvalidKind = "DISCOUNT.INVALID_KIND";
+        public const string InvalidValue = "DISCOUNT.INVALID_VALUE";
+    }
+
     public static class Inventory
     {
         public const string QuantityZero = "INVENTORY.QUANTITY_ZERO";

@@ -1,3 +1,4 @@
+using PMS.Application.Common.Pricing;
 using FluentValidation;
 using PMS.Application.Features.SalesAndPos.Common;
 using PMS.SharedKernel.Common;
@@ -18,7 +19,10 @@ public class CheckoutCommandValidator : AbstractValidator<CheckoutCommand>
         {
             line.RuleFor(l => l.VariantId).NotEmpty();
             line.RuleFor(l => l.Quantity).GreaterThan(0).LessThanOrEqualTo(SaleLimits.MaxLineQuantity);
+            line.RuleFor(l => l.Discount!).SetValidator(new ManualDiscountRequestValidator()).When(l => l.Discount is not null);
         });
+        RuleFor(x => x.Request.OrderDiscount!).SetValidator(new ManualDiscountRequestValidator())
+            .When(x => x.Request.OrderDiscount is not null);
 
         RuleFor(x => x.Request.Payments).NotEmpty()
             .WithMessage("At least one payment is required.")

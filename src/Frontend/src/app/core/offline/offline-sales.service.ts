@@ -5,6 +5,7 @@ import { PosApi, TaxRateApi } from '../api/pos.api';
 import { AuthService } from '../auth/auth.service';
 import { OFFLINE_POS } from '../config/app-constants';
 import { CheckoutPaymentRequest, OfflineSaleRequest, OfflineSaleResult } from '../models/pos.models';
+import { ManualDiscountRequest, OfflineLineDiscountRequest } from '../models/pricing.models';
 import { ConnectivityService } from './connectivity.service';
 import { OFFLINE_STORES, offlineDb } from './offline-db';
 
@@ -18,6 +19,10 @@ export interface OfflineSaleLine {
   quantity: number;
   unitPrice: number;
   taxRatePercent: number;
+  /** The line's promotion or manual discount as charged (absent on sales queued before discounts). */
+  discounts?: OfflineLineDiscountRequest[];
+  /** The line's share of the order discount, for the receipt (the server re-splits it the same way). */
+  orderShare?: number;
 }
 
 /**
@@ -38,6 +43,9 @@ export interface OfflineSale {
   customerId?: string | null;
   customer?: string | null;
   lines: OfflineSaleLine[];
+  /** The cashier's discount on the whole sale, and what it came to. */
+  orderDiscount?: ManualDiscountRequest | null;
+  orderDiscountAmount?: number;
   payments: CheckoutPaymentRequest[];
   state: 'pending' | 'rejected';
   /** Why the server rejected it — a code, translated at display time. */
@@ -208,8 +216,9 @@ function toRequest(sale: OfflineSale): OfflineSaleRequest {
     transactionDateTime: sale.transactionDateTime,
     lines: sale.lines.map(l => ({
       variantId: l.variantId, quantity: l.quantity, unitPrice: l.unitPrice,
-      taxRatePercent: l.taxRatePercent, taxRateId: sale.taxRateId,
+      taxRatePercent: l.taxRatePercent, taxRateId: sale.taxRateId, discounts: l.discounts ?? [],
     })),
+    orderDiscount: sale.orderDiscount ?? null,
     payments: sale.payments,
   };
 }

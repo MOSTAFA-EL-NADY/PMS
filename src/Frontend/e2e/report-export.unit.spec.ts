@@ -23,7 +23,7 @@ const ctx = (dir: 'ltr' | 'rtl' = 'ltr'): ExportContext => ({
 const period = { label: '1 Nov 2026 – 21 Nov 2026', firstDay: '2026-11-01', lastDay: '2026-11-21' };
 
 const totals = (n: number): PeriodTotals => ({
-  saleCount: n, itemsSold: 3 * n, itemsReturned: 1, grossSales: 100 * n, taxCollected: 14 * n, returnCount: 1,
+  saleCount: n, itemsSold: 3 * n, itemsReturned: 1, grossSales: 100 * n, discounts: 5 * n, taxCollected: 14 * n, returnCount: 1,
   refundTotal: 11.4, refundNet: 10, netSales: 100 * n - 10, averageSale: 100, costOfGoods: 40 * n,
   grossProfit: 60 * n - 10, marginPercent: n ? 59.6 : null,
 });
@@ -99,7 +99,7 @@ test.describe('report export builders', () => {
 
   test('profit: the P&L as rows, expense categories of either period, notes for store-only and estimates', () => {
     const totals = (expenses: { category: string; amount: number }[], gross: number) => ({
-      netSales: 1000, costOfGoods: 1000 - gross, grossProfit: gross, grossMarginPercent: gross / 10,
+      discounts: 0, netSales: 1000, costOfGoods: 1000 - gross, grossProfit: gross, grossMarginPercent: gross / 10,
       expenses: expenses.reduce((s, e) => s + e.amount, 0), expensesByCategory: expenses,
       netProfit: gross - expenses.reduce((s, e) => s + e.amount, 0), netMarginPercent: null,
     });
@@ -170,7 +170,7 @@ test.describe('report export builders', () => {
     const netSales = sheet.cell(headerRow + 1, 2);
     expect(netSales.value).toBe(490);
     expect(netSales.numFmt).toBe('#,##0.00 "EGP"');
-    expect(sheet.cell(headerRow + 13, 2).numFmt).toBe('0.0%');
+    expect(sheet.cell(headerRow + 14, 2).numFmt).toBe('0.0%');
     const empty = workbook.worksheets[1];
     expect(empty.cell(empty.frozenRows + 1, 1).value).toBe('reports.export.noData');
     expect(empty.autoFilter).toBeUndefined();

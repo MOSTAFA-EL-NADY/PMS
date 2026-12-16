@@ -56,6 +56,19 @@ export async function signInWithStorage(page: Page, session: Session): Promise<v
   }, { token: session.token, user: session.user });
 }
 
+/** A running promotion on every item (10% off), so the POS and the Pricing screen have one to show. */
+export async function seedPromotion(session: Session, name: string): Promise<void> {
+  const api = await apiContext(session.token);
+  const r = await api.post('promotions', {
+    data: {
+      name, type: 'percentage', value: 10, scope: 'all', categoryIds: [], productIds: [],
+      startsAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(), endsAt: null, isActive: true,
+    },
+  });
+  if (!r.ok()) throw new Error(`seed promotion failed: ${r.status()} ${await r.text()}`);
+  await api.dispose();
+}
+
 /** Seeds a category, a product and stock so tables, dates and modals have something to show. */
 export async function seedCatalog(session: Session, data: { category: string; product: string; sku: string }) {
   const api = await apiContext(session.token);

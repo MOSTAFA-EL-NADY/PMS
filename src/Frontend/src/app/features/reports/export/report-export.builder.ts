@@ -71,6 +71,7 @@ function summaryRows(t: Translate, c: PeriodTotals, p: PeriodTotals) {
   return [
     row('reports.kpi.netSales', x => money(x.netSales)),
     row('reports.stats.grossSales', x => money(x.grossSales)),
+    row('reports.stats.discounts', x => money(x.discounts)),
     row('reports.stats.refundNet', x => money(x.refundNet)),
     row('reports.stats.tax', x => money(x.taxCollected)),
     row('reports.kpi.orders', x => count(x.saleCount)),

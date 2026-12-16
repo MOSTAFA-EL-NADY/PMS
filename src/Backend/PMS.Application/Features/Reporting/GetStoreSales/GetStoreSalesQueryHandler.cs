@@ -37,7 +37,7 @@ public class GetStoreSalesQueryHandler : IRequestHandler<GetStoreSalesQuery, Pag
         var to = ReportMath.AsUtc(request.To);
 
         var sales = _orders.Query().Sold(from, to, request.StoreId)
-            .Select(o => new StoreFact { StoreId = o.StoreId, SaleCount = 1, Gross = o.SubTotal, RefundNet = 0 });
+            .Select(o => new StoreFact { StoreId = o.StoreId, SaleCount = 1, Gross = o.SubTotal - o.DiscountTotal, RefundNet = 0 });
         var refunds = _returnLines.Query().ReturnedLines(from, to, request.StoreId)
             .Select(l => new StoreFact
             {

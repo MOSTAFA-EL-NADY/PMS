@@ -49,8 +49,9 @@ Canonical source: `docs/product_management_schema.md`. This note restates it by 
 - **Payments** ✅ — Id, TenantID, OrderId (cascade), **Method** (`PaymentMethod` enum: Cash/Card/Wallet), Amount, TenderedAmount (cash), Reference, PaidAt — **multiple payments per order** (split tender); the sole place payment method is recorded
 - ~~PaymentMethods~~ — **not built by decision (2026-10-03)**: payment method is a fixed code enum, not a table
 - **TaxRates** ✅ — Id, TenantID, Name (data, unique per tenant), RatePercent `(7,4)`, IsActive, **IsDefault** (filtered unique index: one default per tenant — the rate checkout applies). Managed via `/api/tax-rate/default`
-- **Discounts** — DiscountID PK, TenantID FK, OrderID FK, PromotionID FK nullable, Scope (Order/Line), LineID FK nullable, DiscountAmount, Reason
-- **Promotions** — PromotionID PK, TenantID FK, Name, Type, StartDate, EndDate, DiscountValue, RuleConditions (JSON)
+- **SalesOrderDiscounts** ✅ (`AddPricingAndPromotions`, 2026-12-16) — Id, TenantID, OrderId (cascade), LineId (nullable, cascade — null = the sale discount), Source (`Promotion`/`ManualLine`/`ManualOrder`), PromotionId (nullable, restrict), Name (promotion name snapshot), Kind (`Percent`/`Amount`, manual only), Value `(18,4)`, Amount `(18,2)` CHECK ≥ 0, Reason `varchar(200)`. Indexes on OrderId, LineId, PromotionId. `SalesOrders.DiscountTotal` / `SalesOrderLines.LineDiscount` are their roll-ups (each line's includes its share of the sale discount). `SubTotal` is the sum **before** discounts; `TotalAmount = SubTotal − DiscountTotal + TaxTotal`
+- **Promotions** ✅ — Id, TenantID, Name `varchar(200)`, Type (`Percentage`/`Fixed`/`BuyXGetY`), Value `(18,4)` CHECK ≥ 0, BuyQuantity, GetQuantity, Scope (`AllItems`/`Categories`/`Products`), StartsAt, EndsAt (nullable, exclusive; CHECK > StartsAt), IsActive; `(TenantID, Id)` alternate key; indexes `(TenantID, IsActive, EndsAt)`, `(TenantID, StartsAt)`
+- **PromotionTargets** ✅ — Id, TenantID, PromotionId (cascade), CategoryId or ProductId (CHECK exactly one; cascade) — see [[Pricing, Discounts & Promotions]]
 
 Written by `CheckoutCommand` in one transaction together with `InventoryStock` and `InventoryAuditLog` (`Sale` rows). `VoidSaleCommand` reverses it in one transaction (status Voided + restock + `Void` audit rows); the order row is kept. See [[POS & Checkout]]. `SaleTransactionDto` is still an empty scaffold (superseded by `SalesOrderDto`).
 
@@ -126,4 +127,4 @@ PostgreSQL uses B-tree indexes by default — there's no SQL-Server-style "clust
 11. `ReceiptNumbersAndOfflineSync` — `Stores.LastReceiptNumber bigint` (receipt counter), `SalesOrders.ReceiptNumber` (backfilled per store in date order) + unique index `(TenantID, StoreId, ReceiptNumber)`, `SalesOrders.SyncedAt`
 12. `AddSalesReturns` — Returns, ReturnLines (composite tenant FKs, CHECK constraints), `SalesOrders.RefundedTotal`, `Stores.LastReturnNumber`, `(TenantID, Id)` unique key on SalesOrderLines
 
-No migrations yet for Discounts or Pricing/Promotions tables.
+… later: `AddPricingAndPromotions` (2026-12-16) — Promotions, PromotionTargets, SalesOrderDiscounts (composite tenant FKs, CHECK constraints).

@@ -22,4 +22,9 @@
     <ProjectReference Include="..\..\src\Backend\PMS.Application\PMS.Application.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Shared with the POS engine's spec (src/Frontend/e2e/pricing-engine.unit.spec.ts). -->
+    <None Include="..\shared\pricing-vectors.json" Link="pricing-vectors.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

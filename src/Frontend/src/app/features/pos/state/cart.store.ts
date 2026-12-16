@@ -2,11 +2,15 @@ import { computed } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { PosItem } from '../../../core/models/pos.models';
 import { lineTax, round2 } from './sale-math';
+import { LineDiscountEntry, ManualDiscount, PricedSale, PricingError, lineDiscount, priceSale, runsAt } from './pricing-engine';
+import { PosPromotion } from '../../../core/models/pricing.models';
 import { uuidv7 } from '../../../shared/utils/uuid';
 import { CustomerTierCode } from '../../../core/models/customer.models';
 
 export interface CartLine {
   variantId: string;
+  productId: string;
+  categoryId: string;
   name: string;
   sku: string;
   unitPrice: number;
@@ -14,6 +18,16 @@ export interface CartLine {
   /** Stock at the selected store when the item was added/refreshed — the client-side cap. */
   onHand: number;
   attributeValues: Record<string, string>;
+  /** The cashier's discount on this line; it replaces any promotion. */
+  discount?: ManualDiscount | null;
+}
+
+/** A cart line as priced: its gross, its discounts (own + share of the order discount) and the promotion/manual entries. */
+export interface PricedCartLine {
+  gross: number;
+  discount: number;
+  net: number;
+  entries: LineDiscountEntry[];
 }
 
 /** The customer the sale is rung up for (earns the points). */
@@ -39,6 +53,12 @@ interface CartState {
   customer: CartCustomer | null;
   /** The tenant runs the points program: with it off the POS shows no points or tiers. */
   loyaltyEnabled: boolean;
+  /** The cashier's discount on the whole sale. */
+  orderDiscount: ManualDiscount | null;
+  /** Promotions the till may apply (switched on, not over), in id order. */
+  promotions: PosPromotion[];
+  /** The moment promotions are checked against; refreshed when they load and when payment opens. */
+  pricedAt: number;
 }
 
 const STORE_KEY = 'pms_pos_store';
@@ -64,17 +84,52 @@ export const CartStore = signalStore(
     orderId: uuidv7(),
     customer: null,
     loyaltyEnabled: false,
+    orderDiscount: null,
+    promotions: [],
+    pricedAt: Date.now(),
   }),
-  withComputed(({ lines, taxRatePercent }) => {
-    const nets = computed(() => lines().map(l => round2(l.unitPrice * l.quantity)));
-    const subtotal = computed(() => round2(nets().reduce((sum, n) => sum + n, 0)));
-    const tax = computed(() => round2(nets().reduce((sum, n) => sum + lineTax(n, taxRatePercent()), 0)));
+  withComputed(({ lines, taxRatePercent, orderDiscount, promotions, pricedAt }) => {
+    const running = computed(() => {
+      const at = new Date(pricedAt());
+      return promotions().filter(p => runsAt(p, at));
+    });
+    // The same engine as the server (pricing-engine.ts), so the total shown is the total charged.
+    // A typed discount that no longer fits (the quantity went down) is reported, and the sale is
+    // shown without the cashier's discounts until it's fixed.
+    const pricing = computed<{ priced: PricedSale; error: PricingError | null }>(() => {
+      const pricingLines = lines().map(l => ({
+        productId: l.productId, categoryId: l.categoryId, quantity: l.quantity, unitPrice: l.unitPrice, discount: l.discount,
+      }));
+      try {
+        return { priced: priceSale(pricingLines, orderDiscount(), running()), error: null };
+      } catch (e) {
+        if (!(e instanceof PricingError)) throw e;
+        return { priced: priceSale(pricingLines.map(l => ({ ...l, discount: null })), null, running()), error: e };
+      }
+    });
+    const priced = computed<PricedCartLine[]>(() => {
+      const p = pricing().priced;
+      return p.gross.map((gross, i) => {
+        const discount = lineDiscount(p, i);
+        return { gross, discount, net: round2(gross - discount), entries: p.lineEntries[i] };
+      });
+    });
+    const subtotal = computed(() => round2(priced().reduce((sum, l) => sum + l.gross, 0)));
+    const discount = computed(() => round2(priced().reduce((sum, l) => sum + l.discount, 0)));
+    const tax = computed(() => round2(priced().reduce((sum, l) => sum + lineTax(l.net, taxRatePercent()), 0)));
     return {
       itemCount: computed(() => lines().reduce((sum, l) => sum + l.quantity, 0)),
       isEmpty: computed(() => lines().length === 0),
+      runningPromotions: running,
+      priced,
+      /** What the order discount came to (null without one). */
+      orderDiscountAmount: computed(() => pricing().priced.orderDiscount?.amount ?? null),
+      /** Set while a typed discount is more than what it's taken off. */
+      pricingError: computed(() => pricing().error),
       subtotal,
+      discount,
       tax,
-      total: computed(() => round2(subtotal() + tax())),
+      total: computed(() => round2(subtotal() - discount() + tax())),
     };
   }),
   withMethods(store => ({
@@ -82,7 +137,7 @@ export const CartStore = signalStore(
       if (storeId === store.storeId()) return;
       rememberStoreId(storeId);
       // Stock and availability are per store: a cart built for another store doesn't carry over.
-      patchState(store, { storeId, lines: [] });
+      patchState(store, { storeId, lines: [], orderDiscount: null });
     },
 
     setLoyaltyEnabled(loyaltyEnabled: boolean): void {
@@ -97,6 +152,23 @@ export const CartStore = signalStore(
       patchState(store, { taxRatePercent: ratePercent });
     },
 
+    setPromotions(promotions: PosPromotion[]): void {
+      patchState(store, { promotions, pricedAt: Date.now() });
+    },
+
+    /** Re-checks which promotions are running now (one may have started or ended since they loaded). */
+    reprice(): void {
+      patchState(store, { pricedAt: Date.now() });
+    },
+
+    setLineDiscount(variantId: string, discount: ManualDiscount | null): void {
+      patchState(store, { lines: store.lines().map(l => (l.variantId === variantId ? { ...l, discount } : l)) });
+    },
+
+    setOrderDiscount(orderDiscount: ManualDiscount | null): void {
+      patchState(store, { orderDiscount });
+    },
+
     /** Adds one unit. Returns false when stock at the store doesn't allow another. */
     add(item: PosItem): boolean {
       const existing = store.lines().find(l => l.variantId === item.variantId);
@@ -104,12 +176,15 @@ export const CartStore = signalStore(
       if (quantity > item.onHand) return false;
       const line: CartLine = {
         variantId: item.variantId,
+        productId: item.productId,
+        categoryId: item.categoryId,
         name: item.name,
         sku: item.sku,
         unitPrice: item.price,
         quantity,
         onHand: item.onHand,
         attributeValues: item.attributeValues,
+        discount: existing?.discount ?? null,
       };
       patchState(store, {
         lines: existing
@@ -139,12 +214,12 @@ export const CartStore = signalStore(
 
     /** Void: empties the cart (customer too) but keeps the pending order id (nothing was sold). */
     clear(): void {
-      patchState(store, { lines: [], customer: null });
+      patchState(store, { lines: [], customer: null, orderDiscount: null });
     },
 
     /** After a successful sale: empty cart, no customer and a fresh id for the next one. */
     completeSale(): void {
-      patchState(store, { lines: [], customer: null, orderId: uuidv7() });
+      patchState(store, { lines: [], customer: null, orderDiscount: null, orderId: uuidv7() });
     },
   })),
 );

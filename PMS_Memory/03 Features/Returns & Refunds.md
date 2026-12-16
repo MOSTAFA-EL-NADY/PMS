@@ -24,6 +24,7 @@ status: done
 - Feature folder `Features/Returns/`: `CreateReturn` (command, validator, handler), `GetReturns` (paged), `GetReturn`, `GetReturnTotals`, `Common/` (`ReturnCodes`, `ReturnFilters`, `ReturnProjection`).
 - One explicit transaction: return + lines, return number, sale status + `RefundedTotal`, restock + `InventoryAuditLog` (`TransactionType = Return`, `ReferenceType = SalesReturn`, `Reason` = reason code). `RefundedTotal` always changes, so the sale row's **xmin** stops two tills over-returning a line at once (loser → 409 `COMMON.CONCURRENCY_CONFLICT`).
 - Idempotent: optional client `id`; resending returns the original return.
+- **Discounted sales** (2026-12-16): refunds are proportional to `LineTotal`, which is already after the line's discounts and its share of the sale discount — so a return refunds what the customer paid. The wizard says so when the sale had discounts.
 
 ### Endpoints (`ReturnsController`)
 | Endpoint | Notes |

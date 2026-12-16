@@ -9,6 +9,8 @@ public class PosItemDto
 {
     public Guid VariantId { get; set; }
     public Guid ProductId { get; set; }
+    /// <summary>For promotion targeting (promotions cover categories or products).</summary>
+    public Guid CategoryId { get; set; }
     public string Name { get; set; } = string.Empty;
     public string Sku { get; set; } = string.Empty;
     public string? Barcode { get; set; }

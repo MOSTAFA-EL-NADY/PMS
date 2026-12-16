@@ -15,6 +15,7 @@ status: in-progress
 - **Rejections (per sale):** `STORE.NOT_FOUND` (incl. another tenant's store), `SALE.UNKNOWN_ITEM`, `SALE.UNKNOWN_CASHIER`, `PAYMENT.AMOUNT_MISMATCH`, `COMMON.CONCURRENCY_CONFLICT` (an online till touched the same stock row — resend later). A race between two syncs of the same sale resolves to `duplicate`.
 - **Whole batch 400 (malformed device data):** empty, more than `SaleLimits.MaxSyncBatchSize` (100) → `SALE.SYNC_BATCH_TOO_LARGE {max}`, same id twice → `SALE.SYNC_DUPLICATE_ID`, sale time more than `SaleLimits.SyncClockSkewMinutes` (5) in the future → `VALIDATION.LESS_THAN_OR_EQUAL`, plus the line/payment shape rules.
 - Line name/SKU are snapshotted from the catalog **at sync time**, not sent by the device.
+- **Discounts** (2026-12-16): each line carries its `discounts[]` **as charged** (`promotion` or `line`; an unknown promotion id is kept as a name only), plus the sale's `orderDiscount`, which the server re-splits over the lines (deterministic). A discount above the line → rejected `DISCOUNT.EXCEEDS_PRICE`. The till keeps the promotions in its offline snapshot (`PosOfflineMeta.promotions`).
 - Tests: `OfflineSyncTests` (6).
 
 ## Built — frontend (2026-10-31)

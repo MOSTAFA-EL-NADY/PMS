@@ -1,0 +1,180 @@
+{
+  "_comment": "Pricing cases both engines must agree on: PricingEngine.cs (tests/PMS.Application.UnitTests/Domain/PricingEngineVectorTests.cs) and pricing-engine.ts (src/Frontend/e2e/pricing-engine.unit.spec.ts). Ids: P = product, C = category, X = promotion (listed in id order, as both sides receive them). Expected amounts are hand-computed.",
+  "ids": {
+    "P1": "10000000-0000-0000-0000-000000000001", "P2": "10000000-0000-0000-0000-000000000002",
+    "P3": "10000000-0000-0000-0000-000000000003", "P4": "10000000-0000-0000-0000-000000000004",
+    "C1": "20000000-0000-0000-0000-000000000001", "C2": "20000000-0000-0000-0000-000000000002",
+    "X1": "30000000-0000-0000-0000-000000000001", "X2": "30000000-0000-0000-0000-000000000002"
+  },
+  "cases": [
+    {
+      "name": "no discounts",
+      "lines": [{ "product": "P1", "category": "C1", "quantity": 2, "unitPrice": 10 }],
+      "promotions": [],
+      "expect": { "lines": [{ "entries": [], "orderShare": 0 }], "orderAmount": null }
+    },
+    {
+      "name": "manual percent on a line rounds half away from zero",
+      "lines": [{ "product": "P1", "category": "C1", "quantity": 3, "unitPrice": 9.99, "discount": { "kind": "percent", "value": 15 } }],
+      "promotions": [],
+      "expect": { "lines": [{ "entries": [{ "source": "line", "amount": 4.50 }], "orderShare": 0 }], "orderAmount": null }
+    },
+    {
+      "name": "manual amount above the line price is refused",
+      "lines": [{ "product": "P1", "category": "C1", "quantity": 1, "unitPrice": 5, "discount": { "kind": "amount", "value": 6 } }],
+      "promotions": [],
+      "expectError": "DISCOUNT.EXCEEDS_PRICE"
+    },
+    {
+      "name": "percentage promotion on a category",
+      "lines": [
+        { "product": "P1", "category": "C1", "quantity": 2, "unitPrice": 50 },
+        { "product": "P2", "category": "C2", "quantity": 1, "unitPrice": 30 }
+      ],
+      "promotions": [{ "id": "X1", "name": "Ten off", "type": "percentage", "value": 10, "scope": "categories", "categories": ["C1"] }],
+      "expect": { "lines": [
+        { "entries": [{ "source": "promotion", "promotion": "X1", "amount": 10.00 }], "orderShare": 0 },
+        { "entries": [], "orderShare": 0 }
+      ], "orderAmount": null }
+    },
+    {
+      "name": "each line gets its best promotion",
+      "lines": [
+        { "product": "P1", "category": "C1", "quantity": 1, "unitPrice": 40 },
+        { "product": "P2", "category": "C2", "quantity": 1, "unitPrice": 20 }
+      ],
+      "promotions": [
+        { "id": "X1", "name": "All ten", "type": "percentage", "value": 10, "scope": "all" },
+        { "id": "X2", "name": "C1 quarter", "type": "percentage", "value": 25, "scope": "categories", "categories": ["C1"] }
+      ],
+      "expect": { "lines": [
+        { "entries": [{ "source": "promotion", "promotion": "X2", "amount": 10.00 }], "orderShare": 0 },
+        { "entries": [{ "source": "promotion", "promotion": "X1", "amount": 2.00 }], "orderShare": 0 }
+      ], "orderAmount": null }
+    },
+    {
+      "name": "fixed promotion per unit never goes below zero, and covers only its products",
+      "lines": [
+        { "product": "P1", "category": "C1", "quantity": 3, "unitPrice": 4 },
+        { "product": "P2", "category": "C1", "quantity": 3, "unitPrice": 10 }
+      ],
+      "promotions": [{ "id": "X1", "name": "Five off", "type": "fixed", "value": 5, "scope": "products", "products": ["P1"] }],
+      "expect": { "lines": [
+        { "entries": [{ "source": "promotion", "promotion": "X1", "amount": 12.00 }], "orderShare": 0 },
+        { "entries": [], "orderShare": 0 }
+      ], "orderAmount": null }
+    },
+    {
+      "name": "a manual line discount replaces the promotion on that line",
+      "lines": [
+        { "product": "P1", "category": "C1", "quantity": 1, "unitPrice": 20, "discount": { "kind": "amount", "value": 1 } },
+        { "product": "P2", "category": "C1", "quantity": 1, "unitPrice": 20 }
+      ],
+      "promotions": [{ "id": "X1", "name": "Half", "type": "percentage", "value": 50, "scope": "all" }],
+      "expect": { "lines": [
+        { "entries": [{ "source": "line", "amount": 1.00 }], "orderShare": 0 },
+        { "entries": [{ "source": "promotion", "promotion": "X1", "amount": 10.00 }], "orderShare": 0 }
+      ], "orderAmount": null }
+    },
+    {
+      "name": "buy 2 get 1: the cheapest unit of each full group is free, spread over the lines in the groups",
+      "lines": [
+        { "product": "P1", "category": "C1", "quantity": 2, "unitPrice": 30 },
+        { "product": "P2", "category": "C1", "quantity": 1, "unitPrice": 20 },
+        { "product": "P3", "category": "C1", "quantity": 1, "unitPrice": 10 },
+        { "product": "P4", "category": "C2", "quantity": 1, "unitPrice": 100 }
+      ],
+      "promotions": [{ "id": "X1", "name": "3 for 2", "type": "buyXGetY", "buyQuantity": 2, "getQuantity": 1, "scope": "categories", "categories": ["C1"] }],
+      "expect": { "lines": [
+        { "entries": [{ "source": "promotion", "promotion": "X1", "amount": 15.00 }], "orderShare": 0 },
+        { "entries": [{ "source": "promotion", "promotion": "X1", "amount": 5.00 }], "orderShare": 0 },
+        { "entries": [], "orderShare": 0 },
+        { "entries": [], "orderShare": 0 }
+      ], "orderAmount": null }
+    },
+    {
+      "name": "a buy-one-get-one block beats a percentage, and its cent goes to the largest remainder",
+      "lines": [
+        { "product": "P1", "category": "C1", "quantity": 1, "unitPrice": 100 },
+        { "product": "P2", "category": "C1", "quantity": 1, "unitPrice": 80 }
+      ],
+      "promotions": [
+        { "id": "X1", "name": "All ten", "type": "percentage", "value": 10, "scope": "all" },
+        { "id": "X2", "name": "BOGO", "type": "buyXGetY", "buyQuantity": 1, "getQuantity": 1, "scope": "all" }
+      ],
+      "expect": { "lines": [
+        { "entries": [{ "source": "promotion", "promotion": "X2", "amount": 44.44 }], "orderShare": 0 },
+        { "entries": [{ "source": "promotion", "promotion": "X2", "amount": 35.56 }], "orderShare": 0 }
+      ], "orderAmount": null }
+    },
+    {
+      "name": "an order amount is split by value, leftover cent to the largest remainder",
+      "lines": [
+        { "product": "P1", "category": "C1", "quantity": 1, "unitPrice": 10 },
+        { "product": "P2", "category": "C1", "quantity": 1, "unitPrice": 20 },
+        { "product": "P3", "category": "C1", "quantity": 1, "unitPrice": 3.33 }
+      ],
+      "orderDiscount": { "kind": "amount", "value": 10 },
+      "promotions": [],
+      "expect": { "lines": [
+        { "entries": [], "orderShare": 3.00 },
+        { "entries": [], "orderShare": 6.00 },
+        { "entries": [], "orderShare": 1.00 }
+      ], "orderAmount": 10.00 }
+    },
+    {
+      "name": "an order percent comes off what the line discounts left",
+      "lines": [
+        { "product": "P1", "category": "C1", "quantity": 1, "unitPrice": 100, "discount": { "kind": "percent", "value": 10 } },
+        { "product": "P2", "category": "C1", "quantity": 1, "unitPrice": 50 }
+      ],
+      "orderDiscount": { "kind": "percent", "value": 20 },
+      "promotions": [],
+      "expect": { "lines": [
+        { "entries": [{ "source": "line", "amount": 10.00 }], "orderShare": 18.00 },
+        { "entries": [], "orderShare": 10.00 }
+      ], "orderAmount": 28.00 }
+    },
+    {
+      "name": "an order discount above the sale is refused",
+      "lines": [{ "product": "P1", "category": "C1", "quantity": 1, "unitPrice": 10 }],
+      "orderDiscount": { "kind": "amount", "value": 10.01 },
+      "promotions": [],
+      "expectError": "DISCOUNT.EXCEEDS_PRICE"
+    },
+    {
+      "name": "equal savings: the promotion listed first wins",
+      "lines": [{ "product": "P1", "category": "C1", "quantity": 1, "unitPrice": 50 }],
+      "promotions": [
+        { "id": "X1", "name": "First", "type": "percentage", "value": 10, "scope": "all" },
+        { "id": "X2", "name": "Second", "type": "percentage", "value": 10, "scope": "all" }
+      ],
+      "expect": { "lines": [{ "entries": [{ "source": "promotion", "promotion": "X1", "amount": 5.00 }], "orderShare": 0 }], "orderAmount": null }
+    },
+    {
+      "name": "half a cent rounds away from zero",
+      "lines": [{ "product": "P1", "category": "C1", "quantity": 1, "unitPrice": 0.05 }],
+      "promotions": [{ "id": "X1", "name": "Half", "type": "percentage", "value": 50, "scope": "all" }],
+      "expect": { "lines": [{ "entries": [{ "source": "promotion", "promotion": "X1", "amount": 0.03 }], "orderShare": 0 }], "orderAmount": null }
+    },
+    {
+      "name": "four-decimal prices: gross and per-unit discounts round once, at the line",
+      "lines": [{ "product": "P1", "category": "C1", "quantity": 3, "unitPrice": 1.2345 }],
+      "promotions": [{ "id": "X1", "name": "Fifty cents", "type": "fixed", "value": 0.5, "scope": "all" }],
+      "expect": { "lines": [{ "entries": [{ "source": "promotion", "promotion": "X1", "amount": 1.50 }], "orderShare": 0 }], "orderAmount": null }
+    },
+    {
+      "name": "a 100% order discount takes the whole sale",
+      "lines": [
+        { "product": "P1", "category": "C1", "quantity": 1, "unitPrice": 7.5 },
+        { "product": "P2", "category": "C1", "quantity": 2, "unitPrice": 1.25 }
+      ],
+      "orderDiscount": { "kind": "percent", "value": 100 },
+      "promotions": [],
+      "expect": { "lines": [
+        { "entries": [], "orderShare": 7.50 },
+        { "entries": [], "orderShare": 2.50 }
+      ], "orderAmount": 10.00 }
+    }
+  ]
+}

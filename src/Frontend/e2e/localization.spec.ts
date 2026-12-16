@@ -1,5 +1,5 @@
 import { Page, expect, test } from '@playwright/test';
-import { registerTenant, seedCatalog, signInWithStorage } from './support/api';
+import { registerTenant, seedCatalog, seedPromotion, signInWithStorage } from './support/api';
 import { LANGS, Lang, tr } from './support/i18n';
 import { Finding, findUntranslated, watchConsole } from './support/scanner';
 
@@ -85,14 +85,15 @@ for (const lang of LANGS) {
 
       // Data in the other language on purpose: it must show up untouched.
       const data = other === 'ar'
-        ? { org: 'متجر الاختبار', name: 'سارة أحمد', store: 'الفرع الأول', category: 'ملابس رجالي', product: 'قميص كتان', sku: 'QMS-001' }
-        : { org: 'Audit Retail Co', name: 'Jane Auditor', store: 'Harbor Branch', category: 'Menswear', product: 'Linen Shirt', sku: 'LNS-001' };
+        ? { org: 'متجر الاختبار', name: 'سارة أحمد', store: 'الفرع الأول', category: 'ملابس رجالي', product: 'قميص كتان', sku: 'QMS-001', promo: 'عرض الشتاء' }
+        : { org: 'Audit Retail Co', name: 'Jane Auditor', store: 'Harbor Branch', category: 'Menswear', product: 'Linen Shirt', sku: 'LNS-001', promo: 'Winter Deal' };
 
       const session = await registerTenant({ lang, organizationName: data.org, fullName: data.name, storeName: data.store });
       await seedCatalog(session, { category: data.category, product: data.product, sku: data.sku });
+      await seedPromotion(session, data.promo);
       await signInWithStorage(page, session);
       const scan = (opts: { data?: string[] } = {}) => findUntranslated(page, lang, {
-        data: [data.org, data.name, data.store, data.category, `${data.category} 2`, data.product, data.sku, 'seed', ...(opts.data ?? [])],
+        data: [data.org, data.name, data.store, data.category, `${data.category} 2`, data.product, data.sku, data.promo, 'seed', ...(opts.data ?? [])],
       });
 
       const findings: Record<string, Finding[]> = {};
@@ -134,6 +135,14 @@ for (const lang of LANGS) {
         findings[`${route} › ${key}`] = await scan();
         await closeModal(page);
       }
+      // Pricing: a promotion card and its edit dialog (categories to choose from).
+      await page.goto('/pricing');
+      await settle(page);
+      await page.locator('.promo-card').getByRole('button', { name: tr(lang, 'common.edit') }).click();
+      await page.locator('.promo-form .filter-pill').nth(1).click();
+      await settle(page);
+      findings['/pricing › edit'] = await scan();
+      await closeModal(page);
 
       await page.goto('/settings');
       await settle(page);
@@ -148,6 +157,14 @@ for (const lang of LANGS) {
       await settle(page);
       await page.locator('.product-tile:not(.out)').first().click();
       findings['/pos › cart'] = await scan();
+      // Discounts: on a line (it replaces the seeded promotion), then on the whole sale.
+      await page.locator('.discount-btn').first().click();
+      findings['/pos › line discount'] = await scan();
+      await closeModal(page);
+      await page.locator('.add-order-discount').click();
+      await page.locator('#discount-value').fill('5');
+      findings['/pos › sale discount'] = await scan();
+      await closeModal(page);
       await page.locator('.pay-btn').click();
       findings['/pos › payment'] = await scan();
       await page.getByRole('button', { name: tr(lang, 'pos.exact') }).click();

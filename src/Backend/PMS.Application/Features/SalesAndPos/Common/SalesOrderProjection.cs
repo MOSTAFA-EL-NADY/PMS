@@ -1,3 +1,4 @@
+using PMS.Application.Common.Pricing;
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using PMS.Domain.Entities;
@@ -47,10 +48,15 @@ internal static class SalesOrderProjection
                     Sku = l.Sku,
                     Quantity = l.Quantity,
                     UnitPrice = l.UnitPrice,
+                    DiscountAmount = l.LineDiscount,
                     TaxRatePercent = l.TaxRatePercent,
                     TaxAmount = l.TaxAmount,
                     LineTotal = l.LineTotal,
                     ReturnedQuantity = l.ReturnLines.Sum(r => r.Quantity)
+                }).ToList(),
+                Discounts = o.Discounts.OrderBy(d => d.Source).ThenBy(d => d.Name).Select(d => new
+                {
+                    d.LineId, d.Source, d.PromotionId, d.Name, d.Kind, d.Value, d.Amount, d.Reason
                 }).ToList(),
                 Payments = o.Payments.OrderBy(p => p.PaidAt).Select(p => new
                 {
@@ -97,6 +103,17 @@ internal static class SalesOrderProjection
             VoidedBy = row.VoidedBy,
             VoidReason = row.VoidReason,
             Lines = row.Lines,
+            Discounts = row.Discounts.Select(d => new SaleDiscountDto
+            {
+                LineId = d.LineId,
+                Source = PricingCodes.ToCode(d.Source),
+                PromotionId = d.PromotionId,
+                Name = d.Name,
+                Kind = PricingCodes.ToCode(d.Kind),
+                Value = d.Value,
+                Amount = d.Amount,
+                Reason = d.Reason
+            }).ToList(),
             Payments = payments
         };
     }

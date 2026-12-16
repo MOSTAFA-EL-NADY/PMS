@@ -24,7 +24,8 @@ internal static class PosItemProjection
             {
                 v.Id,
                 v.ProductId,
-                Name = v.Product!.Name,
+                v.Product!.CategoryId,
+                Name = v.Product.Name,
                 v.Sku,
                 v.Barcode,
                 Category = v.Product.Category!.Name,
@@ -48,6 +49,7 @@ internal static class PosItemProjection
             {
                 VariantId = r.Id,
                 ProductId = r.ProductId,
+                CategoryId = r.CategoryId,
                 Name = r.Name,
                 Sku = r.Sku,
                 Barcode = r.Barcode,

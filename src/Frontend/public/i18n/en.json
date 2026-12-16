@@ -202,6 +202,20 @@
       "ADJUSTMENT_ZERO": "Enter a whole number of points other than zero.",
       "AMOUNT_PER_POINT_INVALID": "The amount per point must be more than 0 and at most {{ max }}, with up to 2 decimals.",
       "THRESHOLDS_ORDER": "Tier thresholds must be whole numbers with Silver < Gold < Platinum, all above 0 and at most {{ max }}."
+    },
+    "PROMOTION": {
+      "NOT_FOUND": "This promotion no longer exists.",
+      "INVALID_TYPE": "Unknown promotion type.",
+      "INVALID_SCOPE": "Choose what the promotion applies to.",
+      "INVALID_PERIOD": "The end date must be after the start date.",
+      "TARGET_REQUIRED": "Choose at least one category or product.",
+      "INVALID_BUY_GET": "Buy and free quantities must be whole numbers from 1 to {{ max }}.",
+      "INVALID_VALUE": "A percentage must be more than 0 and at most {{ max }}%; an amount must be more than 0."
+    },
+    "DISCOUNT": {
+      "EXCEEDS_PRICE": "A discount can't be more than the price ({{ max }}).",
+      "INVALID_KIND": "Choose a percent or an amount.",
+      "INVALID_VALUE": "A discount must be more than 0, and a percent at most {{ max }}%."
     }
   },
   "auth": {
@@ -579,6 +593,13 @@
       "voiding": "Voiding…",
       "voidedBanner": "This sale was voided",
       "voidedBy": "Voided by {{ user }} on {{ date }}"
+    },
+    "discount": {
+      "promotion": "Promotion",
+      "line": "Discount",
+      "order": "Sale discount",
+      "total": "Discounts",
+      "lineSaved": "{{ amount }} off"
     }
   },
   "reports": {
@@ -618,7 +639,8 @@
       "averageSale": "Average sale",
       "itemsSold": "Items sold",
       "itemsReturned": "Items returned",
-      "costOfGoods": "Cost of goods"
+      "costOfGoods": "Cost of goods",
+      "discounts": "Discounts"
     },
     "revenueTrend": "Net Sales Trend",
     "salesByCategory": "Sales by Category",
@@ -721,7 +743,8 @@
       "noExpenses": "No expenses in this period.",
       "netMarginOf": "{{ value }} net margin",
       "storeExpensesOnly": "Only this store's own expenses are counted; business-wide expenses are left out.",
-      "purchasesNote": "Stock purchases are not expenses: their cost counts when the goods are sold (cost of goods sold)."
+      "purchasesNote": "Stock purchases are not expenses: their cost counts when the goods are sold (cost of goods sold).",
+      "discountsGiven": "After {{ value }} of discounts"
     },
     "suppliers": {
       "title": "Suppliers",
@@ -1016,15 +1039,15 @@
     "title": "Pricing & Promotions",
     "new": "New Promotion",
     "status": {
-      "Active": "Active",
-      "Scheduled": "Scheduled",
-      "Expired": "Expired"
+      "active": "Active",
+      "scheduled": "Scheduled",
+      "expired": "Expired",
+      "inactive": "Switched off"
     },
     "type": {
       "percentage": "Percentage",
       "fixed": "Fixed amount",
-      "buyXGetY": "Buy X Get Y",
-      "bundle": "Bundle"
+      "buyXGetY": "Buy X Get Y"
     },
     "amountOff": "{{ value }} off",
     "buyXGetY": "Buy {{ buy }} Get {{ free }} Free",
@@ -1033,7 +1056,36 @@
     "namePlaceholder": "e.g. Spring Sale 2026",
     "startDate": "Start Date",
     "endDate": "End Date",
-    "create": "Create Promotion"
+    "create": "Create Promotion",
+    "scope": {
+      "all": "All items",
+      "categories": "Categories",
+      "products": "Products"
+    },
+    "amountOffEach": "{{ value }} off each",
+    "searchPlaceholder": "Search promotions…",
+    "period": "{{ from }} – {{ to }}",
+    "openEnded": "From {{ from }}, no end date",
+    "switchOff": "Switch off",
+    "switchOn": "Switch on",
+    "empty": "No promotions yet. A promotion applies at the till by itself while it runs.",
+    "form": {
+      "editTitle": "Edit Promotion",
+      "percent": "Percent off",
+      "amountEach": "Amount off each item",
+      "buy": "Buy",
+      "getFree": "Get free",
+      "buyXGetYHint": "In every group of buy + free items, the cheapest are free.",
+      "appliesTo": "Applies to",
+      "chooseCategories": "Choose at least one category.",
+      "chooseProducts": "Choose at least one product.",
+      "searchProducts": "Search products to add…",
+      "endHint": "Optional. The promotion runs through this day.",
+      "active": "Switched on",
+      "nameRequired": "Enter a name for the promotion.",
+      "amountRequired": "Enter the amount taken off each item.",
+      "startRequired": "Choose a start date."
+    }
   },
   "returns": {
     "title": "Returns",
@@ -1110,7 +1162,8 @@
       "processing": "Processing…",
       "doneTitle": "Return R-{{ number }} recorded",
       "doneRefund": "Refund method: {{ method }}",
-      "done": "Done"
+      "done": "Done",
+      "discountedSale": "This sale had discounts: refunds are what the customer actually paid."
     },
     "pointsReversed": "Points taken back"
   },
@@ -1259,6 +1312,28 @@
       "addNew": "New customer",
       "addOffline": "Adding customers needs a connection.",
       "earned": "Points earned by {{ customer }}"
+    },
+    "discount": {
+      "of": "On {{ amount }}",
+      "replacesPromotion": "A discount typed here replaces the promotion on this item.",
+      "kind": "Discount type",
+      "kinds": {
+        "percent": "Percent",
+        "amount": "Amount"
+      },
+      "percent": "Percent off",
+      "amount": "Amount off",
+      "preview": "Takes off {{ amount }}",
+      "reason": "Reason",
+      "remove": "Remove discount",
+      "apply": "Apply",
+      "lineTitle": "Discount on {{ name }}",
+      "orderTitle": "Discount on the sale",
+      "order": "Sale discount",
+      "addOrder": "+ Discount on the sale",
+      "editOrder": "Change the discount on the sale",
+      "total": "Discounts",
+      "wasPrice": "Was {{ amount }}"
     }
   },
   "expenses": {

@@ -75,6 +75,8 @@ public class ExpenseCategoryTotalDto
 /// <summary>Net sales − cost of goods = gross profit; − expenses = net profit. Margins are % of net sales (null without sales).</summary>
 public class ProfitTotalsDto
 {
+    /// <summary>Discounts given on the period's sales (already off net sales).</summary>
+    public decimal Discounts { get; set; }
     public decimal NetSales { get; set; }
     public decimal CostOfGoods { get; set; }
     public decimal GrossProfit { get; set; }
