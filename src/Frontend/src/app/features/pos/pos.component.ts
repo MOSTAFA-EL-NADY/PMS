@@ -433,7 +433,11 @@ export class PosComponent implements OnInit, AfterViewInit {
   onKeydown(event: KeyboardEvent): void {
     if (event.key === 'F4') {
       event.preventDefault();
-      if (!this.showQueue() && !this.discountTarget() && !this.showCustomerPicker() && !DialogDirective.anyOpen()) this.openPayment();
+      // A dialog closed by the click just before (e.g. the customer picker) leaves the dialog stack
+      // only when change detection runs, so look once that has happened.
+      setTimeout(() => {
+        if (!this.showQueue() && !this.discountTarget() && !this.showCustomerPicker() && !DialogDirective.anyOpen()) this.openPayment();
+      });
     }
     if (event.key === 'Escape') {
       if (this.showCustomerPicker()) return; // the picker (or its add form) closes itself

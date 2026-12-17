@@ -638,8 +638,12 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
   });
 
   test('expenses: a one-off and a monthly expense in Arabic, and the profit report takes them off', async () => {
-    const amountIn = async (testId: string) =>
-      Number((await page.getByTestId(testId).innerText()).replace(/[\u2212]/g, '-').replace(/[^\d.\-]/g, ''));
+    // The currency sign can hold dots and marks (EGP in Arabic is "ج.م.‏"), so take the number itself.
+    const amountIn = async (testId: string) => {
+      const text = (await page.getByTestId(testId).innerText()).replace(/,/g, '');
+      const value = Number(text.match(/\d+(\.\d+)?/)?.[0]);
+      return /[-\u2212]/.test(text) ? -value : value;
+    };
     const sidebar = page.getByRole('complementary');
     await sidebar.getByRole('link', { name: ar('nav.expenses') }).click();
     await expect(page.getByRole('heading', { name: ar('nav.expenses') })).toBeVisible();
