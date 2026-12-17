@@ -384,7 +384,7 @@
     "removeAttributeConfirm": "Remove the {{ label }} attribute? Products in this category will no longer show it."
   },
   "inventory": {
-    "addItem": "Add to stock",
+    "addItem": "Add item",
     "transferHistory": "Transfer History",
     "transferStock": "Transfer Stock",
     "adjustStock": "Adjust Stock",

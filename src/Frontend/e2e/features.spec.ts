@@ -523,6 +523,12 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     // Receive 4: more than what's left is refused before it reaches the server.
     await page.getByRole('button', { name: ar('purchases.detail.receive') }).click();
     const receive = modal(page);
+    // Once a quantity is changed, an outside click or Escape keeps the dialog and says why.
+    await receive.getByLabel(ar('purchases.editor.quantityOf', { sku: stockedSku })).fill('3');
+    await page.locator('.modal-overlay').click({ position: { x: 5, y: 5 } });
+    await expect(receive.getByText(ar('common.unsavedHint'))).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(receive).toBeVisible();
     await receive.getByLabel(ar('purchases.editor.quantityOf', { sku: stockedSku })).fill('11');
     await receive.getByRole('button', { name: ar('purchases.receive.confirm'), exact: true }).click();
     await expect(receive.getByRole('alert')).toHaveText(ar('purchases.receive.errors.quantity'));

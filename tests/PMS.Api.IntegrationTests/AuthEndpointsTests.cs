@@ -54,7 +54,9 @@ public class AuthEndpointsTests : IClassFixture<CustomWebApplicationFactory>
 
         var login = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest { Email = email, Password = "Password1!" });
         login.EnsureSuccessStatusCode();
-        Assert.Equal("ar", (await login.Content.ReadFromJsonAsync<ApiResponse<AuthResultDto>>())!.Data!.User.PreferredLanguage);
+        var loggedIn = (await login.Content.ReadFromJsonAsync<ApiResponse<AuthResultDto>>())!.Data!.User;
+        Assert.Equal("ar", loggedIn.PreferredLanguage);
+        Assert.Equal("EGP", loggedIn.CurrencyCode); // the tenant's own currency, never a USD fallback
     }
 
     [Fact]

@@ -11,6 +11,7 @@ import {
 } from '../../../core/models/purchasing.models';
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
+import { DirtyGuard, UnsavedHintComponent } from '../../../shared/utils/dirty-guard';
 import { uuidv7 } from '../../../shared/utils/uuid';
 import { round2 } from '../../pos/state/sale-math';
 
@@ -26,7 +27,7 @@ type Dialog = 'receive' | 'close' | 'cancel' | 'submit' | 'pay' | 'removePayment
 @Component({
   selector: 'app-po-detail',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslocoDirective, DialogDirective, ...LOCALE_PIPES],
+  imports: [FormsModule, RouterLink, TranslocoDirective, DialogDirective, UnsavedHintComponent, ...LOCALE_PIPES],
   templateUrl: './po-detail.component.html',
   styleUrl: './po-detail.component.scss'
 })
@@ -73,6 +74,10 @@ export class PoDetailComponent implements OnInit {
   dialogError = signal<string | null>(null);
   receiveRows = signal<ReceiveRow[]>([]);
   receiveNote = '';
+  /** Keeps the receive dialog open on a backdrop click or Escape once quantities, costs or the note changed. */
+  readonly receiveGuard = new DirtyGuard(() => ({
+    rows: this.receiveRows().map(r => [r.quantity, r.unitCost]), note: this.receiveNote,
+  }));
   closeReason = '';
   /** Kept across retries of the same receipt, so a resend never receives twice. */
   private receiptId = uuidv7();
@@ -152,6 +157,7 @@ export class PoDetailComponent implements OnInit {
       this.receiveNote = '';
       this.receiveRows.set(po.lines.filter(l => this.remaining(l) > 0)
         .map(line => ({ line, quantity: this.remaining(line), unitCost: line.unitCost })));
+      this.receiveGuard.mark();
     }
     if (dialog === 'close') this.closeReason = '';
     this.dialog.set(dialog);
@@ -161,6 +167,9 @@ export class PoDetailComponent implements OnInit {
     if (this.busy()) return;
     this.dialog.set(null);
   }
+
+  /** Backdrop click or Escape on the receive dialog: closes unless something was changed. */
+  dismissReceive(): void { this.receiveGuard.dismiss(() => this.closeDialog()); }
 
   /** Re-emits the rows after an in-place edit so totals recompute. */
   touch(): void {

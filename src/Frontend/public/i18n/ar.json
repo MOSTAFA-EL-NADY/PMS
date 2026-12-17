@@ -384,7 +384,7 @@
     "removeAttributeConfirm": "إزالة خاصية {{ label }}؟ لن تظهر بعد الآن في منتجات هذه الفئة."
   },
   "inventory": {
-    "addItem": "إضافة إلى المخزون",
+    "addItem": "إضافة صنف",
     "transferHistory": "سجل التحويلات",
     "transferStock": "تحويل مخزون",
     "adjustStock": "تعديل المخزون",
