@@ -141,16 +141,7 @@
         <div class="card-header"><div><div class="card-title">{{ t('reports.revenueTrend') }}</div><div class="card-subtitle">{{ t('dashboard.netSalesPerDay') }}</div></div></div>
         <div class="card-body">
           @if (trendMax() > 0) {
-            @let best = trendBest()!;
-            <div class="chart-bars" data-testid="report-trend" role="img"
-                 [attr.aria-label]="t('reports.revenueTrend') + ': ' + t('dashboard.trendSummary', { total: (trendTotal() | money), day: (day(best) | appDate), amount: (best.netSales | money) })">
-              @for (point of trend(); track point.date; let i = $index) {
-                <div class="chart-bar-group" [title]="(day(point) | appDate) + ' · ' + (point.netSales | money)">
-                  <div class="chart-bar-track"><div class="chart-bar" [class.zero]="point.netSales <= 0" [style.height]="barHeight(point.netSales)"></div></div>
-                  <div class="chart-label">@if (i % labelStep() === 0) { {{ day(point) | appDate:'dayMonth' }} }</div>
-                </div>
-              }
-            </div>
+            <app-trend-chart data-testid="report-trend" [points]="trend()" [label]="t('reports.revenueTrend')" />
           } @else {
             <div class="empty-state">{{ t('reports.noSales') }}</div>
           }

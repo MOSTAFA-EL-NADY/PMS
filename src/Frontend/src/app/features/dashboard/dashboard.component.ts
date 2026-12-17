@@ -14,7 +14,8 @@ import { InventoryItem, Store } from '../../core/models/inventory.models';
 import { SalesOrderSummary } from '../../core/models/pos.models';
 import { PaymentMix, ProductPerformance, SalesSummary, SalesTrendPoint } from '../../core/models/report.models';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
-import { ReportPeriod, barHeight, lastDays, parseLocalDate, percentChange, periodDays, toReportRange } from '../reports/report-period';
+import { ReportPeriod, lastDays, percentChange, periodDays, toReportRange } from '../reports/report-period';
+import { TrendChartComponent } from '../reports/trend-chart/trend-chart.component';
 
 /** Colours of the payment-mix donut, in `PaymentMix` order (cash, card, wallet, points). */
 const MIX_COLORS: Record<string, string> = {
@@ -37,7 +38,7 @@ interface DashboardData {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [RouterLink, FormsModule, TranslocoDirective, ...LOCALE_PIPES],
+  imports: [TrendChartComponent, RouterLink, FormsModule, TranslocoDirective, ...LOCALE_PIPES],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss'
 })
@@ -76,14 +77,8 @@ export class DashboardComponent implements OnInit {
   });
 
   readonly trendMax = computed(() => Math.max(0, ...(this.data()?.trend ?? []).map(d => d.netSales)));
-  /** Sum of the chart's days and its best day — the chart's text alternative for screen readers. */
-  readonly trendTotal = computed(() => (this.data()?.trend ?? []).reduce((sum, d) => sum + d.netSales, 0));
-  readonly trendBest = computed(() =>
-    (this.data()?.trend ?? []).reduce<SalesTrendPoint | null>((best, d) => (!best || d.netSales > best.netSales ? d : best), null));
   /** Days the chart shows while "Today" is selected. */
   readonly trendDays = REPORTS.dashboardTrendDays;
-  /** Label every n-th bar so a month of days stays readable. */
-  readonly labelStep = computed(() => Math.max(1, Math.ceil((this.data()?.trend.length ?? 0) / REPORTS.maxTrendLabels)));
 
   /** Payment shares of what was received (refunds are not a share of takings). */
   readonly mix = computed(() => {
@@ -154,14 +149,6 @@ export class DashboardComponent implements OnInit {
 
   reload(): void {
     this.load$.next();
-  }
-
-  barHeight(value: number): string {
-    return barHeight(value, this.trendMax());
-  }
-
-  day(point: SalesTrendPoint): Date {
-    return parseLocalDate(point.date);
   }
 
   trendClass(change: number | null | undefined, higherIsBetter = true): string {

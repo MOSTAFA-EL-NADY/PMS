@@ -1,9 +1,5 @@
 .report-tabs { display: flex; gap: 0; border: 1px solid var(--border-default); border-radius: var(--radius-sm); overflow: hidden; width: fit-content; }
 .report-tab  { padding: 8px 20px; border: none; background: transparent; color: var(--text-muted); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; text-transform: capitalize; &:hover { background: rgba(255,255,255,0.04); color: var(--text-primary); } &.active { background: var(--color-primary); color: white; } }
-.chart-bars  { display: flex; align-items: flex-end; gap: 6px; height: 220px; padding-top: 20px; }
-.chart-bar-group { display: flex; flex-direction: column; align-items: center; flex: 1; gap: 8px; }
-.chart-bar   { width: 100%; border-radius: 4px 4px 0 0; min-height: 8px; background: linear-gradient(180deg, var(--color-primary), rgba(139,92,246,0.4)); transition: all 0.3s; &:hover { background: linear-gradient(180deg, var(--color-primary-light), rgba(139,92,246,0.6)); } }
-.chart-label { font-size: 11px; color: var(--text-muted); }
 .content-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px; }
 .margin-wrap  { display: flex; align-items: center; gap: 8px; }
 .margin-bar-bg   { width: 60px; height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; }
@@ -49,17 +45,9 @@
   .stat { flex: 1 1 50%; border-inline-end: none; border-bottom: 1px solid var(--border-default); }
 }
 
-/* Bars size against a full-height track (a % height needs a sized parent); empty days draw nothing. */
-.chart-bar-group { height: 100%; min-inline-size: 0; }
-.chart-bar-track { flex: 1; inline-size: 100%; display: flex; align-items: flex-end; min-block-size: 0; }
-.chart-bar.zero { min-height: 0; }
-.chart-label { white-space: nowrap; min-block-size: 1.4em; }
-
-/* Grid and flex children default to their content's width; let wide tables and charts scroll
+/* Grid and flex children default to their content's width; let wide tables scroll
    inside their card instead of widening the page on a phone. */
 .content-grid > *, .card, .kpi-card { min-inline-size: 0; }
-.chart-bars { overflow: hidden; }
-.chart-bars { inline-size: 0; min-inline-size: 100%; }
 
 /* Export menu */
 .export-menu { position: relative; }

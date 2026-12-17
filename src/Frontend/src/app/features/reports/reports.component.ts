@@ -15,8 +15,9 @@ import {
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 import { PagedTable } from './paged-table';
 import {
-  REPORT_PERIODS, ReportPeriod, barHeight, dayCount, parseLocalDate, percentChange, periodDays, toDateInput, toReportRange,
+  REPORT_PERIODS, ReportPeriod, barHeight, dayCount, percentChange, periodDays, toDateInput, toReportRange,
 } from './report-period';
+import { TrendChartComponent } from './trend-chart/trend-chart.component';
 import { ReportPagerComponent } from './report-pager.component';
 import { focusTab, tabKeyTarget } from './tab-keys';
 import { ProfitReport } from '../../core/models/expense.models';
@@ -30,7 +31,7 @@ export type ReportTab = typeof REPORT_TABS[number];
 @Component({
   selector: 'app-reports',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ReportPagerComponent, ...LOCALE_PIPES],
+  imports: [TrendChartComponent, FormsModule, TranslocoDirective, ReportPagerComponent, ...LOCALE_PIPES],
   templateUrl: './reports.component.html',
   styleUrl: './reports.component.scss'
 })
@@ -123,11 +124,6 @@ export class ReportsComponent implements OnInit {
     };
   });
   readonly trendMax = computed(() => Math.max(0, ...this.trend().map(d => d.netSales)));
-  /** Sum of the trend's days and its best day — the chart's text alternative for screen readers. */
-  readonly trendTotal = computed(() => this.trend().reduce((sum, d) => sum + d.netSales, 0));
-  readonly trendBest = computed(() =>
-    this.trend().reduce<SalesTrendPoint | null>((best, d) => (!best || d.netSales > best.netSales ? d : best), null));
-  readonly labelStep = computed(() => Math.max(1, Math.ceil(this.trend().length / REPORTS.maxTrendLabels)));
   readonly categoryMax = computed(() => Math.max(0, ...this.categories.items().map(c => c.netSales)));
   readonly productsHaveEstimates = computed(() => this.products.items().some(p => p.costEstimated));
 
@@ -303,16 +299,8 @@ export class ReportsComponent implements OnInit {
     });
   }
 
-  barHeight(value: number): string {
-    return barHeight(value, this.trendMax());
-  }
-
   categoryWidth(value: number): string {
     return barHeight(value, this.categoryMax());
-  }
-
-  day(point: SalesTrendPoint): Date {
-    return parseLocalDate(point.date);
   }
 
   trendClass(change: number | null | undefined, higherIsBetter = true): string {
