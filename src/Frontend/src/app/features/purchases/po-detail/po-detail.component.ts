@@ -15,6 +15,7 @@ import { DirtyGuard, UnsavedHintComponent } from '../../../shared/utils/dirty-gu
 import { uuidv7 } from '../../../shared/utils/uuid';
 import { round2 } from '../../pos/state/sale-math';
 import { NumberStepperComponent } from '../../../shared/components/number-stepper/number-stepper.component';
+import { LabelPrintDialogComponent } from '../label-print/label-print-dialog.component';
 
 interface ReceiveRow {
   line: PurchaseOrderLine;
@@ -28,7 +29,7 @@ type Dialog = 'receive' | 'close' | 'cancel' | 'submit' | 'pay' | 'removePayment
 @Component({
   selector: 'app-po-detail',
   standalone: true,
-  imports: [NumberStepperComponent, FormsModule, RouterLink, TranslocoDirective, DialogDirective, UnsavedHintComponent, ...LOCALE_PIPES],
+  imports: [NumberStepperComponent, LabelPrintDialogComponent, FormsModule, RouterLink, TranslocoDirective, DialogDirective, UnsavedHintComponent, ...LOCALE_PIPES],
   templateUrl: './po-detail.component.html',
   styleUrl: './po-detail.component.scss'
 })
@@ -56,6 +57,10 @@ export class PoDetailComponent implements OnInit {
   readonly canClose = computed(() => this.order()?.status === 'PartiallyReceived');
   readonly remainingUnits = computed(() =>
     (this.order()?.lines ?? []).reduce((sum, l) => sum + l.quantityOrdered - l.quantityReceived, 0));
+  /** Units received so far: each can get a shelf label. */
+  readonly receivedUnits = computed(() => (this.order()?.lines ?? []).reduce((sum, l) => sum + l.quantityReceived, 0));
+  /** The "print labels" dialog is open. */
+  printingLabels = signal(false);
   /** Sent, not cancelled: money can be paid on it. */
   readonly payable = computed(() => this.order()?.paymentStatus != null);
   readonly canPay = computed(() => this.payable() && (this.order()?.remaining ?? 0) > 0);

@@ -18,12 +18,28 @@ import { round2 } from '../../pos/state/sale-math';
 import { NumberStepperComponent } from '../../../shared/components/number-stepper/number-stepper.component';
 import { QuickProductDialogComponent } from '../quick-product/quick-product-dialog.component';
 
+/** What happens to an item's selling price when this invoice changes its cost. */
+export type PriceChoice = 'keep' | 'suggested' | 'custom';
+
 interface EditorLine {
   variantId: string;
   productName: string;
   sku: string;
   quantity: number;
   unitCost: number;
+  /** The item's cost before this invoice — a different invoice cost offers a new selling price. */
+  oldCost?: number;
+  /** The item's selling price now. */
+  currentPrice?: number;
+  priceChoice?: PriceChoice;
+  /** The selling price typed for "custom". */
+  customPrice?: number | null;
+}
+
+/** A price kept to the precision the server stores (PRICE_SCALE decimals). */
+function roundPrice(value: number): number {
+  const factor = 10 ** PRICE_SCALE;
+  return Math.round(value * factor) / factor;
 }
 
 /** The error a lookup gives when no item has the scanned code — the cue to create one. */
@@ -185,7 +201,10 @@ export class PoEditorComponent implements OnInit {
     if (existing) {
       this.lines.update(lines => lines.map(l => l === existing ? { ...l, quantity: (l.quantity || 0) + 1 } : l));
     } else {
-      this.lines.update(lines => [...lines, { variantId: v.variantId, productName: v.productName, sku: v.sku, quantity: 1, unitCost: v.costPrice }]);
+      this.lines.update(lines => [...lines, {
+        variantId: v.variantId, productName: v.productName, sku: v.sku, quantity: 1, unitCost: v.costPrice,
+        oldCost: v.costPrice, currentPrice: v.sellingPrice, priceChoice: 'keep', customPrice: null,
+      }]);
     }
     this.itemSearch = '';
     this.results.set([]);
@@ -249,6 +268,57 @@ export class PoEditorComponent implements OnInit {
     this.lines.update(lines => [...lines]);
   }
 
+  // ---- new selling price when the cost changes (invoice only) ----
+
+  /** On an invoice, a cost different from the item's current one offers a new selling price. */
+  costChanged(l: EditorLine): boolean {
+    if (!this.invoiceMode || l.oldCost === undefined || l.currentPrice === undefined) return false;
+    if (typeof l.unitCost !== 'number' || Number.isNaN(l.unitCost)) return false;
+    return roundPrice(l.unitCost) !== roundPrice(l.oldCost);
+  }
+
+  /**
+   * The selling price that keeps the item's current margin ratio: price × new cost ÷ old cost,
+   * to the cent. None when the old cost was 0 (no ratio to keep).
+   */
+  suggestedPrice(l: EditorLine): number | null {
+    if (!l.oldCost || l.oldCost <= 0 || !l.currentPrice || l.currentPrice <= 0) return null;
+    const price = round2(l.unitCost * l.currentPrice / l.oldCost);
+    return price > 0 ? price : null;
+  }
+
+  /** The selling price this line will set when the invoice is saved; null = leave it as it is. */
+  newPrice(l: EditorLine): number | null {
+    if (!this.costChanged(l)) return null;
+    switch (l.priceChoice) {
+      case 'suggested': return this.suggestedPrice(l);
+      case 'custom': return typeof l.customPrice === 'number' && !Number.isNaN(l.customPrice) ? roundPrice(l.customPrice) : null;
+      default: return null;
+    }
+  }
+
+  /** The selling price the item will have after this invoice (new or unchanged). */
+  priceAfter(l: EditorLine): number {
+    return this.newPrice(l) ?? l.currentPrice ?? 0;
+  }
+
+  /** The item would sell for less than it now costs. */
+  sellsBelowCost(l: EditorLine): boolean {
+    return this.costChanged(l) && (l.unitCost || 0) > 0 && this.priceAfter(l) < l.unitCost;
+  }
+
+  setPriceChoice(l: EditorLine, choice: PriceChoice): void {
+    l.priceChoice = choice;
+    if (choice === 'custom' && (l.customPrice === null || l.customPrice === undefined))
+      l.customPrice = this.suggestedPrice(l) ?? l.currentPrice ?? null;
+    this.touch();
+  }
+
+  /** The new selling prices the invoice will set. */
+  readonly priceUpdates = computed(() => this.lines()
+    .map(l => ({ variantId: l.variantId, sellingPrice: this.newPrice(l) }))
+    .filter((u): u is { variantId: string; sellingPrice: number } => u.sellingPrice !== null && u.sellingPrice !== this.lines().find(l => l.variantId === u.variantId)?.currentPrice));
+
   lineTotal(l: EditorLine): number {
     return round2((l.quantity || 0) * (l.unitCost || 0));
   }
@@ -291,6 +361,7 @@ export class PoEditorComponent implements OnInit {
       supplierInvoiceNumber: this.invoiceNumber.trim() || undefined,
       notes: this.notes.trim() || undefined,
       lines: this.lines().map(l => ({ variantId: l.variantId, quantity: l.quantity, unitCost: l.unitCost })),
+      priceUpdates: this.priceUpdates(),
     }).subscribe({
       next: po => { this.saving.set(false); this.router.navigate(['/purchases', po.id]); },
       error: e => { this.saving.set(false); this.error.set(this.errors.message(e)); },
@@ -343,6 +414,8 @@ export class PoEditorComponent implements OnInit {
       return 'purchases.editor.errors.quantity';
     if (lines.some(l => typeof l.unitCost !== 'number' || Number.isNaN(l.unitCost) || l.unitCost < 0))
       return 'purchases.editor.errors.cost';
+    if (lines.some(l => this.costChanged(l) && l.priceChoice === 'custom' && !((this.newPrice(l) ?? 0) > 0)))
+      return 'purchases.editor.errors.newPrice';
     return null;
   }
 }

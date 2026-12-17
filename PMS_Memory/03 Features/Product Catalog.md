@@ -45,7 +45,7 @@ See [[Database Schema]] §2 for full detail. Key point: `Products.BaseCost`/`Bas
 - Images can only be added to a **saved** product — the create modal has no upload step (needs a product id first).
 - Offline POS shows only images the browser already has (this session's blobs, or its private HTTP cache within a day); others show no picture. Caching image blobs in IndexedDB would close this.
 - Seasonal/trend tagging — not started.
-- Barcode/QR SKU generator — **not built** (checked 2026-12-16): no `BarcodeGeneratorService` in the backend and no generator or barcode-rendering library in the frontend; the variant Barcode field is entered by hand. POS scanning of existing EAN-13/QR codes works.
+- Internal barcode generator — **built 2026-12-18**: "Generate barcode" in the variant row fills an empty barcode with the tenant's next `200…` EAN-13 (`POST /api/product/barcodes/internal`, see [[Purchasing & Suppliers]] phase 2). Barcodes can still be typed or scanned. QR codes are not generated; POS scanning of existing EAN-13/QR codes works.
 
 ## Attribute display order is by Label — everywhere
 

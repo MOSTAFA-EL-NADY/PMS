@@ -232,3 +232,13 @@ export const PRODUCT_LOW_STOCK_THRESHOLD = 10;
 
 /** Longest SKU prefix the variant generator derives from a product name. */
 export const SKU_PREFIX_MAX_LENGTH = 12;
+
+/** Shelf / price labels printed after a purchase is received. */
+export const LABEL_PRINTING = {
+  /** Most labels one print job takes (all lines together). */
+  maxPerPrint: 1000,
+  /** A roll of single 50 × 25 mm stickers (thermal label printers). */
+  roll: { widthMm: 50, heightMm: 25 },
+  /** An A4 sheet of 3 × 8 stickers, 70 × 37 mm each (the common 24-up sheet). */
+  a4: { columns: 3, rows: 8, widthMm: 70, heightMm: 37 },
+} as const;

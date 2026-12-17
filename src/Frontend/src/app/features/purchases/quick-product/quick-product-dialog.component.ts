@@ -54,6 +54,8 @@ export class QuickProductDialogComponent implements OnInit {
   sku = '';
 
   saving = signal(false);
+  /** Asking the server for a new internal barcode. */
+  generating = signal(false);
   error = signal<string | null>(null);
 
   ngOnInit(): void {
@@ -66,6 +68,18 @@ export class QuickProductDialogComponent implements OnInit {
         if (!list.length) this.addingCategory.set(true);
       },
       error: e => this.error.set(this.errors.message(e)),
+    });
+  }
+
+  /**
+   * Puts a new internal EAN-13 (200…) in the barcode box, for an item that came without one. The
+   * box stays editable: typing or scanning a code is still the usual way.
+   */
+  generateBarcode(): void {
+    this.generating.set(true);
+    this.productsApi.generateInternalBarcode().subscribe({
+      next: code => { this.generating.set(false); this.barcode = code; this.error.set(null); },
+      error: e => { this.generating.set(false); this.error.set(this.errors.message(e)); },
     });
   }
 

@@ -301,6 +301,11 @@ for (const lang of LANGS) {
       await page.getByRole('button', { name: tr(lang, 'purchases.receive.confirm'), exact: true }).click();
       await expect(page.locator('.receipt')).toHaveCount(1);
       findings['/purchases/:id › partly received'] = await capture('/purchases/:id › partly received', { data: [supplierName, receiptNote] });
+      // Labels for what was received: the dialog with its true-size preview.
+      await page.getByRole('button', { name: tr(lang, 'purchases.labels.open') }).click();
+      await expect(page.locator('.labels-panel .lbl')).toHaveCount(1);
+      findings['/purchases/:id › labels'] = await capture('/purchases/:id › labels', { data: [supplierName, receiptNote, data.product, data.sku] });
+      await closeModal(page);
 
       // Payments: the dialog (with a client-side error), a recorded payment, then removing it.
       await page.getByRole('button', { name: tr(lang, 'purchases.payment.payPart') }).click();
@@ -336,6 +341,11 @@ for (const lang of LANGS) {
       await page.locator('.scan-box input').press('Enter');
       await expect(page.locator('.data-table tbody tr')).toHaveCount(1);
       findings['/purchases/invoice › items'] = await capture('/purchases/invoice › items', { data: [supplierName] });
+      // A different cost offers a new selling price: keep, suggested or another price.
+      await page.locator('.data-table .cost').first().fill('99');
+      await page.locator('.price-row .choice-custom').click();
+      await expect(page.locator('.price-row .custom-price')).toBeVisible();
+      findings['/purchases/invoice › new price'] = await capture('/purchases/invoice › new price', { data: [supplierName] });
       await page.locator('.scan-box input').fill('0000000000017');
       await page.locator('.scan-box input').press('Enter');
       await expect(page.locator('.quick-product')).toBeVisible();

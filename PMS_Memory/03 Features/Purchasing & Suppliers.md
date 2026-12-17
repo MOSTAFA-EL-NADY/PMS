@@ -33,7 +33,7 @@ Phase 1 of the "enter the supplier's invoice" plan. For goods already in hand, t
   - Line rules shared via `PurchaseOrderRules.ValidateLines` + `IPurchaseLinesRequest`.
 - **Data:** `PurchaseOrders.SupplierInvoiceNumber` `varchar(50)` null, with a filtered unique index `(TenantID, SupplierId, SupplierInvoiceNumber)` where the number is not null (migration `AddSupplierInvoiceNumber`).
 - **Next phases (planned, not built):**
-  - 2: price-update suggestion, shelf labels, an internal EAN-13 generator.
+  - 2: built 2026-12-18, see the next section.
   - 3: Excel/CSV import with a review screen and supplier item codes.
   - 4: ETA e-invoice JSON import.
   - 5: OCR (deferred).
@@ -42,6 +42,22 @@ Phase 1 of the "enter the supplier's invoice" plan. For goods already in hand, t
   - Integration: `PurchaseInvoiceTests` (7) covers the full receive, the per-supplier uniqueness, retry, coded refusals with stock unchanged, lookup, an item created from a scan and invoiced, and tenant isolation.
   - e2e: `purchase-invoice.spec.ts` (ar/en × desktop/phone), plus the invoice screen, new-item dialog and confirmation in the localization audit.
   - Screenshots: `docs/ui-review/purchase-invoice/`.
+
+## Phase 2 — new selling prices, internal barcodes, shelf labels (2026-12-18, branch `claude/project-thread-puqd3p`)
+
+- **New selling price on an invoice:** a line whose cost differs from the item's current cost shows a choice under it: keep the price (default), the suggested price, or another price.
+  - Suggested = current price × new cost ÷ old cost, rounded to the cent (keeps the margin ratio); none when the old cost or price is 0.
+  - A warning shows when the chosen price is below the new cost; "another price" must be > 0 (client key `purchases.editor.errors.newPrice`).
+  - `RecordPurchaseInvoiceRequest.PriceUpdates: [{ variantId, sellingPrice }]` is applied in the invoice's transaction, after the stock posting. A retry with the same id returns the recorded invoice and changes no price.
+  - Validator codes: `PURCHASE.PRICE_UPDATE_NOT_ON_INVOICE` (param `variantId`), `PURCHASE.DUPLICATE_PRICE_UPDATE`, `PURCHASE.PRICE_UPDATE_INVALID`.
+  - The confirmation says how many selling prices change.
+- **Internal barcodes:** `POST /api/product/barcodes/internal` → `{ barcode }`, the tenant's next free EAN-13 `200` + 9-digit sequence + check digit (GS1 in-store range). Counter `Tenants.LastInternalBarcodeNumber` (atomic `UPDATE … RETURNING`); codes already on a variant (typed by hand) are skipped, up to 20 tries, then `PRODUCT.BARCODE_GENERATION_FAILED`. Nothing is saved by the call. A "Generate barcode" button sits by the barcode box in the New item dialog, and in the product form's variant row while its barcode is empty; typing or scanning a code works as before.
+- **Shelf labels:** "Print labels" on any order with received units (primary once fully received). One label per unit received by default; each count can change, 0 skips, at most 1,000 per print.
+  - Sizes: roll 50 × 25 mm (one per page) or A4 3 × 8 (70 × 37 mm); the choice is kept on the device (`localStorage` `pms.labelSize`).
+  - A sticker shows name, options, selling price (locale `money`) and the barcode as bars with its digits; an item without a barcode prints its SKU as Code 128 (nothing drawn if the SKU isn't ASCII).
+  - Bars are drawn by `shared/barcode/barcode-encoder.ts` (EAN-13, UPC-A, Code 128 B/C; output checked against python-barcode) into `<app-barcode>` SVG: no library, no network, so it works offline. Printing copies the rendered sheet into a throwaway iframe and calls `window.print()`; the preview in the dialog uses the same CSS at real size.
+  - `PurchaseOrderLineDto` now carries `Barcode`, `SellingPrice`, `Attributes`; `PurchasableVariantDto` carries `SellingPrice`.
+- **Tests:** unit `Ean13Tests` (11); integration `InternalBarcodeTests` (4) and +2 in `PurchaseInvoiceTests`; e2e `barcode-labels.spec.ts` (ar/en desktop + an Arabic phone run), and the price choice and labels dialog in the localization audit.
 
 ## Paying suppliers (2026-11-07, branch `feature/po-payments`)
 Deliberately simple: it tracks numbers only — what was paid to each supplier and what is still owed. No payment methods, references or statement page.

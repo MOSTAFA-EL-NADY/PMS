@@ -59,7 +59,7 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 | # | Area | Gap |
 |---|---|---|
 | 16 | Product edit | No multi-store initial stock on create; images can only be added after the product is first saved. |
-| 17 | Barcode generator | Not built — no `BarcodeGeneratorService` in the code and no generator in the UI (checked 2026-12-16); barcodes are typed in by hand. Scanning existing EAN-13/QR codes at the POS works. |
+| 17 | Barcode generator | Partly built 2026-12-18: internal `200…` EAN-13 barcodes on request (product form and New item dialog) and shelf labels with bars drawn in the browser. QR codes are not generated. Scanning existing EAN-13/QR codes at the POS works. |
 | 18 | Inventory | Reorder **alerts** / recommendations, bulk import/export and unit conversion not built; reserved qty always 0 (needs hold/park). |
 | 19 | Mock screens | Users and most of settings still read mock data (`StaticDataService` / inline lists). They are fully localized; keep their translation keys when wiring the real API. |
 

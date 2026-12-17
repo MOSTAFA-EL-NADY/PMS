@@ -23,6 +23,9 @@
         @if (canReceive()) {
           <button type="button" class="btn-primary" (click)="open('receive')">{{ t('purchases.detail.receive') }}</button>
         }
+        @if (receivedUnits() > 0) {
+          <button type="button" [class]="canReceive() || canEdit() ? 'btn-secondary' : 'btn-primary'" data-testid="print-labels" (click)="printingLabels.set(true)">{{ t('purchases.labels.open') }}</button>
+        }
         @if (canPay()) {
           <button type="button" class="btn-secondary" (click)="openPayment(false)">{{ t('purchases.payment.record') }}</button>
         }
@@ -349,5 +352,8 @@
       </div>
     </div>
   </div>
+}
+@if (printingLabels() && order(); as po) {
+  <app-label-print-dialog [lines]="po.lines" [title]="po.number" (closed)="printingLabels.set(false)" />
 }
 </ng-container>

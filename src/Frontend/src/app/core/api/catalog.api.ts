@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { ApiService } from './api.service';
 import {
   CategoryDto,
@@ -32,6 +32,11 @@ export class ProductsApi {
 
   create(request: SaveProductRequest): Observable<string> {
     return this.api.post<string>('product', request);
+  }
+
+  /** Issues the tenant's next free internal EAN-13 barcode (prefix 200); nothing else is saved. */
+  generateInternalBarcode(): Observable<string> {
+    return this.api.post<{ barcode: string }>('product/barcodes/internal', {}).pipe(map(r => r.barcode));
   }
 
   update(id: string, request: SaveProductRequest): Observable<boolean> {
