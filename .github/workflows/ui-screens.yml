@@ -1,0 +1,136 @@
+name: UI screenshots
+
+# Not a quality gate: replays the localization audit at desktop and tablet widths (en + ar) and
+# uploads a full-page screenshot of every screen, dialog and state, for UI/UX review.
+# Runs on pushes to ui review branches. When the branch has docs/ui-review/before-ref.txt (a commit
+# that already contains playwright.screens.config.ts), it also captures that commit as "before" and
+# commits a small before/after set of key screens to docs/ui-review/ on the same branch ([skip ci]).
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/ui-*', 'feature/ui-*']
+
+concurrency:
+  group: ui-screens-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  NODE_VERSION: '24'
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  screens:
+    name: Screenshots (desktop + tablet, en + ar)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pms
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ConnectionStrings__Postgres: Host=localhost;Port=5432;Database=pms;Username=postgres;Password=postgres
+    defaults:
+      run:
+        working-directory: src/Frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: src/Frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Create HTTPS dev certificate
+        run: dotnet dev-certs https
+
+      - name: Generate JWT signing key
+        run: echo "Jwt__Key=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+
+      - name: Build API
+        run: dotnet build ../Backend/PMS.Api
+
+      - name: Capture screenshots
+        continue-on-error: true
+        run: npx playwright test -c playwright.screens.config.ts
+
+      - name: Find the "before" commit
+        id: before
+        run: |
+          f="$GITHUB_WORKSPACE/docs/ui-review/before-ref.txt"
+          if [ -f "$f" ]; then echo "ref=$(tr -d '[:space:]' < "$f")" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Capture "before" screenshots
+        if: ${{ steps.before.outputs.ref != '' }}
+        continue-on-error: true
+        env:
+          BEFORE_REF: ${{ steps.before.outputs.ref }}
+        run: |
+          git -C "$GITHUB_WORKSPACE" fetch --no-tags origin "$BEFORE_REF" || true
+          git -C "$GITHUB_WORKSPACE" worktree add "$RUNNER_TEMP/before" "$BEFORE_REF"
+          ln -s "$PWD/node_modules" "$RUNNER_TEMP/before/src/Frontend/node_modules"
+          dotnet build "$RUNNER_TEMP/before/src/Backend/PMS.Api"
+          cd "$RUNNER_TEMP/before/src/Frontend"
+          UI_SHOTS="$GITHUB_WORKSPACE/src/Frontend/ui-shots-before" npx playwright test -c playwright.screens.config.ts
+
+      - name: Commit a before/after set to docs/ui-review
+        if: ${{ steps.before.outputs.ref != '' }}
+        run: |
+          sudo apt-get install -y -qq imagemagick > /dev/null
+          out="$GITHUB_WORKSPACE/docs/ui-review"
+          screens="login register dashboard pos pos-cart pos-payment pos-sale-discount products-add inventory sales-detail sales-return-items customers-list purchases-new-items reports-sales settings"
+          for set in "before:ui-shots-before" "after:ui-shots"; do
+            name="${set%%:*}"; dir="${set#*:}"
+            for view in desktop/ar tablet/en; do
+              for s in $screens; do
+                src="$dir/$view/$s.png"
+                [ -f "$src" ] || continue
+                mkdir -p "$out/$name"
+                convert "$src" -resize '960x>' -quality 60 "$out/$name/${view%/*}-${view#*/}-$s.jpg"
+              done
+            done
+          done
+          cd "$GITHUB_WORKSPACE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/ui-review
+          git diff --cached --quiet && exit 0
+          git commit -m "docs(ui-review): before/after screenshots of key screens [skip ci]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Upload screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-screens
+          path: |
+            src/Frontend/ui-shots
+            src/Frontend/ui-shots-before
+            src/Frontend/test-results
+          retention-days: 14

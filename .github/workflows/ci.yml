@@ -215,6 +215,13 @@ jobs:
       - name: Run e2e
         run: npm run e2e
 
+      - name: Print the page state of failed tests
+        if: failure()
+        run: |
+          find test-results -name error-context.md | while read -r f; do
+            echo "::group::$f"; head -c 12000 "$f"; echo; echo "::endgroup::"
+          done
+
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v7

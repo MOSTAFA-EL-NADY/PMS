@@ -8,6 +8,7 @@
 :host {
   display: block;
   height: calc(100vh - var(--topbar-height));
+  height: calc(100dvh - var(--topbar-height));
   overflow: hidden;
   --sale-width: clamp(340px, 30vw, 400px);
   --tap: 44px; /* minimum touch target */
@@ -191,7 +192,7 @@
   height: 24px;
   padding-inline: 8px;
   border-radius: 999px;
-  background: var(--color-primary);
+  background: var(--color-primary-hover);
   color: #fff;
   font-size: 12px;
   font-weight: 700;
@@ -293,8 +294,8 @@
   &:hover { background: rgba(255, 255, 255, 0.07); color: var(--text-primary); }
   &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
 }
-.qty-value {
-  min-width: 36px;
+.qty-input {
+  width: 44px;
   text-align: center;
   font-size: 14px;
   font-weight: 600;
@@ -401,7 +402,7 @@ kbd {
     align-items: center;
     gap: 12px;
     position: fixed;
-    inset-inline: 0;
+    inset-inline: var(--sidebar-width) 0;
     bottom: 0;
     z-index: 240;
     padding: 12px 16px;
@@ -435,7 +436,10 @@ kbd {
     &:disabled { opacity: 0.4; cursor: not-allowed; }
   }
 }
+/* The sale bar starts where the sidebar ends: rail at ≤1024px, none at ≤768px (mirrors the shell). */
+@media (max-width: 1024px) { .sale-bar { inset-inline-start: 72px; } }
 @media (max-width: 768px) {
+  .sale-bar { inset-inline-start: 0; }
   .catalog-head { flex-wrap: wrap; padding: 12px 16px; }
   .store-select { width: 100%; height: 44px; }
   .categories, .product-grid { padding-inline: 16px; }
@@ -443,218 +447,7 @@ kbd {
 }
 @media (prefers-reduced-motion: reduce) { .cart-panel { transition: none !important; } }
 
-/* ---------------- Payment modal ---------------- */
-.payment-methods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
-.pm-btn {
-  height: 72px;
-  border: 2px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  &:hover { background: rgba(255, 255, 255, 0.07); }
-  &.selected { background: var(--color-primary-subtle); border-color: var(--color-primary); color: var(--color-primary-light); }
-}
-.cash-flow .cash-label { font-size: 13px; font-weight: 500; color: var(--text-muted); margin-bottom: 8px; }
-.cash-input-wrap { position: relative; margin-bottom: 12px; }
-.currency-sign { position: absolute; inset-inline-start: 16px; top: 50%; transform: translateY(-50%); font-size: 18px; font-weight: 600; color: var(--text-muted); }
-.cash-input {
-  width: 100%;
-  height: 56px;
-  padding-block: 0;
-  padding-inline: 64px 16px;
-  background: var(--bg-input);
-  border: 1px solid var(--border-hover);
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 22px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  outline: none;
-  &:focus { border-color: var(--color-primary); box-shadow: var(--shadow-focus); }
-}
-.quick-amounts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
-.quick-amt {
-  height: var(--tap);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  &:hover { background: rgba(255, 255, 255, 0.08); }
-}
-.change-due {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 16px;
-  border: 1px solid rgba(34, 197, 94, 0.2);
-  border-radius: var(--radius-sm);
-  background: var(--color-success-subtle);
-  font-size: 14px;
-  color: var(--text-secondary);
-}
-.change-value { font-size: 22px; font-weight: 700; color: var(--color-success); font-variant-numeric: tabular-nums; }
-.modal-cancel {
-  flex: 1;
-  height: 52px;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  &:hover { background: rgba(255, 255, 255, 0.06); }
-}
-.modal-complete {
-  flex: 2;
-  height: 52px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: var(--color-success);
-  color: #fff;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  &:hover { background: #16a34a; }
-  &:disabled { opacity: 0.4; cursor: not-allowed; }
-}
-
-/* Success */
-.success-screen { text-align: center; padding: 40px 24px; }
-.success-check {
-  width: 72px;
-  height: 72px;
-  margin: 0 auto 20px;
-  border-radius: 50%;
-  background: var(--color-success-subtle);
-  display: grid;
-  place-items: center;
-  animation: successPop 0.4s ease-out;
-  svg { color: var(--color-success); }
-}
-@keyframes successPop { 0% { transform: scale(0.5); opacity: 0; } 70% { transform: scale(1.1); } 100% { transform: scale(1); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .success-check { animation: none; } }
-.success-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
-.success-order { font-size: 14px; color: var(--text-muted); margin-bottom: 24px; }
-.success-amounts {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-width: 280px;
-  margin: 0 auto 24px;
-  div { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: var(--text-secondary); }
-  strong { font-size: 20px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
-  .success-change strong { color: var(--color-success); }
-}
-.new-txn-btn {
-  width: 100%;
-  max-width: 280px;
-  height: 52px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: var(--color-primary);
-  color: #fff;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  &:hover { background: var(--color-primary-hover); }
-}
-.print-btn {
-  width: 100%;
-  max-width: 280px;
-  height: 48px;
-  margin: 0 auto 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border: 1px solid var(--border-hover);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  &:hover { background: rgba(255, 255, 255, 0.06); }
-}
-
-// ---- split tender ----
-.remaining-due {
-  margin-top: 4px;
-  font-size: 13px;
-  color: var(--text-muted);
-  strong { color: var(--color-warning); font-size: 15px; font-variant-numeric: tabular-nums; }
-}
-.applied-payments {
-  list-style: none;
-  margin: 0 0 16px;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.applied-payment {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.03);
-  font-size: 14px;
-  > span { flex: 1; min-width: 0; }
-  strong { font-variant-numeric: tabular-nums; }
-}
-.applied-ref { margin-inline-start: 8px; color: var(--text-muted); font-size: 12px; }
-.applied-remove {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-  &:hover:not(:disabled) { background: var(--color-error-subtle); color: var(--color-error); }
-}
-.split-hint { margin-top: 4px; font-size: 13px; color: var(--text-muted); }
-.modal-split {
-  flex: 1.5;
-  height: 52px;
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius-sm);
-  background: var(--color-primary-subtle);
-  color: var(--color-primary-light);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  &:hover { background: rgba(139, 92, 246, 0.2); }
-}
+/* Payment modal: pos-payment.scss */
 
 // ---- Offline mode ----
 .net-badge {

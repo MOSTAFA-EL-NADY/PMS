@@ -1,6 +1,6 @@
 <ng-container *transloco="let t">
   @if (loadError()) {
-    <div class="error-msg" role="alert" style="color:var(--color-error)">{{ loadError() }}</div>
+    <div class="error-msg" role="alert">{{ loadError() }}</div>
   } @else if (form(); as f) {
     <form class="settings-group" novalidate (ngSubmit)="save()">
       <label class="toggle-row">
@@ -55,8 +55,8 @@
         </div>
       </div>
 
-      @if (error()) { <div class="error-msg" role="alert" style="color:var(--color-error)">{{ error() }}</div> }
-      @if (saved()) { <div role="status" style="color:var(--color-success);font-size:13px">{{ t('settings.loyalty.saved') }}</div> }
+      @if (error()) { <div class="error-msg" role="alert">{{ error() }}</div> }
+      @if (saved()) { <div class="saved-msg" role="status">{{ t('settings.loyalty.saved') }}</div> }
       <div>
         <button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? t('common.saving') : t('common.save') }}</button>
       </div>

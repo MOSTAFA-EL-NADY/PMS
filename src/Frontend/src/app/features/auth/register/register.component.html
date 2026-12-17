@@ -18,41 +18,70 @@
     <p class="subheading">{{ t('auth.register.subtitle') }}</p>
 
     <!-- novalidate: the browser's own "required" bubbles are in the browser's language, not the app's. -->
-    <form (ngSubmit)="register()" autocomplete="off" novalidate>
+    <form (ngSubmit)="register()" novalidate>
       <div class="form-group">
         <label class="form-label" for="org">{{ t('auth.register.organizationName') }}</label>
-        <input class="form-input" id="org" [(ngModel)]="organizationName" name="org" [placeholder]="t('auth.register.organizationPlaceholder')" required>
+        <input class="form-input" id="org" [(ngModel)]="organizationName" name="org" [placeholder]="t('auth.register.organizationPlaceholder')" autocomplete="organization" required>
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="fullName">{{ t('auth.register.fullName') }}</label>
-        <input class="form-input" id="fullName" [(ngModel)]="fullName" name="fullName" [placeholder]="t('auth.register.fullNamePlaceholder')">
+        <label class="form-label" for="fullName">{{ t('auth.register.fullName') }} <span class="optional">({{ t('common.optional') }})</span></label>
+        <input class="form-input" id="fullName" [(ngModel)]="fullName" name="fullName" [placeholder]="t('auth.register.fullNamePlaceholder')" autocomplete="name">
       </div>
 
       <div class="form-group">
         <label class="form-label" for="email">{{ t('auth.email') }}</label>
-        <input class="form-input" type="email" id="email" [(ngModel)]="email" name="email" placeholder="you@company.com" required>
+        <input class="form-input" type="email" id="email" [(ngModel)]="email" name="email" placeholder="you@company.com" autocomplete="email" required>
       </div>
 
       <div class="form-group">
         <label class="form-label" for="password">{{ t('auth.password') }}</label>
-        <input class="form-input" type="password" id="password" [(ngModel)]="password" name="password" [placeholder]="t('auth.register.passwordPlaceholder')" required>
+        <div class="input-wrapper">
+          <input class="form-input" [type]="showPassword ? 'text' : 'password'" id="password" [(ngModel)]="password" name="password"
+                 [placeholder]="t('auth.register.passwordPlaceholder', { min: minPasswordLength })" autocomplete="new-password" required>
+          <button type="button" class="toggle-password" (click)="showPassword = !showPassword" [attr.aria-label]="t('auth.togglePassword')"
+                  [attr.aria-pressed]="showPassword">
+            @if (!showPassword) {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            } @else {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              </svg>
+            }
+          </button>
+        </div>
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="store">{{ t('auth.register.storeName') }}</label>
+        <label class="form-label" for="store">{{ t('auth.register.storeName') }} <span class="optional">({{ t('common.optional') }})</span></label>
         <input class="form-input" id="store" [(ngModel)]="storeName" name="store" [placeholder]="t('auth.register.storePlaceholder')">
       </div>
 
+      <div class="form-group">
+        <label class="form-label" for="currency">{{ t('auth.register.currency') }}</label>
+        <select class="form-select" id="currency" [(ngModel)]="currencyCode" name="currency" aria-describedby="currency-hint">
+          @for (code of currencies; track code) {
+            <option [value]="code">{{ currencyLabel(code) }}</option>
+          }
+        </select>
+        <p class="currency-hint" id="currency-hint">{{ t('auth.register.currencyHint') }}</p>
+      </div>
+
       @if (error()) {
-        <div class="error-msg" style="color:var(--color-error);margin-bottom:12px">{{ error() }}</div>
+        <div class="error-msg auth-error" role="alert">{{ error() }}</div>
       }
 
       <button type="submit" class="btn-sign-in" [disabled]="loading()">{{ loading() ? t('auth.register.submitting') : t('auth.register.submit') }}</button>
     </form>
 
     <p class="footer-note">
-      {{ t('auth.register.haveAccount') }} <a routerLink="/login" class="forgot-link">{{ t('auth.register.signIn') }}</a>
+      {{ t('auth.register.haveAccount') }} <a routerLink="/login" class="auth-link">{{ t('auth.register.signIn') }}</a>
     </p>
   </div>
 </div>

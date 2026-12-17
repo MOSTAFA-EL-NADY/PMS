@@ -62,11 +62,11 @@
                   <span class="cust-avatar" aria-hidden="true">{{ initials(c.name) }}</span>
                   <span>
                     <span class="data strong cust-name">{{ c.name }}</span>
-                    @if (c.email) { <span class="td-muted cust-email" dir="ltr">{{ c.email }}</span> }
+                    @if (c.email) { <span class="td-muted cust-email"><bdi dir="ltr">{{ c.email }}</bdi></span> }
                   </span>
                 </a>
               </td>
-              <td class="td-muted" dir="ltr">{{ c.phone || '—' }}</td>
+              <td class="td-muted">@if (c.phone) { <bdi dir="ltr">{{ c.phone }}</bdi> } @else { — }</td>
               <td class="num">{{ c.orderCount | appNumber }}</td>
               <td class="num strong">{{ c.totalSpent | money }}</td>
               <td class="num" [class.negative]="c.loyaltyPoints < 0">{{ c.loyaltyPoints | appNumber }}</td>
@@ -93,7 +93,7 @@
     @if (loading() && !customers().length) {
       <div class="empty-state">{{ t('common.loading') }}</div>
     } @else if (error()) {
-      <div class="empty-state" role="alert" style="color:var(--color-error)">{{ error() }}</div>
+      <div class="empty-state error" role="alert">{{ error() }}</div>
     } @else if (!customers().length) {
       <div class="empty-state">{{ t('customers.empty') }}</div>
     }
@@ -117,5 +117,23 @@
   <app-customer-form [customer]="c" (saved)="saved()" (closed)="closeForm()" />
 } @else if (editing() === null) {
   <app-customer-form [customer]="null" (saved)="saved()" (closed)="closeForm()" />
+}
+
+@if (confirmingDeactivate(); as c) {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? confirmingDeactivate.set(null) : null">
+    <div class="modal-panel confirm-panel" appDialog (dialogClose)="confirmingDeactivate.set(null)" role="alertdialog">
+      <div class="modal-header">
+        <div class="modal-title">{{ t('customers.deactivateDialog.title') }}</div>
+        <button type="button" class="modal-close" (click)="confirmingDeactivate.set(null)" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p>{{ t('customers.deactivateDialog.body', { name: c.name }) }}</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="confirmingDeactivate.set(null)">{{ t('common.cancel') }}</button>
+        <button type="button" class="btn-danger" (click)="confirmDeactivate()">{{ t('customers.deactivate') }}</button>
+      </div>
+    </div>
+  </div>
 }
 </ng-container>

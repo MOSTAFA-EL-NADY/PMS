@@ -9,7 +9,7 @@
       </div>
       <h1 class="page-title">
         @if (order(); as po) {
-          <span dir="ltr">{{ t('purchases.number', { number: po.number }) }}</span>
+          <bdi dir="ltr">{{ t('purchases.number', { number: po.number }) }}</bdi>
           <span class="badge" [class]="badge[po.status]"><span class="badge-dot"></span>{{ t('purchases.status.' + po.status) }}</span>
         } @else { {{ t('purchases.detail.title') }} }
       </h1>
@@ -30,7 +30,7 @@
           <button type="button" class="btn-secondary" (click)="open('close')">{{ t('purchases.detail.close') }}</button>
         }
         @if (canCancel()) {
-          <button type="button" class="btn-ghost danger" (click)="open('cancel')">{{ t('purchases.detail.cancel') }}</button>
+          <button type="button" class="btn-danger" (click)="open('cancel')">{{ t('purchases.detail.cancel') }}</button>
         }
       </div>
     }
@@ -39,7 +39,7 @@
   @if (loading()) {
     <div class="card"><div class="empty-state">{{ t('common.loading') }}</div></div>
   } @else if (loadError()) {
-    <div class="card"><div class="empty-state" style="color:var(--color-error)">{{ loadError() }}</div></div>
+    <div class="card"><div class="empty-state error" role="alert">{{ loadError() }}</div></div>
   } @else if (order(); as po) {
     @if (error()) { <div class="error-msg banner" role="alert">{{ error() }}</div> }
 
@@ -139,7 +139,7 @@
           <tbody>
             @for (l of po.lines; track l.id) {
               <tr>
-                <td><div class="data strong">{{ l.productName }}</div><div class="td-muted" dir="ltr">{{ l.sku }}</div></td>
+                <td><div class="data strong">{{ l.productName }}</div><div class="td-muted"><bdi dir="ltr">{{ l.sku }}</bdi></div></td>
                 <td class="num">{{ l.quantityOrdered | appNumber }}</td>
                 <td class="num">{{ l.quantityReceived | appNumber }}</td>
                 <td class="num" [class.done]="remaining(l) === 0">{{ remaining(l) | appNumber }}</td>
@@ -165,7 +165,7 @@
           <ul class="receipt-lines">
             @for (l of r.lines; track l.lineId) {
               <li>
-                <span class="name-sku"><span class="data">{{ l.productName }}</span><span class="td-muted" dir="ltr">{{ l.sku }}</span></span>
+                <span class="name-sku"><span class="data">{{ l.productName }}</span><span class="td-muted"><bdi dir="ltr">{{ l.sku }}</bdi></span></span>
                 <span class="td-muted">{{ t('purchases.detail.receiptLine', { quantity: (l.quantity | appNumber), cost: (l.unitCost | unitMoney) }) }}</span>
               </li>
             }
@@ -180,8 +180,8 @@
 
 <!-- Receive goods -->
 @if (dialog() === 'receive' && order(); as po) {
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeDialog() : null">
-    <form class="modal-panel receive-panel" role="dialog" aria-modal="true" [attr.aria-label]="t('purchases.receive.title')" novalidate (ngSubmit)="receive()">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? dismissReceive() : null">
+    <form class="modal-panel receive-panel" appDialog (dialogClose)="dismissReceive()" novalidate (ngSubmit)="receive()">
       <div class="modal-header">
         <div>
           <div class="modal-title">{{ t('purchases.receive.title') }}</div>
@@ -208,7 +208,7 @@
             <tbody>
               @for (r of receiveRows(); track r.line.id; let i = $index) {
                 <tr>
-                  <td><div class="data strong">{{ r.line.productName }}</div><div class="td-muted" dir="ltr">{{ r.line.sku }}</div></td>
+                  <td><div class="data strong">{{ r.line.productName }}</div><div class="td-muted"><bdi dir="ltr">{{ r.line.sku }}</bdi></div></td>
                   <td class="num">{{ remaining(r.line) | appNumber }}</td>
                   <td class="num">
                     <input class="form-input qty" type="number" [name]="'rqty' + i" min="0" [max]="remaining(r.line)" step="1"
@@ -236,6 +236,7 @@
         @if (dialogError()) { <div class="error-msg" role="alert">{{ dialogError() }}</div> }
       </div>
       <div class="modal-footer">
+        <app-unsaved-hint [show]="receiveGuard.hint()" />
         <button type="button" class="btn-secondary" (click)="closeDialog()">{{ t('common.cancel') }}</button>
         <button type="submit" class="btn-primary" [disabled]="busy()">{{ busy() ? t('common.saving') : t('purchases.receive.confirm') }}</button>
       </div>
@@ -246,7 +247,7 @@
 <!-- Record a payment -->
 @if (dialog() === 'pay' && order(); as po) {
   <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeDialog() : null">
-    <form class="modal-panel pay-panel" role="dialog" aria-modal="true" [attr.aria-label]="t('purchases.payment.dialogTitle')" novalidate (ngSubmit)="pay()">
+    <form class="modal-panel pay-panel" appDialog (dialogClose)="closeDialog()" novalidate (ngSubmit)="pay()">
       <div class="modal-header">
         <div>
           <div class="modal-title">{{ t('purchases.payment.dialogTitle') }}</div>
@@ -258,7 +259,7 @@
         <div class="form-group">
           <label class="form-label" for="pay-amount">{{ t('purchases.payment.amount') }}</label>
           <div class="amount-row">
-            <input id="pay-amount" name="amount" type="number" class="form-input" min="0.01" step="0.01" [max]="po.remaining" [(ngModel)]="payAmount">
+            <input id="pay-amount" name="amount" type="number" class="form-input" autofocus min="0.01" step="0.01" [max]="po.remaining" [(ngModel)]="payAmount">
             <button type="button" class="btn-ghost row-btn" (click)="payAmount = po.remaining">{{ t('purchases.payment.fillRemaining') }}</button>
           </div>
         </div>
@@ -283,7 +284,7 @@
 <!-- Remove a payment -->
 @if (dialog() === 'removePayment' && removing(); as p) {
   <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeDialog() : null">
-    <div class="modal-panel confirm-panel" role="alertdialog" aria-modal="true" [attr.aria-label]="t('purchases.payment.removeTitle')">
+    <div class="modal-panel confirm-panel" appDialog (dialogClose)="closeDialog()" role="alertdialog">
       <div class="modal-header">
         <div class="modal-title">{{ t('purchases.payment.removeTitle') }}</div>
         <button type="button" class="modal-close" (click)="closeDialog()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
@@ -294,7 +295,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn-secondary" (click)="closeDialog()">{{ t('purchases.cancelDialog.keep') }}</button>
-        <button type="button" class="btn-primary danger" (click)="removePayment()" [disabled]="busy()">{{ busy() ? t('common.saving') : t('purchases.payment.removeConfirm') }}</button>
+        <button type="button" class="btn-danger" (click)="removePayment()" [disabled]="busy()">{{ busy() ? t('common.saving') : t('purchases.payment.removeConfirm') }}</button>
       </div>
     </div>
   </div>
@@ -303,7 +304,7 @@
 <!-- Close short -->
 @if (dialog() === 'close') {
   <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeDialog() : null">
-    <form class="modal-panel" role="dialog" aria-modal="true" [attr.aria-label]="t('purchases.closeDialog.title')" novalidate (ngSubmit)="close()">
+    <form class="modal-panel" appDialog (dialogClose)="closeDialog()" novalidate (ngSubmit)="close()">
       <div class="modal-header">
         <div class="modal-title">{{ t('purchases.closeDialog.title') }}</div>
         <button type="button" class="modal-close" (click)="closeDialog()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
@@ -312,7 +313,7 @@
         <p class="td-muted">{{ t('purchases.closeDialog.body', { count: (remainingUnits() | appNumber) }) }}</p>
         <div class="form-group">
           <label class="form-label" for="close-reason">{{ t('purchases.closeDialog.reason') }}</label>
-          <textarea id="close-reason" name="reason" class="form-input" rows="3" [(ngModel)]="closeReason" [maxlength]="lengths.closeReason"
+          <textarea id="close-reason" name="reason" class="form-input" rows="3" autofocus [(ngModel)]="closeReason" [maxlength]="lengths.closeReason"
                     [placeholder]="t('purchases.closeDialog.reasonPlaceholder')"></textarea>
         </div>
         @if (dialogError()) { <div class="error-msg" role="alert">{{ dialogError() }}</div> }
@@ -328,8 +329,7 @@
 <!-- Confirm submit / cancel -->
 @if (dialog() === 'submit' || dialog() === 'cancel') {
   <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeDialog() : null">
-    <div class="modal-panel confirm-panel" role="alertdialog" aria-modal="true"
-         [attr.aria-label]="t(dialog() === 'submit' ? 'purchases.submitDialog.title' : 'purchases.cancelDialog.title')">
+    <div class="modal-panel confirm-panel" appDialog (dialogClose)="closeDialog()" role="alertdialog">
       <div class="modal-header">
         <div class="modal-title">{{ t(dialog() === 'submit' ? 'purchases.submitDialog.title' : 'purchases.cancelDialog.title') }}</div>
         <button type="button" class="modal-close" (click)="closeDialog()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
@@ -343,7 +343,7 @@
         @if (dialog() === 'submit') {
           <button type="button" class="btn-primary" (click)="submit()" [disabled]="busy()">{{ busy() ? t('common.saving') : t('purchases.submitDialog.confirm') }}</button>
         } @else {
-          <button type="button" class="btn-primary danger" (click)="cancel()" [disabled]="busy()">{{ busy() ? t('common.saving') : t('purchases.cancelDialog.confirm') }}</button>
+          <button type="button" class="btn-danger" (click)="cancel()" [disabled]="busy()">{{ busy() ? t('common.saving') : t('purchases.cancelDialog.confirm') }}</button>
         }
       </div>
     </div>

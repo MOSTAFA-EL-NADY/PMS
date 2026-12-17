@@ -15,20 +15,21 @@
 
   <div class="inv-summary">
     <div class="summary-card success">
-      <div class="summary-value">{{activeCount()}}</div>
+      <div class="summary-value">{{ activeCount() | appNumber }}</div>
       <div class="summary-label">{{ t('common.active') }}</div>
     </div>
     <div class="summary-card info">
-      <div class="summary-value">{{warehouseCount()}}</div>
-      <div class="summary-label">{{ t('stores.warehouses') }}</div>
+      <div class="summary-value">{{ warehouseCount() | appNumber }}</div>
+      <div class="summary-label">{{ t('stores.activeWarehouses') }}</div>
     </div>
     <div class="summary-card info">
-      <div class="summary-value">{{stores().length}}</div>
+      <div class="summary-value">{{ stores().length | appNumber }}</div>
       <div class="summary-label">{{ t('common.total') }}</div>
     </div>
   </div>
 
   <div class="card">
+    <div class="table-scroll">
     <table class="data-table">
       <thead>
         <tr><th>{{ t('common.name') }}</th><th>{{ t('stores.address') }}</th><th>{{ t('common.type') }}</th><th>{{ t('common.status') }}</th><th>{{ t('common.actions') }}</th></tr>
@@ -36,10 +37,10 @@
       <tbody>
         @for (store of stores(); track store.id) {
           <tr>
-            <td style="font-weight:500">{{store.name}}</td>
+            <td class="cell-strong">{{store.name}}</td>
             <td class="td-muted">{{store.address || '—'}}</td>
             <td>
-              <span class="badge" [class]="store.isWarehouse ? 'badge-primary' : 'badge-success'">
+              <span class="badge" [class]="store.isWarehouse ? 'badge-primary' : 'badge-info'">
                 {{ t(store.isWarehouse ? 'stores.warehouse' : 'stores.retail') }}
               </span>
             </td>
@@ -51,17 +52,18 @@
             </td>
             <td>
               <div class="action-btns">
-                <button class="btn-ghost" style="height:32px;padding:0 10px" (click)="openEdit(store)">{{ t('common.edit') }}</button>
+                <button type="button" class="btn-ghost btn-sm" (click)="openEdit(store)">{{ t('common.edit') }}</button>
               </div>
             </td>
           </tr>
         }
       </tbody>
     </table>
+    </div>
     @if (loading()) {
       <div class="empty-state">{{ t('stores.loading') }}</div>
     } @else if (error()) {
-      <div class="empty-state" style="color:var(--color-error)">{{error()}}</div>
+      <div class="empty-state error" role="alert">{{error()}}</div>
     } @else if (!stores().length) {
       <div class="empty-state">{{ t('stores.empty') }}</div>
     }
@@ -71,38 +73,38 @@
 <!-- Add/Edit Store Modal -->
 @if (showModal && editing) {
   <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeModal() : null">
-    <div class="modal-panel">
+    <div class="modal-panel" appDialog (dialogClose)="closeModal()">
       <div class="modal-header">
         <div class="modal-title">{{ t(editing.id ? 'stores.editTitle' : 'stores.addTitle') }}</div>
         <button class="modal-close" (click)="closeModal()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label class="form-label">{{ t('stores.name') }}</label>
-          <input class="form-input" [(ngModel)]="editing.name" [placeholder]="t('stores.namePlaceholder')">
+          <label class="form-label" for="store-name">{{ t('stores.name') }}</label>
+          <input id="store-name" class="form-input" [(ngModel)]="editing.name" [maxlength]="lengths.storeName" [placeholder]="t('stores.namePlaceholder')">
         </div>
         <div class="form-group">
-          <label class="form-label">{{ t('stores.address') }}</label>
-          <input class="form-input" [(ngModel)]="editing.address" [placeholder]="t('common.optional')">
+          <label class="form-label" for="store-address">{{ t('stores.address') }}</label>
+          <input id="store-address" class="form-input" [(ngModel)]="editing.address" [maxlength]="lengths.address" [placeholder]="t('common.optional')">
         </div>
         <div class="form-group">
-          <label class="form-label">{{ t('common.type') }}</label>
-          <select class="form-select" [(ngModel)]="editing.isWarehouse">
+          <label class="form-label" for="store-type">{{ t('common.type') }}</label>
+          <select id="store-type" class="form-select" [(ngModel)]="editing.isWarehouse">
             <option [ngValue]="false">{{ t('stores.retailStore') }}</option>
             <option [ngValue]="true">{{ t('stores.warehouse') }}</option>
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">{{ t('common.status') }}</label>
-          <select class="form-select" [(ngModel)]="editing.isActive">
+          <label class="form-label" for="store-status">{{ t('common.status') }}</label>
+          <select id="store-status" class="form-select" [(ngModel)]="editing.isActive" aria-describedby="store-status-hint">
             <option [ngValue]="true">{{ t('common.active') }}</option>
             <option [ngValue]="false">{{ t('common.inactive') }}</option>
           </select>
-          <div class="td-muted" style="font-size:11px;margin-top:6px">
+          <div id="store-status-hint" class="td-muted field-hint">
             {{ t('stores.inactiveHint') }}
           </div>
         </div>
-        @if (modalError()) { <div class="error-msg" style="color:var(--color-error)">{{modalError()}}</div> }
+        @if (modalError()) { <div class="error-msg" role="alert">{{modalError()}}</div> }
       </div>
       <div class="modal-footer">
         <button class="btn-secondary" (click)="closeModal()">{{ t('common.cancel') }}</button>

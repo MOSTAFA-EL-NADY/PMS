@@ -18,10 +18,12 @@
   &:hover, &:focus-visible { border-color: var(--color-primary); background: var(--color-primary-subtle); }
 }
 .r-main { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
-.r-phone { font-size: 12px; color: var(--text-muted); }
+.r-phone { font-size: 12px; color: var(--text-muted); align-self: flex-start; }
 .r-side { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .r-points { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
 .negative { color: var(--color-error); }
-.data { unicode-bidi: plaintext; }
+.data { unicode-bidi: plaintext; text-align: left; }
+/* plaintext makes `start` follow each name's script; pin alignment to the page direction instead. */
+:host-context([dir='rtl']) .data { text-align: right; }
 .strong { font-weight: 600; }
-.empty { padding: 24px; text-align: center; color: var(--text-muted); }
+.empty { padding: 24px; text-align: center; color: var(--text-muted); &.error { color: var(--color-error); } }

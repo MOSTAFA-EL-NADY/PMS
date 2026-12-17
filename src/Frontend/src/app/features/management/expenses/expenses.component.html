@@ -20,10 +20,15 @@
     </div>
   </div>
 
-  <div class="exp-tabs" role="tablist">
-    <button type="button" role="tab" class="exp-tab" [class.active]="tab()==='expenses'" [attr.aria-selected]="tab()==='expenses'" (click)="setTab('expenses')">{{ t('expenses.tabs.expenses') }}</button>
-    <button type="button" role="tab" class="exp-tab" [class.active]="tab()==='recurring'" [attr.aria-selected]="tab()==='recurring'" (click)="setTab('recurring')">{{ t('expenses.tabs.recurring') }}</button>
+  <div class="exp-tabs" role="tablist" [attr.aria-label]="t('nav.expenses')">
+    @for (tb of tabs; track tb; let i = $index) {
+      <button type="button" role="tab" class="exp-tab" [id]="tabId(tb)" [class.active]="tab()===tb" [attr.aria-selected]="tab()===tb"
+              [attr.aria-controls]="tab()===tb ? panelId : null" [tabindex]="tab()===tb ? 0 : -1"
+              (click)="setTab(tb)" (keydown)="onTabKey($event, i)">{{ t('expenses.tabs.' + tb) }}</button>
+    }
   </div>
+
+  <div role="tabpanel" [id]="panelId" [attr.aria-labelledby]="tabId(tab())">
 
   <!-- ================= ONE-OFF ================= -->
   @if (tab() === 'expenses') {
@@ -44,13 +49,13 @@
     </div>
 
     <div class="exp-summary">
-      <div class="exp-kpi"><div class="exp-val" data-testid="expenses-total">{{ totals().amount | money }}</div><div class="exp-lbl">{{ t('expenses.total') }}</div></div>
-      <div class="exp-kpi"><div class="exp-val" data-testid="expenses-count">{{ totals().count | appNumber }}</div><div class="exp-lbl">{{ t('expenses.count') }}</div></div>
+      <div class="kpi-card accent-orange"><div class="kpi-label">{{ t('expenses.total') }}</div><div class="kpi-value" data-testid="expenses-total">{{ totals().amount | money }}</div></div>
+      <div class="kpi-card accent-blue"><div class="kpi-label">{{ t('expenses.count') }}</div><div class="kpi-value" data-testid="expenses-count">{{ totals().count | appNumber }}</div></div>
     </div>
 
     <div class="card">
       @if (error()) {
-        <div class="empty-state error">{{ error() }}</div>
+        <div class="empty-state error" role="alert">{{ error() }}</div>
       } @else if (expenses().length) {
         <div class="table-scroll">
           <table class="data-table">
@@ -70,8 +75,8 @@
                   <td class="num strong">{{ e.amount | money }}</td>
                   <td>
                     <div class="action-btns">
-                      <button type="button" class="btn-ghost sm" (click)="openEditExpense(e)">{{ t('common.edit') }}</button>
-                      <button type="button" class="btn-ghost sm danger" (click)="confirmDelete({ kind: 'expense', item: e })">{{ t('common.delete') }}</button>
+                      <button type="button" class="btn-ghost btn-sm" (click)="openEditExpense(e)">{{ t('common.edit') }}</button>
+                      <button type="button" class="btn-ghost btn-sm danger" (click)="confirmDelete({ kind: 'expense', item: e })">{{ t('common.delete') }}</button>
                     </div>
                   </td>
                 </tr>
@@ -93,7 +98,7 @@
     <p class="exp-hint">{{ t('expenses.recurring.hint') }}</p>
     <div class="card">
       @if (recurringError()) {
-        <div class="empty-state error">{{ recurringError() }}</div>
+        <div class="empty-state error" role="alert">{{ recurringError() }}</div>
       } @else if (recurring().length) {
         <div class="table-scroll">
           <table class="data-table">
@@ -116,9 +121,9 @@
                   </td>
                   <td>
                     <div class="action-btns">
-                      <button type="button" class="btn-ghost sm" (click)="openEditRecurring(r)">{{ t('common.edit') }}</button>
-                      <button type="button" class="btn-ghost sm" (click)="toggleActive(r)">{{ t(r.isActive ? 'expenses.recurring.pause' : 'expenses.recurring.resume') }}</button>
-                      <button type="button" class="btn-ghost sm danger" (click)="confirmDelete({ kind: 'recurring', item: r })">{{ t('common.delete') }}</button>
+                      <button type="button" class="btn-ghost btn-sm" (click)="openEditRecurring(r)">{{ t('common.edit') }}</button>
+                      <button type="button" class="btn-ghost btn-sm" (click)="toggleActive(r)">{{ t(r.isActive ? 'expenses.recurring.pause' : 'expenses.recurring.resume') }}</button>
+                      <button type="button" class="btn-ghost btn-sm danger" (click)="confirmDelete({ kind: 'recurring', item: r })">{{ t('common.delete') }}</button>
                     </div>
                   </td>
                 </tr>
@@ -133,6 +138,7 @@
       }
     </div>
   }
+  </div>
 </div>
 
 <datalist id="expense-categories">
@@ -141,8 +147,8 @@
 
 <!-- One-off expense dialog -->
 @if (expenseForm; as f) {
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeDialogs() : null">
-    <div class="modal-panel" role="dialog" [attr.aria-label]="t(f.id ? 'expenses.editTitle' : 'expenses.addTitle')">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? dismissForm() : null">
+    <div class="modal-panel" appDialog (dialogClose)="dismissForm()">
       <div class="modal-header">
         <div class="modal-title">{{ t(f.id ? 'expenses.editTitle' : 'expenses.addTitle') }}</div>
         <button type="button" class="modal-close" (click)="closeDialogs()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
@@ -151,7 +157,7 @@
         <div class="form-row">
           <div class="form-group">
             <label class="form-label" for="exp-date">{{ t('expenses.fields.date') }}</label>
-            <input id="exp-date" class="form-input" type="date" name="date" [(ngModel)]="f.date">
+            <input id="exp-date" class="form-input" type="date" name="date" [(ngModel)]="f.date" autofocus>
           </div>
           <div class="form-group">
             <label class="form-label" for="exp-amount">{{ t('expenses.fields.amount') }}</label>
@@ -177,6 +183,7 @@
         @if (formError()) { <div class="error-msg" role="alert">{{ formError() }}</div> }
       </form>
       <div class="modal-footer">
+        <app-unsaved-hint [show]="guard.hint()" />
         <button type="button" class="btn-secondary" (click)="closeDialogs()">{{ t('common.cancel') }}</button>
         <button type="submit" form="expense-form" class="btn-primary" [disabled]="saving()">{{ saving() ? t('common.saving') : t('common.save') }}</button>
       </div>
@@ -186,8 +193,8 @@
 
 <!-- Recurring expense dialog -->
 @if (recurringForm; as f) {
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeDialogs() : null">
-    <div class="modal-panel" role="dialog" [attr.aria-label]="t(f.id ? 'expenses.recurring.editTitle' : 'expenses.recurring.addTitle')">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? dismissForm() : null">
+    <div class="modal-panel" appDialog (dialogClose)="dismissForm()">
       <div class="modal-header">
         <div class="modal-title">{{ t(f.id ? 'expenses.recurring.editTitle' : 'expenses.recurring.addTitle') }}</div>
         <button type="button" class="modal-close" (click)="closeDialogs()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
@@ -196,7 +203,7 @@
         <div class="form-group">
           <label class="form-label" for="rec-category">{{ t('expenses.fields.category') }}</label>
           <input id="rec-category" class="form-input" name="category" list="expense-categories" [maxlength]="lengths.expenseCategory"
-                 [(ngModel)]="f.category" [placeholder]="t('expenses.categoryPlaceholder')">
+                 autofocus [(ngModel)]="f.category" [placeholder]="t('expenses.categoryPlaceholder')">
         </div>
         <div class="form-row">
           <div class="form-group">
@@ -235,6 +242,7 @@
         @if (formError()) { <div class="error-msg" role="alert">{{ formError() }}</div> }
       </form>
       <div class="modal-footer">
+        <app-unsaved-hint [show]="guard.hint()" />
         <button type="button" class="btn-secondary" (click)="closeDialogs()">{{ t('common.cancel') }}</button>
         <button type="submit" form="recurring-form" class="btn-primary" [disabled]="saving()">{{ saving() ? t('common.saving') : t('common.save') }}</button>
       </div>
@@ -245,9 +253,9 @@
 <!-- Delete confirmation -->
 @if (pending(); as p) {
   <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeDialogs() : null">
-    <div class="modal-panel confirm-panel" role="alertdialog" [attr.aria-label]="t('expenses.deleteTitle')">
+    <div class="modal-panel confirm-panel" appDialog (dialogClose)="closeDialogs()" role="alertdialog">
       <div class="modal-header">
-        <div class="modal-title">{{ t('expenses.deleteTitle') }}</div>
+        <div class="modal-title">{{ t(p.kind === 'expense' ? 'expenses.deleteTitle' : 'expenses.recurring.deleteTitle') }}</div>
         <button type="button" class="modal-close" (click)="closeDialogs()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <div class="modal-body">
@@ -256,7 +264,9 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn-secondary" (click)="closeDialogs()">{{ t('common.cancel') }}</button>
-        <button type="button" class="btn-danger" (click)="delete()" [disabled]="saving()">{{ t('expenses.deleteConfirm') }}</button>
+        <button type="button" class="btn-danger" (click)="delete()" [disabled]="saving()">
+          {{ saving() ? t('common.saving') : t(p.kind === 'expense' ? 'expenses.deleteConfirm' : 'expenses.recurring.deleteConfirm') }}
+        </button>
       </div>
     </div>
   </div>

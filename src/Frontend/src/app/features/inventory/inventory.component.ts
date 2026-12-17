@@ -1,6 +1,9 @@
 import { Component, OnInit, computed, signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AppDatePipe } from '../../shared/pipes/locale-format.pipes';
+import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
+import { DirtyGuard, UnsavedHintComponent } from '../../shared/utils/dirty-guard';
+import { ALL_FILTER, FIELD_LENGTHS } from '../../core/config/app-constants';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { InventoryApi } from '../../core/api/inventory.api';
 import { CategoriesApi } from '../../core/api/catalog.api';
@@ -11,7 +14,7 @@ import { ErrorMessageService } from '../../core/i18n/error-message.service';
 @Component({
   selector: 'app-inventory',
   standalone: true,
-  imports: [FormsModule, AppDatePipe, TranslocoDirective],
+  imports: [FormsModule, ...LOCALE_PIPES, TranslocoDirective, DialogDirective, UnsavedHintComponent],
   templateUrl: './inventory.component.html',
   styleUrl: './inventory.component.scss'
 })
@@ -19,9 +22,14 @@ export class InventoryComponent implements OnInit {
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
 
+  readonly allFilter = ALL_FILTER;
+  readonly lengths = FIELD_LENGTHS;
+  /** Status tabs: everything, then each `inventory.status.*` code. */
+  readonly statusFilters = [ALL_FILTER, 'in-stock', 'low', 'out'] as const;
+
   searchQuery = '';
-  statusFilter = 'All';
-  categoryFilter = 'All';
+  statusFilter: string = ALL_FILTER;
+  categoryFilter: string = ALL_FILTER;
 
   items = signal<InventoryItem[]>([]);
   stores = signal<Store[]>([]);
@@ -66,6 +74,12 @@ export class InventoryComponent implements OnInit {
 
   saving = signal(false);
   modalError = signal<string | null>(null);
+  /** Keeps the add / adjust / transfer dialog open on an outside click / Escape once something was changed (one is open at a time). */
+  readonly formGuard = new DirtyGuard(() => [
+    this.adjustItemId, this.adjustDirection, this.adjustQuantity, this.adjustReason,
+    this.transferItemId, this.transferQuantity, this.transferDestStoreId, this.transferNotes,
+    this.addStoreId, this.addVariantId, this.addQuantity, this.addReason,
+  ]);
 
   constructor(
     private inventoryApi: InventoryApi,
@@ -91,14 +105,14 @@ export class InventoryComponent implements OnInit {
     });
   }
 
-  get categories() { return ['All', ...this.categoryNames()]; }
+  get categories() { return [ALL_FILTER, ...this.categoryNames()]; }
 
   get filtered(): InventoryItem[] {
     const term = this.searchQuery.toLowerCase();
     return this.items().filter(i => {
       const matchSearch = !term || i.productName.toLowerCase().includes(term) || i.sku.toLowerCase().includes(term);
-      const matchStatus = this.statusFilter === 'All' || i.status === this.statusFilter;
-      const matchCategory = this.categoryFilter === 'All' || i.category === this.categoryFilter;
+      const matchStatus = this.statusFilter === ALL_FILTER || i.status === this.statusFilter;
+      const matchCategory = this.categoryFilter === ALL_FILTER || i.category === this.categoryFilter;
       return matchSearch && matchStatus && matchCategory;
     });
   }
@@ -121,9 +135,11 @@ export class InventoryComponent implements OnInit {
     this.adjustReason = '';
     this.modalError.set(null);
     this.adjustOpen.set(true);
+    this.formGuard.mark();
   }
 
   closeAdjust() { this.adjustOpen.set(false); }
+  dismissAdjust() { this.formGuard.dismiss(() => this.closeAdjust()); }
 
   get adjustItem(): InventoryItem | undefined {
     return this.items().find(i => i.id === this.adjustItemId);
@@ -154,9 +170,11 @@ export class InventoryComponent implements OnInit {
     this.transferDestStoreId = this.stores().find(s => s.id !== src?.storeId)?.id ?? '';
     this.modalError.set(null);
     this.transferOpen.set(true);
+    this.formGuard.mark();
   }
 
   closeTransfer() { this.transferOpen.set(false); }
+  dismissTransfer() { this.formGuard.dismiss(() => this.closeTransfer()); }
 
   get transferItem(): InventoryItem | undefined {
     return this.items().find(i => i.id === this.transferItemId);
@@ -254,6 +272,17 @@ export class InventoryComponent implements OnInit {
     });
   }
 
+  /** Badge colour for a transfer status code (`TransferStatus`). */
+  transferBadge(status: string): string {
+    switch (status) {
+      case 'Completed': return 'badge-success';
+      case 'Pending':
+      case 'InTransit': return 'badge-info';
+      case 'Cancelled': return 'badge-error';
+      default: return 'badge-primary';
+    }
+  }
+
   toggleTransfer(id: string) {
     this.expandedTransferId.update(current => (current === id ? null : id));
   }
@@ -267,17 +296,22 @@ export class InventoryComponent implements OnInit {
     this.modalError.set(null);
     this.stockable.set([]);
     this.addOpen.set(true);
+    this.formGuard.mark();
     if (this.addStoreId) this.loadStockable();
   }
 
   closeAdd() { this.addOpen.set(false); }
+  dismissAdd() { this.formGuard.dismiss(() => this.closeAdd()); }
 
   loadStockable() {
     if (!this.addStoreId) { this.stockable.set([]); return; }
     this.inventoryApi.stockableVariants(this.addStoreId).subscribe({
       next: list => {
+        // Picking the first item for the user isn't a change of theirs.
+        const untouched = !this.formGuard.isDirty();
         this.stockable.set(list);
         if (!list.some(v => v.variantId === this.addVariantId)) this.addVariantId = list[0]?.variantId ?? '';
+        if (untouched) this.formGuard.mark();
       },
       error: () => this.stockable.set([]),
     });

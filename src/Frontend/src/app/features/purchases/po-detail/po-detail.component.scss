@@ -12,9 +12,6 @@
   a { display: inline-flex; align-items: center; text-decoration: none; }
 }
 
-.danger { color: var(--color-error); }
-.btn-primary.danger { background: var(--color-error); color: white; }
-
 .card { margin-block-end: 16px; }
 
 .section-title { margin: 0; padding: 16px; font-size: 16px; font-weight: 600; }
@@ -70,7 +67,6 @@
   li { display: flex; justify-content: space-between; gap: 12px; padding-block: 2px; }
 }
 
-.error-msg { color: var(--color-error); }
 .banner { margin-block-end: 16px; }
 
 .receive-panel { max-inline-size: 760px; }

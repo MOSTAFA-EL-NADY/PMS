@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, DestroyRef, ElementRef, OnInit, ViewChild, inject, output, signal } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, HostListener, OnInit, ViewChild, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -9,6 +9,7 @@ import { UI_TIMINGS } from '../../../core/config/app-constants';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { Customer, TIER_BADGE } from '../../../core/models/customer.models';
 import { ConnectivityService } from '../../../core/offline/connectivity.service';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
 import { CustomerFormComponent } from '../../customers/customer-form/customer-form.component';
 import { CartCustomer, CartStore } from '../state/cart.store';
@@ -21,7 +22,7 @@ import { PosRecentCustomers, toDigits } from './pos-recent-customers.service';
 @Component({
   selector: 'app-customer-picker',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, CustomerFormComponent, ...LOCALE_PIPES],
+  imports: [FormsModule, TranslocoDirective, CustomerFormComponent, DialogDirective, ...LOCALE_PIPES],
   templateUrl: './customer-picker.component.html',
   styleUrl: './customer-picker.component.scss',
 })
@@ -66,6 +67,14 @@ export class CustomerPickerComponent implements OnInit, AfterViewInit {
   }
 
   onTermChange(): void { this.search$.next(); }
+
+  /** Escape while adding a customer closes the add form (back to the search), not the picker. */
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event: Event): void {
+    if (!this.adding() || event.defaultPrevented) return;
+    event.preventDefault();
+    this.adding.set(false);
+  }
 
   pick(customer: CartCustomer): void {
     void this.recent.remember(customer);

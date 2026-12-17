@@ -2,7 +2,7 @@
 <div class="main-panel">
   <div class="page-header">
     <div>
-      <div class="breadcrumb"><span>{{ t('nav.pos') }}</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>{{ t('nav.sales') }}</span></div>
+      <div class="breadcrumb"><span>{{ t('nav.pos') }}</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg><span>{{ t('nav.sales') }}</span></div>
       <h1 class="page-title">{{ t('sales.history.title') }}</h1>
     </div>
   </div>
@@ -48,11 +48,11 @@
         <tbody>
           @for (o of orders(); track o.id) {
             <tr class="sale-row" (click)="open(o)">
-              <td class="order-no" dir="ltr">#{{ o.number }}</td>
+              <td class="order-no"><bdi dir="ltr">#{{ o.number }}</bdi></td>
               <td class="td-muted">{{ o.transactionDateTime | appDate:'dateTime' }}</td>
               <td class="data">{{ o.store }}</td>
               <td class="td-muted data">{{ o.cashier }}</td>
-              <td class="data">{{ o.customer || '—' }}</td>
+              @if (o.customer) { <td class="data">{{ o.customer }}</td> } @else { <td class="td-muted">{{ t('sales.walkIn') }}</td> }
               <td>{{ o.itemCount | appNumber }}</td>
               <td>
                 @for (m of o.paymentMethods; track m; let last = $last) {{{ t('sales.payment.' + m) }}@if (!last) { · }}
@@ -64,7 +64,7 @@
                 </span>
               </td>
               <td>
-                <button type="button" class="btn-ghost row-btn" (click)="$event.stopPropagation(); open(o)">{{ t('sales.history.view') }}</button>
+                <button type="button" class="btn-ghost btn-sm" (click)="$event.stopPropagation(); open(o)">{{ t('sales.history.view') }}</button>
               </td>
             </tr>
           }
@@ -74,7 +74,10 @@
     @if (loading() && !orders().length) {
       <div class="empty-state">{{ t('common.loading') }}</div>
     } @else if (error()) {
-      <div class="empty-state" style="color:var(--color-error)">{{ error() }}</div>
+      <div class="empty-state error" role="alert">
+        <div>{{ error() }}</div>
+        <button type="button" class="btn-ghost retry-btn" (click)="retry()">{{ t('common.retry') }}</button>
+      </div>
     } @else if (!orders().length) {
       <div class="empty-state">{{ t('sales.history.empty') }}</div>
     }
@@ -97,7 +100,7 @@
 <!-- Sale detail -->
 @if (detailOpen) {
   <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&!voidSaving() ? closeDetail() : null">
-    <div class="modal-panel sale-detail" role="dialog" aria-modal="true" [attr.aria-label]="t('sales.history.detailTitle')">
+    <div class="modal-panel sale-detail" appDialog (dialogClose)="onDetailEscape()" [attr.aria-label]="t('sales.history.detailTitle')">
       <div class="modal-header">
         <div>
           <div class="modal-title">
@@ -109,14 +112,17 @@
             </div>
           }
         </div>
-        <button class="modal-close" (click)="closeDetail()" [disabled]="voidSaving()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        <button type="button" class="modal-close" (click)="closeDetail()" [disabled]="voidSaving()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
 
       <div class="modal-body">
         @if (detailLoading()) {
           <div class="empty-state">{{ t('common.loading') }}</div>
         } @else if (detailError()) {
-          <div class="empty-state" style="color:var(--color-error)">{{ detailError() }}</div>
+          <div class="empty-state error" role="alert">
+            <div>{{ detailError() }}</div>
+            <button type="button" class="btn-ghost retry-btn" (click)="retryDetail()">{{ t('common.retry') }}</button>
+          </div>
         } @else if (selected(); as o) {
           @if (o.status === 'Voided') {
             <div class="void-banner" role="note">
@@ -134,7 +140,7 @@
               @for (l of o.lines; track l.id) {
                 <tr>
                   <td>
-                    <div class="data strong">{{ l.productName }}</div><div class="td-muted" dir="ltr">{{ l.sku }}</div>
+                    <div class="data strong">{{ l.productName }}</div><div class="td-muted"><bdi dir="ltr">{{ l.sku }}</bdi></div>
                     @for (d of lineDiscounts(o, l.id); track $index) {
                       <div class="line-discount">{{ d.source === 'promotion' ? d.name : t('sales.discount.line') }}@if (d.reason) { · <span class="data">{{ d.reason }}</span> } −{{ d.amount | money }}</div>
                     }
@@ -163,7 +169,7 @@
             <div class="grand"><span>{{ t('pos.total') }}</span><span>{{ o.totalAmount | money }}</span></div>
             @for (p of o.payments; track $index) {
               <div class="td-muted">
-                <span>{{ t('sales.payment.' + p.method) }}@if (p.reference) { <span dir="ltr"> ({{ p.reference }})</span> }@if (p.points) { <span> ({{ t('pos.points.count', { points: (p.points | appNumber) }) }})</span> }</span>
+                <span>{{ t('sales.payment.' + p.method) }}@if (p.reference) { (<bdi dir="ltr">{{ p.reference }}</bdi>) }@if (p.points) { <span> ({{ t('pos.points.count', { points: (p.points | appNumber) }) }})</span> }</span>
                 <span>{{ p.amount | money }}</span>
               </div>
             }
@@ -178,7 +184,7 @@
               <label class="form-label" for="void-reason">{{ t('sales.void.reason') }}</label>
               <textarea id="void-reason" name="voidReason" class="form-input" rows="2" [maxlength]="fieldLengths.voidReason" [(ngModel)]="voidReason"
                         [placeholder]="t('sales.void.reasonPlaceholder')"></textarea>
-              @if (voidError()) { <div class="error-msg" role="alert" style="color:var(--color-error);margin-top:8px">{{ voidError() }}</div> }
+              @if (voidError()) { <div class="error-msg void-error" role="alert">{{ voidError() }}</div> }
             </form>
           }
 

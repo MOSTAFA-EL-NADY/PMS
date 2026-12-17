@@ -30,8 +30,6 @@
   &.active { background: var(--color-primary-subtle); border-color: var(--color-primary); color: var(--color-primary-light); }
 }
 
-.table-scroll { overflow-x: auto; }
-
 .sale-row { cursor: pointer; }
 
 .order-no { font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; font-weight: 600; text-align: start; }
@@ -39,19 +37,13 @@
 .num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .strong { font-weight: 600; }
 
-/* Data (names) may be in either script: let each string pick its own direction. */
-.data { unicode-bidi: plaintext; }
+/* Data (names) may be in either script: each string takes its own direction, while alignment stays
+   with the page's (plaintext makes `start` follow the string's script, so pin it per page direction). */
+.data { unicode-bidi: plaintext; text-align: left; }
+:host-context([dir='rtl']) .data { text-align: right; }
 
-.row-btn { height: 32px; padding: 0 10px; }
-
-.visually-hidden {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
+.retry-btn { margin-block-start: 8px; }
+.void-error { margin-block-start: 8px; }
 
 .pager {
   display: flex;

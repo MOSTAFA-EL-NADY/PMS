@@ -3,6 +3,8 @@
 .breadcrumb a { color: inherit; text-decoration: none; &:hover { color: var(--text-primary); } }
 
 .po-form { display: flex; flex-direction: column; gap: 16px; }
+/* The item picker's results hang below the card: don't clip them (global .card has overflow: hidden). */
+.po-form .card { overflow: visible; }
 .po-header { padding: 20px; }
 
 .hint { font-size: 12px; color: var(--text-muted); margin-block-start: 6px; a { color: var(--color-primary-light); } }
@@ -30,7 +32,8 @@
   margin: 0;
   padding: 4px;
   list-style: none;
-  background: var(--bg-elevated, #1a1a26);
+  /* Opaque: the card colour laid over the page colour, so rows underneath don't show through. */
+  background: linear-gradient(var(--bg-card), var(--bg-card)), var(--bg-page);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
@@ -71,8 +74,6 @@
   .grand { font-size: 18px; font-weight: 700; padding-block: 6px; border-block: 1px solid var(--border-default); }
   .hint { display: block; }
 }
-
-.error-msg { color: var(--color-error); }
 
 .po-actions {
   display: flex;

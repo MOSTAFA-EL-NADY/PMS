@@ -4,6 +4,8 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { FIELD_LENGTHS, PRICING_LIMITS } from '../../../core/config/app-constants';
 import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
+import { radioKeyStep } from '../radio-keys';
 import { DiscountKindCode, ManualDiscount } from '../state/pricing-engine';
 import { round2 } from '../state/sale-math';
 
@@ -15,11 +17,12 @@ import { round2 } from '../state/sale-math';
 @Component({
   selector: 'app-discount-dialog',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ...LOCALE_PIPES],
+  imports: [FormsModule, TranslocoDirective, DialogDirective, ...LOCALE_PIPES],
   template: `
     <ng-container *transloco="let t">
       <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closed.emit() : null">
-        <form class="modal-panel discount-panel" role="dialog" aria-modal="true" [attr.aria-label]="title()" novalidate (ngSubmit)="apply()">
+        <!-- Escape is handled by the POS screen (closeDiscount), so appDialog binds no dialogClose. -->
+        <form class="modal-panel discount-panel" appDialog [attr.aria-label]="title()" novalidate (ngSubmit)="apply()">
           <div class="modal-header">
             <div>
               <div class="modal-title">{{ title() }}</div>
@@ -30,17 +33,18 @@ import { round2 } from '../state/sale-math';
           <div class="modal-body">
             @if (replacesPromotion()) { <div class="discount-note">{{ t('pos.discount.replacesPromotion') }}</div> }
             <div class="payment-methods" role="radiogroup" [attr.aria-label]="t('pos.discount.kind')">
-              @for (k of kinds; track k) {
-                <button type="button" class="pm-btn" role="radio" [attr.aria-checked]="kind()===k" [class.selected]="kind()===k" (click)="kind.set(k)">
+              @for (k of kinds; track k; let i = $index) {
+                <button type="button" class="pm-btn" role="radio" [attr.aria-checked]="kind()===k" [class.selected]="kind()===k"
+                        [attr.tabindex]="kind()===k ? 0 : -1" (click)="kind.set(k)" (keydown)="onKindKey($event, i)">
                   {{ t('pos.discount.kinds.' + k) }}
                 </button>
               }
             </div>
             <div class="form-group">
               <label class="form-label" for="discount-value">{{ t(kind() === 'percent' ? 'pos.discount.percent' : 'pos.discount.amount') }}</label>
-              <div class="cash-input-wrap">
+              <div class="cash-input-wrap" dir="ltr">
                 <span class="currency-sign">{{ kind() === 'percent' ? '%' : format.currencySymbol }}</span>
-                <input id="discount-value" name="value" type="number" class="cash-input" [(ngModel)]="value" min="0" step="0.01" dir="ltr" autocomplete="off">
+                <input id="discount-value" name="value" type="number" class="cash-input" [(ngModel)]="value" min="0" step="0.01" autocomplete="off" autofocus>
               </div>
               @if (preview() !== null) { <div class="discount-preview">{{ t('pos.discount.preview', { amount: (preview()! | money) }) }}</div> }
             </div>
@@ -49,7 +53,7 @@ import { round2 } from '../state/sale-math';
               <input id="discount-reason" name="reason" class="form-input" [(ngModel)]="reason" [maxlength]="lengths.discountReason"
                      [placeholder]="t('common.optional')" autocomplete="off">
             </div>
-            @if (error()) { <div class="error-msg" role="alert" style="color:var(--color-error)">{{ error() }}</div> }
+            @if (error()) { <div class="error-msg" role="alert">{{ error() }}</div> }
           </div>
           <div class="modal-footer">
             @if (current()) {
@@ -62,14 +66,7 @@ import { round2 } from '../state/sale-math';
       </div>
     </ng-container>
   `,
-  styles: [`
-    .discount-panel { max-width: 440px; }
-    .discount-base { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
-    .discount-note { font-size: 12px; color: var(--color-warning, #f59e0b); margin-bottom: 12px; }
-    .discount-preview { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
-    .payment-methods { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
-    .modal-footer .discount-remove { margin-inline-end: auto; }
-  `],
+  styleUrl: './discount-dialog.component.scss',
 })
 export class DiscountDialogComponent implements OnInit {
   readonly format = inject(LocaleFormatService);
@@ -99,6 +96,12 @@ export class DiscountDialogComponent implements OnInit {
   ngOnInit(): void {
     const c = this.current();
     if (c) { this.kind.set(c.kind); this.value = c.value; this.reason = c.reason ?? ''; }
+  }
+
+  /** Arrow keys switch between percent and amount (a radio group with one tab stop). */
+  onKindKey(event: KeyboardEvent, index: number): void {
+    const next = radioKeyStep(event, index, this.kinds.length);
+    if (next !== null) this.kind.set(this.kinds[next]);
   }
 
   /** What it comes to, before rounding is checked by the engine. */

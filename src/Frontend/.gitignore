@@ -48,3 +48,5 @@ Thumbs.db
 
 # Local demo/test credentials written by npm run seed:reports-demo
 *.local.json
+/ui-shots
+/ui-shots-before

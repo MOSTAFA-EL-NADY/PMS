@@ -2,7 +2,7 @@
 <div class="main-panel">
   <div class="page-header">
     <div>
-      <div class="breadcrumb"><span>{{ t('nav.groups.commerce') }}</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>{{ t('nav.returns') }}</span></div>
+      <div class="breadcrumb"><span>{{ t('nav.groups.commerce') }}</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg><span>{{ t('nav.returns') }}</span></div>
       <h1 class="page-title">{{ t('returns.title') }}</h1>
     </div>
     <button type="button" class="btn-primary" (click)="openWizard()">
@@ -55,8 +55,8 @@
         <tbody>
           @for (r of returns(); track r.id) {
             <tr class="ret-row" (click)="open(r)">
-              <td class="ret-no" dir="ltr">{{ t('returns.number', { number: r.number }) }}</td>
-              <td class="ret-no" dir="ltr">#{{ r.orderNumber }}</td>
+              <td class="ret-no"><bdi dir="ltr">{{ t('returns.number', { number: r.number }) }}</bdi></td>
+              <td class="ret-no"><bdi dir="ltr">#{{ r.orderNumber }}</bdi></td>
               <td class="td-muted">{{ r.returnDateTime | appDate:'dateTime' }}</td>
               <td class="data">{{ r.store }}</td>
               <td class="td-muted data">{{ r.user }}</td>
@@ -65,7 +65,7 @@
               <td>{{ t('sales.payment.' + r.refundMethod) }}</td>
               <td class="num strong refund">{{ r.refundTotal | money }}</td>
               <td>
-                <button type="button" class="btn-ghost row-btn" (click)="$event.stopPropagation(); open(r)">{{ t('sales.history.view') }}</button>
+                <button type="button" class="btn-ghost btn-sm" (click)="$event.stopPropagation(); open(r)">{{ t('sales.history.view') }}</button>
               </td>
             </tr>
           }
@@ -75,7 +75,10 @@
     @if (loading() && !returns().length) {
       <div class="empty-state">{{ t('common.loading') }}</div>
     } @else if (error()) {
-      <div class="empty-state" style="color:var(--color-error)">{{ error() }}</div>
+      <div class="empty-state error" role="alert">
+        <div>{{ error() }}</div>
+        <button type="button" class="btn-ghost retry-btn" (click)="retry()">{{ t('common.retry') }}</button>
+      </div>
     } @else if (!returns().length) {
       <div class="empty-state">{{ t('returns.empty') }}</div>
     }
@@ -102,7 +105,7 @@
 <!-- Return detail -->
 @if (detailOpen) {
   <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeDetail() : null">
-    <div class="modal-panel ret-detail" role="dialog" aria-modal="true" [attr.aria-label]="t('returns.detailTitle')">
+    <div class="modal-panel ret-detail" appDialog (dialogClose)="closeDetail()" [attr.aria-label]="t('returns.detailTitle')">
       <div class="modal-header">
         <div>
           <div class="modal-title">
@@ -112,17 +115,20 @@
             <div class="td-muted detail-meta">{{ r.returnDateTime | appDate:'dateTime' }} · <span class="data">{{ r.store }}</span> · <span class="data">{{ r.user }}</span></div>
           }
         </div>
-        <button class="modal-close" (click)="closeDetail()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        <button type="button" class="modal-close" (click)="closeDetail()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
 
       <div class="modal-body">
         @if (detailLoading()) {
           <div class="empty-state">{{ t('common.loading') }}</div>
         } @else if (detailError()) {
-          <div class="empty-state" style="color:var(--color-error)">{{ detailError() }}</div>
+          <div class="empty-state error" role="alert">
+            <div>{{ detailError() }}</div>
+            <button type="button" class="btn-ghost retry-btn" (click)="retryDetail()">{{ t('common.retry') }}</button>
+          </div>
         } @else if (selected(); as r) {
           <dl class="detail-facts">
-            <div><dt>{{ t('returns.originalSale') }}</dt><dd><span dir="ltr">#{{ r.orderNumber }}</span> · {{ r.orderDateTime | appDate:'dateTime' }} · <span class="data">{{ r.orderStore }}</span></dd></div>
+            <div><dt>{{ t('returns.originalSale') }}</dt><dd><bdi dir="ltr">#{{ r.orderNumber }}</bdi> · {{ r.orderDateTime | appDate:'dateTime' }} · <span class="data">{{ r.orderStore }}</span></dd></div>
             <div><dt>{{ t('returns.wizard.reason') }}</dt><dd>{{ t('returns.reasons.' + r.reason) }}</dd></div>
             @if (r.note) { <div><dt>{{ t('returns.wizard.note') }}</dt><dd class="data">{{ r.note }}</dd></div> }
           </dl>
@@ -134,7 +140,7 @@
             <tbody>
               @for (l of r.lines; track l.orderLineId) {
                 <tr>
-                  <td><div class="data strong">{{ l.productName }}</div><div class="td-muted" dir="ltr">{{ l.sku }}</div></td>
+                  <td><div class="data strong">{{ l.productName }}</div><div class="td-muted"><bdi dir="ltr">{{ l.sku }}</bdi></div></td>
                   <td class="num">{{ l.quantity | appNumber }}</td>
                   <td>{{ t('returns.conditions.' + l.condition) }}</td>
                   <td>{{ l.restock ? t('returns.restocked') : t('returns.notRestocked') }}</td>

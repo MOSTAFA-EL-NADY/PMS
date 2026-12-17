@@ -67,7 +67,7 @@
         <tbody>
           @for (po of orders(); track po.id) {
             <tr class="po-row" (click)="open(po)">
-              <td class="mono" dir="ltr"><a [routerLink]="['/purchases', po.id]" (click)="$event.stopPropagation()">{{ t('purchases.number', { number: po.number }) }}</a></td>
+              <td class="mono"><a [routerLink]="['/purchases', po.id]" (click)="$event.stopPropagation()"><bdi dir="ltr">{{ t('purchases.number', { number: po.number }) }}</bdi></a></td>
               <td class="data">{{ po.supplier }}</td>
               <td class="data td-muted">{{ po.store }}</td>
               <td class="td-muted">{{ po.createdAt | appDate }}</td>
@@ -88,7 +88,7 @@
     @if (loading() && !orders().length) {
       <div class="empty-state">{{ t('common.loading') }}</div>
     } @else if (error()) {
-      <div class="empty-state" style="color:var(--color-error)">{{ error() }}</div>
+      <div class="empty-state error" role="alert">{{ error() }}</div>
     } @else if (!orders().length) {
       <div class="empty-state">{{ t('purchases.empty') }}</div>
     }

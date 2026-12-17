@@ -24,6 +24,24 @@ async function closeModal(page: Page) {
   await expect(page.locator('.modal-overlay')).toHaveCount(0);
 }
 
+/**
+ * UI review: with UI_SHOTS set (playwright.screens.config.ts), every audited state is also saved as a
+ * full-page screenshot under UI_SHOTS/<project>/<lang>/. A no-op in the normal e2e run.
+ */
+async function shot(page: Page, lang: Lang, name: string) {
+  const dir = process.env['UI_SHOTS'];
+  if (!dir) return;
+  const file = name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'root';
+  // Let a dialog finish fading in (finite animations and transitions only; spinners run forever).
+  await page.evaluate(() => Promise.race([
+    Promise.all(document.getAnimations()
+      .filter(a => a.effect?.getTiming().iterations !== Infinity)
+      .map(a => a.finished.catch(() => undefined))),
+    new Promise(resolve => setTimeout(resolve, 2000)),
+  ]));
+  await page.screenshot({ path: `${dir}/${test.info().project.name}/${lang}/${file}.png`, fullPage: true });
+}
+
 function report(findings: Record<string, Finding[]>): string[] {
   return Object.entries(findings).flatMap(([screen, list]) => list.map(f => `${screen} › ${f.where}: "${f.text}"`));
 }
@@ -67,6 +85,7 @@ for (const lang of LANGS) {
         await settle(page);
         await expect(page.locator('html')).toHaveAttribute('dir', dir);
         await expect(page.locator('html')).toHaveAttribute('lang', lang);
+        await shot(page, lang, route);
         findings[route] = await findUntranslated(page, lang);
       }
 
@@ -96,24 +115,29 @@ for (const lang of LANGS) {
         data: [data.org, data.name, data.store, data.category, `${data.category} 2`, data.product, data.sku, data.promo, 'seed', ...(opts.data ?? [])],
       });
 
+      const capture = async (key: string, opts: { data?: string[] } = {}) => {
+        await shot(page, lang, key);
+        return scan(opts);
+      };
+
       const findings: Record<string, Finding[]> = {};
 
       for (const route of AUTHED_ROUTES) {
         await page.goto(route);
         await settle(page);
         await expect(page.locator('html')).toHaveAttribute('dir', dir);
-        findings[route] = await scan();
+        findings[route] = await capture(route);
       }
 
       // ---- Dialogs ----
       await page.goto('/products');
       await settle(page);
       await page.getByRole('button', { name: tr(lang, 'products.add') }).click();
-      findings['/products › add'] = await scan();
+      findings['/products › add'] = await capture('/products › add');
       await closeModal(page);
       await page.getByRole('button', { name: tr(lang, 'common.edit') }).first().click();
       await settle(page);
-      findings['/products › edit'] = await scan();
+      findings['/products › edit'] = await capture('/products › edit');
       await closeModal(page);
 
       await page.goto('/inventory');
@@ -121,18 +145,18 @@ for (const lang of LANGS) {
       for (const key of ['inventory.addItem', 'inventory.transferHistory', 'inventory.transferStock', 'inventory.adjustStock']) {
         await page.getByRole('button', { name: tr(lang, key), exact: true }).click();
         await settle(page);
-        findings[`/inventory › ${key}`] = await scan();
+        findings[`/inventory › ${key}`] = await capture(`/inventory › ${key}`);
         await closeModal(page);
       }
       await page.getByTitle(tr(lang, 'inventory.reorder.editFor', { sku: data.sku })).click();
-      findings['/inventory › reorder'] = await scan();
+      findings['/inventory › reorder'] = await capture('/inventory › reorder');
       await closeModal(page);
 
       for (const [route, key] of [['/stores', 'stores.add'], ['/categories', 'categories.add'], ['/pricing', 'pricing.new'], ['/users', 'users.add']] as const) {
         await page.goto(route);
         await settle(page);
         await page.getByRole('button', { name: tr(lang, key) }).first().click();
-        findings[`${route} › ${key}`] = await scan();
+        findings[`${route} › ${key}`] = await capture(`${route} › ${key}`);
         await closeModal(page);
       }
       // Pricing: a promotion card and its edit dialog (categories to choose from).
@@ -141,7 +165,7 @@ for (const lang of LANGS) {
       await page.locator('.promo-card').getByRole('button', { name: tr(lang, 'common.edit') }).click();
       await page.locator('.promo-form .filter-pill').nth(1).click();
       await settle(page);
-      findings['/pricing › edit'] = await scan();
+      findings['/pricing › edit'] = await capture('/pricing › edit');
       await closeModal(page);
 
       await page.goto('/settings');
@@ -149,37 +173,37 @@ for (const lang of LANGS) {
       for (const section of ['general', 'stores', 'payments', 'taxes', 'loyalty', 'categories', 'receipts', 'integrations', 'security']) {
         await page.locator('.settings-nav-item', { hasText: tr(lang, `settings.sections.${section}`) }).click();
         await settle(page);
-        findings[`/settings › ${section}`] = await scan();
+        findings[`/settings › ${section}`] = await capture(`/settings › ${section}`);
       }
 
       // POS: cart, payment, cash change, success.
       await page.goto('/pos');
       await settle(page);
       await page.locator('.product-tile:not(.out)').first().click();
-      findings['/pos › cart'] = await scan();
+      findings['/pos › cart'] = await capture('/pos › cart');
       // Discounts: on a line (it replaces the seeded promotion), then on the whole sale.
       await page.locator('.discount-btn').first().click();
-      findings['/pos › line discount'] = await scan();
+      findings['/pos › line discount'] = await capture('/pos › line discount');
       await closeModal(page);
       await page.locator('.add-order-discount').click();
       await page.locator('#discount-value').fill('5');
-      findings['/pos › sale discount'] = await scan();
+      findings['/pos › sale discount'] = await capture('/pos › sale discount');
       await closeModal(page);
       await page.locator('.pay-btn').click();
-      findings['/pos › payment'] = await scan();
+      findings['/pos › payment'] = await capture('/pos › payment');
       await page.getByRole('button', { name: tr(lang, 'pos.exact') }).click();
       await page.getByRole('button', { name: tr(lang, 'pos.completeSale') }).click();
-      findings['/pos › success'] = await scan();
+      findings['/pos › success'] = await capture('/pos › success');
       await page.getByRole('button', { name: tr(lang, 'pos.newTransaction') }).click();
 
       // POS: split tender (part cash, rest by card).
       await page.locator('.product-tile:not(.out)').first().click();
       await page.locator('.pay-btn').click();
       await page.locator('.cash-input').fill('1');
-      findings['/pos › split entry'] = await scan();
+      findings['/pos › split entry'] = await capture('/pos › split entry');
       await page.locator('.modal-split').click();
       await page.locator('.pm-btn').nth(1).click();
-      findings['/pos › split card'] = await scan();
+      findings['/pos › split card'] = await capture('/pos › split card');
       await page.getByRole('button', { name: tr(lang, 'pos.completeSale') }).click();
       await expect(page.locator('.success-screen')).toBeVisible();
 
@@ -188,48 +212,48 @@ for (const lang of LANGS) {
       await settle(page);
       await page.locator('.sale-row').first().click();
       await expect(page.locator('.sale-detail .detail-totals')).toBeVisible();
-      findings['/sales › detail'] = await scan();
+      findings['/sales › detail'] = await capture('/sales › detail');
       await page.locator('.void-start').click();
       await page.locator('.sale-detail .btn-danger').click();
-      findings['/sales › void form'] = await scan();
+      findings['/sales › void form'] = await capture('/sales › void form');
       const reason = other === 'ar' ? 'صنف خاطئ' : 'Wrong item';
       await page.locator('#void-reason').fill(reason);
       await page.locator('.sale-detail .btn-danger').click();
       await expect(page.locator('.void-banner')).toBeVisible();
-      findings['/sales › voided'] = await scan({ data: [reason] });
+      findings['/sales › voided'] = await capture('/sales › voided', { data: [reason] });
       await closeModal(page);
 
       // Returns: the wizard from a sale (items, refund, done), then the list, detail and new-return search.
       await page.locator('.sale-row').nth(1).click(); // the first (cash) sale — the newest one was voided
       await page.locator('.return-start').click();
       await expect(page.locator('.return-wizard .return-lines')).toBeVisible();
-      findings['/sales › return items'] = await scan();
+      findings['/sales › return items'] = await capture('/sales › return items');
       await page.locator('.return-wizard .qty-input').first().fill('1');
       await page.getByRole('button', { name: tr(lang, 'returns.wizard.continue') }).click();
-      findings['/sales › return refund'] = await scan();
+      findings['/sales › return refund'] = await capture('/sales › return refund');
       await page.locator('#rw-reason').selectOption('defective');
       await page.getByRole('button', { name: tr(lang, 'returns.wizard.confirm') }).click();
       await expect(page.locator('.return-wizard .return-done')).toBeVisible();
-      findings['/sales › return done'] = await scan();
+      findings['/sales › return done'] = await capture('/sales › return done');
       await page.getByRole('button', { name: tr(lang, 'returns.wizard.done') }).click();
       await expect(page.locator('.sale-detail .refunded')).toBeVisible();
-      findings['/sales › partly returned'] = await scan();
+      findings['/sales › partly returned'] = await capture('/sales › partly returned');
       await closeModal(page);
 
       await page.goto('/returns');
       await settle(page);
       await expect(page.locator('.ret-row')).toHaveCount(1);
-      findings['/returns › list'] = await scan();
+      findings['/returns › list'] = await capture('/returns › list');
       await page.locator('.ret-row').first().click();
       await expect(page.locator('.ret-detail .detail-totals')).toBeVisible();
-      findings['/returns › detail'] = await scan();
+      findings['/returns › detail'] = await capture('/returns › detail');
       await closeModal(page);
       await page.getByRole('button', { name: tr(lang, 'returns.new') }).click();
-      findings['/returns › new'] = await scan();
+      findings['/returns › new'] = await capture('/returns › new');
       await page.locator('#rw-receipt').fill('999999');
       await page.getByRole('button', { name: tr(lang, 'returns.wizard.find') }).click();
       await expect(page.locator('.return-wizard .error-msg')).toBeVisible();
-      findings['/returns › sale not found'] = await scan();
+      findings['/returns › sale not found'] = await capture('/returns › sale not found');
       await closeModal(page);
 
       // Suppliers: add dialog, then the list with one supplier (data in the other language).
@@ -240,68 +264,72 @@ for (const lang of LANGS) {
       await page.goto('/suppliers');
       await settle(page);
       await page.getByRole('button', { name: tr(lang, 'suppliers.add') }).click();
-      findings['/suppliers › add'] = await scan();
+      findings['/suppliers › add'] = await capture('/suppliers › add');
       await page.locator('#sup-name').fill(supplierName);
       await page.getByRole('button', { name: tr(lang, 'common.save'), exact: true }).click();
       await expect(page.locator('.modal-overlay')).toHaveCount(0);
       await expect(page.getByText(supplierName)).toBeVisible();
-      findings['/suppliers › list'] = await scan({ data: [supplierName] });
+      findings['/suppliers › list'] = await capture('/suppliers › list', { data: [supplierName] });
 
       // Purchase orders: editor (empty, then with an item), detail, receive (with a changed cost), close.
       await page.goto('/purchases/new');
       await settle(page);
-      findings['/purchases/new'] = await scan();
+      findings['/purchases/new'] = await capture('/purchases/new');
       await page.locator('#po-supplier').selectOption({ label: supplierName });
       await page.locator('#po-store').selectOption({ index: 1 });
       await page.locator('.picker input').fill(data.sku);
       await page.locator('.picker-item').first().click();
       await page.locator('.qty').first().fill('5');
-      findings['/purchases/new › items'] = await scan({ data: [supplierName] });
+      findings['/purchases/new › items'] = await capture('/purchases/new › items', { data: [supplierName] });
       await page.getByRole('button', { name: tr(lang, 'purchases.editor.saveAndOrder') }).click();
+      const confirmOrder = page.getByRole('alertdialog');
+      await expect(confirmOrder).toBeVisible();
+      findings['/purchases/new › confirm order'] = await capture('/purchases/new › confirm order', { data: [supplierName] });
+      await confirmOrder.getByRole('button', { name: tr(lang, 'purchases.editor.placeOrder'), exact: true }).click();
       await expect(page.locator('.facts-card')).toBeVisible();
-      findings['/purchases/:id › ordered'] = await scan({ data: [supplierName] });
+      findings['/purchases/:id › ordered'] = await capture('/purchases/:id › ordered', { data: [supplierName] });
 
       await page.getByRole('button', { name: tr(lang, 'purchases.detail.receive') }).click();
-      findings['/purchases/:id › receive'] = await scan({ data: [supplierName] });
+      findings['/purchases/:id › receive'] = await capture('/purchases/:id › receive', { data: [supplierName] });
       await page.locator('.receive-panel .qty').first().fill('2');
       await page.locator('.receive-panel .cost').first().fill('9.75');
       await expect(page.locator('.receive-panel .required')).toBeVisible();
       await page.getByRole('button', { name: tr(lang, 'purchases.receive.confirm'), exact: true }).click();
       await expect(page.locator('.receive-panel .error-msg')).toBeVisible();
-      findings['/purchases/:id › receive note required'] = await scan({ data: [supplierName] });
+      findings['/purchases/:id › receive note required'] = await capture('/purchases/:id › receive note required', { data: [supplierName] });
       await page.locator('#receive-note').fill(receiptNote);
       await page.getByRole('button', { name: tr(lang, 'purchases.receive.confirm'), exact: true }).click();
       await expect(page.locator('.receipt')).toHaveCount(1);
-      findings['/purchases/:id › partly received'] = await scan({ data: [supplierName, receiptNote] });
+      findings['/purchases/:id › partly received'] = await capture('/purchases/:id › partly received', { data: [supplierName, receiptNote] });
 
       // Payments: the dialog (with a client-side error), a recorded payment, then removing it.
       await page.getByRole('button', { name: tr(lang, 'purchases.payment.payPart') }).click();
-      findings['/purchases/:id › pay'] = await scan({ data: [supplierName, receiptNote] });
+      findings['/purchases/:id › pay'] = await capture('/purchases/:id › pay', { data: [supplierName, receiptNote] });
       await page.locator('.pay-panel').getByRole('button', { name: tr(lang, 'purchases.payment.confirm'), exact: true }).click();
       await expect(page.locator('.pay-panel .error-msg')).toBeVisible();
-      findings['/purchases/:id › pay error'] = await scan({ data: [supplierName, receiptNote] });
+      findings['/purchases/:id › pay error'] = await capture('/purchases/:id › pay error', { data: [supplierName, receiptNote] });
       await page.locator('#pay-amount').fill('10');
       await page.locator('#pay-note').fill(paymentNote);
       await page.locator('.pay-panel').getByRole('button', { name: tr(lang, 'purchases.payment.confirm'), exact: true }).click();
       await expect(page.locator('.pay-history li')).toHaveCount(1);
-      findings['/purchases/:id › paid'] = await scan({ data: [supplierName, receiptNote, paymentNote] });
+      findings['/purchases/:id › paid'] = await capture('/purchases/:id › paid', { data: [supplierName, receiptNote, paymentNote] });
       await page.locator('.pay-history').getByRole('button', { name: tr(lang, 'common.remove'), exact: false }).click();
-      findings['/purchases/:id › remove payment'] = await scan({ data: [supplierName, receiptNote, paymentNote] });
+      findings['/purchases/:id › remove payment'] = await capture('/purchases/:id › remove payment', { data: [supplierName, receiptNote, paymentNote] });
       await page.locator('.confirm-panel').getByRole('button', { name: tr(lang, 'purchases.payment.removeConfirm') }).click();
       await expect(page.locator('.pay-history li.removed')).toHaveCount(1);
-      findings['/purchases/:id › payment removed'] = await scan({ data: [supplierName, receiptNote, paymentNote] });
+      findings['/purchases/:id › payment removed'] = await capture('/purchases/:id › payment removed', { data: [supplierName, receiptNote, paymentNote] });
 
       await page.getByRole('button', { name: tr(lang, 'purchases.detail.close') }).click();
-      findings['/purchases/:id › close'] = await scan({ data: [supplierName, receiptNote, paymentNote] });
+      findings['/purchases/:id › close'] = await capture('/purchases/:id › close', { data: [supplierName, receiptNote, paymentNote] });
       await page.locator('#close-reason').fill(closeReason);
       await page.getByRole('button', { name: tr(lang, 'purchases.closeDialog.confirm') }).click();
       await expect(page.locator('.modal-overlay')).toHaveCount(0);
-      findings['/purchases/:id › closed'] = await scan({ data: [supplierName, receiptNote, closeReason, paymentNote] });
+      findings['/purchases/:id › closed'] = await capture('/purchases/:id › closed', { data: [supplierName, receiptNote, closeReason, paymentNote] });
 
       await page.goto('/purchases');
       await settle(page);
       await expect(page.locator('.po-row')).toHaveCount(1);
-      findings['/purchases › list'] = await scan({ data: [supplierName] });
+      findings['/purchases › list'] = await capture('/purchases › list', { data: [supplierName] });
 
       // Dashboard and every report tab, now that there are sales, a void, a return and stock.
       for (const period of ['today', 'month'] as const) {
@@ -310,29 +338,29 @@ for (const lang of LANGS) {
         await page.getByRole('button', { name: tr(lang, `reports.periods.${period}`), exact: true }).click();
         await settle(page);
         await expect(page.locator('.kpi-card').first()).toBeVisible();
-        findings[`/dashboard › ${period}`] = await scan({ data: [supplierName] });
+        findings[`/dashboard › ${period}`] = await capture(`/dashboard › ${period}`, { data: [supplierName] });
       }
       await page.goto('/reports');
       await settle(page);
       await expect(page.locator('.stat-strip')).toBeVisible();
-      findings['/reports › sales'] = await scan({ data: [supplierName] });
+      findings['/reports › sales'] = await capture('/reports › sales', { data: [supplierName] });
       await page.getByRole('button', { name: tr(lang, 'reports.periods.custom'), exact: true }).click();
       await page.getByLabel(tr(lang, 'reports.to'), { exact: true }).fill('2026-01-01');
       await page.getByLabel(tr(lang, 'reports.to'), { exact: true }).dispatchEvent('change');
       await expect(page.locator('.report-message')).toBeVisible();
-      findings['/reports › bad range'] = await scan();
+      findings['/reports › bad range'] = await capture('/reports › bad range');
       await page.getByRole('button', { name: tr(lang, 'reports.periods.month'), exact: true }).click();
       await page.getByRole('tab', { name: tr(lang, 'reports.tabs.products') }).click();
       await settle(page);
       await expect(page.locator('.data-table tbody tr').first()).toBeVisible();
-      findings['/reports › products'] = await scan();
+      findings['/reports › products'] = await capture('/reports › products');
       await page.getByRole('tab', { name: tr(lang, 'reports.tabs.inventory') }).click();
       await settle(page);
       await expect(page.locator('.kpi-card').first()).toBeVisible();
-      findings['/reports › stock'] = await scan();
+      findings['/reports › stock'] = await capture('/reports › stock');
       await page.locator('.export-toggle').click();
       await expect(page.getByRole('menuitem')).toHaveCount(2);
-      findings['/reports › export menu'] = await scan();
+      findings['/reports › export menu'] = await capture('/reports › export menu');
       await page.keyboard.press('Escape');
 
       // Expenses: the form (with a client-side error), a saved expense, a recurring one, a delete prompt.
@@ -343,36 +371,36 @@ for (const lang of LANGS) {
       await page.getByRole('button', { name: tr(lang, 'expenses.add') }).click();
       await page.locator('.modal-panel').getByRole('button', { name: tr(lang, 'common.save'), exact: true }).click();
       await expect(page.locator('.modal-panel .error-msg')).toBeVisible();
-      findings['/expenses › add'] = await scan();
+      findings['/expenses › add'] = await capture('/expenses › add');
       await page.locator('#exp-amount').fill('250');
       await page.locator('#exp-category').fill(expenseCategory);
       await page.locator('.modal-panel').getByRole('button', { name: tr(lang, 'common.save'), exact: true }).click();
       await expect(page.locator('.exp-row')).toHaveCount(1);
-      findings['/expenses › list'] = await scan({ data: [expenseCategory] });
+      findings['/expenses › list'] = await capture('/expenses › list', { data: [expenseCategory] });
       await page.locator('.exp-row').getByRole('button', { name: tr(lang, 'common.delete') }).click();
-      findings['/expenses › delete'] = await scan({ data: [expenseCategory] });
+      findings['/expenses › delete'] = await capture('/expenses › delete', { data: [expenseCategory] });
       await closeModal(page);
       await page.getByRole('tab', { name: tr(lang, 'expenses.tabs.recurring') }).click();
       await settle(page);
-      findings['/expenses › recurring (empty)'] = await scan();
+      findings['/expenses › recurring (empty)'] = await capture('/expenses › recurring (empty)');
       await page.getByRole('button', { name: tr(lang, 'expenses.recurring.add') }).click();
-      findings['/expenses › recurring add'] = await scan();
+      findings['/expenses › recurring add'] = await capture('/expenses › recurring add');
       await page.locator('#rec-category').fill(recurringCategory);
       await page.locator('#rec-amount').fill('900');
       await page.locator('.modal-panel').getByRole('button', { name: tr(lang, 'common.save'), exact: true }).click();
       await expect(page.locator('.rec-row')).toHaveCount(1);
-      findings['/expenses › recurring list'] = await scan({ data: [recurringCategory] });
+      findings['/expenses › recurring list'] = await capture('/expenses › recurring list', { data: [recurringCategory] });
 
       await page.goto('/reports');
       await settle(page);
       await page.getByRole('tab', { name: tr(lang, 'reports.tabs.profit') }).click();
       await settle(page);
       await expect(page.getByTestId('profit-statement')).toBeVisible();
-      findings['/reports › profit'] = await scan({ data: [expenseCategory, recurringCategory] });
+      findings['/reports › profit'] = await capture('/reports › profit', { data: [expenseCategory, recurringCategory] });
       await page.getByRole('tab', { name: tr(lang, 'reports.tabs.suppliers') }).click();
       await settle(page);
       await expect(page.getByTestId('supplier-rows').locator('tbody tr')).toHaveCount(1);
-      findings['/reports › suppliers'] = await scan({ data: [supplierName] });
+      findings['/reports › suppliers'] = await capture('/reports › suppliers', { data: [supplierName] });
 
       // Customers and loyalty: settings, the add dialog (with a client-side error), the list, the
       // customer page, a points adjustment, and the POS picker with a sale that earns points.
@@ -385,40 +413,40 @@ for (const lang of LANGS) {
       await page.locator('app-loyalty-settings input[name=redemptionEnabled]').check();
       await page.locator('app-loyalty-settings').getByRole('button', { name: tr(lang, 'common.save'), exact: true }).click();
       await expect(page.getByText(tr(lang, 'settings.loyalty.saved'))).toBeVisible();
-      findings['/settings › loyalty saved'] = await scan();
+      findings['/settings › loyalty saved'] = await capture('/settings › loyalty saved');
 
       await page.goto('/customers');
       await settle(page);
-      findings['/customers › empty'] = await scan();
+      findings['/customers › empty'] = await capture('/customers › empty');
       await page.getByRole('button', { name: tr(lang, 'customers.add') }).click();
       await page.locator('#cust-name').fill(customerName);
       await page.locator('.modal-panel').getByRole('button', { name: tr(lang, 'common.save'), exact: true }).click();
       await expect(page.locator('.modal-panel .error-msg')).toBeVisible();
-      findings['/customers › add'] = await scan({ data: [customerName] });
+      findings['/customers › add'] = await capture('/customers › add', { data: [customerName] });
       await page.locator('#cust-phone').fill('0100 555 1234');
       await page.locator('.modal-panel').getByRole('button', { name: tr(lang, 'common.save'), exact: true }).click();
       await expect(page.locator('.modal-overlay')).toHaveCount(0);
-      findings['/customers › list'] = await scan({ data: [customerName] });
+      findings['/customers › list'] = await capture('/customers › list', { data: [customerName] });
 
       await page.goto('/pos');
       await settle(page);
       await page.locator('.customer-add').click();
       await expect(page.locator('.picker .result')).toHaveCount(1);
-      findings['/pos › customer picker'] = await scan({ data: [customerName] });
+      findings['/pos › customer picker'] = await capture('/pos › customer picker', { data: [customerName] });
       await page.locator('.picker .result').first().click();
       await page.locator('.product-tile:not(.out)').first().click();
-      findings['/pos › sale with customer'] = await scan({ data: [customerName] });
+      findings['/pos › sale with customer'] = await capture('/pos › sale with customer', { data: [customerName] });
       await page.locator('.pay-btn').click();
       // The points tender, with a client-side error (fewer than the minimum).
       await page.getByRole('radio', { name: tr(lang, 'sales.payment.points') }).click();
       await page.locator('#points-to-spend').fill('1');
       await expect(page.locator('.points-entry .error-msg')).toBeVisible();
-      findings['/pos › pay with points'] = await scan({ data: [customerName] });
+      findings['/pos › pay with points'] = await capture('/pos › pay with points', { data: [customerName] });
       await page.getByRole('radio', { name: tr(lang, 'sales.payment.cash') }).click();
       await page.getByRole('button', { name: tr(lang, 'pos.exact') }).click();
       await page.getByRole('button', { name: tr(lang, 'pos.completeSale') }).click();
       await expect(page.locator('.success-points')).toBeVisible();
-      findings['/pos › success with points'] = await scan({ data: [customerName] });
+      findings['/pos › success with points'] = await capture('/pos › success with points', { data: [customerName] });
       await page.getByRole('button', { name: tr(lang, 'pos.newTransaction') }).click();
 
       await page.goto('/customers');
@@ -426,19 +454,19 @@ for (const lang of LANGS) {
       await page.locator('.cust-link').first().click();
       await expect(page.getByTestId('points-balance')).toBeVisible();
       await settle(page);
-      findings['/customers/:id'] = await scan({ data: [customerName] });
+      findings['/customers/:id'] = await capture('/customers/:id', { data: [customerName] });
       await page.getByRole('button', { name: tr(lang, 'customers.adjust.button') }).click();
       await page.locator('.modal-panel').getByRole('button', { name: tr(lang, 'common.save'), exact: true }).click();
       await expect(page.locator('.modal-panel .error-msg')).toBeVisible();
-      findings['/customers/:id › adjust'] = await scan({ data: [customerName] });
+      findings['/customers/:id › adjust'] = await capture('/customers/:id › adjust', { data: [customerName] });
       await page.locator('#adj-points').fill('-500');
       await page.locator('#adj-note').fill(adjustNote);
       await page.locator('.modal-panel').getByRole('button', { name: tr(lang, 'common.save'), exact: true }).click();
       await expect(page.locator('.modal-overlay')).toHaveCount(0);
       await expect(page.locator('.kpi-value.negative')).toBeVisible();
-      findings['/customers/:id › adjusted'] = await scan({ data: [customerName, adjustNote] });
+      findings['/customers/:id › adjusted'] = await capture('/customers/:id › adjusted', { data: [customerName, adjustNote] });
       await page.getByRole('button', { name: tr(lang, 'common.edit'), exact: true }).click();
-      findings['/customers/:id › edit'] = await scan({ data: [customerName, adjustNote] });
+      findings['/customers/:id › edit'] = await capture('/customers/:id › edit', { data: [customerName, adjustNote] });
       await closeModal(page);
 
       // POS offline: banner, an offline sale, its success screen and the device's queue.
@@ -447,15 +475,15 @@ for (const lang of LANGS) {
       await page.context().setOffline(true);
       await expect(page.locator('.net-badge')).toBeVisible();
       await page.locator('.product-tile:not(.out)').first().click();
-      findings['/pos › offline'] = await scan();
+      findings['/pos › offline'] = await capture('/pos › offline');
       await page.locator('.pay-btn').click();
       await page.getByRole('button', { name: tr(lang, 'pos.exact') }).click();
       await page.getByRole('button', { name: tr(lang, 'pos.completeSale') }).click();
       const offlineRef = (await page.locator('.success-order').innerText()).trim().split(/\s+/).pop()!;
-      findings['/pos › offline success'] = await scan({ data: [offlineRef] });
+      findings['/pos › offline success'] = await capture('/pos › offline success', { data: [offlineRef] });
       await page.getByRole('button', { name: tr(lang, 'pos.newTransaction') }).click();
       await page.locator('.queue-chip').click();
-      findings['/pos › offline queue'] = await scan({ data: [offlineRef] });
+      findings['/pos › offline queue'] = await capture('/pos › offline queue', { data: [offlineRef] });
       await closeModal(page);
       await page.context().setOffline(false);
       await expect(page.locator('.net-badge')).toHaveCount(0);

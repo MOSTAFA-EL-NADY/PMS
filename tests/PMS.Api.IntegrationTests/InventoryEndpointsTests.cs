@@ -57,4 +57,79 @@ public class InventoryEndpointsTests : IClassFixture<CustomWebApplicationFactory
         var list = await client.GetFromJsonAsync<ApiResponse<PagedResult<InventoryItemDto>>>("/api/inventory");
         Assert.Contains(list!.Data!.Items, i => i.Sku == "STK-001" && i.OnHand == 50);
     }
+
+    [Fact]
+    public async Task GetInventory_FilteredByStore_ListsOnlyThatStoresRows()
+    {
+        var (client, auth) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+        var tenantId = auth.User.TenantId;
+
+        await client.PostAsJsonAsync("/api/category", new { name = "Tops" });
+        await client.PostAsJsonAsync("/api/product", new SaveProductRequest
+        {
+            Name = "Store Tee", Category = "Tops", Sku = "STF-001", Price = 20, Cost = 8, Status = "active"
+        });
+
+        Guid variantId, mainStoreId, branchStoreId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            variantId = db.ProductVariants.IgnoreQueryFilters().First(v => v.Sku == "STF-001" && v.TenantID == tenantId).Id;
+            mainStoreId = db.Stores.IgnoreQueryFilters().First(s => s.TenantID == tenantId).Id;
+            var branch = new Store { TenantID = tenantId, Name = "Branch", IsActive = true };
+            db.Stores.Add(branch);
+            db.SaveChanges();
+            branchStoreId = branch.Id;
+        }
+
+        // Both rows sit under the default reorder point, so both are "low".
+        foreach (var (storeId, qty) in new[] { (mainStoreId, 3), (branchStoreId, 4) })
+            (await client.PostAsJsonAsync("/api/inventory/adjust", new AdjustStockRequest
+            {
+                VariantId = variantId, StoreId = storeId, QuantityChange = qty, Reason = "seed"
+            })).EnsureSuccessStatusCode();
+
+        var all = await client.GetFromJsonAsync<ApiResponse<PagedResult<InventoryItemDto>>>("/api/inventory?status=low");
+        Assert.Equal(2, all!.Data!.TotalCount);
+
+        var branchOnly = await client.GetFromJsonAsync<ApiResponse<PagedResult<InventoryItemDto>>>(
+            $"/api/inventory?status=low&storeId={branchStoreId}");
+        var row = Assert.Single(branchOnly!.Data!.Items);
+        Assert.Equal(branchStoreId, row.StoreId);
+        Assert.Equal(4, row.OnHand);
+        Assert.Equal(1, branchOnly.Data.TotalCount);
+    }
+
+    [Fact]
+    public async Task GetInventory_OtherTenantsOrUnknownStore_Returns404()
+    {
+        var (other, otherAuth) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+        Guid foreignStoreId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            foreignStoreId = db.Stores.IgnoreQueryFilters().First(s => s.TenantID == otherAuth.User.TenantId).Id;
+        }
+        // The owner of the store can filter by it.
+        (await other.GetAsync($"/api/inventory?storeId={foreignStoreId}")).EnsureSuccessStatusCode();
+
+        var (client, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+        foreach (var storeId in new[] { foreignStoreId, Guid.NewGuid() })
+        {
+            var response = await client.GetAsync($"/api/inventory?status=low&storeId={storeId}");
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            var body = await response.Content.ReadFromJsonAsync<ApiResponse<object>>();
+            Assert.Equal(ErrorCodes.Store.NotFound, body!.Errors!.First().Code);
+        }
+    }
+
+    [Fact]
+    public async Task GetInventory_EmptyStoreId_IsACodedValidationError()
+    {
+        var (client, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+        var response = await client.GetAsync($"/api/inventory?storeId={Guid.Empty}");
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<ApiResponse<object>>();
+        Assert.Equal(ErrorCodes.Validation.Invalid, body!.Errors!.First().Code);
+    }
 }

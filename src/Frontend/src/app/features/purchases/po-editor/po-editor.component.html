@@ -16,7 +16,7 @@
   @if (loading()) {
     <div class="card"><div class="empty-state">{{ t('common.loading') }}</div></div>
   } @else if (loadError()) {
-    <div class="card"><div class="empty-state" style="color:var(--color-error)">{{ loadError() }}</div></div>
+    <div class="card"><div class="empty-state error" role="alert">{{ loadError() }}</div></div>
   } @else {
     <form class="po-form" novalidate (ngSubmit)="save(false)">
       <div class="card po-header">
@@ -27,7 +27,7 @@
               <option value="" disabled>{{ t('purchases.editor.chooseSupplier') }}</option>
               @for (s of suppliers(); track s.id) { <option [value]="s.id">{{ s.name }}</option> }
             </select>
-            @if (!suppliers().length) { <div class="hint">{{ t('purchases.editor.noSuppliers') }} <a routerLink="/suppliers">{{ t('nav.suppliers') }}</a></div> }
+            @if (!suppliers().length) { <div class="hint">{{ t('purchases.editor.noSuppliers') }} <a routerLink="/suppliers">{{ t('purchases.editor.addSupplier') }}</a></div> }
           </div>
           <div class="form-group">
             <label class="form-label" for="po-store">{{ t('purchases.deliverTo') }}</label>
@@ -52,20 +52,24 @@
       <div class="card">
         <div class="items-head">
           <h2 class="section-title">{{ t('purchases.editor.items') }}</h2>
-          <div class="picker">
+          <div class="picker" (keydown.escape)="closePicker()">
             <input type="search" name="itemSearch" class="form-input" [(ngModel)]="itemSearch" (ngModelChange)="onSearch($event)"
                    [placeholder]="t('purchases.editor.searchItems')" [attr.aria-label]="t('purchases.editor.searchItems')" autocomplete="off">
             @if (itemSearch.trim()) {
-              <ul class="picker-results" role="listbox" [attr.aria-label]="t('purchases.editor.searchItems')">
-                @for (v of results(); track v.variantId) {
-                  <li role="option" aria-selected="false">
-                    <button type="button" class="picker-item" (click)="add(v)">
-                      <span class="name-sku"><span class="data strong">{{ v.productName }}</span><span class="td-muted" dir="ltr">{{ v.sku }}</span></span>
-                      <span class="td-muted">{{ v.costPrice | unitMoney }}</span>
-                    </button>
-                  </li>
-                } @empty {
-                  <li class="picker-empty td-muted">{{ searching() ? t('common.loading') : t('purchases.editor.noMatches') }}</li>
+              <ul class="picker-results" [attr.aria-label]="t('purchases.editor.searchItems')">
+                @if (searchError(); as e) {
+                  <li class="picker-empty error-msg" role="alert">{{ e }}</li>
+                } @else {
+                  @for (v of results(); track v.variantId) {
+                    <li>
+                      <button type="button" class="picker-item" (click)="add(v)">
+                        <span class="name-sku"><span class="data strong">{{ v.productName }}</span><span class="td-muted"><bdi dir="ltr">{{ v.sku }}</bdi></span></span>
+                        <span class="td-muted">{{ v.costPrice | unitMoney }}</span>
+                      </button>
+                    </li>
+                  } @empty {
+                    <li class="picker-empty td-muted">{{ searching() ? t('common.loading') : t('purchases.editor.noMatches') }}</li>
+                  }
                 }
               </ul>
             }
@@ -86,7 +90,7 @@
             <tbody>
               @for (l of lines(); track l.variantId; let i = $index) {
                 <tr>
-                  <td><div class="data strong">{{ l.productName }}</div><div class="td-muted" dir="ltr">{{ l.sku }}</div></td>
+                  <td><div class="data strong">{{ l.productName }}</div><div class="td-muted"><bdi dir="ltr">{{ l.sku }}</bdi></div></td>
                   <td class="num">
                     <input class="form-input qty" type="number" [name]="'qty' + i" min="1" [max]="limits.maxLineQuantity" step="1"
                            [(ngModel)]="l.quantity" (ngModelChange)="touch()" [attr.aria-label]="t('purchases.editor.quantityOf', { sku: l.sku })">
@@ -118,9 +122,27 @@
       <div class="po-actions">
         <a class="btn-secondary" [routerLink]="orderId() ? ['/purchases', orderId()] : ['/purchases']">{{ t('common.cancel') }}</a>
         <button type="submit" class="btn-secondary" [disabled]="saving()">{{ saving() ? t('common.saving') : t('purchases.editor.saveDraft') }}</button>
-        <button type="button" class="btn-primary" (click)="save(true)" [disabled]="saving()">{{ t('purchases.editor.saveAndOrder') }}</button>
+        <button type="button" class="btn-primary" (click)="requestOrder()" [disabled]="saving()">{{ t('purchases.editor.saveAndOrder') }}</button>
       </div>
     </form>
   }
 </div>
+
+@if (confirmingOrder()) {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? confirmingOrder.set(false) : null">
+    <div class="modal-panel confirm-panel" appDialog (dialogClose)="confirmingOrder.set(false)" role="alertdialog">
+      <div class="modal-header">
+        <div class="modal-title">{{ t('purchases.editor.confirmOrderTitle') }}</div>
+        <button type="button" class="modal-close" (click)="confirmingOrder.set(false)" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p>{{ t('purchases.editor.confirmOrderBody', { supplier: supplierName(), count: (lines().length | appNumber), total: (total() | money) }) }}</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="confirmingOrder.set(false)">{{ t('common.cancel') }}</button>
+        <button type="button" class="btn-primary" (click)="placeOrder()" [disabled]="saving()">{{ t('purchases.editor.placeOrder') }}</button>
+      </div>
+    </div>
+  </div>
+}
 </ng-container>

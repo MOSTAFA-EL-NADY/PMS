@@ -12,7 +12,10 @@ import {
 } from '../../../core/models/expense.models';
 import { Store } from '../../../core/models/inventory.models';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
+import { DirtyGuard, UnsavedHintComponent } from '../../../shared/utils/dirty-guard';
 import { ReportPagerComponent } from '../../reports/report-pager.component';
+import { focusTab, tabKeyTarget } from '../../reports/tab-keys';
 import { parseLocalDate, toDateInput } from '../../reports/report-period';
 
 type Tab = 'expenses' | 'recurring';
@@ -46,7 +49,7 @@ type Pending = { kind: 'expense'; item: Expense } | { kind: 'recurring'; item: R
 @Component({
   selector: 'app-expenses',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ReportPagerComponent, ...LOCALE_PIPES],
+  imports: [FormsModule, TranslocoDirective, ReportPagerComponent, DialogDirective, UnsavedHintComponent, ...LOCALE_PIPES],
   templateUrl: './expenses.component.html',
   styleUrl: './expenses.component.scss'
 })
@@ -61,6 +64,9 @@ export class ExpensesComponent implements OnInit {
   readonly frequencies = EXPENSE_FREQUENCIES;
   readonly periods: Period[] = ['thisMonth', 'lastMonth', 'thisYear', 'all'];
 
+  readonly tabs: Tab[] = ['expenses', 'recurring'];
+  /** Id of the one tab panel (its content follows the selected tab). */
+  readonly panelId = 'expenses-panel';
   tab = signal<Tab>('expenses');
   stores = signal<Store[]>([]);
   categories = signal<string[]>([]);
@@ -88,6 +94,8 @@ export class ExpensesComponent implements OnInit {
   pending = signal<Pending | null>(null);
   saving = signal(false);
   formError = signal<string | null>(null);
+  /** Keeps the expense / recurring dialog open on an outside click / Escape once something was changed. */
+  readonly guard = new DirtyGuard(() => [this.expenseForm, this.recurringForm]);
 
   /** Suggestions: categories already used, then the starter list in the user's language. */
   readonly suggestions = computed(() => {
@@ -120,6 +128,20 @@ export class ExpensesComponent implements OnInit {
       this.totals.set(result.totals);
     });
     this.reload();
+  }
+
+  tabId(tab: Tab): string {
+    return `expenses-tab-${tab}`;
+  }
+
+  /** Arrow keys (mirrored in RTL), Home and End move between tabs. */
+  onTabKey(event: KeyboardEvent, index: number): void {
+    const target = tabKeyTarget(event, index, this.tabs.length);
+    if (target === null) return;
+    event.preventDefault();
+    if (target === index) return;
+    this.setTab(this.tabs[target]);
+    focusTab(this.tabId(this.tabs[target]));
   }
 
   setTab(tab: Tab): void {
@@ -176,11 +198,13 @@ export class ExpensesComponent implements OnInit {
   openAddExpense(): void {
     this.expenseForm = { date: toDateInput(new Date()), amount: null, category: '', storeId: '', note: '' };
     this.formError.set(null);
+    this.guard.mark();
   }
 
   openEditExpense(e: Expense): void {
     this.expenseForm = { id: e.id, date: e.date, amount: e.amount, category: e.category, storeId: e.storeId ?? '', note: e.note ?? '' };
     this.formError.set(null);
+    this.guard.mark();
   }
 
   saveExpense(): void {
@@ -207,6 +231,7 @@ export class ExpensesComponent implements OnInit {
       category: '', amount: null, frequency: 'monthly', startDate: toDateInput(new Date()), endDate: '', storeId: '', note: '',
     };
     this.formError.set(null);
+    this.guard.mark();
   }
 
   openEditRecurring(r: RecurringExpense): void {
@@ -215,6 +240,7 @@ export class ExpensesComponent implements OnInit {
       endDate: r.endDate ?? '', storeId: r.storeId ?? '', note: r.note ?? '',
     };
     this.formError.set(null);
+    this.guard.mark();
   }
 
   saveRecurring(): void {
@@ -266,6 +292,9 @@ export class ExpensesComponent implements OnInit {
       error: e => { this.saving.set(false); this.formError.set(this.errors.message(e)); },
     });
   }
+
+  /** Backdrop click or Escape on the expense / recurring form: closes unless there are unsaved changes. */
+  dismissForm(): void { this.guard.dismiss(() => this.closeDialogs()); }
 
   closeDialogs(): void {
     this.expenseForm = null;

@@ -26,13 +26,19 @@ import { PosOfflineCatalog } from './offline/pos-offline-catalog.service';
 import { ReceiptComponent } from './receipt/receipt.component';
 import { CustomerPickerComponent } from './customer/customer-picker.component';
 import { SaleCustomerComponent } from './customer/sale-customer.component';
-import { CartCustomer, CartLine, CartStore } from './state/cart.store';
+import { CartCustomer, CartLine, CartSnapshot, CartStore } from './state/cart.store';
+import { parseMultipliedScan } from './scan-multiplier';
 import { ManualDiscount } from './state/pricing-engine';
 import { DiscountDialogComponent } from './discount/discount-dialog.component';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
+import { radioKeyStep } from './radio-keys';
 import { round2 } from './state/sale-math';
-import { FIELD_LENGTHS, FLOAT_TOLERANCE, POS_QUICK_CASH_MAX_BUTTONS, POS_QUICK_CASH_STEPS, UI_TIMINGS } from '../../core/config/app-constants';
+import { FIELD_LENGTHS, FLOAT_TOLERANCE, POS, POS_QUICK_CASH_MAX_BUTTONS, POS_QUICK_CASH_STEPS, UI_TIMINGS } from '../../core/config/app-constants';
 
 const ALL = 'All';
+
+/** Where the sale becomes a drawer — mirrors the `max-width: 1100px` breakpoint in pos.component.scss. */
+const DRAWER_QUERY = '(max-width: 1100px)';
 
 /** The request never reached the server (offline, or the API is down). */
 const isNetworkError = (e: unknown) => e instanceof ApiRequestError && e.status === 0;
@@ -40,9 +46,9 @@ const isNetworkError = (e: unknown) => e instanceof ApiRequestError && e.status 
 @Component({
   selector: 'app-pos',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ReceiptComponent, OfflineQueueDialogComponent, CustomerPickerComponent, SaleCustomerComponent, DiscountDialogComponent, MediaSrcPipe, AsyncPipe, ...LOCALE_PIPES],
+  imports: [FormsModule, TranslocoDirective, ReceiptComponent, OfflineQueueDialogComponent, CustomerPickerComponent, SaleCustomerComponent, DiscountDialogComponent, DialogDirective, MediaSrcPipe, AsyncPipe, ...LOCALE_PIPES],
   templateUrl: './pos.component.html',
-  styleUrls: ['./pos.component.scss', './pos-discounts.scss', './pos-points.scss']
+  styleUrls: ['./pos.component.scss', './pos-payment.scss', './pos-discounts.scss', './pos-points.scss', './pos-a11y.scss', './pos-shortcuts.scss']
 })
 export class PosComponent implements OnInit, AfterViewInit {
   readonly cart = inject(CartStore);
@@ -60,6 +66,7 @@ export class PosComponent implements OnInit, AfterViewInit {
   readonly connectivity = inject(ConnectivityService);
   readonly offlineSales = inject(OfflineSalesService);
   private offlineCatalog = inject(PosOfflineCatalog);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   @ViewChild('scanInput') private scanInput?: ElementRef<HTMLInputElement>;
   @ViewChild(ReceiptComponent) private receipt?: ReceiptComponent;
@@ -83,6 +90,9 @@ export class PosComponent implements OnInit, AfterViewInit {
   /** The line that just received an item — flashes once so a scan visibly lands. */
   justAdded = signal<string | null>(null);
   private justAddedTimer?: ReturnType<typeof setTimeout>;
+  /** The sale "Clear sale" just emptied, while it can still be undone (`POS.undoClearMs`). */
+  clearedSale = signal<CartSnapshot | null>(null);
+  private undoTimer?: ReturnType<typeof setTimeout>;
 
   /** Quantity of each variant already in the sale, for the tile markers. */
   private cartQuantities = computed(() => new Map(this.cart.lines().map(l => [l.variantId, l.quantity])));
@@ -133,9 +143,24 @@ export class PosComponent implements OnInit, AfterViewInit {
       untracked(() => this.announceSynced(synced.slice(0, synced.length - this.syncedSeen)));
       this.syncedSeen = synced.length;
     });
+    // Widening the window past the drawer breakpoint closes the drawer (else the catalog stays inert).
+    // Anything put in the sale after a clear (a scan, a tile) means the cleared sale isn't coming back.
+    effect(() => {
+      if (!this.cart.isEmpty()) untracked(() => this.dropUndo());
+    });
+    this.destroyRef.onDestroy(() => clearTimeout(this.undoTimer));
+    const drawer = window.matchMedia(DRAWER_QUERY);
+    const onChange = () => { if (!drawer.matches) this.saleOpen.set(false); };
+    drawer.addEventListener('change', onChange);
+    this.destroyRef.onDestroy(() => drawer.removeEventListener('change', onChange));
   }
 
   get currencySymbol(): string { return this.format.currencySymbol; }
+
+  /** A search or a category narrows the grid (else an empty grid means the store has nothing to sell). */
+  get hasFilter(): boolean {
+    return !!this.query.trim() || this.activeCategory() !== ALL;
+  }
 
   get remaining(): number {
     return round2(this.cart.total() - this.payments().reduce((sum, p) => sum + p.amount, 0));
@@ -265,6 +290,7 @@ export class PosComponent implements OnInit, AfterViewInit {
   }
 
   selectStore(storeId: string): void {
+    this.dropUndo(); // a cleared sale belongs to the store it was rung up at
     this.cart.selectStore(storeId);
     if (this.connectivity.online()) this.offlineCatalog.refresh(storeId);
     this.refreshItems();
@@ -279,13 +305,13 @@ export class PosComponent implements OnInit, AfterViewInit {
     this.refreshItems();
   }
 
-  /** Enter in the scan bar: exact barcode / SKU lookup (what a wedge scanner sends). */
+  /** Enter in the scan bar: exact barcode / SKU lookup (what a wedge scanner sends); `12*code` adds 12. */
   scan(): void {
     const input = this.scanInput?.nativeElement;
     // The box itself is the truth: with event coalescing, `query` may not be rendered yet.
-    const code = (input?.value ?? this.query).trim();
+    const typed = (input?.value ?? this.query).trim();
     const storeId = this.cart.storeId();
-    if (!code || !storeId) return;
+    if (!typed || !storeId) return;
     // Clear at once — the element, not only the model. A scanner sends codes back to back; with
     // event coalescing Angular renders once per frame, and a slow till can receive this code's
     // Enter and the next code before that frame. The model goes code → '' between two renders,
@@ -294,17 +320,30 @@ export class PosComponent implements OnInit, AfterViewInit {
     if (input) input.value = '';
     this.query = '';
     this.refreshItems();
+    const multiplied = parseMultipliedScan(typed);
+    const code = multiplied?.code ?? typed;
+    const quantity = multiplied?.quantity ?? 1;
+    if (quantity < 1 || quantity > POS.maxScanMultiplier) {
+      this.flash(this.transloco.translate('pos.scanQuantityInvalid', { max: this.format.number(POS.maxScanMultiplier) }));
+      this.restoreScan(typed);
+      return;
+    }
     this.lookup(storeId, code).subscribe({
-      next: item => { if (!this.addToCart(item)) this.restoreScan(code); },
-      error: e => { this.flash(this.errors.message(e)); this.restoreScan(code); },
+      next: item => { if (!this.addToCart(item, quantity)) this.restoreScan(typed); },
+      error: e => { this.flash(this.errors.message(e)); this.restoreScan(typed); },
     });
   }
 
-  addToCart(item: PosItem): boolean {
-    if (item.onHand <= 0 || !this.cart.add(item)) {
+  /**
+   * Adds `quantity` units (a tile tap or a scan is one; `12*code` is twelve) — as many as the stock
+   * allows, saying so when it caps them. False when nothing was added.
+   */
+  addToCart(item: PosItem, quantity = 1): boolean {
+    const added = item.onHand > 0 ? this.cart.addMany(item, quantity) : 0;
+    if (added < quantity) {
       this.flash(this.transloco.translate('pos.notEnoughStock', { sku: item.sku, onHand: item.onHand }));
-      return false;
     }
+    if (!added) return false;
     this.markAdded(item.variantId);
     this.focusScan();
     return true;
@@ -323,12 +362,49 @@ export class PosComponent implements OnInit, AfterViewInit {
     }
   }
 
+  /**
+   * The quantity typed into a cart line (on change, blur or Enter): a whole number, kept between 1
+   * and the stock on hand; anything else (empty, decimals, above `POS.maxTypedQuantity`) puts the
+   * line's quantity back. Enter returns to the scan bar.
+   */
+  commitQuantity(line: CartLine, input: HTMLInputElement, backToScan = false): void {
+    const typed = input.value.trim() === '' ? Number.NaN : Number(input.value);
+    if (Number.isInteger(typed) && typed <= POS.maxTypedQuantity) {
+      const before = this.cart.lines().find(l => l.variantId === line.variantId)?.quantity ?? 0;
+      const wanted = Math.max(1, typed);
+      const now = this.cart.setQuantity(line.variantId, wanted);
+      if (now !== null && wanted > now) {
+        this.flash(this.transloco.translate('pos.notEnoughStock', { sku: line.sku, onHand: line.onHand }));
+      }
+      if (now !== null && now > before) this.markAdded(line.variantId);
+    }
+    // The box shows what the line holds now (the binding doesn't re-render an unchanged quantity).
+    const current = this.cart.lines().find(l => l.variantId === line.variantId)?.quantity;
+    if (current !== undefined) input.value = String(current);
+    if (backToScan) this.focusScan();
+  }
+
+  /** Clear sale: empties the cart at once, with a few seconds to undo it (no confirm dialog). */
   voidCart(): void {
+    const snapshot = this.cart.snapshot();
     this.cart.clear();
+    this.clearedSale.set(snapshot);
+    clearTimeout(this.undoTimer);
+    this.undoTimer = setTimeout(() => this.clearedSale.set(null), POS.undoClearMs);
+    this.focusScan();
+  }
+
+  /** Puts the cleared sale back exactly as it was. */
+  undoClear(): void {
+    const snapshot = this.clearedSale();
+    this.dropUndo();
+    if (!snapshot || !this.cart.isEmpty()) return;
+    this.cart.restore(snapshot);
     this.focusScan();
   }
 
   pickCustomer(customer: CartCustomer): void {
+    this.dropUndo(); // undoing would swap this customer for the cleared sale's
     this.cart.setCustomer(customer);
     this.closeCustomerPicker();
   }
@@ -338,15 +414,37 @@ export class PosComponent implements OnInit, AfterViewInit {
     this.focusScan();
   }
 
+  /** Narrow screens: open the sale drawer, with focus on its close button. */
+  openSale(): void {
+    this.saleOpen.set(true);
+    this.focusLater('.sale-close');
+  }
+
+  /** Close the sale drawer and give focus back to the bar that opened it. */
+  closeSale(): void {
+    if (!this.saleOpen()) return;
+    this.saleOpen.set(false);
+    this.focusLater('.sale-bar-summary');
+  }
+
+  // The payment, discount and offline-queue dialogs use appDialog for focus only; Escape for them is
+  // handled here (this listener runs before theirs), so a completing sale is never closed.
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'F4') { event.preventDefault(); if (!this.showQueue() && !this.discountTarget()) this.openPayment(); }
+    if (event.key === 'F4') {
+      event.preventDefault();
+      // A dialog closed by the click just before (e.g. the customer picker) leaves the dialog stack
+      // only when change detection runs, so look once that has happened.
+      setTimeout(() => {
+        if (!this.showQueue() && !this.discountTarget() && !this.showCustomerPicker() && !DialogDirective.anyOpen()) this.openPayment();
+      });
+    }
     if (event.key === 'Escape') {
       if (this.showCustomerPicker()) return; // the picker (or its add form) closes itself
       if (this.discountTarget()) { this.closeDiscount(); return; }
       if (this.showQueue()) this.showQueue.set(false);
       else if (this.showPayment() && !this.completing()) this.closePayment();
-      else if (this.saleOpen()) this.saleOpen.set(false);
+      else if (this.saleOpen()) this.closeSale();
     }
   }
 
@@ -362,11 +460,35 @@ export class PosComponent implements OnInit, AfterViewInit {
     this.paymentError.set(null);
     this.lastOrder.set(null);
     this.showPayment.set(true);
+    this.focusEntry();
   }
 
   selectMethod(method: PaymentMethodCode): void {
     this.method.set(method);
     this.paymentError.set(null);
+    this.focusEntry();
+  }
+
+  /** Arrow keys move between payment methods (a radio group with one tab stop). */
+  onMethodKey(event: KeyboardEvent, index: number): void {
+    const methods = this.paymentMethods;
+    const next = radioKeyStep(event, index, methods.length);
+    if (next !== null) {
+      this.method.set(methods[next]);
+      this.paymentError.set(null);
+    }
+  }
+
+  /**
+   * Enter in the payment entry's amount field (cash tendered, card/wallet amount, points) does what
+   * "Complete sale" does, only when that button is enabled — so never while a sale is completing.
+   * An entry that pays only part of the total keeps waiting for "Add payment".
+   */
+  completeOnEnter(event: Event): void {
+    const key = event as KeyboardEvent;
+    if (key.isComposing || key.repeat) return;
+    key.preventDefault();
+    if (this.canComplete) this.complete();
   }
 
   /** Adds the current entry as a partial payment; the next tender pays the rest. */
@@ -374,6 +496,7 @@ export class PosComponent implements OnInit, AfterViewInit {
     if (!this.canAddPayment) return;
     this.payments.update(list => [...list, this.entryPayment(this.entryAmount)]);
     this.resetEntry();
+    this.focusEntry();
   }
 
   removePayment(index: number): void {
@@ -425,6 +548,7 @@ export class PosComponent implements OnInit, AfterViewInit {
       next: order => {
         this.completing.set(false);
         this.lastOrder.set(order);
+        this.focusLater('.new-txn-btn');
         this.offlineCatalog.recordSale(storeId, request.lines);
         this.cart.completeSale();
         this.refreshItems();
@@ -512,6 +636,11 @@ export class PosComponent implements OnInit, AfterViewInit {
     this.points = null;
   }
 
+  private dropUndo(): void {
+    clearTimeout(this.undoTimer);
+    if (this.clearedSale()) this.clearedSale.set(null);
+  }
+
   private markAdded(variantId: string): void {
     this.justAdded.set(variantId);
     clearTimeout(this.justAddedTimer);
@@ -564,6 +693,7 @@ export class PosComponent implements OnInit, AfterViewInit {
     }
     this.completing.set(false);
     this.lastOrder.set(offlineOrder(sale));
+    this.focusLater('.new-txn-btn');
     this.cart.completeSale();
     this.refreshItems();
   }
@@ -639,5 +769,15 @@ export class PosComponent implements OnInit, AfterViewInit {
 
   private focusScan(): void {
     setTimeout(() => this.scanInput?.nativeElement.focus());
+  }
+
+  /** Focus the payment entry's amount field (cash tendered, card/wallet amount, or points). */
+  private focusEntry(): void {
+    this.focusLater('#cash-tendered, #payment-amount, #points-to-spend');
+  }
+
+  /** Focus an element of this screen after the next render (it may not exist yet). */
+  private focusLater(selector: string): void {
+    setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus());
   }
 }

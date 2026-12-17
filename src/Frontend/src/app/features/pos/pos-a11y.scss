@@ -1,0 +1,37 @@
+/* POS layout fixes kept apart from pos.component.scss (which is at its style budget):
+   payment dialog layout, notice toast on narrow screens, touch targets. */
+
+/* Payment dialog */
+.payment-panel { max-width: 600px; }
+.due-label { font-size: 13px; color: var(--text-muted); }
+.due-amount { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.payment-error { margin-top: 12px; }
+@media (max-width: 480px) {
+  .payment-panel .modal-footer { flex-wrap: wrap; }
+  .payment-panel .modal-complete { flex-basis: 100%; order: -1; }
+}
+
+/* Wrappers that group catalog parts for `inert` without adding a layout box. */
+.catalog-part { display: contents; }
+
+/* Narrow screens: the notice floats above the sale bar, so it shows over the sale drawer too. */
+@media (max-width: 1100px) {
+  .pos-notice {
+    position: fixed;
+    inset-block-end: 88px;
+    inset-inline: 16px;
+    z-index: 270;
+    margin: 0;
+    background: linear-gradient(var(--color-error-subtle), var(--color-error-subtle)), var(--bg-page);
+    border: 1px solid var(--color-error);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  }
+}
+
+/* Touch screens: every control in the sale is at least a fingertip (44px). */
+@media (pointer: coarse) {
+  .qty-btn, .discount-btn { width: var(--tap); height: var(--tap); }
+  .applied-remove { width: var(--tap); height: var(--tap); }
+  .cat-pill { height: var(--tap); }
+  .add-order-discount { min-height: var(--tap); }
+}

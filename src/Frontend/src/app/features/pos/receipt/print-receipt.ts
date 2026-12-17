@@ -19,6 +19,7 @@ const PRINT_CSS = `
   .r-row > span:last-child { text-align: right; white-space: nowrap; }
   .r-line { margin-bottom: 4px; }
   .r-data { unicode-bidi: plaintext; overflow-wrap: anywhere; }
+  .r-indent { padding-left: 2ch; }
 `;
 
 /**

@@ -46,20 +46,21 @@
             <tr>
               <td>
                 <div class="data strong">{{ s.name }}</div>
-                @if (s.email) { <div class="td-muted" dir="ltr">{{ s.email }}</div> }
+                @if (s.email) { <div class="td-muted"><bdi dir="ltr">{{ s.email }}</bdi></div> }
               </td>
               <td>
                 <div class="data">{{ s.contactName || '—' }}</div>
-                @if (s.phone) { <div class="td-muted" dir="ltr">{{ s.phone }}</div> }
+                @if (s.phone) { <div class="td-muted"><bdi dir="ltr">{{ s.phone }}</bdi></div> }
               </td>
               <td class="num">{{ s.orderCount | appNumber }}</td>
               <td class="num strong">{{ s.receivedTotal | money }}</td>
               <td class="num">
                 @if (s.owed > 0) {
                   <a class="owed" [routerLink]="['/purchases']" [queryParams]="{ supplierId: s.id, owedOnly: true }"
-                     [attr.aria-label]="t('suppliers.owedLink', { supplier: s.name })">{{ s.owed | money }}</a>
+                     [attr.aria-label]="t('suppliers.owedLink', { amount: (s.owed | money), supplier: s.name })">{{ s.owed | money }}</a>
                 } @else if (s.owed < 0) {
-                  <span class="credit" [attr.title]="t('suppliers.creditHint')">{{ t('suppliers.credit', { amount: (-s.owed | money) }) }}</span>
+                  <span class="credit">{{ t('suppliers.credit', { amount: (-s.owed | money) }) }}</span>
+                  <div class="td-muted credit-hint">{{ t('suppliers.creditHint') }}</div>
                 } @else {
                   <span class="td-muted">{{ s.owed | money }}</span>
                 }
@@ -85,7 +86,7 @@
     @if (loading() && !suppliers().length) {
       <div class="empty-state">{{ t('common.loading') }}</div>
     } @else if (error()) {
-      <div class="empty-state" style="color:var(--color-error)">{{ error() }}</div>
+      <div class="empty-state error" role="alert">{{ error() }}</div>
     } @else if (!suppliers().length) {
       <div class="empty-state">{{ t('suppliers.empty') }}</div>
     }
@@ -106,8 +107,8 @@
 </div>
 
 @if (editing) {
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeModal() : null">
-    <form class="modal-panel" role="dialog" aria-modal="true" [attr.aria-label]="t(editing.id ? 'suppliers.form.editTitle' : 'suppliers.form.addTitle')"
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? dismissModal() : null">
+    <form class="modal-panel" appDialog (dialogClose)="dismissModal()"
           novalidate (ngSubmit)="save()">
       <div class="modal-header">
         <div class="modal-title">{{ t(editing.id ? 'suppliers.form.editTitle' : 'suppliers.form.addTitle') }}</div>
@@ -117,7 +118,7 @@
         <div class="form-group">
           <label class="form-label" for="sup-name">{{ t('suppliers.form.name') }}</label>
           <input id="sup-name" name="name" class="form-input" [(ngModel)]="editing.name" [maxlength]="lengths.supplierName"
-                 [placeholder]="t('suppliers.form.namePlaceholder')" autocomplete="off">
+                 [placeholder]="t('suppliers.form.namePlaceholder')" autocomplete="off" autofocus aria-required="true">
         </div>
         <div class="form-row">
           <div class="form-group">
@@ -142,13 +143,32 @@
           <textarea id="sup-notes" name="notes" class="form-input" rows="3" [(ngModel)]="editing.notes" [maxlength]="lengths.supplierNotes"
                     [placeholder]="t('suppliers.form.notesPlaceholder')"></textarea>
         </div>
-        @if (modalError()) { <div class="error-msg" role="alert" style="color:var(--color-error)">{{ modalError() }}</div> }
+        @if (modalError()) { <div class="error-msg" role="alert">{{ modalError() }}</div> }
       </div>
       <div class="modal-footer">
+        <app-unsaved-hint [show]="guard.hint()" />
         <button type="button" class="btn-secondary" (click)="closeModal()">{{ t('common.cancel') }}</button>
         <button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? t('common.saving') : t('common.save') }}</button>
       </div>
     </form>
+  </div>
+}
+
+@if (confirmingDeactivate(); as s) {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? confirmingDeactivate.set(null) : null">
+    <div class="modal-panel confirm-panel" appDialog (dialogClose)="confirmingDeactivate.set(null)" role="alertdialog">
+      <div class="modal-header">
+        <div class="modal-title">{{ t('suppliers.deactivateDialog.title') }}</div>
+        <button type="button" class="modal-close" (click)="confirmingDeactivate.set(null)" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p>{{ t('suppliers.deactivateDialog.body', { name: s.name }) }}</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="confirmingDeactivate.set(null)">{{ t('common.cancel') }}</button>
+        <button type="button" class="btn-danger" (click)="confirmDeactivate()">{{ t('suppliers.deactivate') }}</button>
+      </div>
+    </div>
   </div>
 }
 </ng-container>

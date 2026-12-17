@@ -1,0 +1,10 @@
+@use '../pos-tender';
+
+.discount-panel { max-width: 440px; }
+.discount-base { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+.discount-note { font-size: 12px; color: var(--color-warning); margin-bottom: 12px; }
+.discount-preview { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+/* Two kinds side by side, and a little shorter than the payment dialog's method buttons. */
+.payment-methods { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+.pm-btn { height: 56px; }
+.modal-footer .discount-remove { margin-inline-end: auto; }

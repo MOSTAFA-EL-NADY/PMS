@@ -12,12 +12,14 @@ import { PAGE_SIZES } from '../config/app-constants';
 export class InventoryApi {
   private api = inject(ApiService);
 
-  list(opts: { search?: string; category?: string; status?: string; page?: number; pageSize?: number } = {})
+  /** `storeId` left out = every store; set, an unknown store answers 404 `STORE.NOT_FOUND`. */
+  list(opts: { search?: string; category?: string; status?: string; storeId?: string; page?: number; pageSize?: number } = {})
     : Observable<PagedResult<InventoryItem>> {
     return this.api.get<PagedResult<InventoryItem>>('inventory', {
       search: opts.search,
       category: opts.category,
       status: opts.status,
+      storeId: opts.storeId,
       page: opts.page ?? 1,
       pageSize: opts.pageSize ?? PAGE_SIZES.inventory,
     });

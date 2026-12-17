@@ -2,4 +2,6 @@
 
 .owed { color: var(--color-error); font-weight: 600; text-decoration: none; &:hover { text-decoration: underline; } }
 .credit { color: var(--color-info); font-weight: 600; }
+/* The explanation sits under the amount (a title tooltip is unreachable by touch and keyboard). */
+.credit-hint { font-size: 12px; white-space: normal; max-inline-size: 220px; margin-inline-start: auto; }
 .owed-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); cursor: pointer; }

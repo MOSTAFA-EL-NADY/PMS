@@ -6,18 +6,21 @@ import { CustomersApi } from '../../../core/api/customers.api';
 import { PosApi } from '../../../core/api/pos.api';
 import { FIELD_LENGTHS, LOYALTY_LIMITS, PAGE_SIZES } from '../../../core/config/app-constants';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
+import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
 import { Customer, LoyaltyTransaction, TIER_BADGE } from '../../../core/models/customer.models';
-import { SalesOrderSummary } from '../../../core/models/pos.models';
+import { OrderStatusCode, SalesOrderSummary } from '../../../core/models/pos.models';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
 import { initialsOf } from '../../../shared/utils/initials';
 import { uuidv7 } from '../../../shared/utils/uuid';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
+import { ReportPagerComponent } from '../../reports/report-pager.component';
 import { CustomerFormComponent } from '../customer-form/customer-form.component';
 
 /** One customer: contact details, purchase history and the points ledger, with manual adjustments. */
 @Component({
   selector: 'app-customer-detail',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslocoDirective, CustomerFormComponent, ...LOCALE_PIPES],
+  imports: [FormsModule, RouterLink, TranslocoDirective, CustomerFormComponent, DialogDirective, ReportPagerComponent, ...LOCALE_PIPES],
   templateUrl: './customer-detail.component.html',
   styleUrl: './customer-detail.component.scss'
 })
@@ -26,6 +29,7 @@ export class CustomerDetailComponent implements OnInit {
   private posApi = inject(PosApi);
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
+  private format = inject(LocaleFormatService);
   private route = inject(ActivatedRoute);
 
   readonly tierBadge = TIER_BADGE;
@@ -45,13 +49,18 @@ export class CustomerDetailComponent implements OnInit {
   ordersTotal = signal(0);
   ordersPage = signal(1);
   ordersError = signal<string | null>(null);
+  ordersLoading = signal(true);
   readonly ordersPages = computed(() => Math.max(1, Math.ceil(this.ordersTotal() / PAGE_SIZES.customerOrders)));
 
   ledger = signal<LoyaltyTransaction[]>([]);
   ledgerTotal = signal(0);
   ledgerPage = signal(1);
   ledgerError = signal<string | null>(null);
+  ledgerLoading = signal(true);
   readonly ledgerPages = computed(() => Math.max(1, Math.ceil(this.ledgerTotal() / PAGE_SIZES.customerLedger)));
+
+  /** The "Deactivate this customer?" confirmation is open. */
+  confirmingDeactivate = signal(false);
 
   // ---- adjust points dialog ----
   adjusting = signal(false);
@@ -78,19 +87,32 @@ export class CustomerDetailComponent implements OnInit {
   loadOrders(page: number): void {
     if (page < 1) return;
     this.ordersError.set(null);
+    this.ordersLoading.set(true);
     this.posApi.orders({ customerId: this.id, page, pageSize: PAGE_SIZES.customerOrders }).subscribe({
-      next: r => { this.orders.set(r.items); this.ordersTotal.set(r.totalCount); this.ordersPage.set(r.page); },
-      error: e => this.ordersError.set(this.errors.message(e)),
+      next: r => { this.orders.set(r.items); this.ordersTotal.set(r.totalCount); this.ordersPage.set(r.page); this.ordersLoading.set(false); },
+      error: e => { this.ordersError.set(this.errors.message(e)); this.ordersLoading.set(false); },
     });
   }
 
   loadLedger(page: number): void {
     if (page < 1) return;
     this.ledgerError.set(null);
+    this.ledgerLoading.set(true);
     this.api.ledger(this.id, page).subscribe({
-      next: r => { this.ledger.set(r.items); this.ledgerTotal.set(r.totalCount); this.ledgerPage.set(r.page); },
-      error: e => this.ledgerError.set(this.errors.message(e)),
+      next: r => { this.ledger.set(r.items); this.ledgerTotal.set(r.totalCount); this.ledgerPage.set(r.page); this.ledgerLoading.set(false); },
+      error: e => { this.ledgerError.set(this.errors.message(e)); this.ledgerLoading.set(false); },
     });
+  }
+
+  /** Badge colour of a sale's status (same scheme as Sales history and the dashboard). */
+  statusBadge(status: OrderStatusCode): string {
+    switch (status) {
+      case 'Voided': return 'badge-error';
+      case 'Returned':
+      case 'PartiallyReturned':
+      case 'PendingSync': return 'badge-warning';
+      default: return 'badge-success';
+    }
   }
 
   saved(c: Customer): void {
@@ -98,9 +120,21 @@ export class CustomerDetailComponent implements OnInit {
     this.customer.set(c);
   }
 
+  /** Deactivating asks first (the customer drops out of the POS); activating doesn't. */
   toggleActive(): void {
     const c = this.customer();
     if (!c) return;
+    if (c.isActive) { this.confirmingDeactivate.set(true); return; }
+    this.setActive(c);
+  }
+
+  confirmDeactivate(): void {
+    this.confirmingDeactivate.set(false);
+    const c = this.customer();
+    if (c) this.setActive(c);
+  }
+
+  private setActive(c: Customer): void {
     this.toggling.set(true);
     this.error.set(null);
     this.api.setActive(c.id, !c.isActive).subscribe({
@@ -126,7 +160,7 @@ export class CustomerDetailComponent implements OnInit {
       return;
     }
     if (Math.abs(points) > this.maxAdjustment) {
-      this.adjustError.set(this.transloco.translate('customers.adjust.tooLarge', { max: this.maxAdjustment }));
+      this.adjustError.set(this.transloco.translate('customers.adjust.tooLarge', { max: this.format.number(this.maxAdjustment) }));
       return;
     }
     if (!this.adjustNote.trim()) {

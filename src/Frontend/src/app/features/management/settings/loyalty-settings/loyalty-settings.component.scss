@@ -3,6 +3,6 @@
 .toggle-row { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; input { margin-block-start: 3px; } }
 .toggle-title { display: block; font-weight: 500; }
 .hint { display: block; font-size: 12px; margin-block-start: 4px; }
-.td-muted { color: var(--text-muted); }
-.tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-@media (max-width: 700px) { .tiers { grid-template-columns: minmax(0, 1fr); } }
+.saved-msg { color: var(--color-success); font-size: 13px; }
+/* As many columns as fit (three on a wide pane, one on a phone). */
+.tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }

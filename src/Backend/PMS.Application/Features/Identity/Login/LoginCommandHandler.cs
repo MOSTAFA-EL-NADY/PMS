@@ -39,6 +39,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResultDto>
         if (user is null || !_hasher.Verify(request.Request.Password, user.PasswordHash))
             throw new BusinessRuleException(ErrorCodes.Auth.InvalidCredentials, "Invalid email or password.");
 
+        // Tenant is a required FK and is included above, so its name and currency are always there.
         var roleName = user.Role?.Name ?? "Cashier";
         var token = _jwt.Generate(user, roleName);
 
@@ -49,9 +50,9 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResultDto>
             User = new UserDto
             {
                 Id = user.Id, Username = user.Username, Email = user.Email, Role = roleName,
-                TenantId = user.TenantID, TenantName = user.Tenant?.Name ?? string.Empty, StoreId = user.StoreId,
+                TenantId = user.TenantID, TenantName = user.Tenant!.Name, StoreId = user.StoreId,
                 PreferredLanguage = user.PreferredLanguage,
-                CurrencyCode = user.Tenant?.CurrencyCode ?? "USD"
+                CurrencyCode = user.Tenant!.CurrencyCode
             }
         };
     }

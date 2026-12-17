@@ -1,7 +1,7 @@
 <ng-container *transloco="let t">
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closed.emit() : null">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? dismiss() : null">
     <form class="modal-panel promo-form" role="dialog" aria-modal="true" [attr.aria-label]="t(promotion() ? 'pricing.form.editTitle' : 'pricing.new')"
-          novalidate (ngSubmit)="save()">
+          novalidate (ngSubmit)="save()" appDialog (dialogClose)="dismiss()">
       <div class="modal-header">
         <div class="modal-title">{{ t(promotion() ? 'pricing.form.editTitle' : 'pricing.new') }}</div>
         <button type="button" class="modal-close" (click)="closed.emit()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
@@ -49,8 +49,10 @@
         <div class="form-group">
           <span class="form-label" id="promo-scope-label">{{ t('pricing.form.appliesTo') }}</span>
           <div class="scope-options" role="radiogroup" aria-labelledby="promo-scope-label">
-            @for (s of scopes; track s) {
-              <button type="button" class="filter-pill" role="radio" [attr.aria-checked]="scope===s" [class.active]="scope===s" (click)="scope = s">
+            <!-- One tab stop for the group; arrow keys move the choice (mirrored in Arabic), as radio groups do. -->
+            @for (s of scopes; track s; let i = $index) {
+              <button type="button" class="filter-pill" role="radio" [attr.aria-checked]="scope===s" [class.active]="scope===s"
+                      [attr.tabindex]="scope===s ? 0 : -1" (click)="scope = s" (keydown)="onScopeKey($event, i)">
                 {{ t('pricing.scope.' + s) }}
               </button>
             }
@@ -61,7 +63,9 @@
           <div class="picker" role="group" [attr.aria-label]="t('pricing.form.chooseCategories')">
             @for (c of categories(); track c.id) {
               <label class="pick-row"><input type="checkbox" [checked]="selectedCategories.has(c.id)" (change)="toggleCategory(c.id)"><span class="data">{{ c.name }}</span></label>
-            } @empty { <div class="td-muted">{{ t('common.loading') }}</div> }
+            } @empty {
+              <div class="td-muted">{{ categoriesLoaded() ? t('pricing.form.noCategories') : t('common.loading') }}</div>
+            }
           </div>
         }
         @if (scope === 'products') {
@@ -74,6 +78,8 @@
                   <button type="button" class="pick-row pick-btn" (click)="addProduct(p)" [disabled]="isSelectedProduct(p.id)"><span class="data">{{ p.name }}</span></button>
                 }
               </div>
+            } @else if (productSearched() && productQuery.trim()) {
+              <div class="td-muted no-results" role="status">{{ t('pricing.form.noProducts') }}</div>
             }
             <div class="chips">
               @for (p of selectedProducts(); track p.id) {
@@ -98,9 +104,10 @@
         </div>
         <label class="pick-row"><input type="checkbox" name="active" [(ngModel)]="isActive"><span>{{ t('pricing.form.active') }}</span></label>
 
-        @if (error()) { <div class="error-msg" role="alert" style="color:var(--color-error);white-space:pre-line">{{ error() }}</div> }
+        @if (error()) { <div class="error-msg form-error" role="alert">{{ error() }}</div> }
       </div>
       <div class="modal-footer">
+        <app-unsaved-hint [show]="guard.hint()" />
         <button type="button" class="btn-secondary" (click)="closed.emit()">{{ t('common.cancel') }}</button>
         <button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? t('common.saving') : t(promotion() ? 'common.save' : 'pricing.create') }}</button>
       </div>

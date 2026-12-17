@@ -24,6 +24,8 @@
 .customer-name { font-weight: 600; unicode-bidi: plaintext; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .customer-points { color: var(--text-muted); white-space: nowrap; &.negative { color: var(--color-error); } }
 .customer-change, .customer-remove {
+  min-height: 36px;
+  min-width: 36px;
   border: none;
   background: transparent;
   color: var(--text-muted);
@@ -36,3 +38,6 @@
 }
 .customer-change { margin-inline-start: auto; }
 .customer-remove { display: grid; place-items: center; }
+@media (pointer: coarse) {
+  .customer-change, .customer-remove { min-height: 44px; min-width: 44px; }
+}

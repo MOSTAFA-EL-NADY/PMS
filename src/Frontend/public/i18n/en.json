@@ -237,12 +237,8 @@
       "title": "Welcome back",
       "subtitle": "Sign in to your account",
       "passwordPlaceholder": "Enter your password",
-      "rememberMe": "Remember me",
-      "forgotPassword": "Forgot password?",
       "submit": "Sign In",
       "submitting": "Signing in…",
-      "orContinueWith": "or continue with",
-      "microsoft": "Sign in with Microsoft 365",
       "newHere": "New here?",
       "createOrganization": "Create an organization",
       "missingFields": "Email and password are required."
@@ -254,7 +250,7 @@
       "organizationPlaceholder": "Acme Retail",
       "fullName": "Your name",
       "fullNamePlaceholder": "Jane Doe",
-      "passwordPlaceholder": "At least 8 characters",
+      "passwordPlaceholder": "At least {{ min }} characters",
       "storeName": "First store name",
       "storePlaceholder": "Main Store",
       "submit": "Create Account",
@@ -262,8 +258,11 @@
       "haveAccount": "Already have an account?",
       "signIn": "Sign in",
       "missingFields": "Organization, email and password are required.",
-      "passwordTooShort": "Password must be at least 8 characters."
-    }
+      "passwordTooShort": "Password must be at least {{ min }} characters.",
+      "currency": "Currency",
+      "currencyHint": "Prices and reports use this currency. It can't be changed later."
+    },
+    "copyright": "© {{ year }} PMS"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -290,8 +289,8 @@
   },
   "topbar": {
     "menu": "Menu",
-    "searchPlaceholder": "Search products, orders…",
-    "notifications": "Notifications"
+    "closeMenu": "Close menu",
+    "mainNav": "Main navigation"
   },
   "common": {
     "management": "Management",
@@ -334,13 +333,20 @@
       "fri": "Fri",
       "sat": "Sat",
       "sun": "Sun"
-    }
+    },
+    "comingSoon": "Coming soon",
+    "retry": "Try again",
+    "pager": {
+      "prev": "Previous",
+      "next": "Next",
+      "pageOf": "Page {{ page }} of {{ pages }}"
+    },
+    "unsavedHint": "You have unsaved changes — save, or press Cancel to discard them."
   },
   "stores": {
     "add": "Add Store",
     "addTitle": "Add Store",
     "editTitle": "Edit Store",
-    "warehouses": "Warehouses",
     "warehouse": "Warehouse",
     "retail": "Retail",
     "retailStore": "Retail store",
@@ -351,7 +357,8 @@
     "empty": "No stores yet. Add one to start tracking stock.",
     "inactiveHint": "Inactive stores keep their stock and history but stop appearing in transfer and stock pickers.",
     "save": "Save Store",
-    "nameRequired": "Store name is required."
+    "nameRequired": "Store name is required.",
+    "activeWarehouses": "Active warehouses"
   },
   "categories": {
     "breadcrumb": "Categories & Attributes",
@@ -372,16 +379,18 @@
     "selectPrompt": "Select a category to define its attributes.",
     "name": "Category Name",
     "namePlaceholder": "e.g. Shoes, Electronics",
-    "nameRequired": "Category name is required."
+    "nameRequired": "Category name is required.",
+    "removeAttributeTitle": "Remove attribute",
+    "removeAttributeConfirm": "Remove the {{ label }} attribute? Products in this category will no longer show it."
   },
   "inventory": {
-    "addItem": "Add Item",
+    "addItem": "Add item",
     "transferHistory": "Transfer History",
     "transferStock": "Transfer Stock",
     "adjustStock": "Adjust Stock",
     "adjust": "Adjust",
     "transfer": "Transfer",
-    "totalSkus": "Total SKUs",
+    "totalSkus": "Stock lines",
     "searchPlaceholder": "Search products, SKU…",
     "allCategories": "All categories",
     "loading": "Loading inventory…",
@@ -405,9 +414,7 @@
     "columns": {
       "product": "Product",
       "onHand": "On Hand",
-      "reserved": "Reserved",
-      "available": "Available",
-      "reorderPoint": "Reorder Pt.",
+      "reorderPoint": "Reorder point",
       "lastUpdated": "Last Updated"
     },
     "add": {
@@ -442,7 +449,7 @@
       "empty": "No stock transfers recorded yet.",
       "date": "Date",
       "qty": "Qty",
-      "items": "Items",
+      "items": "Show items",
       "hide": "Hide"
     },
     "validation": {
@@ -452,7 +459,8 @@
       "selectDestination": "Select a destination store.",
       "quantityPositive": "Quantity must be greater than zero.",
       "reorderWholeNumber": "Reorder point must be zero or a positive whole number."
-    }
+    },
+    "atStore": "at {{ store }}"
   },
   "products": {
     "title": "Products & Catalog",
@@ -460,7 +468,7 @@
     "addTitle": "Add Product",
     "editTitle": "Edit Product",
     "stock": "Stock",
-    "stockUnavailable": "Available once the Inventory module is connected",
+    "stockUnavailable": "Not stocked at any store yet — add it from Inventory",
     "defaultOfVariants": "Default of {{ count }} variants",
     "oneOfVariants": "One of {{ count }} variants",
     "loading": "Loading products…",
@@ -513,7 +521,8 @@
       "empty": "No images yet.",
       "upload": "Upload image",
       "uploading": "Uploading…",
-      "hint": "JPG, PNG, WebP or GIF · up to 5 MB. The first image becomes the thumbnail."
+      "hint": "JPG, PNG, WebP or GIF · up to 5 MB. The first image becomes the thumbnail.",
+      "deleteConfirm": "Delete this image? This can't be undone."
     },
     "validation": {
       "variantRequired": "Add at least one variant with a SKU."
@@ -540,7 +549,9 @@
     "viewAllSales": "View All Sales",
     "paymentMix": "Payment Mix",
     "topProducts": "Top Products",
-    "viewReports": "View Reports"
+    "viewReports": "View Reports",
+    "lastDays": "Net sales per day · last {{ days }} days",
+    "trendSummary": "{{ total }} in total; best day {{ day }} with {{ amount }}"
   },
   "sales": {
     "time": "Time",
@@ -607,7 +618,6 @@
       "voidedBy": "Voided by {{ user }} on {{ date }}"
     },
     "discount": {
-      "promotion": "Promotion",
       "line": "Discount",
       "order": "Sale discount",
       "total": "Discounts",
@@ -637,7 +647,7 @@
     "stockIsNow": "Stock is shown as it is right now.",
     "kpi": {
       "netSales": "Net Sales",
-      "orders": "Sales",
+      "orders": "Transactions",
       "grossProfit": "Gross Profit",
       "refunds": "Refunds"
     },
@@ -807,7 +817,7 @@
       "total": "Active Customers",
       "platinum": "Platinum Members",
       "avgSpend": "Avg. Lifetime Spend",
-      "points": "Total Loyalty Pts"
+      "points": "Points outstanding"
     },
     "searchPlaceholder": "Search by name, phone or email…",
     "tier": {
@@ -819,7 +829,7 @@
     "phone": "Phone",
     "orders": "Orders",
     "spent": "Spent",
-    "points": "Loyalty Pts",
+    "points": "Points",
     "tierLabel": "Tier",
     "lastPurchase": "Last Purchase",
     "activate": "Activate",
@@ -856,8 +866,8 @@
         "returnReversal": "Return",
         "voidReversal": "Void",
         "adjustment": "Adjustment",
-        "redeem": "Spent",
-        "redeemReversal": "Points back"
+        "redeem": "Redeemed",
+        "redeemReversal": "Redemption reversed"
       }
     },
     "adjust": {
@@ -869,6 +879,10 @@
       "notePlaceholder": "e.g. Goodwill for a late delivery",
       "noteRequired": "Enter the reason for the adjustment.",
       "tooLarge": "An adjustment can be at most {{ max }} points."
+    },
+    "deactivateDialog": {
+      "title": "Deactivate customer",
+      "body": "Deactivate {{ name }}? They won't appear in the POS until you activate them again."
     }
   },
   "purchases": {
@@ -902,7 +916,7 @@
       "newTitle": "New purchase order",
       "editTitle": "Edit PO-{{ number }}",
       "chooseSupplier": "Choose a supplier…",
-      "noSuppliers": "No active suppliers yet. Add one in",
+      "noSuppliers": "No active suppliers yet.",
       "chooseStore": "Choose a store…",
       "items": "Items",
       "searchItems": "Add an item: search by name, SKU or barcode…",
@@ -921,7 +935,11 @@
         "tooManyLines": "This order has too many items. Split it into two orders.",
         "quantity": "Each quantity must be a whole number of at least 1.",
         "cost": "Each unit cost must be zero or more."
-      }
+      },
+      "addSupplier": "Add a supplier",
+      "confirmOrderTitle": "Send this order to the supplier?",
+      "confirmOrderBody": "{{ supplier }} · {{ count }} item(s) · {{ total }}. After ordering you can receive it but not edit the lines.",
+      "placeOrder": "Place order"
     },
     "detail": {
       "title": "Purchase order",
@@ -1044,9 +1062,13 @@
     },
     "owed": "Owed",
     "owedOnly": "Owed only",
-    "owedLink": "Orders still to pay to {{ supplier }}",
+    "owedLink": "{{ amount }} owed — orders still to pay to {{ supplier }}",
     "credit": "Credit {{ amount }}",
-    "creditHint": "Paid more than what arrived: the supplier owes this back."
+    "creditHint": "Paid more than what arrived: the supplier owes this back.",
+    "deactivateDialog": {
+      "title": "Deactivate supplier",
+      "body": "Deactivate {{ name }}? They won't appear in new purchase orders until you activate them again."
+    }
   },
   "pricing": {
     "breadcrumb": "Pricing",
@@ -1065,7 +1087,7 @@
     },
     "amountOff": "{{ value }} off",
     "buyXGetY": "Buy {{ buy }} Get {{ free }} Free",
-    "usedTimes": "Used {{ count }} times",
+    "usedTimes": "Uses: {{ count }}",
     "name": "Promotion Name",
     "namePlaceholder": "e.g. Spring Sale 2026",
     "startDate": "Start Date",
@@ -1087,8 +1109,8 @@
       "editTitle": "Edit Promotion",
       "percent": "Percent off",
       "amountEach": "Amount off each item",
-      "buy": "Buy",
-      "getFree": "Get free",
+      "buy": "Items bought (X)",
+      "getFree": "Free items (Y)",
       "buyXGetYHint": "In every group of buy + free items, the cheapest are free.",
       "appliesTo": "Applies to",
       "chooseCategories": "Choose at least one category.",
@@ -1098,12 +1120,14 @@
       "active": "Switched on",
       "nameRequired": "Enter a name for the promotion.",
       "amountRequired": "Enter the amount taken off each item.",
-      "startRequired": "Choose a start date."
+      "startRequired": "Choose a start date.",
+      "noCategories": "No categories yet — add them in Settings → Categories.",
+      "noProducts": "No products match."
     }
   },
   "returns": {
     "title": "Returns",
-    "new": "New Return",
+    "new": "New return",
     "kpi": {
       "total": "Returns",
       "items": "Items returned",
@@ -1126,7 +1150,7 @@
       "wrongSize": "Wrong size",
       "defective": "Defective item",
       "changedMind": "Changed mind",
-      "wrongItem": "Wrong item shipped",
+      "wrongItem": "Wrong item",
       "notAsDescribed": "Not as described"
     },
     "conditions": {
@@ -1178,11 +1202,11 @@
       "doneRefund": "Refund method: {{ method }}",
       "done": "Done",
       "discountedSale": "This sale had discounts: refunds are what the customer actually paid.",
-      "donePoints": "{{ points }} points ({{ amount }}) went back to the customer; {{ money }} in money."
+      "donePoints": "{{ points }} points ({{ amount }}) went back to the customer's balance; {{ money }} by the chosen refund method."
     },
     "pointsReversed": "Points taken back",
     "pointsRefunded": "Points back ({{ points }})",
-    "moneyRefunded": "Money refunded"
+    "moneyRefunded": "Refunded in money"
   },
   "users": {
     "title": "Users & Roles",
@@ -1194,10 +1218,11 @@
     "lastLogin": "Last Login",
     "allStores": "All Stores",
     "fullName": "Full Name",
-    "create": "Create User"
+    "create": "Create User",
+    "comingSoonBanner": "User management is coming soon — the list below is sample data.",
+    "emailPlaceholder": "e.g. name@company.com"
   },
   "settings": {
-    "saveChanges": "Save Changes",
     "sections": {
       "general": "General",
       "stores": "Stores",
@@ -1210,23 +1235,15 @@
       "loyalty": "Loyalty"
     },
     "general": {
-      "title": "General Settings",
-      "timezone": "Timezone"
+      "title": "General Settings"
     },
     "taxes": {
       "defaultRate": "Default Tax Rate (%)",
       "name": "Tax name",
       "namePlaceholder": "e.g. VAT",
       "exclusiveHint": "Prices are tax-exclusive: this rate is added to every sale line. Set 0 for no tax.",
-      "saved": "Tax rate saved."
-    },
-    "payments": {
-      "cash": "Cash",
-      "card": "Credit/Debit Card",
-      "wallet": "Digital Wallet",
-      "bankTransfer": "Bank Transfer",
-      "enabled": "Enabled",
-      "disabled": "Disabled"
+      "saved": "Tax rate saved.",
+      "rateRequired": "Enter a tax rate (0 for no tax)."
     },
     "comingSoon": "{{ section }} settings are coming soon.",
     "loyalty": {
@@ -1238,15 +1255,15 @@
       "tiersHint": "Customers below the Silver threshold are Bronze. Tiers follow points earned by sales; manual adjustments don't count.",
       "saved": "Loyalty settings saved.",
       "redemption": "Customers can pay with points",
-      "redemptionHint": "At the till, online only, for the sale's customer. Points paid don't change the tax or the tier, and earn nothing.",
+      "redemptionHint": "Only at the till while online, and only for the customer on the sale. Paying with points doesn't reduce tax, doesn't count toward tiers and earns no points.",
       "pointValue": "Value of one point",
       "pointValueHint": "{{ points }} points pay {{ amount }}.",
-      "minRedeemPoints": "Fewest points per sale"
-    }
+      "minRedeemPoints": "Minimum points to redeem per sale"
+    },
+    "storesLink": "Manage stores on the Stores page"
   },
   "pos": {
     "scanPlaceholder": "Scan barcode or search products…",
-    "cart": "Cart",
     "emptyCart": "No items yet. Scan a barcode or tap a product to add it.",
     "decrease": "Decrease quantity",
     "increase": "Increase quantity",
@@ -1256,20 +1273,14 @@
     "pay": "Pay {{ amount }}",
     "void": "Clear sale",
     "payment": "Payment",
-    "totalDue": "Total Due",
-    "amountTendered": "Amount Tendered",
+    "totalDue": "Total due",
+    "amountTendered": "Amount tendered",
     "exact": "Exact",
-    "changeDue": "Change Due",
-    "completeSale": "Complete Sale",
-    "success": "Payment Successful!",
+    "changeDue": "Change due",
+    "completeSale": "Complete sale",
+    "success": "Payment successful!",
     "orderNumber": "Order #{{ id }}",
-    "receipt": {
-      "email": "Email",
-      "sms": "SMS",
-      "print": "Print",
-      "skip": "Skip"
-    },
-    "newTransaction": "New Transaction",
+    "newTransaction": "New sale",
     "store": "Store",
     "noStore": "There is no active store to sell from. Add one under Stores.",
     "noItems": "No products match.",
@@ -1278,7 +1289,7 @@
     "referencePlaceholder": "Terminal / transaction reference (optional)",
     "completing": "Completing…",
     "currentSale": "Current sale",
-    "itemsInSale": "{{ count }} items",
+    "itemsInSale": "Items: {{ count }}",
     "inCart": "{{ count }} in this sale",
     "viewSale": "View current sale",
     "printReceipt": "Print receipt",
@@ -1293,15 +1304,15 @@
     "offline": {
       "badge": "Offline",
       "banner": "No connection. Keep selling — sales are saved on this device and sent when the connection is back. Stock shown is an estimate.",
-      "waiting": "{{ count }} offline sales waiting",
-      "needsAttention": "{{ count }} offline sales need attention",
+      "waiting": "Offline sales waiting: {{ count }}",
+      "needsAttention": "Offline sales needing attention: {{ count }}",
       "syncing": "Syncing…",
       "savedTitle": "Sale saved on this device",
       "reference": "Offline ref {{ ref }}",
       "savedHint": "It syncs automatically when the connection is back; the receipt number is assigned then.",
       "saveFailed": "This device couldn't save the sale, so nothing was sold. Try again once the connection is back.",
-      "synced": "{{ count }} offline sales synced.",
-      "syncedShortfall": "{{ count }} offline sales synced. Stock went below zero for {{ skus }} — count these items.",
+      "synced": "Offline sales synced: {{ count }}.",
+      "syncedShortfall": "Offline sales synced: {{ count }}. Stock went below zero for {{ skus }} — count these items.",
       "queueTitle": "Offline sales",
       "queueHint": "Sales rung up without a connection. They are kept on this device until the server has recorded them.",
       "queueEmpty": "No sales are waiting on this device.",
@@ -1318,7 +1329,7 @@
       "syncedSection": "Synced this session",
       "syncedAs": "Synced as #{{ number }}",
       "shortfall": "Stock below zero: {{ skus }}",
-      "customerDropped": "{{ count }} of them were kept without their customer, who no longer exists."
+      "customerDropped": "Kept without their customer, who no longer exists: {{ count }}."
     },
     "customer": {
       "add": "Add customer",
@@ -1360,12 +1371,19 @@
     "points": {
       "balance": "{{ customer }} has {{ points }} points.",
       "spend": "Points to spend",
-      "useMax": "Use {{ points }}",
-      "worth": "They pay",
+      "useMax": "Use all {{ points }} pts",
+      "worth": "Points value",
       "rules": "1 point = {{ value }} · at least {{ min }} points",
       "tooMany": "That is more than is left to pay: at most {{ max }} points.",
       "count": "{{ points }} pts"
-    }
+    },
+    "noProducts": "This store has no products to sell yet.",
+    "enterToComplete": "Press Enter to complete the sale",
+    "qtyFor": "Quantity for {{ name }}",
+    "scanHint": "Scan or type a barcode · 12*code adds 12",
+    "scanQuantityInvalid": "The quantity before * must be from 1 to {{ max }}.",
+    "cleared": "Sale cleared",
+    "undo": "Undo"
   },
   "expenses": {
     "add": "Add expense",
@@ -1419,7 +1437,7 @@
       "categoryRequired": "Enter a category.",
       "startRequired": "Choose the first date."
     },
-    "deleteTitle": "Delete?",
+    "deleteTitle": "Delete expense?",
     "deleteExpense": "Delete this \"{{ category }}\" expense? This cannot be undone.",
     "deleteConfirm": "Delete",
     "recurring": {
@@ -1436,7 +1454,9 @@
       "pause": "Pause",
       "resume": "Resume",
       "empty": "No recurring expenses yet.",
-      "deleteText": "Stop \"{{ category }}\" for good? Expenses it already added are kept."
+      "deleteText": "Stop \"{{ category }}\" for good? Expenses it already added are kept.",
+      "deleteTitle": "Stop recurring expense?",
+      "deleteConfirm": "Stop"
     }
   }
 }

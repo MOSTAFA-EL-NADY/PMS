@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -10,6 +10,7 @@ import { FIELD_LENGTHS, PRICE_SCALE, PURCHASE_LIMITS, UI_TIMINGS } from '../../.
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { Store } from '../../../core/models/inventory.models';
 import { PurchasableVariant, PurchaseOrder, SavePurchaseOrderRequest, Supplier } from '../../../core/models/purchasing.models';
+import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
 import { round2 } from '../../pos/state/sale-math';
 
@@ -25,7 +26,7 @@ interface EditorLine {
 @Component({
   selector: 'app-po-editor',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslocoDirective, ...LOCALE_PIPES],
+  imports: [FormsModule, RouterLink, TranslocoDirective, DialogDirective, ...LOCALE_PIPES],
   templateUrl: './po-editor.component.html',
   styleUrl: './po-editor.component.scss'
 })
@@ -38,6 +39,7 @@ export class PoEditorComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly lengths = FIELD_LENGTHS;
   readonly limits = PURCHASE_LIMITS;
@@ -63,10 +65,14 @@ export class PoEditorComponent implements OnInit {
   itemSearch = '';
   results = signal<PurchasableVariant[]>([]);
   searching = signal(false);
+  /** A failed item search, shown inside the picker's results (not with the form's errors). */
+  searchError = signal<string | null>(null);
   private search$ = new Subject<string>();
 
   saving = signal(false);
   error = signal<string | null>(null);
+  /** "Send this order to the supplier?" is open (after "Save and order"; ordered lines can't be edited). */
+  confirmingOrder = signal(false);
 
   readonly total = computed(() => this.lines().reduce((sum, l) => sum + this.lineTotal(l), 0));
   readonly unitCount = computed(() => this.lines().reduce((sum, l) => sum + (l.quantity || 0), 0));
@@ -83,9 +89,10 @@ export class PoEditorComponent implements OnInit {
     this.search$.pipe(
       debounceTime(UI_TIMINGS.posSearchDebounceMs),
       switchMap(term => {
+        this.searchError.set(null);
         if (!term.trim()) return of(null);
         this.searching.set(true);
-        return this.ordersApi.variants(term.trim()).pipe(catchError(e => { this.error.set(this.errors.message(e)); return of(null); }));
+        return this.ordersApi.variants(term.trim()).pipe(catchError(e => { this.searchError.set(this.errors.message(e)); return of(null); }));
       }),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(result => {
@@ -126,6 +133,19 @@ export class PoEditorComponent implements OnInit {
     if (!term.trim()) this.results.set([]);
   }
 
+  /** Escape or a click outside closes the picker's results (and clears the search). */
+  closePicker(): void {
+    if (!this.itemSearch) return;
+    this.itemSearch = '';
+    this.onSearch('');
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const picker = this.host.nativeElement.querySelector('.picker');
+    if (picker && !picker.contains(event.target as Node)) this.closePicker();
+  }
+
   /** Adds the item at its current cost — or one more unit if it's already on the order. */
   add(v: PurchasableVariant): void {
     const existing = this.lines().find(l => l.variantId === v.variantId);
@@ -149,6 +169,24 @@ export class PoEditorComponent implements OnInit {
 
   lineTotal(l: EditorLine): number {
     return round2((l.quantity || 0) * (l.unitCost || 0));
+  }
+
+  /** The chosen supplier's name, for the order confirmation. */
+  supplierName(): string {
+    return this.suppliers().find(s => s.id === this.supplierId)?.name ?? '';
+  }
+
+  /** "Save and order": checks the form, then asks before sending — the lines are locked once ordered. */
+  requestOrder(): void {
+    const problem = this.validate();
+    if (problem) { this.error.set(this.transloco.translate(problem)); return; }
+    this.error.set(null);
+    this.confirmingOrder.set(true);
+  }
+
+  placeOrder(): void {
+    this.confirmingOrder.set(false);
+    this.save(true);
   }
 
   /** Saves the draft; with `andSubmit`, also sends it to the supplier. */

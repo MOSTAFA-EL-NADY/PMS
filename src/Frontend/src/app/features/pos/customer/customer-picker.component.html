@@ -1,22 +1,22 @@
 <ng-container *transloco="let t">
   @if (!adding()) {
     <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closed.emit() : null">
-      <div class="modal-panel picker" role="dialog" aria-modal="true" [attr.aria-label]="t('pos.customer.pickTitle')">
+      <div class="modal-panel picker" appDialog (dialogClose)="closed.emit()" [attr.aria-label]="t('pos.customer.pickTitle')">
         <div class="modal-header">
           <div class="modal-title">{{ t('pos.customer.pickTitle') }}</div>
-          <button type="button" class="modal-close" (click)="closed.emit()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          <button type="button" class="modal-close" (click)="closed.emit()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </div>
         <div class="modal-body">
           <input #searchInput type="search" class="form-input" [(ngModel)]="term" (ngModelChange)="onTermChange()"
                  [placeholder]="t('pos.customer.searchPlaceholder')" [attr.aria-label]="t('pos.customer.searchPlaceholder')" autocomplete="off">
           @if (offline()) { <div class="hint" role="note">{{ t('pos.customer.offlineHint') }}</div> }
-          <ul class="results" role="listbox" [attr.aria-label]="t('pos.customer.results')">
+          <ul class="results" [attr.aria-label]="t('pos.customer.results')">
             @for (c of results(); track c.id) {
               <li>
-                <button type="button" class="result" role="option" [attr.aria-selected]="false" (click)="pick(c)">
+                <button type="button" class="result" (click)="pick(c)">
                   <span class="r-main">
                     <span class="data strong">{{ c.name }}</span>
-                    @if (c.phone) { <span class="r-phone" dir="ltr">{{ c.phone }}</span> }
+                    @if (c.phone) { <bdi class="r-phone" dir="ltr">{{ c.phone }}</bdi> }
                   </span>
                   @if (cart.loyaltyEnabled()) {
                     <span class="r-side">
@@ -29,7 +29,7 @@
             }
           </ul>
           @if (error()) {
-            <div class="empty" role="alert" style="color:var(--color-error)">{{ error() }}</div>
+            <div class="empty error" role="alert">{{ error() }}</div>
           } @else if (loading() && !results().length) {
             <div class="empty">{{ t('common.loading') }}</div>
           } @else if (!results().length) {

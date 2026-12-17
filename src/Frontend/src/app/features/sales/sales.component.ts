@@ -9,6 +9,7 @@ import { PosApi } from '../../core/api/pos.api';
 import { ErrorMessageService } from '../../core/i18n/error-message.service';
 import { Store } from '../../core/models/inventory.models';
 import { OrderStatusCode, SalesOrder, SalesOrderSummary } from '../../core/models/pos.models';
+import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 import { ReceiptComponent } from '../pos/receipt/receipt.component';
 import { ReturnWizardComponent } from '../returns/return-wizard/return-wizard.component';
@@ -20,7 +21,7 @@ type Period = 'today' | 'week' | 'month' | 'all';
 @Component({
   selector: 'app-sales',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslocoDirective, ReceiptComponent, ReturnWizardComponent, ...LOCALE_PIPES],
+  imports: [FormsModule, RouterLink, TranslocoDirective, ReceiptComponent, ReturnWizardComponent, DialogDirective, ...LOCALE_PIPES],
   templateUrl: './sales.component.html',
   styleUrl: './sales.component.scss'
 })
@@ -62,6 +63,8 @@ export class SalesComponent implements OnInit {
   voidError = signal<string | null>(null);
   /** The return wizard, open on the selected sale. */
   returning = signal(false);
+  /** The sale the detail dialog is showing (or loading), for "Try again". */
+  private detailId: string | null = null;
 
   private load$ = new Subject<number>();
 
@@ -112,11 +115,22 @@ export class SalesComponent implements OnInit {
     this.load$.next(page);
   }
 
+  /** The list failed to load: ask again for the same page. */
+  retry(): void {
+    this.load$.next(this.page());
+  }
+
   open(order: SalesOrderSummary): void {
     this.openById(order.id);
   }
 
+  /** The sale failed to load: ask again. */
+  retryDetail(): void {
+    if (this.detailId) this.openById(this.detailId);
+  }
+
   private openById(id: string): void {
+    this.detailId = id;
     this.selected.set(null);
     this.closeVoid();
     this.detailError.set(null);
@@ -132,6 +146,14 @@ export class SalesComponent implements OnInit {
     this.detailError.set(null);
     this.detailLoading.set(false);
     this.closeVoid();
+  }
+
+  /** Escape on the detail dialog: same as its backdrop, one layer at a time. */
+  onDetailEscape(): void {
+    if (this.returning()) this.closeReturn();
+    else if (this.voidSaving()) return;
+    else if (this.voiding()) this.closeVoid();
+    else this.closeDetail();
   }
 
   get detailOpen(): boolean {

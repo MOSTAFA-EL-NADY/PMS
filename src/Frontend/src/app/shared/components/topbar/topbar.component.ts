@@ -4,6 +4,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { AuthService } from '../../../core/auth/auth.service';
 import { initialsOf } from '../../utils/initials';
 import { LanguageSwitcherComponent } from '../language-switcher/language-switcher.component';
+import { NavDrawerService } from '../shell/nav-drawer.service';
 
 @Component({
   selector: 'app-topbar',
@@ -15,6 +16,7 @@ import { LanguageSwitcherComponent } from '../language-switcher/language-switche
 export class TopbarComponent {
   private auth = inject(AuthService);
   private router = inject(Router);
+  readonly drawer = inject(NavDrawerService);
 
   readonly user = this.auth.user;
   readonly userName = computed(() => this.user()?.username ?? '');

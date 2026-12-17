@@ -76,6 +76,12 @@ export class DashboardComponent implements OnInit {
   });
 
   readonly trendMax = computed(() => Math.max(0, ...(this.data()?.trend ?? []).map(d => d.netSales)));
+  /** Sum of the chart's days and its best day — the chart's text alternative for screen readers. */
+  readonly trendTotal = computed(() => (this.data()?.trend ?? []).reduce((sum, d) => sum + d.netSales, 0));
+  readonly trendBest = computed(() =>
+    (this.data()?.trend ?? []).reduce<SalesTrendPoint | null>((best, d) => (!best || d.netSales > best.netSales ? d : best), null));
+  /** Days the chart shows while "Today" is selected. */
+  readonly trendDays = REPORTS.dashboardTrendDays;
   /** Label every n-th bar so a month of days stays readable. */
   readonly labelStep = computed(() => Math.max(1, Math.ceil((this.data()?.trend.length ?? 0) / REPORTS.maxTrendLabels)));
 
@@ -117,8 +123,9 @@ export class DashboardComponent implements OnInit {
           trend: this.reportsApi.salesTrend(toReportRange(trendDays, storeId)).pipe(map(t => t.days)),
           topProducts: this.reportsApi.products(range, 'netSales', card).pipe(map(p => p.items)),
           recentSales: this.posApi.orders({ storeId, ...card }).pipe(map(p => p.items)),
-          out: this.inventoryApi.list({ status: 'out', ...card }),
-          low: this.inventoryApi.list({ status: 'low', ...card }),
+          // Stock alerts follow the store picker like every other card.
+          out: this.inventoryApi.list({ status: 'out', storeId, ...card }),
+          low: this.inventoryApi.list({ status: 'low', storeId, ...card }),
         }).pipe(
           map(r => ({
             summary: r.summary,
