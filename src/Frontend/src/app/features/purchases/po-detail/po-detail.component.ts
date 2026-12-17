@@ -14,6 +14,7 @@ import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
 import { DirtyGuard, UnsavedHintComponent } from '../../../shared/utils/dirty-guard';
 import { uuidv7 } from '../../../shared/utils/uuid';
 import { round2 } from '../../pos/state/sale-math';
+import { NumberStepperComponent } from '../../../shared/components/number-stepper/number-stepper.component';
 
 interface ReceiveRow {
   line: PurchaseOrderLine;
@@ -27,7 +28,7 @@ type Dialog = 'receive' | 'close' | 'cancel' | 'submit' | 'pay' | 'removePayment
 @Component({
   selector: 'app-po-detail',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslocoDirective, DialogDirective, UnsavedHintComponent, ...LOCALE_PIPES],
+  imports: [NumberStepperComponent, FormsModule, RouterLink, TranslocoDirective, DialogDirective, UnsavedHintComponent, ...LOCALE_PIPES],
   templateUrl: './po-detail.component.html',
   styleUrl: './po-detail.component.scss'
 })

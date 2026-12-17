@@ -10,11 +10,12 @@ import { CategoriesApi } from '../../core/api/catalog.api';
 import { StoresApi } from '../../core/api/organization.api';
 import { InventoryItem, StockableVariant, StockTransfer, Store } from '../../core/models/inventory.models';
 import { ErrorMessageService } from '../../core/i18n/error-message.service';
+import { NumberStepperComponent } from '../../shared/components/number-stepper/number-stepper.component';
 
 @Component({
   selector: 'app-inventory',
   standalone: true,
-  imports: [FormsModule, ...LOCALE_PIPES, TranslocoDirective, DialogDirective, UnsavedHintComponent],
+  imports: [NumberStepperComponent, FormsModule, ...LOCALE_PIPES, TranslocoDirective, DialogDirective, UnsavedHintComponent],
   templateUrl: './inventory.component.html',
   styleUrl: './inventory.component.scss'
 })

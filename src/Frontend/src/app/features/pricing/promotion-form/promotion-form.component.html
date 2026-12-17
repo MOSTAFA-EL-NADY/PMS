@@ -36,11 +36,11 @@
           <div class="form-row">
             <div class="form-group">
               <label class="form-label" for="promo-buy">{{ t('pricing.form.buy') }}</label>
-              <input id="promo-buy" name="buy" type="number" class="form-input" [(ngModel)]="buyQuantity" min="1" [max]="limits.maxBuyGetQuantity" step="1" dir="ltr">
+              <app-number-stepper inputId="promo-buy" name="buy" [(ngModel)]="buyQuantity" [min]="1" [max]="limits.maxBuyGetQuantity" />
             </div>
             <div class="form-group">
               <label class="form-label" for="promo-get">{{ t('pricing.form.getFree') }}</label>
-              <input id="promo-get" name="get" type="number" class="form-input" [(ngModel)]="getQuantity" min="1" [max]="limits.maxBuyGetQuantity" step="1" dir="ltr">
+              <app-number-stepper inputId="promo-get" name="get" [(ngModel)]="getQuantity" [min]="1" [max]="limits.maxBuyGetQuantity" />
             </div>
           </div>
           <div class="form-hint">{{ t('pricing.form.buyXGetYHint') }}</div>

@@ -19,6 +19,7 @@ import { radioKeyStep } from '../../pos/radio-keys';
 import { round2 } from '../../pos/state/sale-math';
 import { refundPreview, returnable } from '../return-math';
 import { ReturnSlipComponent } from '../return-slip/return-slip.component';
+import { NumberStepperComponent } from '../../../shared/components/number-stepper/number-stepper.component';
 
 type Step = 'find' | 'items' | 'refund' | 'done';
 
@@ -41,7 +42,7 @@ const PAYMENT_METHODS: readonly PaymentMethodCode[] = MONEY_METHODS;
 @Component({
   selector: 'app-return-wizard',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ReturnSlipComponent, DialogDirective, ...LOCALE_PIPES],
+  imports: [NumberStepperComponent, FormsModule, TranslocoDirective, ReturnSlipComponent, DialogDirective, ...LOCALE_PIPES],
   templateUrl: './return-wizard.component.html',
   styleUrl: './return-wizard.component.scss',
 })
@@ -141,11 +142,10 @@ export class ReturnWizardComponent implements OnInit {
    * Clamps what was typed to 0…returnable. The clamped value is written back to the box: when it
    * equals the model already there, Angular sees no change and would leave e.g. "5" showing while 3 is used.
    */
-  setQuantity(choice: LineChoice, value: number | null, input?: HTMLInputElement): void {
+  setQuantity(choice: LineChoice, value: number | null): void {
     const max = returnable(choice.line);
     const quantity = Math.min(max, Math.max(0, Math.floor(Number(value) || 0)));
     this.patch(choice, { quantity });
-    if (input && value !== null && Number(input.value) !== quantity) input.value = String(quantity);
   }
 
   setCondition(choice: LineChoice, condition: ReturnConditionCode): void {
@@ -243,7 +243,8 @@ export class ReturnWizardComponent implements OnInit {
     this.step.set('items');
   }
 
+  /** By line id, not object identity: the template's row may still be a copy an earlier change replaced. */
   private patch(choice: LineChoice, change: Partial<LineChoice>): void {
-    this.choices.update(list => list.map(c => (c === choice ? { ...c, ...change } : c)));
+    this.choices.update(list => list.map(c => (c.line.id === choice.line.id ? { ...c, ...change } : c)));
   }
 }

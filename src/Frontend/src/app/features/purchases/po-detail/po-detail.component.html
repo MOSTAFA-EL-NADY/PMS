@@ -211,8 +211,8 @@
                   <td><div class="data strong">{{ r.line.productName }}</div><div class="td-muted"><bdi dir="ltr">{{ r.line.sku }}</bdi></div></td>
                   <td class="num">{{ remaining(r.line) | appNumber }}</td>
                   <td class="num">
-                    <input class="form-input qty" type="number" [name]="'rqty' + i" min="0" [max]="remaining(r.line)" step="1"
-                           [(ngModel)]="r.quantity" (ngModelChange)="touch()" [attr.aria-label]="t('purchases.editor.quantityOf', { sku: r.line.sku })">
+                    <app-number-stepper class="qty" compact [name]="'rqty' + i" [min]="0" [max]="remaining(r.line)"
+                                        [(ngModel)]="r.quantity" (ngModelChange)="touch()" [label]="t('purchases.editor.quantityOf', { sku: r.line.sku })" />
                   </td>
                   <td class="num">
                     <input class="form-input cost" type="number" [name]="'rcost' + i" min="0" [step]="costStep" [class.changed]="r.unitCost !== r.line.unitCost"
