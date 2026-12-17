@@ -10,8 +10,7 @@
   &.manual { background: var(--color-primary-subtle); color: var(--color-primary-light); }
   .chip-amount { font-variant-numeric: tabular-nums; }
 }
-.discount-btn { width: 32px; font-size: 14px; border-inline-start: 1px solid var(--border-default);
-  &.active { color: var(--color-primary-light); background: var(--color-primary-subtle); } }
+.discount-btn.active { color: var(--color-primary-light); background: var(--color-primary-subtle); border-color: var(--color-primary); }
 
 button.total-row { width: 100%; background: none; border: none; cursor: pointer; font: inherit; text-align: start;
   &:hover { color: var(--text-primary); } &:focus-visible { outline: 2px solid var(--color-primary); } }

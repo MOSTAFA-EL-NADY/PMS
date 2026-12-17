@@ -145,8 +145,8 @@
       <div class="modal-body">
         <div class="form-group">
           <label class="form-label" for="adj-points">{{ t('customers.adjust.points') }}</label>
-          <input id="adj-points" name="points" type="number" step="1" dir="ltr" class="form-input" [(ngModel)]="adjustPoints"
-                 [min]="-maxAdjustment" [max]="maxAdjustment" autofocus aria-describedby="adj-points-hint">
+          <app-number-stepper inputId="adj-points" name="points" [(ngModel)]="adjustPoints"
+                              [min]="-maxAdjustment" [max]="maxAdjustment" autofocus describedBy="adj-points-hint" />
           <div class="form-hint" id="adj-points-hint">{{ t('customers.adjust.pointsHint') }}</div>
         </div>
         <div class="form-group">

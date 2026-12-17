@@ -118,15 +118,26 @@
           </span>
           <span class="cart-item-sku">{{ item.sku }}@if (attributeText(item.attributeValues)) { / {{ attributeText(item.attributeValues) }} }</span>
           <span class="qty-controls">
-            <button type="button" class="qty-btn" (click)="changeQuantity(item.variantId, -1)"
-                    [attr.aria-label]="t(item.quantity === 1 ? 'common.remove' : 'pos.decrease')">−</button>
-            <input #qty type="number" class="qty-input" [value]="item.quantity" min="1" [max]="item.onHand" step="1"
-                   inputmode="numeric" autocomplete="off" [attr.aria-label]="t('pos.qtyFor', { name: item.name })"
-                   (change)="commitQuantity(item, qty)" (blur)="commitQuantity(item, qty)"
-                   (keydown.enter)="commitQuantity(item, qty, true)">
-            <!-- Announces quantity changes made with − / + (the box above is what's seen and typed in). -->
-            <span class="qty-value visually-hidden" aria-live="polite">{{ item.quantity | appNumber }}</span>
-            <button type="button" class="qty-btn" (click)="changeQuantity(item.variantId, 1)" [attr.aria-label]="t('pos.increase')">+</button>
+            <!-- Same look as <app-number-stepper>; the till keeps its own logic (− at 1 removes the line). -->
+            <span class="stepper stepper-compact">
+              <button type="button" class="stepper-btn" (click)="changeQuantity(item.variantId, -1)"
+                      [attr.aria-label]="t(item.quantity === 1 ? 'common.remove' : 'pos.decrease')">
+                @if (item.quantity === 1) {
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg>
+                } @else {
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9"/></svg>
+                }
+              </button>
+              <input #qty type="number" class="qty-input stepper-input" [value]="item.quantity" min="1" [max]="item.onHand" step="1"
+                     inputmode="numeric" autocomplete="off" [attr.aria-label]="t('pos.qtyFor', { name: item.name })"
+                     (change)="commitQuantity(item, qty)" (blur)="commitQuantity(item, qty)"
+                     (keydown.enter)="commitQuantity(item, qty, true)">
+              <!-- Announces quantity changes made with − / + (the box above is what's seen and typed in). -->
+              <span class="qty-value visually-hidden" aria-live="polite">{{ item.quantity | appNumber }}</span>
+              <button type="button" class="stepper-btn" (click)="changeQuantity(item.variantId, 1)" [attr.aria-label]="t('pos.increase')">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9M8 3.5v9"/></svg>
+              </button>
+            </span>
             <button type="button" class="qty-btn discount-btn" [class.active]="!!item.discount" (click)="openLineDiscount(item)"
                     [attr.aria-label]="t('pos.discount.lineTitle', { name: item.name })" [title]="t('pos.discount.lineTitle', { name: item.name })">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>

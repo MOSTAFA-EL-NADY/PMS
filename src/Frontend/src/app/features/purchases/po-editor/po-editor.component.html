@@ -92,8 +92,8 @@
                 <tr>
                   <td><div class="data strong">{{ l.productName }}</div><div class="td-muted"><bdi dir="ltr">{{ l.sku }}</bdi></div></td>
                   <td class="num">
-                    <input class="form-input qty" type="number" [name]="'qty' + i" min="1" [max]="limits.maxLineQuantity" step="1"
-                           [(ngModel)]="l.quantity" (ngModelChange)="touch()" [attr.aria-label]="t('purchases.editor.quantityOf', { sku: l.sku })">
+                    <app-number-stepper class="qty" compact [name]="'qty' + i" [min]="1" [max]="limits.maxLineQuantity"
+                                        [(ngModel)]="l.quantity" (ngModelChange)="touch()" [label]="t('purchases.editor.quantityOf', { sku: l.sku })" />
                   </td>
                   <td class="num">
                     <input class="form-input cost" type="number" [name]="'cost' + i" min="0" [step]="costStep"

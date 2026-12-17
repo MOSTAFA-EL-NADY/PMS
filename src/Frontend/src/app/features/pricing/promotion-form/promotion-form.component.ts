@@ -14,6 +14,7 @@ import {
 import { localDate, todayIso } from '../../../core/models/purchasing.models';
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { DirtyGuard, UnsavedHintComponent } from '../../../shared/utils/dirty-guard';
+import { NumberStepperComponent } from '../../../shared/components/number-stepper/number-stepper.component';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -36,7 +37,7 @@ export function lastDay(endsAt: string): string {
 @Component({
   selector: 'app-promotion-form',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, DialogDirective, UnsavedHintComponent],
+  imports: [NumberStepperComponent, FormsModule, TranslocoDirective, DialogDirective, UnsavedHintComponent],
   templateUrl: './promotion-form.component.html',
   styleUrl: './promotion-form.component.scss',
 })

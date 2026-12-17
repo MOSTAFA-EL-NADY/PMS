@@ -30,7 +30,8 @@
 
 /* Touch screens: every control in the sale is at least a fingertip (44px). */
 @media (pointer: coarse) {
-  .qty-btn, .discount-btn { width: var(--tap); height: var(--tap); }
+  .qty-btn { width: var(--tap); height: var(--tap); }
+  .qty-controls .stepper { --stepper-size: var(--tap); }
   .applied-remove { width: var(--tap); height: var(--tap); }
   .cat-pill { height: var(--tap); }
   .add-order-discount { min-height: var(--tap); }

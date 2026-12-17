@@ -228,7 +228,7 @@ for (const lang of LANGS) {
       await page.locator('.return-start').click();
       await expect(page.locator('.return-wizard .return-lines')).toBeVisible();
       findings['/sales › return items'] = await capture('/sales › return items');
-      await page.locator('.return-wizard .qty-input').first().fill('1');
+      await page.locator('.return-wizard .qty-input input').first().fill('1');
       await page.getByRole('button', { name: tr(lang, 'returns.wizard.continue') }).click();
       findings['/sales › return refund'] = await capture('/sales › return refund');
       await page.locator('#rw-reason').selectOption('defective');
@@ -279,7 +279,7 @@ for (const lang of LANGS) {
       await page.locator('#po-store').selectOption({ index: 1 });
       await page.locator('.picker input').fill(data.sku);
       await page.locator('.picker-item').first().click();
-      await page.locator('.qty').first().fill('5');
+      await page.locator('.qty input').first().fill('5');
       findings['/purchases/new › items'] = await capture('/purchases/new › items', { data: [supplierName] });
       await page.getByRole('button', { name: tr(lang, 'purchases.editor.saveAndOrder') }).click();
       const confirmOrder = page.getByRole('alertdialog');
@@ -291,7 +291,7 @@ for (const lang of LANGS) {
 
       await page.getByRole('button', { name: tr(lang, 'purchases.detail.receive') }).click();
       findings['/purchases/:id › receive'] = await capture('/purchases/:id › receive', { data: [supplierName] });
-      await page.locator('.receive-panel .qty').first().fill('2');
+      await page.locator('.receive-panel .qty input').first().fill('2');
       await page.locator('.receive-panel .cost').first().fill('9.75');
       await expect(page.locator('.receive-panel .required')).toBeVisible();
       await page.getByRole('button', { name: tr(lang, 'purchases.receive.confirm'), exact: true }).click();
