@@ -35,6 +35,7 @@ public class PurchaseOrderConfiguration : IEntityTypeConfiguration<PurchaseOrder
         b.Property(x => x.Status).HasConversion<int>();
         b.Property(x => x.Notes).HasMaxLength(FieldLengths.PurchaseOrderNotes);
         b.Property(x => x.CloseReason).HasMaxLength(FieldLengths.CloseReason);
+        b.Property(x => x.SupplierInvoiceNumber).HasMaxLength(FieldLengths.SupplierInvoiceNumber);
         b.Property(x => x.OrderedTotal).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
         b.Property(x => x.ReceivedTotal).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
         b.Property(x => x.PaidTotal).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
@@ -69,6 +70,9 @@ public class PurchaseOrderConfiguration : IEntityTypeConfiguration<PurchaseOrder
         b.HasIndex(x => new { x.TenantID, x.CreatedAt }).IsDescending(false, true);
         b.HasIndex(x => new { x.TenantID, x.Status, x.CreatedAt }).IsDescending(false, false, true);
         b.HasIndex(x => new { x.TenantID, x.SupplierId });
+        // The same supplier invoice is never recorded twice.
+        b.HasIndex(x => new { x.TenantID, x.SupplierId, x.SupplierInvoiceNumber }).IsUnique()
+            .HasFilter("\"SupplierInvoiceNumber\" IS NOT NULL");
         b.HasIndex(x => new { x.TenantID, x.StoreId });
         b.HasIndex(x => new { x.TenantID, x.CreatedByUserId });
 

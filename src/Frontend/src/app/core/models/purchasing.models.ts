@@ -65,6 +65,20 @@ export interface SavePurchaseOrderRequest {
   lines: PurchaseOrderLineRequest[];
 }
 
+/**
+ * A supplier's invoice for goods already in hand: the order is created and received in full in one
+ * step (stock in, cost updated, owed to the supplier). Resending the same `id` records it once.
+ */
+export interface RecordPurchaseInvoiceRequest {
+  id: string;
+  supplierId: string;
+  storeId: string;
+  /** The number printed on the supplier's invoice; unique per supplier. */
+  supplierInvoiceNumber?: string;
+  notes?: string;
+  lines: PurchaseOrderLineRequest[];
+}
+
 export interface RecordPurchasePaymentRequest {
   /** Client-generated; resending the same id never records the payment twice. */
   id: string;
@@ -157,6 +171,8 @@ export interface GoodsReceipt {
 export interface PurchaseOrder extends PurchaseOrderSummary {
   createdBy: string;
   notes?: string | null;
+  /** The supplier's invoice number, when the purchase was recorded from their invoice. */
+  supplierInvoiceNumber?: string | null;
   closedAt?: string | null;
   closeReason?: string | null;
   lines: PurchaseOrderLine[];

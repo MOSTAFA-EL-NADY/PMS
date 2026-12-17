@@ -908,6 +908,10 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("SupplierId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("SupplierInvoiceNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<Guid>("TenantID")
                         .HasColumnType("uuid");
 
@@ -936,6 +940,10 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantID", "Status", "CreatedAt")
                         .IsDescending(false, false, true);
+
+                    b.HasIndex("TenantID", "SupplierId", "SupplierInvoiceNumber")
+                        .IsUnique()
+                        .HasFilter("\"SupplierInvoiceNumber\" IS NOT NULL");
 
                     b.ToTable("PurchaseOrders", null, t =>
                         {

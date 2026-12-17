@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -7,12 +7,15 @@ import { Observable, Subject, catchError, debounceTime, of, switchMap } from 'rx
 import { StoresApi } from '../../../core/api/organization.api';
 import { PurchaseOrdersApi, SuppliersApi } from '../../../core/api/purchasing.api';
 import { FIELD_LENGTHS, PRICE_SCALE, PURCHASE_LIMITS, UI_TIMINGS } from '../../../core/config/app-constants';
+import { ApiRequestError } from '../../../core/api/api.service';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { Store } from '../../../core/models/inventory.models';
 import { PurchasableVariant, PurchaseOrder, SavePurchaseOrderRequest, Supplier } from '../../../core/models/purchasing.models';
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
+import { uuidv7 } from '../../../shared/utils/uuid';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
 import { round2 } from '../../pos/state/sale-math';
+import { QuickProductDialogComponent } from '../quick-product/quick-product-dialog.component';
 
 interface EditorLine {
   variantId: string;
@@ -22,11 +25,20 @@ interface EditorLine {
   unitCost: number;
 }
 
-/** Create or edit a draft purchase order: supplier, delivery store, expected date, notes and the items. */
+/** The error a lookup gives when no item has the scanned code — the cue to create one. */
+const ITEM_NOT_FOUND = 'PURCHASE.ITEM_NOT_FOUND';
+
+/**
+ * Create or edit a draft purchase order: supplier, delivery store, expected date, notes and the items.
+ * On `/purchases/invoice` (route data `mode: 'invoice'`) it records a supplier's invoice instead:
+ * the supplier's invoice number in place of the expected date, and "Save and receive", which
+ * creates the order and receives it in full in one step. In both, items can be scanned (barcode or
+ * SKU + Enter); a code no item has opens a short "new item" dialog and the item goes onto the list.
+ */
 @Component({
   selector: 'app-po-editor',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslocoDirective, DialogDirective, ...LOCALE_PIPES],
+  imports: [FormsModule, RouterLink, TranslocoDirective, DialogDirective, QuickProductDialogComponent, ...LOCALE_PIPES],
   templateUrl: './po-editor.component.html',
   styleUrl: './po-editor.component.scss'
 })
@@ -46,6 +58,11 @@ export class PoEditorComponent implements OnInit {
   /** `step` of the unit-cost inputs (one unit of the last kept decimal). */
   readonly costStep = 1 / 10 ** PRICE_SCALE;
 
+  /** Recording a supplier's invoice (received on save) rather than a purchase order. */
+  readonly invoiceMode = this.route.snapshot.data['mode'] === 'invoice';
+  /** The invoice's id, made once so a retried save records it only once. */
+  private readonly invoiceId = uuidv7();
+
   /** Set when editing an existing draft. */
   orderId = signal<string | null>(null);
   orderNumber = signal<string | null>(null);
@@ -58,6 +75,7 @@ export class PoEditorComponent implements OnInit {
   supplierId = '';
   storeId = '';
   expectedDate = '';
+  invoiceNumber = '';
   notes = '';
   lines = signal<EditorLine[]>([]);
 
@@ -69,10 +87,22 @@ export class PoEditorComponent implements OnInit {
   searchError = signal<string | null>(null);
   private search$ = new Subject<string>();
 
+  // ---- scanning ----
+  scanCode = '';
+  scanBusy = signal(false);
+  /** What the last scan did, read out to screen readers ("added …"). */
+  scanAnnouncement = signal('');
+  scanError = signal<string | null>(null);
+  /** The code the "new item" dialog is open for ('' = opened without a scan); null = closed. */
+  quickCreateCode = signal<string | null>(null);
+  private scanInput = viewChild<ElementRef<HTMLInputElement>>('scanInput');
+
   saving = signal(false);
   error = signal<string | null>(null);
   /** "Send this order to the supplier?" is open (after "Save and order"; ordered lines can't be edited). */
   confirmingOrder = signal(false);
+  /** "Receive this invoice?" is open (stock goes in and the total is owed; it can't be undone). */
+  confirmingReceive = signal(false);
 
   readonly total = computed(() => this.lines().reduce((sum, l) => sum + this.lineTotal(l), 0));
   readonly unitCount = computed(() => this.lines().reduce((sum, l) => sum + (l.quantity || 0), 0));
@@ -102,6 +132,8 @@ export class PoEditorComponent implements OnInit {
 
     const id = this.route.snapshot.paramMap.get('id');
     if (id) this.loadDraft(id);
+    // An invoice is filled by scanning: be ready for the first scan.
+    if (this.invoiceMode) this.focusScan();
   }
 
   private loadDraft(id: string): void {
@@ -158,6 +190,55 @@ export class PoEditorComponent implements OnInit {
     this.results.set([]);
   }
 
+  /** Enter in the scan box: the item with that barcode or SKU goes onto the list (or one more of it). */
+  scan(): void {
+    const code = this.scanCode.trim();
+    if (!code || this.scanBusy()) return;
+    this.scanBusy.set(true);
+    this.scanError.set(null);
+    this.ordersApi.lookup(code).subscribe({
+      next: item => {
+        this.scanBusy.set(false);
+        this.scanCode = '';
+        this.addScanned(item);
+      },
+      error: e => {
+        this.scanBusy.set(false);
+        if (e instanceof ApiRequestError && e.errors.some(x => x.code === ITEM_NOT_FOUND)) {
+          this.scanCode = '';
+          this.quickCreateCode.set(code);
+        } else {
+          this.scanError.set(this.errors.message(e));
+        }
+      },
+    });
+  }
+
+  openQuickCreate(): void {
+    this.quickCreateCode.set('');
+  }
+
+  onQuickCreated(item: PurchasableVariant): void {
+    this.quickCreateCode.set(null);
+    this.addScanned(item);
+  }
+
+  closeQuickCreate(): void {
+    this.quickCreateCode.set(null);
+    this.focusScan();
+  }
+
+  private addScanned(item: PurchasableVariant): void {
+    this.add(item);
+    const line = this.lines().find(l => l.variantId === item.variantId);
+    this.scanAnnouncement.set(this.transloco.translate('purchases.scan.added', { name: item.productName, quantity: line?.quantity ?? 1 }));
+    this.focusScan();
+  }
+
+  private focusScan(): void {
+    setTimeout(() => this.scanInput()?.nativeElement.focus());
+  }
+
   remove(line: EditorLine): void {
     this.lines.update(lines => lines.filter(l => l !== line));
   }
@@ -187,6 +268,37 @@ export class PoEditorComponent implements OnInit {
   placeOrder(): void {
     this.confirmingOrder.set(false);
     this.save(true);
+  }
+
+  /** "Save and receive" on an invoice: checks the form, then asks — stock goes in and can't be taken back. */
+  requestReceive(): void {
+    const problem = this.validate();
+    if (problem) { this.error.set(this.transloco.translate(problem)); return; }
+    this.error.set(null);
+    this.confirmingReceive.set(true);
+  }
+
+  /** Records the supplier's invoice: the order is created and received in full in one step. */
+  receiveInvoice(): void {
+    this.confirmingReceive.set(false);
+    this.saving.set(true);
+    this.error.set(null);
+    this.ordersApi.recordInvoice({
+      id: this.invoiceId,
+      supplierId: this.supplierId,
+      storeId: this.storeId,
+      supplierInvoiceNumber: this.invoiceNumber.trim() || undefined,
+      notes: this.notes.trim() || undefined,
+      lines: this.lines().map(l => ({ variantId: l.variantId, quantity: l.quantity, unitCost: l.unitCost })),
+    }).subscribe({
+      next: po => { this.saving.set(false); this.router.navigate(['/purchases', po.id]); },
+      error: e => { this.saving.set(false); this.error.set(this.errors.message(e)); },
+    });
+  }
+
+  /** The chosen store's name, for the invoice confirmation. */
+  storeName(): string {
+    return this.stores().find(s => s.id === this.storeId)?.name ?? '';
   }
 
   /** Saves the draft; with `andSubmit`, also sends it to the supplier. */

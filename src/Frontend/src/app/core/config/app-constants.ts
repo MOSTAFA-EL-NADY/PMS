@@ -47,6 +47,8 @@ export const FIELD_LENGTHS = {
   address: 500,
   supplierNotes: 1000,
   purchaseOrderNotes: 1000,
+  /** Mirror `FieldLengths.SupplierInvoiceNumber`. */
+  supplierInvoiceNumber: 50,
   receiptNote: 500,
   closeReason: 500,
   paymentNote: 500,

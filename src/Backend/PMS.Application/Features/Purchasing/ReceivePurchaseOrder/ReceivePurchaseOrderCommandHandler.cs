@@ -23,18 +23,15 @@ public class ReceivePurchaseOrderCommandHandler : IRequestHandler<ReceivePurchas
 {
     private readonly IGenericRepository<PurchaseOrder> _orders;
     private readonly IGenericRepository<GoodsReceipt> _receipts;
-    private readonly IGenericRepository<InventoryStock> _stock;
-    private readonly IGenericRepository<InventoryAuditLog> _audit;
-    private readonly IGenericRepository<ProductVariant> _variants;
     private readonly IGenericRepository<Store> _stores;
+    private readonly ReceiptStockPosting _posting;
     private readonly IUnitOfWork _uow;
 
     public ReceivePurchaseOrderCommandHandler(
         IGenericRepository<PurchaseOrder> orders, IGenericRepository<GoodsReceipt> receipts,
-        IGenericRepository<InventoryStock> stock, IGenericRepository<InventoryAuditLog> audit,
-        IGenericRepository<ProductVariant> variants, IGenericRepository<Store> stores, IUnitOfWork uow)
+        IGenericRepository<Store> stores, ReceiptStockPosting posting, IUnitOfWork uow)
     {
-        _orders = orders; _receipts = receipts; _stock = stock; _audit = audit; _variants = variants; _stores = stores; _uow = uow;
+        _orders = orders; _receipts = receipts; _stores = stores; _posting = posting; _uow = uow;
     }
 
     public async Task<PurchaseOrderDto> Handle(ReceivePurchaseOrderCommand command, CancellationToken ct)
@@ -64,30 +61,7 @@ public class ReceivePurchaseOrderCommandHandler : IRequestHandler<ReceivePurchas
             // instead of racing to insert the same new stock row (a unique-index violation).
             await _uow.SaveChangesAsync(tx);
 
-            var variantIds = receipt.Lines.Select(l => l.VariantId).ToList();
-            var stocks = await _stock.QueryTracked()
-                .Where(s => s.StoreId == order.StoreId && variantIds.Contains(s.VariantId))
-                .ToDictionaryAsync(s => s.VariantId, tx);
-            var variants = await _variants.QueryTracked()
-                .Where(v => variantIds.Contains(v.Id))
-                .ToDictionaryAsync(v => v.Id, tx);
-            var movement = new StockMovement(
-                InventoryTransactionType.Receipt, AuditReferenceTypes.GoodsReceipt, receipt.Id, command.UserId, now);
-
-            foreach (var line in receipt.Lines)
-            {
-                // The store may never have stocked this item.
-                if (!stocks.TryGetValue(line.VariantId, out var stock))
-                {
-                    stock = InventoryStock.Open(line.VariantId, order.StoreId);
-                    await _stock.AddAsync(stock, tx);
-                }
-                await _audit.AddAsync(stock.Add(line.Quantity, movement), tx);
-
-                // Last-received cost becomes the item's cost; the receipt line keeps the history.
-                if (variants.TryGetValue(line.VariantId, out var variant))
-                    variant.CostPrice = line.UnitCost;
-            }
+            await _posting.PostAsync(receipt, order.StoreId, command.UserId, now, tx);
 
             await _uow.SaveChangesAsync(tx);
             return receipt.Id;

@@ -50,6 +50,7 @@
         <div><dt>{{ t('purchases.created') }}</dt><dd>{{ po.createdAt | appDate:'dateTime' }} · <span class="data">{{ po.createdBy }}</span></dd></div>
         <div><dt>{{ t('purchases.orderDate') }}</dt><dd>{{ po.orderedAt ? (po.orderedAt | appDate:'dateTime') : '—' }}</dd></div>
         <div><dt>{{ t('purchases.expected') }}</dt><dd>{{ po.expectedDate ? (localDate(po.expectedDate) | appDate) : '—' }}</dd></div>
+        @if (po.supplierInvoiceNumber) { <div><dt>{{ t('purchases.invoice.number') }}</dt><dd class="data"><bdi>{{ po.supplierInvoiceNumber }}</bdi></dd></div> }
         @if (po.notes) { <div><dt>{{ t('purchases.notes') }}</dt><dd class="data">{{ po.notes }}</dd></div> }
         @if (po.closedAt) {
           <div><dt>{{ t(po.status === 'Cancelled' ? 'purchases.detail.cancelledAt' : 'purchases.detail.closedAt') }}</dt><dd>{{ po.closedAt | appDate:'dateTime' }}</dd></div>

@@ -5,7 +5,7 @@ using PMS.SharedKernel.Dtos;
 
 namespace PMS.Application.Features.Purchasing.Common;
 
-/// <summary>Request rules shared by creating and editing a draft purchase order.</summary>
+/// <summary>Request rules shared by creating and editing a draft purchase order, and by recording a supplier invoice.</summary>
 internal static class PurchaseOrderRules
 {
     public static void Validate<T>(this AbstractValidator<T> v, Func<T, SavePurchaseOrderRequest> request)
@@ -13,7 +13,12 @@ internal static class PurchaseOrderRules
         v.RuleFor(x => request(x).SupplierId).NotEmpty();
         v.RuleFor(x => request(x).StoreId).NotEmpty();
         v.RuleFor(x => request(x).Notes).MaximumLength(FieldLengths.PurchaseOrderNotes);
+        v.ValidateLines(request);
+    }
 
+    /// <summary>The lines of a purchase: at least one, each item once, quantities and costs in range.</summary>
+    public static void ValidateLines<T>(this AbstractValidator<T> v, Func<T, IPurchaseLinesRequest> request)
+    {
         v.RuleFor(x => request(x).Lines).NotEmpty()
             .WithMessage("A purchase order needs at least one line.")
             .WithErrorCode(ErrorCodes.Purchase.NoLines);

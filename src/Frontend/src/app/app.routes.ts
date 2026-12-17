@@ -58,6 +58,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/purchases/po-editor/po-editor.component').then(m => m.PoEditorComponent)
       },
       {
+        // A supplier's invoice for goods already in hand: the editor, received in full on save.
+        path: 'purchases/invoice',
+        data: { mode: 'invoice' },
+        loadComponent: () => import('./features/purchases/po-editor/po-editor.component').then(m => m.PoEditorComponent)
+      },
+      {
         path: 'purchases/:id/edit',
         loadComponent: () => import('./features/purchases/po-editor/po-editor.component').then(m => m.PoEditorComponent)
       },

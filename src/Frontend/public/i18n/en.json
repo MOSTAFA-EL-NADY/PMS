@@ -180,7 +180,9 @@
       "PAYMENT_NOT_FOUND": "Payment not found.",
       "PAYMENT_ALREADY_REMOVED": "This payment was already removed.",
       "PAYMENT_DATE_IN_FUTURE": "The payment date can't be in the future.",
-      "INVALID_PAYMENT_STATUS_FILTER": "Unknown payment status \"{{ paymentStatus }}\"."
+      "INVALID_PAYMENT_STATUS_FILTER": "Unknown payment status \"{{ paymentStatus }}\".",
+      "INVOICE_NUMBER_TAKEN": "Invoice {{ number }} from this supplier is already recorded.",
+      "ITEM_NOT_FOUND": "No item has the code \"{{ code }}\"."
     },
     "REPORT": {
       "INVALID_RANGE": "The end of the report period must be after its start.",
@@ -1035,6 +1037,41 @@
       "PartiallyPaid": "Partially paid",
       "Paid": "Paid",
       "Overpaid": "Overpaid"
+    },
+    "invoice": {
+      "new": "Purchase invoice",
+      "title": "New purchase invoice",
+      "intro": "Enter the supplier's invoice for goods you have received. On save the items go into stock, their cost is updated and the total is owed to the supplier.",
+      "number": "Supplier invoice no.",
+      "saveAndReceive": "Save and receive",
+      "confirmTitle": "Receive this invoice?",
+      "confirmBody": "{{ count }} units from {{ supplier }} go into stock at {{ store }} now, and {{ total }} is owed to the supplier. A received invoice can't be edited.",
+      "receive": "Receive into stock"
+    },
+    "scan": {
+      "label": "Scan a barcode or type a SKU",
+      "placeholder": "Scan a barcode or type a SKU, then Enter",
+      "added": "{{ name }} added ({{ quantity }})"
+    },
+    "quickCreate": {
+      "open": "New item",
+      "title": "New item",
+      "intro": "No item has the code",
+      "name": "Item name",
+      "newCategory": "New category",
+      "chooseCategory": "Choose a category",
+      "pickCategory": "Choose…",
+      "newCategoryPlaceholder": "New category name",
+      "price": "Selling price",
+      "hint": "The scanned code is used as barcode and SKU; you can change them. Add photos and variants later from Products.",
+      "save": "Add item",
+      "errors": {
+        "name": "Enter the item's name.",
+        "category": "Choose or add a category.",
+        "price": "Enter a selling price of 0 or more.",
+        "cost": "A cost can't be negative.",
+        "sku": "Enter a SKU."
+      }
     }
   },
   "suppliers": {

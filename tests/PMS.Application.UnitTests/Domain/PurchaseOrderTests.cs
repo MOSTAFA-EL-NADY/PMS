@@ -187,4 +187,30 @@ public class PurchaseOrderTests
         AssertCode(ErrorCodes.Purchase.InvalidStatus, () => partly.Cancel(Now));
         AssertCode(ErrorCodes.Purchase.InvalidStatus, () => draft.Submit(Now));
     }
+
+    [Fact]
+    public void ReceiveInFull_SendsAndReceivesEveryLine_AtItsCost()
+    {
+        var order = Draft();
+
+        var receipt = order.ReceiveInFull(Guid.NewGuid(), User, "  ف-١٢  ", Now);
+
+        Assert.Equal((PurchaseOrderStatus.Received, Now, "ف-١٢"), (order.Status, order.OrderedAt!.Value, order.SupplierInvoiceNumber));
+        Assert.All(order.Lines, l => Assert.Equal(0, l.Remaining));
+        Assert.Equal((126.00m, 126.00m, 126.00m), (order.OrderedTotal, order.ReceivedTotal, receipt.Total));
+        Assert.Null(receipt.Note);
+        Assert.Equal(2, receipt.Lines.Count);
+        Assert.Same(receipt, Assert.Single(order.Receipts));
+    }
+
+    [Fact]
+    public void ReceiveInFull_FollowsTheSameRules()
+    {
+        AssertCode(ErrorCodes.Purchase.NoLines, () => new PurchaseOrder().ReceiveInFull(Guid.NewGuid(), User, null, Now));
+        AssertCode(ErrorCodes.Purchase.InvalidStatus, () => Ordered().ReceiveInFull(Guid.NewGuid(), User, null, Now));
+
+        var noNumber = Draft();
+        noNumber.ReceiveInFull(Guid.NewGuid(), User, "   ", Now);
+        Assert.Null(noNumber.SupplierInvoiceNumber);
+    }
 }
