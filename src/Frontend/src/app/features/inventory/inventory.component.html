@@ -151,7 +151,7 @@
         <div class="form-row">
           <div class="form-group">
             <label class="form-label" for="add-quantity">{{ t('inventory.add.initialQuantity') }}</label>
-            <input id="add-quantity" class="form-input" type="number" min="1" [(ngModel)]="addQuantity">
+            <app-number-stepper inputId="add-quantity" [min]="1" [(ngModel)]="addQuantity" />
           </div>
           <div class="form-group">
             <label class="form-label" for="add-reason">{{ t('inventory.reason') }}</label>
@@ -197,7 +197,7 @@
           </div>
           <div class="form-group">
             <label class="form-label" for="adjust-quantity">{{ t('fields.quantity') }}</label>
-            <input id="adjust-quantity" class="form-input" type="number" min="1" [(ngModel)]="adjustQuantity">
+            <app-number-stepper inputId="adjust-quantity" [min]="1" [(ngModel)]="adjustQuantity" />
           </div>
         </div>
         <div class="form-group">
@@ -244,7 +244,7 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="transfer-quantity">{{ t('fields.quantity') }} @if (transferItem) { <span class="td-muted">({{ t('inventory.transferForm.max', { max: (transferItem.onHand | appNumber) }) }})</span> }</label>
-          <input id="transfer-quantity" class="form-input" type="number" min="1" [max]="transferItem?.onHand ?? null" [(ngModel)]="transferQuantity">
+          <app-number-stepper inputId="transfer-quantity" [min]="1" [max]="transferItem?.onHand ?? null" [(ngModel)]="transferQuantity" />
         </div>
         <div class="form-group">
           <label class="form-label" for="transfer-notes">{{ t('inventory.notes') }}</label>
@@ -278,7 +278,7 @@
         }
         <div class="form-group">
           <label class="form-label" for="reorder-value">{{ t('fields.reorderPoint') }}</label>
-          <input id="reorder-value" class="form-input" type="number" min="0" step="1" [(ngModel)]="reorderValue" aria-describedby="reorder-hint">
+          <app-number-stepper inputId="reorder-value" [min]="0" [(ngModel)]="reorderValue" describedBy="reorder-hint" />
           <div id="reorder-hint" class="td-muted field-hint">
             {{ t('inventory.reorder.hint') }}
           </div>
