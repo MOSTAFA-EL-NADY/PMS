@@ -79,9 +79,9 @@
                         <td class="num">{{ c.line.quantity | appNumber }}</td>
                         <td class="num">
                           @if (returnable(c.line)) {
-                            <input #qty type="number" class="form-input qty-input" min="0" [max]="returnable(c.line)" step="1"
-                                   [ngModel]="c.quantity" (ngModelChange)="setQuantity(c, $event, qty)"
-                                   [attr.aria-label]="t('returns.wizard.returnQtyFor', { product: c.line.productName })">
+                            <app-number-stepper class="qty-input" compact clamp [min]="0" [max]="returnable(c.line)"
+                                                [ngModel]="c.quantity" (ngModelChange)="setQuantity(c, $event)"
+                                                [label]="t('returns.wizard.returnQtyFor', { product: c.line.productName })" />
                           } @else {
                             <span class="td-muted">{{ t('returns.wizard.fullyReturned') }}</span>
                           }

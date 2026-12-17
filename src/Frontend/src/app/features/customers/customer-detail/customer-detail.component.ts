@@ -15,12 +15,13 @@ import { uuidv7 } from '../../../shared/utils/uuid';
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { ReportPagerComponent } from '../../reports/report-pager.component';
 import { CustomerFormComponent } from '../customer-form/customer-form.component';
+import { NumberStepperComponent } from '../../../shared/components/number-stepper/number-stepper.component';
 
 /** One customer: contact details, purchase history and the points ledger, with manual adjustments. */
 @Component({
   selector: 'app-customer-detail',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslocoDirective, CustomerFormComponent, DialogDirective, ReportPagerComponent, ...LOCALE_PIPES],
+  imports: [NumberStepperComponent, FormsModule, RouterLink, TranslocoDirective, CustomerFormComponent, DialogDirective, ReportPagerComponent, ...LOCALE_PIPES],
   templateUrl: './customer-detail.component.html',
   styleUrl: './customer-detail.component.scss'
 })

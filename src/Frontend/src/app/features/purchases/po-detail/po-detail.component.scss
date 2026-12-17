@@ -81,7 +81,6 @@
   margin-block-end: 8px;
 }
 
-.qty { inline-size: 88px; text-align: end; }
 .cost { inline-size: 120px; text-align: end; &.changed { border-color: var(--color-warning); } }
 
 .required { margin-inline-start: 6px; color: var(--color-warning); font-weight: 500; font-size: 12px; }

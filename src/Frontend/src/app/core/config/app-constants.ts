@@ -186,6 +186,12 @@ export const REPORTS = {
   dashboardTrendDays: 7,
   /** Most axis labels a trend chart prints; with more days, every n-th day is labelled. */
   maxTrendLabels: 15,
+  /** Gridlines a trend chart aims for above its baseline (rounded to "nice" amounts). */
+  trendTickCount: 4,
+  /** Least space between two day labels under a trend chart, in px. */
+  trendLabelGapPx: 12,
+  /** Within this many px of a chart edge the tooltip aligns to that edge instead of centring. */
+  trendTooltipEdgePx: 80,
 } as const;
 
 /** Report exports (Excel / PDF), generated in the browser. */

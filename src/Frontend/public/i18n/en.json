@@ -343,7 +343,11 @@
       "next": "Next",
       "pageOf": "Page {{ page }} of {{ pages }}"
     },
-    "unsavedHint": "You have unsaved changes — save, or press Cancel to discard them."
+    "unsavedHint": "You have unsaved changes — save, or press Cancel to discard them.",
+    "stepper": {
+      "decrease": "Decrease",
+      "increase": "Increase"
+    }
   },
   "stores": {
     "add": "Add Store",
@@ -811,6 +815,11 @@
         "new": "New cost",
         "change": "Change"
       }
+    },
+    "trendChart": {
+      "keys": "Use the arrow keys to read each day",
+      "sales": "Sales: {{ count }}",
+      "day": "Day"
     }
   },
   "customers": {

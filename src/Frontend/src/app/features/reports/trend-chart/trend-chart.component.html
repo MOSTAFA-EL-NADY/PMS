@@ -1,0 +1,57 @@
+<ng-container *transloco="let t">
+  @let s = scale();
+  @let ticks = tickLabels();
+  <div class="trend">
+    <div class="trend-y" aria-hidden="true">
+      @for (tick of s.ticks; track tick; let k = $index) {
+        <span class="trend-tick" [style.inset-block-end.%]="tickPosition(tick)"><bdi>{{ ticks[k] }}</bdi></span>
+      }
+    </div>
+
+    <div #plot class="trend-plot" tabindex="0" role="group"
+         [attr.aria-label]="label() + ': ' + t('dashboard.trendSummary', { total: (total() | money), day: (day(best()!) | appDate), amount: (best()!.netSales | money) }) + '. ' + t('reports.trendChart.keys')"
+         (pointermove)="onPointer($event)" (pointerdown)="onPointer($event)" (pointerleave)="onPointerLeave($event)"
+         (focus)="onFocus()" (blur)="active.set(null)" (keydown)="onKeydown($event)">
+      @for (tick of s.ticks; track tick) {
+        @if (tick > 0) { <div class="trend-grid" [style.inset-block-end.%]="tickPosition(tick)"></div> }
+      }
+      <div class="trend-bars">
+        @for (point of points(); track point.date; let i = $index) {
+          <div class="trend-col" [attr.data-index]="i" [class.active]="i === active()">
+            <div class="chart-bar" [class.zero]="point.netSales <= 0" [style.block-size.%]="height(point.netSales)"></div>
+          </div>
+        }
+      </div>
+      @if (tooltip(); as tip) {
+        <div class="trend-tip" [class]="'align-' + tip.align" aria-hidden="true"
+             [style.--x.px]="tip.centre" [style.--h.%]="tip.height">
+          <div class="trend-tip-date">{{ tip.date | appDate }}</div>
+          <div class="trend-tip-amount">{{ tip.point.netSales | money }}</div>
+          <div class="trend-tip-count">{{ t('reports.trendChart.sales', { count: (tip.point.saleCount | appNumber) }) }}</div>
+        </div>
+      }
+    </div>
+
+    <div #axis class="trend-x" aria-hidden="true">
+      @for (l of labels(); track l.index) {
+        <span class="chart-label" [style.inset-inline-start.px]="l.start"><bdi>{{ l.text }}</bdi></span>
+      }
+    </div>
+  </div>
+
+  <!-- What the focused day says, for screen readers (the tooltip itself is hidden from them). -->
+  <div class="visually-hidden" aria-live="polite">
+    @if (tooltip(); as tip) {
+      {{ (tip.date | appDate) + ': ' + (tip.point.netSales | money) + ', ' + t('reports.trendChart.sales', { count: (tip.point.saleCount | appNumber) }) }}
+    }
+  </div>
+  <table class="visually-hidden">
+    <caption>{{ label() }}</caption>
+    <thead><tr><th scope="col">{{ t('reports.trendChart.day') }}</th><th scope="col">{{ t('dashboard.netSalesPerDay') }}</th></tr></thead>
+    <tbody>
+      @for (point of points(); track point.date) {
+        <tr><td>{{ day(point) | appDate }}</td><td>{{ point.netSales | money }}</td></tr>
+      }
+    </tbody>
+  </table>
+</ng-container>

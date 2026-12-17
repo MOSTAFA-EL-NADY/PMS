@@ -201,6 +201,49 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--color-primary)
   option { background: #1a1a2e; color: #fff; }
 }
 
+/* ── Number fields ──
+   No browser spinner anywhere: whole-number quantities use <app-number-stepper> (− / + around the
+   field), money and decimals are typed. */
+input[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+  &::-webkit-inner-spin-button, &::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+}
+
+/* The stepper: one bordered control, the buttons inside it. Also used by the POS cart line. */
+.stepper {
+  --stepper-size: 40px;
+  display: inline-flex; align-items: stretch; vertical-align: middle;
+  block-size: var(--stepper-size); min-inline-size: calc(var(--stepper-size) * 3);
+  background: var(--bg-input); border: 1px solid var(--border-input); border-radius: var(--radius-sm);
+  overflow: hidden; transition: border-color 0.15s, box-shadow 0.15s;
+  &:hover:not(.is-disabled):not(:focus-within) { border-color: rgba(255, 255, 255, 0.22); }
+  &:focus-within { border-color: var(--color-primary); box-shadow: var(--shadow-focus); }
+  &.is-disabled { opacity: 0.55; }
+  &.is-invalid:not(:focus-within) { border-color: var(--color-error); }
+  &.stepper-compact { --stepper-size: 34px; }
+}
+.stepper-btn {
+  flex: none; inline-size: var(--stepper-size); display: grid; place-items: center;
+  padding: 0; border: none; background: transparent; color: var(--text-secondary); cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  svg { inline-size: 14px; block-size: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  &:hover:not(:disabled) { background: rgba(255, 255, 255, 0.07); color: var(--text-primary); }
+  &:active:not(:disabled) { background: var(--color-primary-subtle); color: var(--color-primary-light); }
+  &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+  &:disabled { color: var(--text-disabled); cursor: not-allowed; }
+}
+.stepper-input {
+  flex: 1; min-inline-size: 0; inline-size: 100%; padding: 0 4px;
+  border: none; border-inline: 1px solid var(--border-default); border-radius: 0;
+  background: transparent; color: var(--text-primary); outline: none;
+  font: inherit; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center;
+  &:disabled { cursor: not-allowed; }
+}
+app-number-stepper.stepper { inline-size: 100%; }
+app-number-stepper.stepper-compact { inline-size: auto; }
+.stepper-compact { min-inline-size: 0; .stepper-input { inline-size: 48px; flex: none; } }
+
 /* ── Tables ──
    One header style for every list: a quiet band with the same inline padding as the cells, so a
    label starts exactly where its column does. Labels stay on one line; a table too wide for its

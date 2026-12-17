@@ -15,6 +15,7 @@ import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { uuidv7 } from '../../../shared/utils/uuid';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
 import { round2 } from '../../pos/state/sale-math';
+import { NumberStepperComponent } from '../../../shared/components/number-stepper/number-stepper.component';
 import { QuickProductDialogComponent } from '../quick-product/quick-product-dialog.component';
 
 interface EditorLine {
@@ -38,7 +39,7 @@ const ITEM_NOT_FOUND = 'PURCHASE.ITEM_NOT_FOUND';
 @Component({
   selector: 'app-po-editor',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslocoDirective, DialogDirective, QuickProductDialogComponent, ...LOCALE_PIPES],
+  imports: [NumberStepperComponent, FormsModule, RouterLink, TranslocoDirective, DialogDirective, QuickProductDialogComponent, ...LOCALE_PIPES],
   templateUrl: './po-editor.component.html',
   styleUrl: './po-editor.component.scss'
 })
