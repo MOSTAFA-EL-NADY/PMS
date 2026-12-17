@@ -813,6 +813,11 @@
         "new": "New cost",
         "change": "Change"
       }
+    },
+    "trendChart": {
+      "keys": "Use the arrow keys to read each day",
+      "sales": "Sales: {{ count }}",
+      "day": "Day"
     }
   },
   "customers": {

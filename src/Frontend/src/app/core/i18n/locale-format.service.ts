@@ -60,6 +60,11 @@ export class LocaleFormatService {
     return this.numberFormatter(options).format(value);
   }
 
+  /** Short form for chart axes: 1,500 → "1.5K" (ar: "1.5 ألف"). */
+  compactNumber(value: number): string {
+    return this.numberFormatter({ notation: 'compact', maximumFractionDigits: 1 }).format(value);
+  }
+
   /** `value` is already a percentage (44 → "44%"). `signed` adds +/− for trends. */
   percent(value: number | null | undefined, signed = false, fractionDigits = 0): string {
     if (value === null || value === undefined || isNaN(value)) return '';

@@ -1,0 +1,67 @@
+/* Net sales per day. Plot height and colours come from the design tokens; directions are logical
+   so the chart mirrors itself in Arabic. */
+:host { display: block; position: relative; }
+
+.trend {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 200px auto;
+  column-gap: 10px;
+}
+
+/* Amounts up the start side, each centred on its gridline. */
+.trend-y { position: relative; min-inline-size: 2.5em; }
+.trend-tick {
+  position: absolute; inset-inline-end: 0; translate: 0 50%;
+  font-size: 11px; line-height: 1; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+
+.trend-plot {
+  position: relative;
+  border-block-end: 1px solid var(--border-hover);
+  border-radius: 2px;
+  outline: none;
+  touch-action: pan-y;
+  &:focus-visible { box-shadow: 0 0 0 2px var(--color-primary); }
+}
+.trend-grid { position: absolute; inset-inline: 0; border-block-start: 1px dashed rgba(255, 255, 255, 0.07); }
+
+.trend-bars { position: absolute; inset: 0; display: flex; align-items: flex-end; }
+.trend-col {
+  flex: 1; min-inline-size: 0; block-size: 100%;
+  display: flex; align-items: flex-end; justify-content: center;
+  cursor: default;
+  &.active { background: rgba(255, 255, 255, 0.04); }
+}
+.chart-bar {
+  inline-size: 68%; max-inline-size: 40px;
+  border-radius: 3px 3px 0 0;
+  background: var(--color-primary);
+  transition: background-color 0.15s;
+  .trend-col.active & { background: var(--color-primary-light); }
+  /* A day without sales: a stub on the baseline, so it reads as "nothing", not as missing. */
+  &.zero { block-size: 2px !important; border-radius: 0; background: rgba(255, 255, 255, 0.16); }
+}
+
+.trend-tip {
+  position: absolute; z-index: 2; pointer-events: none;
+  inset-block-end: min(calc(var(--h) + 8px), calc(100% - 56px));
+  padding: 6px 10px;
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-sm);
+  background: #1c1c28;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  white-space: nowrap; font-size: 12px; line-height: 1.35;
+  &.align-centre { inset-inline-start: var(--x); translate: -50% 0; }
+  &.align-start { inset-inline-start: 0; }
+  &.align-end { inset-inline-end: 0; }
+}
+:host-context([dir='rtl']) .trend-tip.align-centre { translate: 50% 0; }
+.trend-tip-date { color: var(--text-secondary); }
+.trend-tip-amount { font-size: 14px; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.trend-tip-count { color: var(--text-muted); }
+
+.trend-x { grid-column: 2; position: relative; block-size: 1.6em; margin-block-start: 6px; font-size: 11px; color: var(--text-muted); }
+.chart-label { position: absolute; inset-block-start: 0; white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) { .chart-bar { transition: none; } }
