@@ -32,6 +32,13 @@ async function shot(page: Page, lang: Lang, name: string) {
   const dir = process.env['UI_SHOTS'];
   if (!dir) return;
   const file = name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'root';
+  // Let a dialog finish fading in (finite animations and transitions only; spinners run forever).
+  await page.evaluate(() => Promise.race([
+    Promise.all(document.getAnimations()
+      .filter(a => a.effect?.getTiming().iterations !== Infinity)
+      .map(a => a.finished.catch(() => undefined))),
+    new Promise(resolve => setTimeout(resolve, 2000)),
+  ]));
   await page.screenshot({ path: `${dir}/${test.info().project.name}/${lang}/${file}.png`, fullPage: true });
 }
 
