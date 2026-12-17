@@ -93,3 +93,9 @@ public class SaveVariantRequest
     /// <summary>Attribute key → value, e.g. {"size":"M","color":"Red"}. Keys not defined on the category are ignored.</summary>
     public Dictionary<string, string> AttributeValues { get; set; } = new();
 }
+
+/// <summary>An internal barcode issued for a new item (EAN-13, a technical code — never translated).</summary>
+public class GeneratedBarcodeDto
+{
+    public string Barcode { get; set; } = string.Empty;
+}

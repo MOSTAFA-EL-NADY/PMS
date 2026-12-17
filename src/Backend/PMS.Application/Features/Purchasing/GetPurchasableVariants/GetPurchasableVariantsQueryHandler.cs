@@ -31,7 +31,8 @@ public class GetPurchasableVariantsQueryHandler : IRequestHandler<GetPurchasable
                 ProductName = v.Product!.Name,
                 Sku = v.Sku,
                 Barcode = v.Barcode,
-                CostPrice = v.CostPrice
+                CostPrice = v.CostPrice,
+                SellingPrice = v.SellingPrice
             });
 
         return _paginator.PaginateAsync(variants, request, ct);

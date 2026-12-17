@@ -50,6 +50,19 @@ public class ReceiptNumberAllocator : IReceiptNumberAllocator
             : throw new InvalidOperationException($"Tenant {tenantId} not found.");
     }
 
+    public async Task<long> NextInternalBarcodeAsync(CancellationToken ct = default)
+    {
+        var tenantId = _db.CurrentTenantId;
+        var numbers = await _db.Database.SqlQuery<long>($"""
+            UPDATE "Tenants" SET "LastInternalBarcodeNumber" = "LastInternalBarcodeNumber" + 1
+            WHERE "Id" = {tenantId}
+            RETURNING "LastInternalBarcodeNumber" AS "Value"
+            """).ToListAsync(ct);
+        return numbers.Count == 1
+            ? numbers[0]
+            : throw new InvalidOperationException($"Tenant {tenantId} not found.");
+    }
+
     private static long Single(List<long> numbers, Guid storeId, Guid? tenantId)
         => numbers.Count == 1
             ? numbers[0]

@@ -22,4 +22,10 @@ public interface IReceiptNumberAllocator
     /// the same way). Call inside the order's transaction.
     /// </summary>
     Task<long> NextPurchaseOrderAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// The current tenant's next internal barcode sequence (a counter on the tenant row). Runs on
+    /// its own: the number is used up whether or not a product is ever saved with it.
+    /// </summary>
+    Task<long> NextInternalBarcodeAsync(CancellationToken ct = default);
 }

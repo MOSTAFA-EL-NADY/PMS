@@ -65,6 +65,8 @@ public static class ErrorCodes
         public const string BarcodeDuplicateInRequest = "PRODUCT.BARCODE_DUPLICATE_IN_REQUEST";
         public const string SkuTaken = "PRODUCT.SKU_TAKEN";
         public const string BarcodeTaken = "PRODUCT.BARCODE_TAKEN";
+        /// <summary>No free internal barcode could be issued (every candidate was taken, or the sequence ran out).</summary>
+        public const string BarcodeGenerationFailed = "PRODUCT.BARCODE_GENERATION_FAILED";
     }
 
     public static class Media
@@ -244,6 +246,12 @@ public static class ErrorCodes
         public const string InvoiceNumberTaken = "PURCHASE.INVOICE_NUMBER_TAKEN";
         /// <summary>No active item has this barcode or SKU (scan on a purchase invoice). Param: code.</summary>
         public const string ItemNotFound = "PURCHASE.ITEM_NOT_FOUND";
+        /// <summary>A new selling price names an item that isn't on the invoice. Param: variantId.</summary>
+        public const string PriceUpdateNotOnInvoice = "PURCHASE.PRICE_UPDATE_NOT_ON_INVOICE";
+        /// <summary>The same item has two new selling prices on one invoice.</summary>
+        public const string DuplicatePriceUpdate = "PURCHASE.DUPLICATE_PRICE_UPDATE";
+        /// <summary>A new selling price must be more than zero.</summary>
+        public const string PriceUpdateInvalid = "PURCHASE.PRICE_UPDATE_INVALID";
     }
 
     public static class Payment
