@@ -70,7 +70,6 @@ $alert-count-bg: #dc2626;
 .empty-state { padding: 32px 24px; text-align: center; color: var(--text-muted); font-size: 13px; }
 .dash-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
   padding: 12px 24px; margin-bottom: 24px; color: var(--color-error); }
-.data-table .num { text-align: end; white-space: nowrap; }
 .data-table .strong { font-weight: 600; }
 .kpi-grid.is-loading { opacity: 0.6; transition: opacity 0.15s; }
 .store-select { inline-size: auto; min-inline-size: 160px; }
