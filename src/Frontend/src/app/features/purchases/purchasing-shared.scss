@@ -3,7 +3,6 @@
 
 .empty-state { padding: 48px; text-align: center; color: var(--text-muted); &.error { color: var(--color-error); } }
 .row-btn { height: 32px; padding: 0 10px; }
-.num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .strong { font-weight: 600; }
 .mono { font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; font-weight: 600; white-space: nowrap; }
 

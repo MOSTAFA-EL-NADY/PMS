@@ -46,7 +46,7 @@
       <thead>
         <tr>
           <th>{{ t('inventory.columns.product') }}</th><th>{{ t('fields.sku') }}</th><th>{{ t('fields.category') }}</th>
-          <th>{{ t('fields.price') }}</th><th>{{ t('products.stock') }}</th><th>{{ t('common.status') }}</th><th>{{ t('common.actions') }}</th>
+          <th class="num">{{ t('fields.price') }}</th><th>{{ t('products.stock') }}</th><th>{{ t('common.status') }}</th><th>{{ t('common.actions') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -84,7 +84,7 @@
                 </div>
               }
             </td>
-            <td>{{ p.price | money }}</td>
+            <td class="num">{{ p.price | money }}</td>
             <td>
               @if (p.stock === null || p.stock === undefined) {
                 <span class="td-muted" [title]="t('products.stockUnavailable')">—</span>

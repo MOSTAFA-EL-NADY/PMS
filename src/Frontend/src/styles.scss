@@ -47,6 +47,8 @@
   --border-hover:   rgba(255, 255, 255, 0.12);
   /* Form fields need a visible edge on the dark background (0.06 was close to invisible). */
   --border-input:   rgba(255, 255, 255, 0.14);
+  /* Table header band (.data-table thead). */
+  --bg-table-head:  rgba(255, 255, 255, 0.035);
 
   --shadow-panel:     0 0 60px rgba(139, 92, 246, 0.06);
   --shadow-card-hover:0 4px 20px rgba(0, 0, 0, 0.3);
@@ -199,19 +201,27 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--color-primary)
   option { background: #1a1a2e; color: #fff; }
 }
 
-/* ── Tables ── */
+/* ── Tables ──
+   One header style for every list: a quiet band with the same inline padding as the cells, so a
+   label starts exactly where its column does. Labels stay on one line; a table too wide for its
+   card scrolls inside .table-scroll instead of wrapping its header. Column alignment helpers
+   (.num for numbers, .col-actions) go on the th and its td alike. */
 .data-table {
+  --table-cell-pad-inline: 12px;
   width: 100%; border-collapse: collapse;
   thead th {
-    font-size: 12px; font-weight: 600; color: var(--text-muted);
-    text-transform: uppercase; letter-spacing: 0.04em;
-    text-align: start; padding: 0 12px 12px;
-    border-bottom: 1px solid var(--border-default);
+    font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--text-muted);
+    letter-spacing: 0.02em; white-space: nowrap; vertical-align: middle;
+    text-align: start; padding: 10px var(--table-cell-pad-inline);
+    background: var(--bg-table-head);
+    border-bottom: 1px solid var(--border-hover);
   }
   tbody td {
-    font-size: 14px; padding: 12px;
+    font-size: 14px; padding: 12px var(--table-cell-pad-inline);
     border-bottom: 1px solid var(--border-default);
   }
+  .num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .col-actions { white-space: nowrap; }
   tbody tr { transition: background 0.15s; }
   tbody tr:hover { background: rgba(255,255,255,0.02); }
   tbody tr:last-child td { border-bottom: none; }
@@ -351,7 +361,9 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--color-primary)
   svg { opacity: 0.3; }
 }
 /* Wide tables scroll inside their card instead of widening the page. */
-.table-scroll { overflow-x: auto; inline-size: 0; min-inline-size: 100%; }
+/* position: relative keeps absolutely positioned children (e.g. .visually-hidden labels in cells)
+   inside the scroller; without it they escape, widen the page and push the panel off-screen. */
+.table-scroll { position: relative; overflow-x: auto; inline-size: 0; min-inline-size: 100%; border-radius: inherit; }
 .visually-hidden {
   position: absolute !important; inline-size: 1px; block-size: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
