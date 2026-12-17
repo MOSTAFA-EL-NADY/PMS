@@ -1043,8 +1043,12 @@ test.describe.serial('POS full cycle: catalog → stock → scan → checkout �
     for (let i = 0; i < 4; i++) await scan(page, code.coldBrew.sku);
     await expect(page.locator('.cart-totals .grand')).toContainText('19.80');
     await page.keyboard.press('F4');
+    // F4 opens the dialog a tick later; wait for it, or the check below passes on no dialog and
+    // Escape lands before it opens (leaving it open over the page).
+    await expect(payment(page)).toBeVisible();
     await expect(payment(page).getByRole('radio', { name: en('sales.payment.points') })).toHaveCount(0);
     await page.keyboard.press('Escape');
+    await expect(payment(page)).toBeHidden();
 
     await page.locator('.customer-add').click();
     const picker = page.getByRole('dialog', { name: en('pos.customer.pickTitle') });
