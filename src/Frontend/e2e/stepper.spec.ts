@@ -110,3 +110,33 @@ for (const lang of ['ar', 'en'] as const satisfies readonly Lang[]) {
     expect(problems).toEqual([]);
   });
 }
+
+/**
+ * Every other screen with a number field: the settings (tax rate, loyalty thresholds and points),
+ * the product form, the expense form and the promotion form (the purchase editor is covered with its lines elsewhere). None of
+ * them may draw the browser's own up/down spinner, in either language.
+ */
+for (const lang of ['ar', 'en'] as const satisfies readonly Lang[]) {
+  test(`no browser spinner on any number field (${lang})`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const t = (key: string) => tr(lang, key);
+    const session = await registerTenant({ lang, organizationName: `أرقام ${run} ${lang}` });
+    await signInWithStorage(page, session);
+    const problems = watchConsole(page);
+
+    const screens: [string, (() => Promise<void>)?][] = [
+      ['/settings', () => page.getByRole('button', { name: t('settings.sections.taxes') }).click()],
+      ['/settings', () => page.getByRole('button', { name: t('settings.sections.loyalty') }).click()],
+      ['/products', () => page.getByRole('button', { name: t('products.add') }).click()],
+      ['/expenses', () => page.getByRole('button', { name: t('expenses.add') }).first().click()],
+      ['/pricing', () => page.getByRole('button', { name: t('pricing.new') }).first().click()],
+    ];
+    for (const [route, open] of screens) {
+      await page.goto(route);
+      await open?.();
+      await expect(page.locator('input[type=number]').first(), `${route} shows a number field`).toBeVisible();
+      await expectNoNativeSpinners(page);
+    }
+    expect(problems).toEqual([]);
+  });
+}

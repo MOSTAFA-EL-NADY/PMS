@@ -243,7 +243,8 @@ export class ReturnWizardComponent implements OnInit {
     this.step.set('items');
   }
 
+  /** By line id, not object identity: the template's row may still be a copy an earlier change replaced. */
   private patch(choice: LineChoice, change: Partial<LineChoice>): void {
-    this.choices.update(list => list.map(c => (c === choice ? { ...c, ...change } : c)));
+    this.choices.update(list => list.map(c => (c.line.id === choice.line.id ? { ...c, ...change } : c)));
   }
 }
