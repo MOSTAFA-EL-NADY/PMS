@@ -66,13 +66,25 @@ for (const lang of ['ar', 'en'] as const) {
       const t = (key: string, params: Record<string, string | number> = {}) => tr(lang, key, params);
 
       // From the purchases list, "Purchase invoice" opens the invoice screen, with the scan box focused.
+      // Each "new" button says when to use it, visibly and as its accessible description.
       await page.goto('/purchases');
-      await page.getByRole('link', { name: t('purchases.invoice.new') }).click();
+      const newPo = page.getByRole('link', { name: t('purchases.new'), exact: true });
+      const newInvoice = page.getByRole('link', { name: t('purchases.invoice.new') });
+      await expect(newPo).toHaveAccessibleDescription(t('purchases.newHint'));
+      await expect(newInvoice).toHaveAccessibleDescription(t('purchases.invoice.newHint'));
+      await expect(page.getByText(t('purchases.invoice.newHint'))).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+      await newInvoice.click();
       await expect(page).toHaveURL(/\/purchases\/invoice$/);
       await expect(page.getByRole('heading', { name: t('purchases.invoice.title') })).toBeVisible();
       await expect(page.getByLabel(t('purchases.scan.label'))).toBeFocused();
+
+      // The notice says stock goes in on save, naming the store (the only one, so already chosen).
+      const notice = page.getByRole('note');
+      await expect(notice).toContainText(t('purchases.invoice.noticeTitle', { store: 'الفرع الرئيسي' }));
       await field(page, t('purchases.supplier')).selectOption({ label: shop.supplier });
       await field(page, t('purchases.deliverTo')).selectOption({ index: 1 });
+      await expect(notice).toContainText(t('purchases.invoice.noticeTitle', { store: 'الفرع الرئيسي' }));
       await field(page, t('purchases.invoice.number')).fill('ف-٧٧');
 
       // The same barcode twice → one line, quantity 2, at the item's last cost.
@@ -122,6 +134,11 @@ for (const lang of ['ar', 'en'] as const) {
       expect(await onHand(shop, unknown)).toBe(12);
       const suppliers = await ok<{ items: { name: string; owed: number }[] }>(shop.api.get('suppliers'));
       expect(suppliers.items.find(s => s.name === shop.supplier)?.owed).toBe(390);
+
+      // A purchase order (goods not here yet) has no such notice.
+      await page.goto('/purchases/new');
+      await expect(page.getByRole('heading', { name: t('purchases.editor.newTitle') })).toBeVisible();
+      await expect(page.getByRole('note')).toHaveCount(0);
 
       // The same invoice number from the same supplier is refused.
       await page.goto('/purchases/invoice');

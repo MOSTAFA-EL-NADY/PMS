@@ -19,7 +19,16 @@
   } @else if (loadError()) {
     <div class="card"><div class="empty-state error" role="alert">{{ loadError() }}</div></div>
   } @else {
-    @if (invoiceMode) { <p class="mode-intro td-muted">{{ t('purchases.invoice.intro') }}</p> }
+    @if (invoiceMode) {
+      <!-- Unlike a PO, saving an invoice moves stock: say so before anything is filled in. -->
+      <div class="invoice-notice" role="note">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg>
+        <div>
+          <p class="notice-title">{{ storeName() ? t('purchases.invoice.noticeTitle', { store: storeName() }) : t('purchases.invoice.noticeTitleNoStore') }}</p>
+          <p class="notice-body">{{ t('purchases.invoice.intro') }}</p>
+        </div>
+      </div>
+    }
     <form class="po-form" novalidate (ngSubmit)="invoiceMode ? requestReceive() : save(false)">
       <div class="card po-header">
         <div class="form-row">
