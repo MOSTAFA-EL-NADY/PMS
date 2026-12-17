@@ -12,6 +12,37 @@ status: done
 - **Purchase orders** (`/purchases`, `/purchases/new`, `/purchases/:id`, `/purchases/:id/edit`): status tiles (also the status filter), search ("PO-12", a number or the supplier name), supplier and store filters, paged list. The editor picks items by name/SKU/barcode and pre-fills each line's cost from the variant's `CostPrice`; "Save draft" or "Save and order". The detail page shows ordered/received/remaining per line, receipt history, and the actions the status allows.
 - **Receiving**: a dialog per delivery; quantities default to what's left, costs to the ordered cost. One transaction: receipt + lines, the order's received quantities/total/status, stock into the **order's store** (opening a stock row if the store never had the item), one `Receipt` audit row per item (`ReferenceType = GoodsReceipt`), and `ProductVariants.CostPrice` set to the cost just received.
 
+## Purchase invoice — goods received without a PO (2026-12-17, branch `feature/purchase-invoice`)
+Phase 1 of the "enter the supplier's invoice" plan. For goods already in hand, the user enters the supplier's invoice instead of ordering first.
+- **Screen:** `/purchases/invoice` (the PO editor in invoice mode, route data `mode: 'invoice'`). The primary button on `/purchases` is now **Purchase invoice**, with **New PO** beside it. The screen has a supplier, a store, the **supplier's invoice number** (optional) and notes, and the lines.
+- **Telling the two apart:** the two screens share most of the form. Each button on the list has a line under it saying when to use it (`purchases.newHint`, `purchases.invoice.newHint`), which is also the link's accessible description. The invoice screen opens with a green notice (`role=note`) saying the goods go into stock at the chosen store on save (`purchases.invoice.noticeTitle`, param `store`). The PO editor has no such notice.
+- **Saving:** **Save and receive** asks first. One transaction then creates the order and sends and receives it in full: stock goes in, a `Receipt` audit row is written, the last cost becomes `CostPrice`, and the total is owed to the supplier. The detail page shows the invoice number. From there the order is an ordinary Received PO, so it can be paid.
+- **Scanning (invoice and PO editor):** the scan box takes a barcode, or a SKU in any case, then Enter. A known item adds a line at its last cost, or one more unit of an existing line. A code no item has opens **New item**: name, category (a new category can be added inline), selling price, this purchase's cost, and barcode/SKU prefilled with the code. It creates the product through `POST /api/product` and puts it on the invoice. The scan box gets the focus back after each scan, and an `aria-live` line reads out what was added.
+- **Rules:**
+  - The invoice number is unique **per supplier**: same supplier → `PURCHASE.INVOICE_NUMBER_TAKEN` (param `number`); another supplier may print the same number. It is trimmed, and blank means none.
+  - Resending the same client `id` records once.
+  - Quantities are whole numbers. There is no purchase tax; totals are recorded as entered.
+  - Creating an item from a scan needs the same rights as adding a product, which today means any signed-in user.
+- **Endpoints:**
+  - `POST /api/purchase-orders/invoices` with `{ id?, supplierId, storeId, supplierInvoiceNumber?, notes?, lines }` → `PurchaseOrderDto` (Received).
+  - `GET /api/purchase-orders/variants/lookup?code=` → `PurchasableVariantDto`; the barcode match wins; an inactive item, another tenant's item or no match → 404 `PURCHASE.ITEM_NOT_FOUND` (param `code`).
+- **Code:**
+  - Slices `RecordPurchaseInvoice`, `LookupPurchasableVariant`.
+  - The stock-in / audit / last-cost posting moved into `Common/ReceiptStockPosting`, shared with `ReceivePurchaseOrder`.
+  - Domain `PurchaseOrder.ReceiveInFull`.
+  - Line rules shared via `PurchaseOrderRules.ValidateLines` + `IPurchaseLinesRequest`.
+- **Data:** `PurchaseOrders.SupplierInvoiceNumber` `varchar(50)` null, with a filtered unique index `(TenantID, SupplierId, SupplierInvoiceNumber)` where the number is not null (migration `AddSupplierInvoiceNumber`).
+- **Next phases (planned, not built):**
+  - 2: price-update suggestion, shelf labels, an internal EAN-13 generator.
+  - 3: Excel/CSV import with a review screen and supplier item codes.
+  - 4: ETA e-invoice JSON import.
+  - 5: OCR (deferred).
+- **Tests:**
+  - Unit: +2 `PurchaseOrderTests`.
+  - Integration: `PurchaseInvoiceTests` (7) covers the full receive, the per-supplier uniqueness, retry, coded refusals with stock unchanged, lookup, an item created from a scan and invoiced, and tenant isolation.
+  - e2e: `purchase-invoice.spec.ts` (ar/en × desktop/phone), plus the invoice screen, new-item dialog and confirmation in the localization audit.
+  - Screenshots: `docs/ui-review/purchase-invoice/`.
+
 ## Paying suppliers (2026-11-07, branch `feature/po-payments`)
 Deliberately simple: it tracks numbers only — what was paid to each supplier and what is still owed. No payment methods, references or statement page.
 - **On a PO** (detail page, "Payment" card): record any number of payments (amount, date, optional note); **Pay the remaining X** fills in the whole rest; each payment can be **removed** if entered by mistake (it stays in the history, struck through, with who removed it and when).

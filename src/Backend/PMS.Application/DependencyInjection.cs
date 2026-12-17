@@ -5,6 +5,7 @@ using PMS.Application.Common.Behaviors;
 using PMS.Application.Common.Loyalty;
 using PMS.Application.Common.Pagination;
 using PMS.Application.Features.ProductManagement.Common;
+using PMS.Application.Features.Purchasing.Common;
 using System.Globalization;
 using System.Reflection;
 
@@ -25,6 +26,7 @@ public static class DependencyInjection
         services.AddSingleton<IPaginator, Paginator>();
         services.AddScoped<ProductVariantSynchronizer>();
         services.AddScoped<SaleLoyalty>();
+        services.AddScoped<ReceiptStockPosting>();
         return services;
     }
 }

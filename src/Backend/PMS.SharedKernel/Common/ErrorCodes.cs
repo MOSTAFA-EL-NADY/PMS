@@ -240,6 +240,10 @@ public static class ErrorCodes
         public const string PaymentDateInFuture = "PURCHASE.PAYMENT_DATE_IN_FUTURE";
         /// <summary>Unknown payment status filter. Param: paymentStatus.</summary>
         public const string InvalidPaymentStatusFilter = "PURCHASE.INVALID_PAYMENT_STATUS_FILTER";
+        /// <summary>This supplier's invoice number is already recorded. Param: number.</summary>
+        public const string InvoiceNumberTaken = "PURCHASE.INVOICE_NUMBER_TAKEN";
+        /// <summary>No active item has this barcode or SKU (scan on a purchase invoice). Param: code.</summary>
+        public const string ItemNotFound = "PURCHASE.ITEM_NOT_FOUND";
     }
 
     public static class Payment

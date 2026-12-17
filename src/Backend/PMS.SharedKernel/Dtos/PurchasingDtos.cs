@@ -46,7 +46,13 @@ public class SetSupplierActiveRequest
 /// Create or edit a draft purchase order. Unit costs are tax-exclusive, in the tenant currency;
 /// product names and SKUs are taken from the catalog by the server.
 /// </summary>
-public class SavePurchaseOrderRequest
+/// <summary>A purchase request carrying lines (validated by the same rules).</summary>
+public interface IPurchaseLinesRequest
+{
+    List<PurchaseOrderLineRequest> Lines { get; }
+}
+
+public class SavePurchaseOrderRequest : IPurchaseLinesRequest
 {
     public Guid SupplierId { get; set; }
     /// <summary>Delivery store — where received goods go into stock.</summary>
@@ -81,6 +87,24 @@ public class ReceiveLineRequest
     public Guid LineId { get; set; }
     public int Quantity { get; set; }
     public decimal UnitCost { get; set; }
+}
+
+/// <summary>
+/// A supplier's invoice for goods already in hand: creates the purchase order and receives every
+/// line in full, in one transaction (stock in, cost price updated, owed to the supplier). Retrying
+/// with the same <see cref="Id"/> returns the order unchanged. Unit costs are tax-exclusive.
+/// </summary>
+public class RecordPurchaseInvoiceRequest : IPurchaseLinesRequest
+{
+    /// <summary>Client-generated id of the new order, for safe retries.</summary>
+    public Guid? Id { get; set; }
+    public Guid SupplierId { get; set; }
+    /// <summary>Where the goods go into stock.</summary>
+    public Guid StoreId { get; set; }
+    /// <summary>The number printed on the supplier's invoice (optional; unique per supplier).</summary>
+    public string? SupplierInvoiceNumber { get; set; }
+    public string? Notes { get; set; }
+    public List<PurchaseOrderLineRequest> Lines { get; set; } = new();
 }
 
 public class ClosePurchaseOrderRequest
@@ -134,6 +158,8 @@ public class PurchaseOrderDto : PurchaseOrderSummaryDto
 {
     public string CreatedBy { get; set; } = string.Empty;
     public string? Notes { get; set; }
+    /// <summary>The supplier's invoice number, for a purchase recorded from their invoice.</summary>
+    public string? SupplierInvoiceNumber { get; set; }
     public DateTime? ClosedAt { get; set; }
     public string? CloseReason { get; set; }
     public List<PurchaseOrderLineDto> Lines { get; set; } = new();

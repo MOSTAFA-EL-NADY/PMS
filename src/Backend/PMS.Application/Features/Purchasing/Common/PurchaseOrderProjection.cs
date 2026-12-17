@@ -17,7 +17,7 @@ internal static class PurchaseOrderProjection
             {
                 o.Id, o.PoNumber, o.SupplierId, Supplier = o.Supplier!.Name, o.StoreId, Store = o.Store!.Name,
                 o.Status, o.CreatedAt, o.OrderedAt, o.ExpectedDate, o.OrderedTotal, o.ReceivedTotal,
-                CreatedBy = o.CreatedBy!.Username, o.Notes, o.ClosedAt, o.CloseReason, o.PaidTotal,
+                CreatedBy = o.CreatedBy!.Username, o.Notes, o.SupplierInvoiceNumber, o.ClosedAt, o.CloseReason, o.PaidTotal,
                 Payments = o.Payments.OrderBy(p => p.PaidOn).ThenBy(p => p.CreatedAt).Select(p => new
                 {
                     p.Id, p.Amount, p.PaidOn, p.Note, User = p.User!.Username, p.CreatedAt, p.RemovedAt,
@@ -64,6 +64,7 @@ internal static class PurchaseOrderProjection
             PaymentStatus = PurchasePaymentCodes.ToCode(PurchaseOrder.PaymentStatusOf(row.Status, amountToPay, row.PaidTotal)),
             CreatedBy = row.CreatedBy,
             Notes = row.Notes,
+            SupplierInvoiceNumber = row.SupplierInvoiceNumber,
             ClosedAt = row.ClosedAt,
             CloseReason = row.CloseReason,
             Lines = row.Lines.Select(l => new PurchaseOrderLineDto

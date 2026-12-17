@@ -10,7 +10,9 @@ using PMS.Application.Features.Purchasing.GetPurchasableVariants;
 using PMS.Application.Features.Purchasing.GetPurchaseOrder;
 using PMS.Application.Features.Purchasing.GetPurchaseOrders;
 using PMS.Application.Features.Purchasing.GetPurchaseOrderTotals;
+using PMS.Application.Features.Purchasing.LookupPurchasableVariant;
 using PMS.Application.Features.Purchasing.ReceivePurchaseOrder;
+using PMS.Application.Features.Purchasing.RecordPurchaseInvoice;
 using PMS.Application.Features.Purchasing.RecordPurchasePayment;
 using PMS.Application.Features.Purchasing.RemovePurchasePayment;
 using PMS.Application.Features.Purchasing.SubmitPurchaseOrder;
@@ -55,6 +57,29 @@ public class PurchaseOrdersController : ControllerBase
         CancellationToken ct = default)
         => Ok(ApiResponse<PagedResult<PurchasableVariantDto>>.Ok(
             await _sender.Send(new GetPurchasableVariantsQuery(search, page, pageSize), ct)));
+
+    /// <summary>
+    /// The active item a scanned barcode or typed SKU names. 404 <c>PURCHASE.ITEM_NOT_FOUND</c> when
+    /// none does (the invoice screen then offers to create it).
+    /// </summary>
+    [HttpGet("variants/lookup")]
+    public async Task<ActionResult<ApiResponse<PurchasableVariantDto>>> Lookup([FromQuery] string code, CancellationToken ct)
+        => Ok(ApiResponse<PurchasableVariantDto>.Ok(await _sender.Send(new LookupPurchasableVariantQuery(code), ct)));
+
+    /// <summary>
+    /// Records a supplier's invoice for goods already in hand: creates the order and receives it in
+    /// full in one transaction (stock in, last-received cost, owed to the supplier). Retrying with
+    /// the same <c>id</c> returns the order unchanged. 400 <c>PURCHASE.INVOICE_NUMBER_TAKEN</c> /
+    /// <c>PURCHASE.*</c> / <c>SUPPLIER.INACTIVE</c>; 404 <c>SUPPLIER.NOT_FOUND</c>.
+    /// </summary>
+    [HttpPost("invoices")]
+    public async Task<ActionResult<ApiResponse<PurchaseOrderDto>>> RecordInvoice(
+        [FromBody] RecordPurchaseInvoiceRequest request, CancellationToken ct)
+    {
+        if (User.GetUserId() is not { } userId)
+            return Unauthorized(ApiResponse<PurchaseOrderDto>.Fail(ErrorCodes.Auth.InvalidToken, "Invalid token."));
+        return Ok(ApiResponse<PurchaseOrderDto>.Ok(await _sender.Send(new RecordPurchaseInvoiceCommand(userId, request), ct)));
+    }
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ApiResponse<PurchaseOrderDto>>> Get(Guid id, CancellationToken ct)

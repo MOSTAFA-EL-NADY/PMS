@@ -35,6 +35,11 @@ public class PurchaseOrder : AuditableEntity, ITenantScoped
     public string? CloseReason { get; set; }
     /// <summary>Money paid to the supplier so far (removed payments excluded).</summary>
     public decimal PaidTotal { get; set; }
+    /// <summary>
+    /// The supplier's own invoice number, for a purchase recorded from their invoice
+    /// (<see cref="ReceiveInFull"/>). Unique per supplier when set. User text, any format.
+    /// </summary>
+    public string? SupplierInvoiceNumber { get; set; }
 
     public Supplier? Supplier { get; set; }
     public Store? Store { get; set; }
@@ -269,6 +274,19 @@ public class PurchaseOrder : AuditableEntity, ITenantScoped
         Status = Lines.All(l => l.Remaining == 0) ? PurchaseOrderStatus.Received : PurchaseOrderStatus.PartiallyReceived;
         Receipts.Add(receipt);
         return receipt;
+    }
+
+    /// <summary>
+    /// A supplier's invoice for goods already in hand: Draft → Ordered → Received in one step,
+    /// every line received in full at its own cost (rules in <see cref="Submit"/> and
+    /// <see cref="Receive"/>). Stock and cost price updates are the caller's job, as for any receipt.
+    /// </summary>
+    public GoodsReceipt ReceiveInFull(Guid receiptId, Guid userId, string? supplierInvoiceNumber, DateTime utcNow)
+    {
+        Submit(utcNow);
+        SupplierInvoiceNumber = Clean(supplierInvoiceNumber);
+        var items = Lines.Select(l => new ReceiptItem(l.Id, l.QuantityOrdered, l.UnitCost)).ToList();
+        return Receive(receiptId, userId, note: null, items, utcNow);
     }
 
     private void EnsureEditable()

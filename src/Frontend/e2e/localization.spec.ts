@@ -326,6 +326,29 @@ for (const lang of LANGS) {
       await expect(page.locator('.modal-overlay')).toHaveCount(0);
       findings['/purchases/:id › closed'] = await capture('/purchases/:id › closed', { data: [supplierName, receiptNote, closeReason, paymentNote] });
 
+      // Purchase invoice: the empty screen, a scanned line, the "new item" dialog for an unknown code, the confirmation.
+      await page.goto('/purchases/invoice');
+      await settle(page);
+      findings['/purchases/invoice'] = await capture('/purchases/invoice');
+      await page.locator('#po-supplier').selectOption({ label: supplierName });
+      await page.locator('#po-store').selectOption({ index: 1 });
+      await page.locator('.scan-box input').fill(data.sku);
+      await page.locator('.scan-box input').press('Enter');
+      await expect(page.locator('.data-table tbody tr')).toHaveCount(1);
+      findings['/purchases/invoice › items'] = await capture('/purchases/invoice › items', { data: [supplierName] });
+      await page.locator('.scan-box input').fill('0000000000017');
+      await page.locator('.scan-box input').press('Enter');
+      await expect(page.locator('.quick-product')).toBeVisible();
+      findings['/purchases/invoice › new item'] = await capture('/purchases/invoice › new item', { data: [supplierName] });
+      await page.locator('.quick-product').getByRole('button', { name: tr(lang, 'purchases.quickCreate.save') }).click();
+      await expect(page.locator('.quick-product .error-msg')).toBeVisible();
+      findings['/purchases/invoice › new item error'] = await capture('/purchases/invoice › new item error', { data: [supplierName] });
+      await closeModal(page);
+      await page.getByRole('button', { name: tr(lang, 'purchases.invoice.saveAndReceive') }).click();
+      await expect(page.getByRole('alertdialog')).toBeVisible();
+      findings['/purchases/invoice › confirm'] = await capture('/purchases/invoice › confirm', { data: [supplierName] });
+      await page.getByRole('alertdialog').getByRole('button', { name: tr(lang, 'common.cancel'), exact: true }).click();
+
       await page.goto('/purchases');
       await settle(page);
       await expect(page.locator('.po-row')).toHaveCount(1);

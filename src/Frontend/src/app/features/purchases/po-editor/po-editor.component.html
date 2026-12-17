@@ -8,7 +8,8 @@
         <a routerLink="/purchases">{{ t('nav.purchases') }}</a>
       </div>
       <h1 class="page-title">
-        @if (orderNumber(); as n) { {{ t('purchases.editor.editTitle', { number: n }) }} } @else { {{ t('purchases.editor.newTitle') }} }
+        @if (invoiceMode) { {{ t('purchases.invoice.title') }} }
+        @else if (orderNumber(); as n) { {{ t('purchases.editor.editTitle', { number: n }) }} } @else { {{ t('purchases.editor.newTitle') }} }
       </h1>
     </div>
   </div>
@@ -18,7 +19,17 @@
   } @else if (loadError()) {
     <div class="card"><div class="empty-state error" role="alert">{{ loadError() }}</div></div>
   } @else {
-    <form class="po-form" novalidate (ngSubmit)="save(false)">
+    @if (invoiceMode) {
+      <!-- Unlike a PO, saving an invoice moves stock: say so before anything is filled in. -->
+      <div class="invoice-notice" role="note">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg>
+        <div>
+          <p class="notice-title">{{ storeName() ? t('purchases.invoice.noticeTitle', { store: storeName() }) : t('purchases.invoice.noticeTitleNoStore') }}</p>
+          <p class="notice-body">{{ t('purchases.invoice.intro') }}</p>
+        </div>
+      </div>
+    }
+    <form class="po-form" novalidate (ngSubmit)="invoiceMode ? requestReceive() : save(false)">
       <div class="card po-header">
         <div class="form-row">
           <div class="form-group">
@@ -38,10 +49,18 @@
           </div>
         </div>
         <div class="form-row">
-          <div class="form-group">
-            <label class="form-label" for="po-expected">{{ t('purchases.expected') }}</label>
-            <input id="po-expected" name="expected" type="date" class="form-input" [(ngModel)]="expectedDate">
-          </div>
+          @if (invoiceMode) {
+            <div class="form-group">
+              <label class="form-label" for="po-invoice-number">{{ t('purchases.invoice.number') }}</label>
+              <input id="po-invoice-number" name="invoiceNumber" class="form-input" [(ngModel)]="invoiceNumber"
+                     [maxlength]="lengths.supplierInvoiceNumber" [placeholder]="t('common.optional')" autocomplete="off">
+            </div>
+          } @else {
+            <div class="form-group">
+              <label class="form-label" for="po-expected">{{ t('purchases.expected') }}</label>
+              <input id="po-expected" name="expected" type="date" class="form-input" [(ngModel)]="expectedDate">
+            </div>
+          }
           <div class="form-group">
             <label class="form-label" for="po-notes">{{ t('purchases.notes') }}</label>
             <input id="po-notes" name="notes" class="form-input" [(ngModel)]="notes" [maxlength]="lengths.purchaseOrderNotes" [placeholder]="t('common.optional')">
@@ -52,6 +71,14 @@
       <div class="card">
         <div class="items-head">
           <h2 class="section-title">{{ t('purchases.editor.items') }}</h2>
+          <div class="scan-box">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5v14M7 5v14M11 5v14M15 5v14M19 5v14"/></svg>
+            <input #scanInput type="text" name="scanCode" class="form-input" [(ngModel)]="scanCode" (keydown.enter)="$event.preventDefault(); scan()"
+                   [placeholder]="t('purchases.scan.placeholder')" [attr.aria-label]="t('purchases.scan.label')"
+                   [attr.aria-describedby]="scanError() ? 'scan-error' : null"
+                   inputmode="text" autocomplete="off" [disabled]="scanBusy()">
+            <button type="button" class="btn-ghost btn-sm new-item" (click)="openQuickCreate()">+ {{ t('purchases.quickCreate.open') }}</button>
+          </div>
           <div class="picker" (keydown.escape)="closePicker()">
             <input type="search" name="itemSearch" class="form-input" [(ngModel)]="itemSearch" (ngModelChange)="onSearch($event)"
                    [placeholder]="t('purchases.editor.searchItems')" [attr.aria-label]="t('purchases.editor.searchItems')" autocomplete="off">
@@ -76,6 +103,8 @@
           </div>
         </div>
 
+        @if (scanError(); as e) { <div id="scan-error" class="error-msg scan-error" role="alert">{{ e }}</div> }
+        <div class="visually-hidden" aria-live="polite">{{ scanAnnouncement() }}</div>
         <div class="table-scroll">
           <table class="data-table">
             <thead>
@@ -121,12 +150,38 @@
 
       <div class="po-actions">
         <a class="btn-secondary" [routerLink]="orderId() ? ['/purchases', orderId()] : ['/purchases']">{{ t('common.cancel') }}</a>
-        <button type="submit" class="btn-secondary" [disabled]="saving()">{{ saving() ? t('common.saving') : t('purchases.editor.saveDraft') }}</button>
-        <button type="button" class="btn-primary" (click)="requestOrder()" [disabled]="saving()">{{ t('purchases.editor.saveAndOrder') }}</button>
+        @if (invoiceMode) {
+          <button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? t('common.saving') : t('purchases.invoice.saveAndReceive') }}</button>
+        } @else {
+          <button type="submit" class="btn-secondary" [disabled]="saving()">{{ saving() ? t('common.saving') : t('purchases.editor.saveDraft') }}</button>
+          <button type="button" class="btn-primary" (click)="requestOrder()" [disabled]="saving()">{{ t('purchases.editor.saveAndOrder') }}</button>
+        }
       </div>
     </form>
   }
 </div>
+
+@if (confirmingReceive()) {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? confirmingReceive.set(false) : null">
+    <div class="modal-panel confirm-panel" appDialog (dialogClose)="confirmingReceive.set(false)" role="alertdialog">
+      <div class="modal-header">
+        <div class="modal-title">{{ t('purchases.invoice.confirmTitle') }}</div>
+        <button type="button" class="modal-close" (click)="confirmingReceive.set(false)" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p>{{ t('purchases.invoice.confirmBody', { count: (unitCount() | appNumber), supplier: supplierName(), store: storeName(), total: (total() | money) }) }}</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="confirmingReceive.set(false)">{{ t('common.cancel') }}</button>
+        <button type="button" class="btn-primary" (click)="receiveInvoice()" [disabled]="saving()">{{ t('purchases.invoice.receive') }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (quickCreateCode() !== null) {
+  <app-quick-product-dialog [code]="quickCreateCode()!" (created)="onQuickCreated($event)" (closed)="closeQuickCreate()" />
+}
 
 @if (confirmingOrder()) {
   <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? confirmingOrder.set(false) : null">

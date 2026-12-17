@@ -4,7 +4,7 @@ import { ApiService } from './api.service';
 import { PagedResult } from '../models/catalog.models';
 import {
   PurchasableVariant, PurchaseOrder, PurchaseOrderFilter, PurchaseOrderSummary, PurchaseOrderTotals,
-  ReceivePurchaseOrderRequest, RecordPurchasePaymentRequest, SavePurchaseOrderRequest, SaveSupplierRequest, Supplier, SupplierFilter,
+  ReceivePurchaseOrderRequest, RecordPurchaseInvoiceRequest, RecordPurchasePaymentRequest, SavePurchaseOrderRequest, SaveSupplierRequest, Supplier, SupplierFilter,
 } from '../models/purchasing.models';
 import { PAGE_SIZES } from '../config/app-constants';
 
@@ -70,6 +70,19 @@ export class PurchaseOrdersApi {
     return this.api.get<PagedResult<PurchasableVariant>>('purchase-orders/variants', {
       search: search || undefined, page: 1, pageSize: PAGE_SIZES.purchasePicker,
     });
+  }
+
+  /**
+   * The active item a scanned barcode or typed SKU names. Fails with `PURCHASE.ITEM_NOT_FOUND`
+   * (404) when none does — the screen then offers to create it.
+   */
+  lookup(code: string): Observable<PurchasableVariant> {
+    return this.api.get<PurchasableVariant>('purchase-orders/variants/lookup', { code });
+  }
+
+  /** Records a supplier's invoice: the order is created and received in full in one step. */
+  recordInvoice(request: RecordPurchaseInvoiceRequest): Observable<PurchaseOrder> {
+    return this.api.post<PurchaseOrder>('purchase-orders/invoices', request);
   }
 
   create(request: SavePurchaseOrderRequest): Observable<PurchaseOrder> {
