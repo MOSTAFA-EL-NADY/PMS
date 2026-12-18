@@ -117,6 +117,7 @@ for (const lang of ['ar', 'en'] as const) {
     await field(page, t('purchases.deliverTo')).selectOption({ index: 1 });
     await scan(page, lang, shop.shirt.barcode);
     await scan(page, lang, FIRST_INTERNAL);
+    await expect(page.getByLabel(t('purchases.editor.costOf', { sku: shop.bag.sku }))).toBeVisible();
     await expect(page.locator('.price-row')).toHaveCount(0);
 
     // Shirt: 50 → 60. Kept by default; the suggestion keeps the margin ratio: 100 × 60 / 50 = 120.
@@ -197,12 +198,12 @@ for (const lang of ['ar', 'en'] as const) {
     await expect(labels.getByLabel(t('purchases.labels.countOf', { sku: unknown }))).toHaveValue('3');
     await expect(labels.getByTestId('labels-summary')).toHaveText(t('purchases.labels.summary', { count: 6 }));
 
-    // The preview is the first item's sticker: name, new price, its EAN-13 drawn as bars.
+    // The preview is the first item's sticker (lines come by name, so the belt): name, price, its EAN-13 drawn as bars.
     const preview = labels.locator('.preview-stage .lbl');
     await expect(preview).toHaveCount(1);
-    await expect(preview).toContainText(shop.shirt.name);
-    await expect(preview).toContainText('120.00');
-    await expect(preview).toContainText(shop.shirt.barcode);
+    await expect(preview).toContainText('حزام جلد أسود');
+    await expect(preview).toContainText('30.00');
+    await expect(preview).toContainText(SECOND_INTERNAL);
     await expect(preview.locator('svg')).toHaveAttribute('data-symbology', 'ean13');
     expect(await findUntranslated(page, lang, {
       data: [shop.org, 'الفرع الرئيسي', shop.supplier, shop.shirt.name, shop.shirt.sku, shop.bag.name, shop.bag.sku, 'حزام جلد أسود', unknown],
@@ -231,6 +232,7 @@ for (const lang of ['ar', 'en'] as const) {
     expect(printed.css).toContain('size: A4');
     expect(printed.text).toContain(shop.shirt.name);
     expect(printed.text).toContain(SECOND_INTERNAL);
+    expect(printed.text).toContain('120.00'); // the shirt's new price, not the old 100
     expect(printed.text).not.toContain(shop.bag.name);
     expect(printed.dir).toBe(lang === 'ar' ? 'rtl' : 'ltr');
     // The rendered copy is gone from the page once handed to the printer.

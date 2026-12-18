@@ -255,8 +255,18 @@ export class PoEditorComponent implements OnInit {
     this.focusScan();
   }
 
+  /**
+   * Puts the cursor back in the scan box, unless the user has moved on to another field meanwhile
+   * (a scan can answer while they type a cost), so their typing never lands in the scan box.
+   */
   private focusScan(): void {
-    setTimeout(() => this.scanInput()?.nativeElement.focus());
+    setTimeout(() => {
+      const box = this.scanInput()?.nativeElement;
+      const active = document.activeElement;
+      const typingElsewhere = active !== box
+        && (active instanceof HTMLInputElement || active instanceof HTMLSelectElement || active instanceof HTMLTextAreaElement);
+      if (!typingElsewhere) box?.focus();
+    });
   }
 
   remove(line: EditorLine): void {
