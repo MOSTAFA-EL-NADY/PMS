@@ -107,7 +107,7 @@ public/i18n/{en,ar}.json     Translations · e2e/ Playwright suite · scripts/ch
 
 Routing is in `app.routes.ts`. All authenticated routes are children of `ShellComponent` (sidebar + topbar layout). Routes use `loadComponent()` for lazy loading. Default route → `/dashboard`.
 
-**Current state:** Auth, products/categories, inventory, stores, the **POS** (scan, NgRx cart, checkout, split tender, printed receipt), **Sales history + void** and Settings → Taxes use the real API; dashboard, reports, customers, purchases, suppliers, pricing, returns, users and the rest of settings still read `StaticDataService` mock data. The **whole UI is localized (English + Arabic RTL)** — see below.
+**Current state:** Auth, products/categories, inventory (branch picker + server-side overview figures), stores, the **POS** (scan, NgRx cart, checkout, split tender, printed receipt), **Sales history + void** and Settings → Taxes use the real API; dashboard, reports, customers, purchases, suppliers, pricing, returns, users and the rest of settings still read `StaticDataService` mock data. The **whole UI is localized (English + Arabic RTL)** — see below.
 
 ---
 
@@ -163,6 +163,7 @@ PMS is bilingual. **No feature is done until it is fully localized.** Full refer
 - Centralized exception middleware — never expose stack traces; return unified `ApiResponse<T>` whose errors carry **codes** (see Localization)
 - FluentValidation for all commands; Serilog + Seq for structured logging
 - **Thin handlers (SRP) — validation runs before the handler.** Every command/query that takes input has a FluentValidation validator, executed by the MediatR pipeline (`Common/Behaviors/ValidationBehavior`) before the handler. Anything decidable from the request alone (required, ranges, formats, cross-field checks like cash tendered ≥ amount, duplicates within the request) belongs in the validator with `.WithErrorCode(...)` + `.WithState(...)` params — never an `if … throw` in the handler. Handlers only enforce rules that need state (DB lookups, stock, uniqueness against other rows) via `BusinessRuleException`/`NotFoundException`.
+- **Totals come from the server, never from the screen.** Any count, sum, average or percentage shown to the user is computed by the API over all matching rows in the database (an aggregate query or endpoint), not by the frontend over the rows it happens to have loaded — a paged table shows 50 rows, its totals must still cover all of them. Tests prove it with more rows than one page (see `InventoryOverviewTests`, `e2e/inventory-overview.spec.ts`).
 - **Pagination is centralized.** A paged query implements `IPagedQuery` (`Common/Pagination`), its validator derives from `PagedQueryValidator<T>` (page ≥ 1, pageSize 1–`Paging.MaxPageSize` = 200 → coded 400, never silently clamped), and its handler builds the filtered, **ordered** query and returns `IPaginator.PaginateAsync(...)`. Handlers never call `Count`/`Skip`/`Take` for paging or construct `PagedResult` themselves. **Every** list endpoint is paged — lookups too (stores, categories, stockable variants, product media); frontend pickers that need the whole set read it with `ApiService.getAll()`, which walks the pages.
 
 **Frontend:**

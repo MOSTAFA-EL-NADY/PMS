@@ -405,11 +405,61 @@
     "adjustStock": "Adjust Stock",
     "adjust": "Adjust",
     "transfer": "Transfer",
-    "totalSkus": "Stock lines",
     "searchPlaceholder": "Search products, SKU…",
     "allCategories": "All categories",
     "loading": "Loading inventory…",
     "noMatches": "No inventory items match your filters.",
+    "overview": {
+      "label": "Stock numbers",
+      "store": "Branch",
+      "allStores": "All branches",
+      "inactiveStore": "{{ name }} (inactive)",
+      "loading": "Working out the numbers…",
+      "items": "Items",
+      "ofProducts": "of {{ count }} products",
+      "units": "Units on hand",
+      "inStock": "{{ count }} items well stocked",
+      "lowHint": "At or under the reorder point",
+      "lowHintAll": "Item at a branch at or under its reorder point",
+      "outHint": "None left",
+      "negative": "{{ count }} below zero, needs a count",
+      "filterHint": "Show these in the table",
+      "value": {
+        "cost": "Stock value at cost",
+        "retail": "At selling price",
+        "profit": "Expected profit",
+        "margin": "{{ margin }} margin",
+        "bar": "Cost {{ cost }} out of a selling value of {{ retail }}",
+        "zeroCost": "{{ count }} items have no cost price, so the profit shows higher than it is."
+      },
+      "runningOut": {
+        "title": "Running out within {{ days }} days",
+        "basis": "At the rate of the last {{ days }} days of sales.",
+        "days": "About {{ days }} days left",
+        "left": "{{ count }} on hand",
+        "more": "And {{ count }} more",
+        "empty": "Nothing runs out within {{ days }} days at the current rate."
+      },
+      "slow": {
+        "title": "No sales in {{ days }} days",
+        "basis": "Items in stock that didn't sell.",
+        "value": "Held at cost: {{ value }}.",
+        "none": "Everything in stock sold in the last {{ days }} days."
+      },
+      "top": {
+        "title": "Most money held"
+      },
+      "categories": {
+        "title": "By category"
+      },
+      "stores": {
+        "title": "By branch"
+      },
+      "itemsShort": "{{ count }} items",
+      "unitsShort": "{{ count }} units",
+      "lowOut": "{{ low }} low, {{ out }} out",
+      "empty": "No stock yet."
+    },
     "item": "Item",
     "reason": "Reason",
     "from": "From",

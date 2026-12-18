@@ -13,7 +13,7 @@ Controllers, currently:
 - `AuthController` — register (tenant + admin + store), login, `/me`
 - `ProductController` — full CRUD (`GetProducts`, `GetById`, `Create`, `Update`, `Delete`)
 - `CategoryController` — categories + category-scoped attributes (add/remove attribute)
-- `InventoryController` — `GET /` (paged list), `GET /stockable`, `POST /adjust`, `POST /transfer`
+- `InventoryController` — `GET /` (paged list), `GET /overview` (2026-12-18: page figures aggregated in the DB over all stock, one store or all — see [[Inventory Management]]), `GET /stockable`, `POST /adjust`, `POST /transfer`
 - `StoreController` — store listing
 - `UserController` — **stub**, no real logic yet
 - `ExpensesController` (`api/expenses`) — one-off + recurring expenses (list/totals/categories, CRUD, pause/resume) — see [[Expenses]]
@@ -37,7 +37,7 @@ Feature folders: `Identity`, `InventoryControl`, `Organization`, `ProductManagem
 - `Identity/` — `Login`, `RegisterTenant` (+ `AccountRules`), `UpdateMyPreferences`, `GetCurrentUser`
 - `Organization/` — `CreateStore`, `UpdateStore`, `GetStores`
 - `ProductManagement/` — `CreateCategory`, `DeleteCategory`, `AddAttribute`, `RemoveAttribute`, `GetCategories`, `CreateProduct`, `UpdateProduct`, `DeleteProduct`, `GetProducts`, `GetProductById`, `UploadProductMedia`, `DeleteProductMedia`, `SetPrimaryProductMedia`, `GetProductMedia`; `Common/` (`AttributeKey`, `ProductVariantSynchronizer`, `SaveProductRequestValidator`)
-- `InventoryControl/` — `AdjustStock`, `CreateStockTransfer`, `SetReorderPoint`, `GetInventory`, `GetStockTransfers`, `GetStockableVariants`; `Common/StockStatusCodes`
+- `InventoryControl/` — `AdjustStock`, `CreateStockTransfer`, `SetReorderPoint`, `GetInventory`, `GetInventoryOverview`, `GetStockTransfers`, `GetStockableVariants`; `Common/StockStatusCodes`, `Common/InventoryOverviewRules`
 - `SalesAndPos/` — `Checkout`, `VoidSale`, `SetDefaultTaxRate`, `GetDefaultTaxRate`, `GetSalesOrder`, `GetSalesOrders`, `ScanPosItem`, `SearchPosItems`; `Common/` (projections, `SaleMath`, `SaleVoiding`, `SaleLimits`, `PaymentMethodCodes`, `PosStores`)
 
 Cross-cutting: `Common/Behaviors/ValidationBehavior.cs` (FluentValidation pipeline behavior for MediatR), `Common/Pagination/` (`IPagedQuery`, `PagedQueryValidator<T>`, `IPaginator`/`Paginator`, `Paging.MaxPageSize = 200`), `Common/Interfaces/` (`ITenantContext`, `IGenericRepository`), `Interfaces/IUnitOfWork.cs`.

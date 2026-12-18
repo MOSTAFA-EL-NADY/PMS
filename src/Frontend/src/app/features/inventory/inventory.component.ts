@@ -1,27 +1,38 @@
-import { Component, OnInit, computed, signal, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, signal, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { DirtyGuard, UnsavedHintComponent } from '../../shared/utils/dirty-guard';
-import { ALL_FILTER, FIELD_LENGTHS } from '../../core/config/app-constants';
+import { ALL_FILTER, FIELD_LENGTHS, PAGE_SIZES, UI_TIMINGS } from '../../core/config/app-constants';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { InventoryApi } from '../../core/api/inventory.api';
 import { CategoriesApi } from '../../core/api/catalog.api';
 import { StoresApi } from '../../core/api/organization.api';
-import { InventoryItem, StockableVariant, StockTransfer, Store } from '../../core/models/inventory.models';
+import { InventoryItem, InventoryOverview, StockableVariant, StockTransfer, Store } from '../../core/models/inventory.models';
 import { ErrorMessageService } from '../../core/i18n/error-message.service';
 import { NumberStepperComponent } from '../../shared/components/number-stepper/number-stepper.component';
+import { ReportPagerComponent } from '../reports/report-pager.component';
+import { InventoryOverviewComponent } from './overview/inventory-overview.component';
+
+/** Query parameter that keeps the chosen branch across a reload. */
+const STORE_PARAM = 'store';
 
 @Component({
   selector: 'app-inventory',
   standalone: true,
-  imports: [NumberStepperComponent, FormsModule, ...LOCALE_PIPES, TranslocoDirective, DialogDirective, UnsavedHintComponent],
+  imports: [NumberStepperComponent, ReportPagerComponent, InventoryOverviewComponent, FormsModule, ...LOCALE_PIPES, TranslocoDirective, DialogDirective, UnsavedHintComponent],
   templateUrl: './inventory.component.html',
   styleUrl: './inventory.component.scss'
 })
 export class InventoryComponent implements OnInit {
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
 
   readonly allFilter = ALL_FILTER;
   readonly lengths = FIELD_LENGTHS;
@@ -31,9 +42,24 @@ export class InventoryComponent implements OnInit {
   searchQuery = '';
   statusFilter: string = ALL_FILTER;
   categoryFilter: string = ALL_FILTER;
+  /** Branch the whole page shows ('' = every branch): the numbers and the table follow it. */
+  storeFilter = '';
 
+  /** The current page of the table. Counts and totals never come from it: see `overview`. */
   items = signal<InventoryItem[]>([]);
-  stores = signal<Store[]>([]);
+  page = signal(1);
+  total = signal(0);
+  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.total() / PAGE_SIZES.inventory)));
+
+  /** Server totals over every stock row in scope (`GET /api/inventory/overview`). */
+  overview = signal<InventoryOverview | null>(null);
+  overviewLoading = signal(false);
+  overviewError = signal<string | null>(null);
+
+  /** Every branch, inactive included: the branch picker can show stock still held at a closed one. */
+  allStores = signal<Store[]>([]);
+  /** Active branches: where stock can be added or transferred to (as before). */
+  readonly stores = computed(() => this.allStores().filter(s => s.isActive));
   categoryNames = signal<string[]>([]);
   loading = signal(false);
   error = signal<string | null>(null);
@@ -88,49 +114,105 @@ export class InventoryComponent implements OnInit {
     private storesApi: StoresApi,
   ) {}
 
+  private list$ = new Subject<number>();
+  private overview$ = new Subject<void>();
+
   ngOnInit(): void {
+    this.storeFilter = this.route.snapshot.queryParamMap.get(STORE_PARAM) ?? '';
+
+    this.list$.pipe(
+      debounceTime(UI_TIMINGS.listReloadDebounceMs),
+      switchMap(page => {
+        this.loading.set(true);
+        this.error.set(null);
+        return this.inventoryApi.list({
+          search: this.searchQuery.trim() || undefined,
+          category: this.categoryFilter === ALL_FILTER ? undefined : this.categoryFilter,
+          status: this.statusFilter === ALL_FILTER ? undefined : this.statusFilter,
+          storeId: this.storeFilter || undefined,
+          page,
+          pageSize: PAGE_SIZES.inventory,
+        }).pipe(catchError(e => { this.error.set(this.errors.message(e)); return of(null); }));
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(result => {
+      this.loading.set(false);
+      if (!result) { this.items.set([]); this.total.set(0); return; }
+      this.items.set(result.items);
+      this.total.set(result.totalCount);
+      this.page.set(result.page);
+    });
+
+    this.overview$.pipe(
+      switchMap(() => {
+        this.overviewLoading.set(true);
+        this.overviewError.set(null);
+        return this.inventoryApi.overview(this.storeFilter || undefined)
+          .pipe(catchError(e => { this.overviewError.set(this.errors.message(e)); return of(null); }));
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(result => {
+      this.overviewLoading.set(false);
+      this.overview.set(result);
+    });
+
     this.load();
-    this.storesApi.list().subscribe({ next: s => this.stores.set(s), error: () => this.stores.set([]) });
+    // Inactive branches still hold stock rows, so they can be looked at too.
+    this.storesApi.list(true).subscribe({
+      next: s => {
+        this.allStores.set(s);
+        // A branch in the address that isn't one of the tenant's falls back to every branch.
+        if (this.storeFilter && !s.some(x => x.id === this.storeFilter)) this.setStore('');
+      },
+      error: () => this.allStores.set([]),
+    });
     this.categoriesApi.list().subscribe({
       next: cats => this.categoryNames.set(cats.map(c => c.name)),
       error: () => this.categoryNames.set([]),
     });
   }
 
-  load() {
-    this.loading.set(true);
-    this.error.set(null);
-    this.inventoryApi.list().subscribe({
-      next: result => { this.items.set(result.items); this.loading.set(false); },
-      error: err => { this.error.set(this.errors.message(err)); this.loading.set(false); },
+  /** Reloads the numbers and the table (after a change to the stock, it stays on the same page). */
+  load(page = this.page()) {
+    this.overview$.next();
+    this.list$.next(page);
+  }
+
+  /** A filter of the table changed: back to its first page. The numbers don't depend on these filters. */
+  reloadList() { this.list$.next(1); }
+
+  goToPage(page: number) {
+    if (page >= 1 && page <= this.pageCount()) this.list$.next(page);
+  }
+
+  setStatus(status: string) {
+    this.statusFilter = status;
+    this.reloadList();
+  }
+
+  /** A low / out tile toggles that status filter on the table. */
+  toggleStatus(status: 'low' | 'out') {
+    this.setStatus(this.statusFilter === status ? ALL_FILTER : status);
+  }
+
+  setStore(storeId: string) {
+    this.storeFilter = storeId;
+    this.router.navigate([], {
+      relativeTo: this.route, queryParams: { [STORE_PARAM]: storeId || null }, queryParamsHandling: 'merge', replaceUrl: true,
     });
+    this.load(1);
   }
 
   get categories() { return [ALL_FILTER, ...this.categoryNames()]; }
-
-  get filtered(): InventoryItem[] {
-    const term = this.searchQuery.toLowerCase();
-    return this.items().filter(i => {
-      const matchSearch = !term || i.productName.toLowerCase().includes(term) || i.sku.toLowerCase().includes(term);
-      const matchStatus = this.statusFilter === ALL_FILTER || i.status === this.statusFilter;
-      const matchCategory = this.categoryFilter === ALL_FILTER || i.category === this.categoryFilter;
-      return matchSearch && matchStatus && matchCategory;
-    });
-  }
 
   attributePairs(item: { attributeValues?: Record<string, string> }) {
     if (!item.attributeValues) return [];
     return Object.entries(item.attributeValues).filter(([, value]) => !!value);
   }
 
-  readonly totalCount = computed(() => this.items().length);
-  readonly lowStockCount = computed(() => this.items().filter(i => i.status === 'low').length);
-  readonly outOfStockCount = computed(() => this.items().filter(i => i.status === 'out').length);
-  readonly inStockCount = computed(() => this.items().filter(i => i.status === 'in-stock').length);
-
   // ---- Adjust ----
   openAdjust(item?: InventoryItem) {
-    this.adjustItemId = item?.id ?? this.filtered[0]?.id ?? '';
+    this.adjustItemId = item?.id ?? this.items()[0]?.id ?? '';
     this.adjustDirection = 'add';
     this.adjustQuantity = 1;
     this.adjustReason = '';
@@ -164,7 +246,7 @@ export class InventoryComponent implements OnInit {
 
   // ---- Transfer ----
   openTransfer(item?: InventoryItem) {
-    this.transferItemId = item?.id ?? this.filtered[0]?.id ?? '';
+    this.transferItemId = item?.id ?? this.items()[0]?.id ?? '';
     this.transferQuantity = 1;
     this.transferNotes = '';
     const src = this.items().find(i => i.id === this.transferItemId);

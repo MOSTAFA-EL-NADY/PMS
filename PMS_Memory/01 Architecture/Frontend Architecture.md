@@ -23,7 +23,8 @@ features/
   sales/        sales.component.ts             (real API: sales history, sale detail, reprint, void) — route `/sales`
   catalog/
     products/   products.component.ts          (real API via catalog.api.ts)
-  inventory/    inventory.component.ts          (real API via inventory.api.ts)
+  inventory/    inventory.component.ts          (real API via inventory.api.ts; branch picker `?store=`, server-paged table)
+                overview/inventory-overview.component.ts (figures from GET /api/inventory/overview)
   reports/      reports.component.ts            (real: sales / products / stock tabs, paged tables)
   customers/    customers.component.ts          (real API via customers.api.ts) + customer-form/ (add/edit dialog, reused by the POS) + customer-detail/ (`/customers/:id`)
   purchases/    purchases.component.ts          (real API — list; po-editor/, po-detail/ with receive/close dialogs)

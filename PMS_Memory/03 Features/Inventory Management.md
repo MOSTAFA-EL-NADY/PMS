@@ -8,7 +8,13 @@ status: built
 **Status: 🟢 built — the most complete non-catalog module.** Real backend (`InventoryController`) and real frontend (`features/inventory/inventory.component.ts` via `core/api/inventory.api.ts`), including stock adjust and stock transfer.
 
 ## What's actually implemented
-- `GET /api/inventory` — paged list with search/category/status/**storeId** filters → `GetInventoryQuery`. `storeId` (2026-12-16) is optional: left out = every store; `Guid.Empty` → 400 `VALIDATION.INVALID`; an unknown or another tenant's store → 404 `STORE.NOT_FOUND` (inactive stores of the tenant are allowed). The dashboard's low-stock card uses it to follow its store picker. `status` = `in-stock`/`low`/`out` (or `All`/empty), applied on the server via `StockStatusCodes.WhereStatus` (it was accepted but ignored until 2026-10-30); anything else → 400 `VALIDATION.INVALID_OPTION`. Thresholds live once in `InventoryControl/Common/StockStatusCodes` (also used by the POS grid). The inventory screen still filters its loaded rows client-side
+- `GET /api/inventory` — paged list with search/category/status/**storeId** filters → `GetInventoryQuery`. `storeId` (2026-12-16) is optional: left out = every store; `Guid.Empty` → 400 `VALIDATION.INVALID`; an unknown or another tenant's store → 404 `STORE.NOT_FOUND` (inactive stores of the tenant are allowed). The dashboard's low-stock card uses it to follow its store picker. `status` = `in-stock`/`low`/`out` (or `All`/empty), applied on the server via `StockStatusCodes.WhereStatus` (it was accepted but ignored until 2026-10-30); anything else → 400 `VALIDATION.INVALID_OPTION`. Thresholds live once in `InventoryControl/Common/StockStatusCodes` (also used by the POS grid). Since 2026-12-18 the inventory screen sends search/category/status/store to the server and pages the table (50 rows, `PAGE_SIZES.inventory`); it no longer loads 200 rows and filters them on the client
+- `GET /api/inventory/overview?storeId=` (2026-12-18) → `GetInventoryOverviewQuery`: the figures at the top of the inventory page, computed **in the database over all of the tenant's stock** (never from the paged table). `storeId` left out = every store; `Guid.Empty` → 400 `VALIDATION.INVALID`; unknown/other tenant's store → 404 `STORE.NOT_FOUND`. Returns:
+  - `itemCount` (distinct variants = SKUs with a stock row), `productCount`, `units` (positive on-hand only), `inStockCount`/`lowCount`/`outCount` (per stock row = item at a branch; under "all stores" an item low at two branches counts twice), `negativeCount`
+  - `value` — cost value, retail value, potential profit, margin %, cost held in slow movers, count of items with no cost, top 5 by cost value. Only stock > 0 is valued. **`value` and the breakdowns' `costValue` are `null` for users who may not see costs** — today `CostVisible` is always true; RBAC (`catalog.cost.view`) flips it in one place
+  - `runningOut` — items whose on-hand covers ≤ 7 days at the net rate (sold − returned, voided sales excluded) of the last 30 days, per store; count + top 5 by days of cover. `slowMoverCount` — in-stock rows with no sale in 30 days
+  - `categories` and (all stores only) `stores` breakdowns: items, units, low, out, cost and retail value. Every active store is listed, empty ones with zeros
+  - Constants: `InventoryOverviewRules` (`SalesWindowDays` 30, `RunningOutDays` 7, `TopListSize` 5), mirrored in the frontend `INVENTORY_OVERVIEW`. Cost is read as stored on the variant (`ProductVariant.CostPrice`)
 - `GET /api/inventory/stockable?storeId=&page=&pageSize=` — variants stockable at a given store, paged → `GetStockableVariantsQuery`
 - `POST /api/inventory/adjust` — `AdjustStockCommand`, returns new on-hand quantity
 - `POST /api/inventory/transfer` — `CreateStockTransferCommand`, returns transfer ID
@@ -16,6 +22,7 @@ status: built
 - `PUT /api/inventory/reorder-point` — `SetReorderPointCommand`, returns the new value; fails if the variant isn't stocked at that store
 - `InventoryStock` uses **optimistic concurrency** (`xmin`) — see [[Database Schema]] §3
 - The inventory table shows On hand but **hides Reserved and Available** (2026-12-16): until reservations exist they always read 0 / on hand. Both stay in the API (`InventoryItemDto.Reserved`/`Available`) for when hold/park lands
+- **Inventory page (redesigned 2026-12-18):** a branch picker (one branch or all, kept in the address as `?store=`) drives both the figures and the table. Under it `features/inventory/overview/` shows 4 tiles (items "of N products", units, low, out — the low/out tiles toggle the table's status filter), the stock value panel (cost, retail, profit, margin bar, no-cost warning), "running out within 7 days", "no sales in 30 days" with the top items by value, and breakdowns by category and by branch. The old "Stock items" tile (it counted stock rows, item × branch) is gone; "Items" counts distinct SKUs
 - Frontend has Adjust / Transfer / Add-Item modals (per [[Implementation Status]] Phase 3.5), plus a Transfer History modal and a click-to-edit Reorder Point cell in the grid
 
 ## Data model
@@ -35,7 +42,8 @@ status: built
 - Every stock movement should produce an `InventoryAuditLog` row — this is the reconciliation trail; don't mutate `InventoryStock.QuantityOnHand` directly without one
 
 ## Localization
-🟢 Fully localized and covered by `e2e/features.spec.ts` (add → adjust → transfer → history → reorder point, in Arabic with Arabic data):
+🟢 Fully localized and covered by `e2e/features.spec.ts` (add → adjust → transfer → history → reorder point, in Arabic with Arabic data) and `e2e/inventory-overview.spec.ts` (branch picker, figures vs. a 56-row paged table, low/out filters, phone width; Arabic and English):
+- The overview's text is under `inventory.overview.*` (en + ar); every number uses `appNumber`/`money`/`appPercent`.
 - Stock statuses `in-stock` / `low` / `out` and transfer statuses (`Completed`, …) are codes → `inventory.status.*`, `inventory.transferStatus.*`.
 - Business-rule errors come back as `INVENTORY.*` codes (`NEGATIVE_STOCK`, `INSUFFICIENT_STOCK` with `available`/`requested`, `NOT_STOCKED`, …); the client-side over-transfer check uses the same `errors.INVENTORY.INSUFFICIENT_STOCK` text.
 - The "Add to stock" default reason is pre-filled in the user's language (it's stored as data).

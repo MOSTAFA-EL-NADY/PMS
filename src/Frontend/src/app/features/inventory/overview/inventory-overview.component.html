@@ -1,0 +1,175 @@
+<ng-container *transloco="let t; read: 'inventory.overview'">
+<section class="overview" [attr.aria-busy]="loading()" [attr.aria-label]="t('label')">
+  @if (error()) {
+    <div class="card overview-note error" role="alert">{{ error() }}</div>
+  } @else if (overview(); as o) {
+    <!-- Counts: what's in stock, and what needs restocking (pressing filters the table). -->
+    <div class="kpis">
+      <div class="kpi" data-testid="kpi-items">
+        <span class="kpi-label">{{ t('items') }}</span>
+        <span class="kpi-value">{{ o.itemCount | appNumber }}</span>
+        <span class="kpi-sub">{{ t('ofProducts', { count: (o.productCount | appNumber) }) }}</span>
+      </div>
+      <div class="kpi" data-testid="kpi-units">
+        <span class="kpi-label">{{ t('units') }}</span>
+        <span class="kpi-value">{{ o.units | appNumber }}</span>
+        <span class="kpi-sub">{{ t('inStock', { count: (o.inStockCount | appNumber) }) }}</span>
+      </div>
+      <button type="button" class="kpi kpi-action warning" data-testid="kpi-low"
+              [class.active]="activeStatus() === 'low'" [attr.aria-pressed]="activeStatus() === 'low'"
+              [title]="t('filterHint')" (click)="statusSelect.emit('low')">
+        <span class="kpi-label">{{ 'inventory.status.low' | transloco }}</span>
+        <span class="kpi-value">{{ o.lowCount | appNumber }}</span>
+        <span class="kpi-sub">{{ allStores() ? t('lowHintAll') : t('lowHint') }}</span>
+      </button>
+      <button type="button" class="kpi kpi-action error" data-testid="kpi-out"
+              [class.active]="activeStatus() === 'out'" [attr.aria-pressed]="activeStatus() === 'out'"
+              [title]="t('filterHint')" (click)="statusSelect.emit('out')">
+        <span class="kpi-label">{{ 'inventory.status.out' | transloco }}</span>
+        <span class="kpi-value">{{ o.outCount | appNumber }}</span>
+        <span class="kpi-sub">{{ o.negativeCount ? t('negative', { count: (o.negativeCount | appNumber) }) : t('outHint') }}</span>
+      </button>
+    </div>
+
+    <!-- What the stock is worth. Cost figures come as null for users who may not see costs. -->
+    @if (o.value; as v) {
+      <div class="card value-panel" data-testid="value-panel">
+        <div class="value-figures">
+          <div class="figure">
+            <span class="figure-label"><span class="swatch cost" aria-hidden="true"></span>{{ t('value.cost') }}</span>
+            <span class="figure-value" data-testid="value-cost">{{ v.costValue | money }}</span>
+          </div>
+          <div class="figure">
+            <span class="figure-label"><span class="swatch retail" aria-hidden="true"></span>{{ t('value.retail') }}</span>
+            <span class="figure-value" data-testid="value-retail">{{ v.retailValue | money }}</span>
+          </div>
+          <div class="figure">
+            <span class="figure-label"><span class="swatch profit" aria-hidden="true"></span>{{ t('value.profit') }}</span>
+            <span class="figure-value" [class.negative]="v.potentialProfit < 0" data-testid="value-profit">{{ v.potentialProfit | money }}</span>
+            @if (v.marginPercent !== null) {
+              <span class="figure-sub">{{ t('value.margin', { margin: (v.marginPercent | appPercent:false:1) }) }}</span>
+            }
+          </div>
+        </div>
+        @if (valueSplit(); as split) {
+          <div class="value-bar" role="img"
+               [attr.aria-label]="t('value.bar', { cost: (v.costValue | money), retail: (v.retailValue | money) })">
+            <span class="seg cost" [style.inline-size.%]="split.cost"></span>
+            <span class="seg profit" [style.inline-size.%]="split.profit"></span>
+          </div>
+        }
+        @if (v.zeroCostCount) {
+          <p class="value-warning" role="note">{{ t('value.zeroCost', { count: (v.zeroCostCount | appNumber) }) }}</p>
+        }
+      </div>
+    }
+
+    <!-- What needs attention: running out soon, and stock that isn't selling. -->
+    <div class="panels">
+      <div class="card panel" data-testid="running-out">
+        <div class="panel-head">
+          <h2 class="panel-title">{{ t('runningOut.title', { days: (o.runningOutDays | appNumber) }) }}</h2>
+          <span class="panel-count warning">{{ o.runningOutCount | appNumber }}</span>
+        </div>
+        <p class="panel-basis">{{ t('runningOut.basis', { days: (o.salesWindowDays | appNumber) }) }}</p>
+        @if (o.runningOut.length) {
+          <ul class="rows">
+            @for (r of o.runningOut; track r.variantId + r.storeId) {
+              <li class="row">
+                <div class="row-main">
+                  <span class="row-name">{{ r.productName }}</span>
+                  <span class="row-sub"><bdi>{{ r.sku }}</bdi>@if (allStores()) {<span class="row-store">{{ r.store }}</span>}</span>
+                </div>
+                <div class="row-end">
+                  <span class="cover">{{ t('runningOut.days', { days: (r.daysOfCover | appNumber:coverDigits) }) }}</span>
+                  <span class="row-sub">{{ t('runningOut.left', { count: (r.onHand | appNumber) }) }}</span>
+                </div>
+              </li>
+            }
+          </ul>
+          @if (o.runningOutCount > o.runningOut.length) {
+            <p class="panel-more">{{ t('runningOut.more', { count: (o.runningOutCount - o.runningOut.length | appNumber) }) }}</p>
+          }
+        } @else {
+          <p class="panel-empty">{{ t('runningOut.empty', { days: (o.runningOutDays | appNumber) }) }}</p>
+        }
+      </div>
+
+      <div class="card panel" data-testid="slow-movers">
+        <div class="panel-head">
+          <h2 class="panel-title">{{ t('slow.title', { days: (o.salesWindowDays | appNumber) }) }}</h2>
+          <span class="panel-count">{{ o.slowMoverCount | appNumber }}</span>
+        </div>
+        @if (o.slowMoverCount) {
+          <p class="panel-basis">{{ t('slow.basis') }}@if (o.value; as v) { {{ t('slow.value', { value: (v.slowMoverCostValue | money) }) }}}</p>
+        } @else {
+          <p class="panel-empty">{{ t('slow.none', { days: (o.salesWindowDays | appNumber) }) }}</p>
+        }
+        @if (o.value?.topByValue?.length) {
+          <h3 class="panel-subtitle">{{ t('top.title') }}</h3>
+          <ul class="rows">
+            @for (r of o.value!.topByValue; track r.variantId) {
+              <li class="row">
+                <div class="row-main">
+                  <span class="row-name">{{ r.productName }}</span>
+                  <span class="row-sub"><bdi>{{ r.sku }}</bdi><span class="row-store">{{ t('unitsShort', { count: (r.onHand | appNumber) }) }}</span></span>
+                </div>
+                <div class="row-end"><span class="row-money">{{ r.costValue | money }}</span></div>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+
+    <!-- Where the stock is: by category, and by branch when every branch is shown. -->
+    <div class="panels" [class.single]="!allStores()">
+      <div class="card panel" data-testid="by-category">
+        <h2 class="panel-title">{{ t('categories.title') }}</h2>
+        @if (o.categories.length) {
+          <ul class="breakdown">
+            @for (c of o.categories; track c.id) {
+              <li class="bd-row">
+                <div class="bd-line">
+                  <span class="row-name">{{ c.name }}</span>
+                  <span class="row-money">{{ c.retailValue | money }}</span>
+                </div>
+                <div class="bd-bar" aria-hidden="true"><span [style.inline-size.%]="share(c, o.categories)"></span></div>
+                <div class="row-sub">
+                  {{ t('itemsShort', { count: (c.itemCount | appNumber) }) }}<span class="row-store">{{ t('unitsShort', { count: (c.units | appNumber) }) }}</span>
+                  @if (c.lowCount || c.outCount) {<span class="row-store attention">{{ t('lowOut', { low: (c.lowCount | appNumber), out: (c.outCount | appNumber) }) }}</span>}
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="panel-empty">{{ t('empty') }}</p>
+        }
+      </div>
+
+      @if (allStores()) {
+        <div class="card panel" data-testid="by-store">
+          <h2 class="panel-title">{{ t('stores.title') }}</h2>
+          <ul class="breakdown">
+            @for (s of o.stores; track s.id) {
+              <li class="bd-row">
+                <div class="bd-line">
+                  <span class="row-name">{{ s.name }}</span>
+                  <span class="row-money">{{ s.retailValue | money }}</span>
+                </div>
+                <div class="bd-bar" aria-hidden="true"><span [style.inline-size.%]="share(s, o.stores)"></span></div>
+                <div class="row-sub">
+                  {{ t('itemsShort', { count: (s.itemCount | appNumber) }) }}<span class="row-store">{{ t('unitsShort', { count: (s.units | appNumber) }) }}</span>
+                  @if (s.lowCount || s.outCount) {<span class="row-store attention">{{ t('lowOut', { low: (s.lowCount | appNumber), out: (s.outCount | appNumber) }) }}</span>}
+                </div>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  } @else if (loading()) {
+    <div class="card overview-note">{{ t('loading') }}</div>
+  }
+</section>
+</ng-container>

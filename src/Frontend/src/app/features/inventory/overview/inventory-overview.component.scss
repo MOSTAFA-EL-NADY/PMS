@@ -1,0 +1,108 @@
+/* Inventory overview: the app's dark card style; the one bold element is the value bar. */
+:host { display: block; margin-bottom: 24px; }
+.overview { display: flex; flex-direction: column; gap: 16px; }
+.overview-note { padding: 20px 24px; color: var(--text-muted); text-align: center; &.error { color: var(--color-error); } }
+
+/* ---- Counts ---- */
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.kpi {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: start;
+  background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-md);
+  border-top: 3px solid var(--color-info); padding: 16px 20px; color: var(--text-primary); font: inherit;
+}
+.kpi:nth-child(2) { border-top-color: var(--color-primary-light); }
+.kpi.warning { border-top-color: var(--color-warning); .kpi-value { color: var(--color-warning); } }
+.kpi.error   { border-top-color: var(--color-error);   .kpi-value { color: var(--color-error); } }
+.kpi-label { font-size: 13px; color: var(--text-secondary); font-weight: 500; }
+.kpi-value { font-size: 28px; font-weight: 700; line-height: 1.15; }
+.kpi-sub   { font-size: 12px; color: var(--text-muted); }
+
+/* The low / out tiles filter the table: they look pressable and show when their filter is on. */
+.kpi-action {
+  cursor: pointer; transition: border-color 0.15s, background 0.15s;
+  &:hover { border-color: var(--border-hover); background: var(--bg-card-hover); }
+  &.warning.active { background: var(--color-warning-subtle); border-color: var(--color-warning); }
+  &.error.active   { background: var(--color-error-subtle);   border-color: var(--color-error); }
+}
+
+/* ---- Value ---- */
+.value-panel { padding: 20px 24px; }
+.value-figures { display: grid; grid-template-columns: repeat(3, 1fr); }
+.figure {
+  display: flex; flex-direction: column; gap: 4px; padding-inline: 20px;
+  &:first-child { padding-inline-start: 0; }
+  & + .figure { border-inline-start: 1px solid var(--border-default); }
+}
+.figure-label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); font-weight: 500; }
+.figure-value { font-size: 24px; font-weight: 700; &.negative { color: var(--color-error); } }
+.figure-sub   { font-size: 12px; color: var(--color-success); font-weight: 600; }
+.swatch {
+  inline-size: 10px; block-size: 10px; border-radius: 3px; flex-shrink: 0;
+  &.cost   { background: var(--color-primary-light); }
+  &.profit { background: var(--color-success); }
+  /* Selling value = cost + profit, so its key is both colours. */
+  &.retail { background: linear-gradient(90deg, var(--color-primary-light) 50%, var(--color-success) 50%); }
+}
+:host-context([dir='rtl']) .swatch.retail { background: linear-gradient(270deg, var(--color-primary-light) 50%, var(--color-success) 50%); }
+
+.value-bar {
+  display: flex; block-size: 12px; margin-top: 18px; border-radius: 999px; overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+}
+.seg { display: block; block-size: 100%; }
+.seg.cost   { background: var(--color-primary-light); }
+.seg.profit { background: var(--color-success); }
+.value-warning { margin: 14px 0 0; font-size: 13px; color: var(--color-warning); }
+
+/* ---- Panels ---- */
+.panels { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; align-items: start; &.single { grid-template-columns: 1fr; } }
+.panel { padding: 18px 20px; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.panel-title { margin: 0; font-size: 15px; font-weight: 600; }
+.panel-subtitle { margin: 18px 0 4px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.panel-count {
+  min-inline-size: 32px; padding: 2px 10px; border-radius: 999px; text-align: center;
+  font-size: 13px; font-weight: 700; background: rgba(255, 255, 255, 0.06); color: var(--text-secondary);
+  &.warning { background: var(--color-warning-subtle); color: var(--color-warning); }
+}
+.panel-basis { margin: 6px 0 0; font-size: 12px; color: var(--text-muted); }
+.panel-empty { margin: 12px 0 0; font-size: 13px; color: var(--text-muted); }
+.panel-more  { margin: 8px 0 0; font-size: 12px; color: var(--text-muted); }
+
+.rows { list-style: none; margin: 10px 0 0; padding: 0; }
+.row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0;
+  & + .row { border-top: 1px solid var(--border-default); }
+}
+.row-main { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
+.row-name { font-weight: 500; overflow-wrap: anywhere; }
+.row-sub  { font-size: 12px; color: var(--text-muted); }
+.row-store {
+  &::before { content: ''; display: inline-block; inline-size: 3px; block-size: 3px; border-radius: 50%; background: currentColor; margin-inline: 8px; vertical-align: middle; }
+  &.attention { color: var(--color-warning); }
+}
+.row-end   { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; }
+.row-money { font-weight: 600; white-space: nowrap; }
+.cover {
+  padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;
+  background: var(--color-warning-subtle); color: var(--color-warning);
+}
+
+.breakdown { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.bd-line { display: flex; justify-content: space-between; gap: 12px; }
+.bd-bar {
+  block-size: 6px; margin: 6px 0 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); overflow: hidden;
+  span { display: block; block-size: 100%; border-radius: 999px; background: var(--color-primary); }
+}
+
+@media (max-width: 1024px) {
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .panels { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .kpi { padding: 14px 16px; }
+  .kpi-value { font-size: 24px; }
+  .value-figures { grid-template-columns: 1fr; gap: 14px; }
+  .figure { padding-inline: 0; & + .figure { border-inline-start: none; border-top: 1px solid var(--border-default); padding-top: 14px; } }
+}
+@media (prefers-reduced-motion: reduce) { .kpi-action { transition: none; } }

@@ -151,6 +151,11 @@ for (const lang of LANGS) {
       await page.getByTitle(tr(lang, 'inventory.reorder.editFor', { sku: data.sku })).click();
       findings['/inventory › reorder'] = await capture('/inventory › reorder');
       await closeModal(page);
+      // The overview for one branch (no by-branch panel), and the low-stock filter it drives.
+      await page.locator('#inventory-store').selectOption({ label: data.store });
+      await page.getByTestId('kpi-low').click();
+      await settle(page);
+      findings['/inventory › one branch'] = await capture('/inventory › one branch');
 
       for (const [route, key] of [['/stores', 'stores.add'], ['/categories', 'categories.add'], ['/pricing', 'pricing.new'], ['/users', 'users.add']] as const) {
         await page.goto(route);

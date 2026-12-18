@@ -105,6 +105,7 @@ ROWS = [
  ("Product Catalog", "Seasonal / trend tagging", N, N, "", "P3", "", ""),
 
  ("Inventory", "Stock list, KPIs and filters", D, D, "Yes", "P0", "", "Status filter (in-stock/low/out) now applied server-side; it was accepted but ignored before. Optional storeId filter (unknown or other tenant's store → 404). Reserved/Available columns hidden in the UI until reservations exist."),
+ ("Inventory", "Inventory overview: branch picker + figures from the DB", D, D, "Yes", "P0", "", "2026-12-18: GET /api/inventory/overview aggregates all stock in the DB (items, units, low/out, value at cost/retail, running out in 7 days at the 30-day rate, no sales in 30 days, by category/branch); table paged on the server (50/page) instead of 200 rows filtered on the client. Cost fields return null when RBAC hides costs (switch in one place)."),
  ("Inventory", "Stock adjust + immutable audit log", D, D, "Yes", "P0", "", ""),
  ("Inventory", "Stock transfers between stores", D, D, "Yes", "P1", "", "Atomic: source decrement + dest increment + audit in one SaveChanges."),
  ("Inventory", "Transfer history view", D, D, "Yes", "P1", "", "Paged, store filter, expandable line items."),

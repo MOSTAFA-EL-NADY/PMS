@@ -1,15 +1,16 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using PMS.SharedKernel.Common;
-using PMS.SharedKernel.Dtos;
 using PMS.Application.Common.Pagination;
 using PMS.Application.Features.InventoryControl.AdjustStock;
 using PMS.Application.Features.InventoryControl.CreateStockTransfer;
 using PMS.Application.Features.InventoryControl.GetInventory;
-using PMS.Application.Features.InventoryControl.GetStockTransfers;
+using PMS.Application.Features.InventoryControl.GetInventoryOverview;
 using PMS.Application.Features.InventoryControl.GetStockableVariants;
+using PMS.Application.Features.InventoryControl.GetStockTransfers;
 using PMS.Application.Features.InventoryControl.SetReorderPoint;
+using PMS.SharedKernel.Common;
+using PMS.SharedKernel.Dtos;
 
 namespace PMS.Api.Controllers;
 
@@ -31,6 +32,12 @@ public class InventoryController : ControllerBase
         var result = await _sender.Send(new GetInventoryQuery(search, category, status, page, pageSize, storeId), ct);
         return Ok(ApiResponse<PagedResult<InventoryItemDto>>.Ok(result));
     }
+
+    /// <summary>Numbers about all the stock, in one store (<paramref name="storeId"/>) or every store.</summary>
+    [HttpGet("overview")]
+    public async Task<ActionResult<ApiResponse<InventoryOverviewDto>>> Overview(
+        [FromQuery] Guid? storeId = null, CancellationToken ct = default)
+        => Ok(ApiResponse<InventoryOverviewDto>.Ok(await _sender.Send(new GetInventoryOverviewQuery(storeId), ct)));
 
     [HttpGet("stockable")]
     public async Task<ActionResult<ApiResponse<PagedResult<StockableVariantDto>>>> Stockable(
