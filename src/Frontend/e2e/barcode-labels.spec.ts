@@ -41,7 +41,7 @@ async function seed(lang: Lang, size: string): Promise<Shop> {
   const session = await registerTenant({ lang, organizationName: org, storeName: 'الفرع الرئيسي' });
   const api = await apiContext(session.token);
   await ok(api.post('category', { data: { name: 'ملابس' } }));
-  const shirt = { name: 'قميص قطن أبيض', sku: `SHIRT-${tag}`, barcode: '6221234567890' };
+  const shirt = { name: 'قميص قطن أبيض', sku: `SHIRT-${tag}`, barcode: '6221234567891' } // a valid EAN-13 (check digit 1), so its labels print as EAN-13;
   const bag = { name: 'شنطة جلد بني', sku: `BAG-${tag}` };
   await ok(api.post('product', { data: { name: shirt.name, category: 'ملابس', sku: shirt.sku, barcode: shirt.barcode, price: 100, cost: 50, status: 'active' } }));
   await ok(api.post('product', { data: { name: bag.name, category: 'ملابس', sku: bag.sku, price: 80, cost: 40, status: 'active' } }));
