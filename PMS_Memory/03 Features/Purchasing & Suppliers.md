@@ -59,7 +59,7 @@ Phase 1 of the "enter the supplier's invoice" plan. For goods already in hand, t
   - `PurchaseOrderLineDto` now carries `Barcode`, `SellingPrice`, `Attributes`; `PurchasableVariantDto` carries `SellingPrice`.
 - **Tests:** unit `Ean13Tests` (11); integration `InternalBarcodeTests` (4) and +2 in `PurchaseInvoiceTests`; e2e `barcode-labels.spec.ts` (ar/en desktop + an Arabic phone run), and the price choice and labels dialog in the localization audit.
 
-## Barcode follow-ups (2026-12-18, branch `fix/barcode-labels-attributes`, not merged yet)
+## Barcode follow-ups (2026-12-18, PR #32)
 
 - **Attributes in the New item dialog:**
   - While adding a new category, the user can add attribute rows (name and this item's value; add/remove; up to `CATEGORY_LIMITS.maxAttributesOnCreate` = 10).

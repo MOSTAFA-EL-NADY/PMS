@@ -94,7 +94,7 @@ ROWS = [
  ("Product Catalog", "Products CRUD", D, D, "Yes", "P0", "", "Paged list, search/category/status filters, FluentValidation."),
  ("Product Catalog", "Categories CRUD", D, D, "Yes", "P0", "", ""),
  ("Product Catalog", "Category-scoped attributes", D, D, "Yes", "P0", "", "Each category defines its own attribute types - the module's key design idea."),
- ("Product Catalog", "Create a category with its attributes in one step", P, P, "Yes", "P2", "", "Branch fix/barcode-labels-attributes (pushed 2026-12-18, not merged): POST /api/category takes attributes [{ label, key? }] (max 10, keys any script, CATEGORY.DUPLICATE_ATTRIBUTE); an existing name gets only the missing ones. Used by the purchase New item dialog, where a new category takes attributes and their values print on labels. Partial until merged."),
+ ("Product Catalog", "Create a category with its attributes in one step", D, D, "Yes", "P2", "", "PR #32 (merged 2026-12-18): POST /api/category takes attributes [{ label, key? }] (max 10, keys any script, CATEGORY.DUPLICATE_ATTRIBUTE); an existing name gets only the missing ones. Used by the purchase New item dialog, where a new category takes attributes and their values print on labels."),
  ("Product Catalog", "Variant matrix (per-variant SKU/barcode/pricing + generator)", D, D, "Yes", "P1", "", "ProductVariantSynchronizer owns all matrix rules. Deactivate-on-omit."),
  ("Product Catalog", "Product media upload (local disk)", D, D, "Yes", "P1", "", "Behind IFileStorageService; blob storage = new impl, no caller changes. Served only to the owning tenant (authenticated /uploads endpoint, token-fetched blob URLs) since 2026-12-16."),
  ("Product Catalog", "Barcode field + per-tenant uniqueness", D, D, "Yes", "P1", "", ""),
@@ -328,7 +328,7 @@ PHASES = [
  ("Phase 18", "Redeem loyalty points as payment - points tender, atomic spend, void/return give-back", "Delivered"),
  ("Next", "Offline app start (service worker)", "Not started"),
  ("Phase 19", "Purchase invoice (PR #30) + barcodes, new selling prices, shelf labels (PR #31); quantity stepper (PR #28), sales chart (PR #29)", "Delivered"),
- ("Phase 19.1", "Barcode follow-ups - attributes for a new category in the New item dialog, label layout fixes (branch fix/barcode-labels-attributes)", "In progress"),
+ ("Phase 19.1", "Barcode follow-ups - attributes for a new category in the New item dialog, label layout fixes (PR #32)", "Delivered"),
  ("Next", "Desktop offline version - Electron + portable PostgreSQL, 9 phases", "Not started"),
 ]
 
