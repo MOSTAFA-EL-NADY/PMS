@@ -133,6 +133,42 @@
                     <button type="button" class="btn-ghost row-btn" (click)="remove(l)" [attr.aria-label]="t('purchases.editor.removeItem', { sku: l.sku })">{{ t('common.remove') }}</button>
                   </td>
                 </tr>
+                @if (costChanged(l)) {
+                  <tr class="price-row" [attr.data-testid]="'price-row-' + l.sku">
+                    <td colspan="5">
+                      <div class="price-choice">
+                        <div class="price-note">
+                          {{ t('purchases.priceSuggest.costChanged', { old: (l.oldCost! | unitMoney), new: (l.unitCost | unitMoney) }) }}
+                        </div>
+                        <div class="choice-group" role="radiogroup" [attr.aria-label]="t('purchases.priceSuggest.groupLabel', { sku: l.sku })">
+                          <label class="choice" [class.selected]="l.priceChoice === 'keep'">
+                            <input type="radio" [name]="'price' + i" value="keep" [checked]="l.priceChoice === 'keep'" (change)="setPriceChoice(l, 'keep')">
+                            <span class="choice-label">{{ t('purchases.priceSuggest.keep') }}</span>
+                            <span class="choice-value">{{ l.currentPrice! | money }}</span>
+                          </label>
+                          @if (suggestedPrice(l); as suggested) {
+                            <label class="choice" [class.selected]="l.priceChoice === 'suggested'">
+                              <input type="radio" [name]="'price' + i" value="suggested" [checked]="l.priceChoice === 'suggested'" (change)="setPriceChoice(l, 'suggested')">
+                              <span class="choice-label">{{ t('purchases.priceSuggest.suggested') }}</span>
+                              <span class="choice-value">{{ suggested | money }}</span>
+                            </label>
+                          }
+                          <label class="choice choice-custom" [class.selected]="l.priceChoice === 'custom'">
+                            <input type="radio" [name]="'price' + i" value="custom" [checked]="l.priceChoice === 'custom'" (change)="setPriceChoice(l, 'custom')">
+                            <span class="choice-label">{{ t('purchases.priceSuggest.custom') }}</span>
+                            @if (l.priceChoice === 'custom') {
+                              <input class="form-input custom-price" type="number" [name]="'newPrice' + i" min="0" [step]="costStep" dir="ltr"
+                                     [(ngModel)]="l.customPrice" (ngModelChange)="touch()" [attr.aria-label]="t('purchases.priceSuggest.customOf', { sku: l.sku })">
+                            }
+                          </label>
+                        </div>
+                        @if (sellsBelowCost(l)) {
+                          <div class="price-warning" role="status">{{ t('purchases.priceSuggest.belowCost') }}</div>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
               }
             </tbody>
           </table>
@@ -170,6 +206,9 @@
       </div>
       <div class="modal-body">
         <p>{{ t('purchases.invoice.confirmBody', { count: (unitCount() | appNumber), supplier: supplierName(), store: storeName(), total: (total() | money) }) }}</p>
+        @if (priceUpdates().length) {
+          <p class="confirm-prices">{{ t('purchases.priceSuggest.confirmPrices', { count: (priceUpdates().length | appNumber) }) }}</p>
+        }
       </div>
       <div class="modal-footer">
         <button type="button" class="btn-secondary" (click)="confirmingReceive.set(false)">{{ t('common.cancel') }}</button>

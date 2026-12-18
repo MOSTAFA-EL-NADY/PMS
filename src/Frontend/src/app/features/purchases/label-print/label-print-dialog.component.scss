@@ -1,0 +1,67 @@
+.labels-panel { inline-size: min(880px, calc(100vw - 32px)); }
+
+.labels-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 760px) {
+  .labels-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+.labels-items .table-scroll { max-block-size: 48vh; overflow: auto; }
+tr.skipped td { opacity: 0.5; }
+.no-barcode { margin-inline-start: 6px; font-size: 11px; color: var(--color-warning); }
+
+.labels-side { display: flex; flex-direction: column; gap: 16px; min-inline-size: 260px; }
+
+.size-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.size-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  cursor: pointer;
+
+  input { accent-color: var(--color-primary); grid-row: span 2; }
+  .size-name { font-weight: 600; }
+  .td-muted { grid-column: 2; font-size: 12px; }
+  &:hover { border-color: var(--border-hover); }
+  &.selected { border-color: var(--color-primary); background: var(--color-primary-subtle); }
+}
+
+/* The sticker at its real size, on a work-surface, so the shop sees what will come out of the printer. */
+.preview-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 150px;
+  padding: 18px;
+  border-radius: var(--radius-md);
+  background:
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.06) 1px, transparent 0) 0 0 / 12px 12px,
+    var(--bg-panel);
+  overflow: auto;
+
+  .lbl { border-radius: 1.5mm; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08); }
+}
+.preview-note { margin-block-start: 6px; font-size: 12px; text-align: center; }
+
+.labels-note { margin-block-start: 12px; font-size: 13px; color: var(--color-warning); }
+
+.modal-footer .labels-summary { margin-inline-end: auto; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+
+/* Off-screen but laid out, so the print copy has its real sizes. */
+.print-host { position: fixed; inset-inline-start: -10000px; inset-block-start: 0; pointer-events: none; }

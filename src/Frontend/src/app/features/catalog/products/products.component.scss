@@ -94,6 +94,9 @@
 .variant-input { height: 30px; padding: 0 8px; font-size: 12px; min-width: 76px; }
 .variant-inactive { opacity: 0.45; }
 .btn-ghost.remove-variant { height: 28px; padding: 0 8px; }
+.barcode-cell { display: flex; align-items: center; gap: 4px; }
+.barcode-cell .variant-input { flex: 1; }
+.btn-ghost.generate-barcode { height: 28px; padding: 0 8px; font-size: 12px; white-space: nowrap; }
 
 .media-upload {
   display: inline-flex; align-items: center; justify-content: center;

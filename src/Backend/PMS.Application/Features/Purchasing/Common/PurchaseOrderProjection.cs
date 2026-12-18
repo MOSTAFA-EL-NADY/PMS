@@ -25,7 +25,13 @@ internal static class PurchaseOrderProjection
                 }).ToList(),
                 Lines = o.Lines.OrderBy(l => l.ProductName).ThenBy(l => l.Sku).Select(l => new
                 {
-                    l.Id, l.VariantId, l.ProductName, l.Sku, l.QuantityOrdered, l.QuantityReceived, l.UnitCost
+                    l.Id, l.VariantId, l.ProductName, l.Sku, l.QuantityOrdered, l.QuantityReceived, l.UnitCost,
+                    // The item as it is in the catalog now, for printing its shelf labels.
+                    l.Variant!.Barcode, l.Variant.SellingPrice,
+                    // Ordered by attribute Label, matching GetCategoriesQueryHandler.
+                    Attributes = l.Variant.AttributeMap
+                        .OrderBy(m => m.Value!.Attribute!.Label)
+                        .Select(m => m.Value!.ValueName).ToList()
                 }).ToList(),
                 Receipts = o.Receipts.OrderBy(r => r.ReceivedAt).Select(r => new
                 {
@@ -76,7 +82,10 @@ internal static class PurchaseOrderProjection
                 QuantityOrdered = l.QuantityOrdered,
                 QuantityReceived = l.QuantityReceived,
                 UnitCost = l.UnitCost,
-                LineTotal = MoneyMath.Round(l.QuantityOrdered * l.UnitCost)
+                LineTotal = MoneyMath.Round(l.QuantityOrdered * l.UnitCost),
+                Barcode = l.Barcode,
+                SellingPrice = l.SellingPrice,
+                Attributes = l.Attributes
             }).ToList(),
             Receipts = row.Receipts.Select(r => new GoodsReceiptDto
             {

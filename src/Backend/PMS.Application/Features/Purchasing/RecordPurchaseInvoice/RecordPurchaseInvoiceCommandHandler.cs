@@ -16,6 +16,7 @@ namespace PMS.Application.Features.Purchasing.RecordPurchaseInvoice;
 /// into the store with a `Receipt` audit row per item, and the last-received cost as each item's
 /// cost price. What is owed to the supplier follows from the received order, as for any order.
 /// The supplier's invoice number is unique per supplier (<c>PURCHASE.INVOICE_NUMBER_TAKEN</c>).
+/// New selling prices chosen on the invoice are applied in the same transaction.
 /// Retrying with the same request id returns the order unchanged.
 /// </summary>
 public class RecordPurchaseInvoiceCommandHandler : IRequestHandler<RecordPurchaseInvoiceCommand, PurchaseOrderDto>
@@ -70,10 +71,22 @@ public class RecordPurchaseInvoiceCommandHandler : IRequestHandler<RecordPurchas
             // Added explicitly: its id is already set, so EF would otherwise take it for an existing row.
             await _receipts.AddAsync(receipt, tx);
             await _posting.PostAsync(receipt, order.StoreId, command.UserId, now, tx);
+            await ApplyPriceUpdatesAsync(r.PriceUpdates, tx);
             await _uow.SaveChangesAsync(tx);
             return order.Id;
         }, ct);
 
         return (await _orders.Query().FindDtoAsync(orderId, ct))!;
+    }
+
+    /// <summary>New selling prices the user chose on the invoice (validated to be items on it).</summary>
+    private async Task ApplyPriceUpdatesAsync(List<PriceUpdateRequest> updates, CancellationToken ct)
+    {
+        if (updates.Count == 0) return;
+        var ids = updates.Select(u => u.VariantId).ToList();
+        var variants = await _variants.QueryTracked().Where(v => ids.Contains(v.Id)).ToDictionaryAsync(v => v.Id, ct);
+        foreach (var update in updates)
+            if (variants.TryGetValue(update.VariantId, out var variant))
+                variant.SellingPrice = update.SellingPrice;
     }
 }

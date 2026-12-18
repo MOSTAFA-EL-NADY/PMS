@@ -105,6 +105,18 @@ public class RecordPurchaseInvoiceRequest : IPurchaseLinesRequest
     public string? SupplierInvoiceNumber { get; set; }
     public string? Notes { get; set; }
     public List<PurchaseOrderLineRequest> Lines { get; set; } = new();
+    /// <summary>
+    /// New selling prices for items on this invoice (optional), applied in the same transaction:
+    /// the price the user typed, or the one the screen suggested when the cost changed.
+    /// </summary>
+    public List<PriceUpdateRequest> PriceUpdates { get; set; } = new();
+}
+
+/// <summary>A new selling price for one item (tax-exclusive, in the tenant currency).</summary>
+public class PriceUpdateRequest
+{
+    public Guid VariantId { get; set; }
+    public decimal SellingPrice { get; set; }
 }
 
 public class ClosePurchaseOrderRequest
@@ -191,6 +203,12 @@ public class PurchaseOrderLineDto
     public decimal UnitCost { get; set; }
     /// <summary>Ordered quantity × ordered cost, rounded.</summary>
     public decimal LineTotal { get; set; }
+    /// <summary>The item's barcode in the catalog now (for shelf labels); null when it has none.</summary>
+    public string? Barcode { get; set; }
+    /// <summary>The item's selling price in the catalog now (for shelf labels).</summary>
+    public decimal SellingPrice { get; set; }
+    /// <summary>The item's attribute values (size, colour…), user data in any language.</summary>
+    public List<string> Attributes { get; set; } = new();
 }
 
 public class GoodsReceiptDto
@@ -232,4 +250,6 @@ public class PurchasableVariantDto
     public string Sku { get; set; } = string.Empty;
     public string? Barcode { get; set; }
     public decimal CostPrice { get; set; }
+    /// <summary>The item's selling price now — for suggesting a new one when its cost changes.</summary>
+    public decimal SellingPrice { get; set; }
 }

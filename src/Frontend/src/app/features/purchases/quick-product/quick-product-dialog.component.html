@@ -45,7 +45,11 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label" for="qp-barcode">{{ t('fields.barcode') }}</label>
+            <div class="label-row">
+              <label class="form-label" for="qp-barcode">{{ t('fields.barcode') }}</label>
+              <button type="button" class="btn-ghost btn-sm" data-testid="qp-generate-barcode" (click)="generateBarcode()"
+                      [disabled]="generating()" [title]="t('products.barcode.generateHint')">{{ t('products.barcode.generate') }}</button>
+            </div>
             <input id="qp-barcode" name="barcode" class="form-input" [(ngModel)]="barcode" [maxlength]="lengths.barcode" dir="ltr" autocomplete="off">
           </div>
           <div class="form-group">

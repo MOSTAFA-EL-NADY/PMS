@@ -33,7 +33,8 @@ public class LookupPurchasableVariantQueryHandler : IRequestHandler<LookupPurcha
                 ProductName = v.Product!.Name,
                 Sku = v.Sku,
                 Barcode = v.Barcode,
-                CostPrice = v.CostPrice
+                CostPrice = v.CostPrice,
+                SellingPrice = v.SellingPrice
             })
             .FirstOrDefaultAsync(ct)
             ?? throw new NotFoundException(ErrorCodes.Purchase.ItemNotFound,

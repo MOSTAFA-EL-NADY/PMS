@@ -8,6 +8,7 @@ using PMS.SharedKernel.Settings;
 using PMS.Application.Features.ProductManagement.CreateProduct;
 using PMS.Application.Features.ProductManagement.DeleteProduct;
 using PMS.Application.Features.ProductManagement.DeleteProductMedia;
+using PMS.Application.Features.ProductManagement.GenerateInternalBarcode;
 using PMS.Application.Features.ProductManagement.GetProductById;
 using PMS.Application.Features.ProductManagement.GetProductMedia;
 using PMS.Application.Features.ProductManagement.GetProducts;
@@ -49,6 +50,14 @@ public class ProductController : ControllerBase
     {
         var id = await _sender.Send(new CreateProductCommand(request), ct);
         return Ok(ApiResponse<Guid>.Ok(id));
+    }
+
+    /// <summary>Issues the next free internal EAN-13 barcode for a new item (prefix 200, in-store range).</summary>
+    [HttpPost("barcodes/internal")]
+    public async Task<ActionResult<ApiResponse<GeneratedBarcodeDto>>> GenerateInternalBarcode(CancellationToken ct)
+    {
+        var result = await _sender.Send(new GenerateInternalBarcodeCommand(), ct);
+        return Ok(ApiResponse<GeneratedBarcodeDto>.Ok(result));
     }
 
     [HttpPut("{id:guid}")]

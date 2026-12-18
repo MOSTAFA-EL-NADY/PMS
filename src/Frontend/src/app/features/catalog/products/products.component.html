@@ -219,7 +219,15 @@
                                [title]="t('products.variant.makeDefault', { sku: variant.sku || t('products.variant.thisVariant') })">
                       </td>
                       <td><input class="form-input variant-input" [(ngModel)]="variant.sku" [ngModelOptions]="{standalone:true}" [maxlength]="lengths.sku" [placeholder]="t('fields.sku')" [attr.aria-label]="t('fields.sku')"></td>
-                      <td><input class="form-input variant-input" [(ngModel)]="variant.barcode" [ngModelOptions]="{standalone:true}" [maxlength]="lengths.barcode" placeholder="—" [attr.aria-label]="t('fields.barcode')"></td>
+                      <td>
+                        <div class="barcode-cell">
+                          <input class="form-input variant-input" [(ngModel)]="variant.barcode" [ngModelOptions]="{standalone:true}" [maxlength]="lengths.barcode" placeholder="—" [attr.aria-label]="t('fields.barcode')" dir="ltr">
+                          @if (!variant.barcode.trim()) {
+                            <button type="button" class="btn-ghost generate-barcode" data-testid="generate-barcode" (click)="generateBarcode(variant)"
+                                    [disabled]="generatingBarcode()" [title]="t('products.barcode.generateHint')">{{ t('products.barcode.generate') }}</button>
+                          }
+                        </div>
+                      </td>
                       @for (attribute of getCategoryAttributes(editingProduct.category); track attribute.key) {
                         <td>
                           <input class="form-input variant-input" [(ngModel)]="variant.attributeValues[attribute.key]"

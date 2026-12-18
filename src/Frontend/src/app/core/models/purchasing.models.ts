@@ -77,6 +77,14 @@ export interface RecordPurchaseInvoiceRequest {
   supplierInvoiceNumber?: string;
   notes?: string;
   lines: PurchaseOrderLineRequest[];
+  /** New selling prices chosen on the invoice, applied with it. */
+  priceUpdates?: PriceUpdateRequest[];
+}
+
+/** A new selling price for one item on the invoice (tax-exclusive). */
+export interface PriceUpdateRequest {
+  variantId: string;
+  sellingPrice: number;
 }
 
 export interface RecordPurchasePaymentRequest {
@@ -148,6 +156,12 @@ export interface PurchaseOrderLine {
   quantityReceived: number;
   unitCost: number;
   lineTotal: number;
+  /** The item's barcode in the catalog now (for shelf labels). */
+  barcode?: string | null;
+  /** The item's selling price in the catalog now (for shelf labels). */
+  sellingPrice: number;
+  /** Attribute values (size, colour…), user data in any language. */
+  attributes: string[];
 }
 
 export interface GoodsReceiptLine {
@@ -215,6 +229,8 @@ export interface PurchasableVariant {
   sku: string;
   barcode?: string | null;
   costPrice: number;
+  /** Selling price now — the base of the suggested new price when the cost changes. */
+  sellingPrice: number;
 }
 
 /** Today in the user's time zone as `yyyy-MM-dd` (for date inputs and payment dates). */

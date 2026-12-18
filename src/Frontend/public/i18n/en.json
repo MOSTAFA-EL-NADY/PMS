@@ -94,7 +94,8 @@
       "SKU_DUPLICATE_IN_REQUEST": "SKU \"{{ sku }}\" is used by more than one variant.",
       "BARCODE_DUPLICATE_IN_REQUEST": "Barcode \"{{ barcode }}\" is used by more than one variant.",
       "SKU_TAKEN": "SKU \"{{ sku }}\" already exists.",
-      "BARCODE_TAKEN": "Barcode \"{{ barcode }}\" already exists."
+      "BARCODE_TAKEN": "Barcode \"{{ barcode }}\" already exists.",
+      "BARCODE_GENERATION_FAILED": "Couldn't find a free internal barcode. Try again, or type one."
     },
     "MEDIA": {
       "NOT_FOUND": "Image not found.",
@@ -182,7 +183,10 @@
       "PAYMENT_DATE_IN_FUTURE": "The payment date can't be in the future.",
       "INVALID_PAYMENT_STATUS_FILTER": "Unknown payment status \"{{ paymentStatus }}\".",
       "INVOICE_NUMBER_TAKEN": "Invoice {{ number }} from this supplier is already recorded.",
-      "ITEM_NOT_FOUND": "No item has the code \"{{ code }}\"."
+      "ITEM_NOT_FOUND": "No item has the code \"{{ code }}\".",
+      "PRICE_UPDATE_NOT_ON_INVOICE": "A new selling price was sent for an item that isn't on this invoice.",
+      "DUPLICATE_PRICE_UPDATE": "The same item has two new selling prices.",
+      "PRICE_UPDATE_INVALID": "A new selling price must be more than 0."
     },
     "REPORT": {
       "INVALID_RANGE": "The end of the report period must be after its start.",
@@ -532,6 +536,10 @@
     },
     "validation": {
       "variantRequired": "Add at least one variant with a SKU."
+    },
+    "barcode": {
+      "generate": "Generate barcode",
+      "generateHint": "Make a new internal barcode (starts with 200) for an item that has none. You can still type or scan one."
     }
   },
   "roles": {
@@ -945,7 +953,8 @@
         "noLines": "Add at least one item.",
         "tooManyLines": "This order has too many items. Split it into two orders.",
         "quantity": "Each quantity must be a whole number of at least 1.",
-        "cost": "Each unit cost must be zero or more."
+        "cost": "Each unit cost must be zero or more.",
+        "newPrice": "Enter a new selling price above 0, or keep the current price."
       },
       "addSupplier": "Add a supplier",
       "confirmOrderTitle": "Send this order to the supplier?",
@@ -1085,7 +1094,41 @@
         "sku": "Enter a SKU."
       }
     },
-    "newHint": "Order from the supplier, receive later"
+    "newHint": "Order from the supplier, receive later",
+    "priceSuggest": {
+      "costChanged": "Cost changed from {{ old }} to {{ new }}. Selling price:",
+      "groupLabel": "New selling price for {{ sku }}",
+      "keep": "Keep",
+      "suggested": "Suggested",
+      "custom": "Other price",
+      "customOf": "Other selling price for {{ sku }}",
+      "belowCost": "This price is below the new cost.",
+      "confirmPrices": "The selling price of {{ count }} items changes too."
+    },
+    "labels": {
+      "open": "Print labels",
+      "title": "Print labels",
+      "subtitle": "One label per unit received. Change a count, or set it to 0 to skip an item.",
+      "price": "Selling price",
+      "count": "Labels",
+      "countOf": "Labels for {{ sku }}",
+      "skuInstead": "No barcode, the SKU is printed",
+      "nothingReceived": "Nothing has been received on this order yet.",
+      "size": "Label size",
+      "roll": "Roll, 50 × 25 mm",
+      "rollHint": "Label printer, one sticker at a time",
+      "a4": "A4 sheet, 3 × 8",
+      "a4Hint": "{{ count }} stickers of 70 × 37 mm per sheet",
+      "preview": "Preview",
+      "actualSize": "Shown at actual size",
+      "noneSelected": "Choose at least one label.",
+      "withoutBarcode": "{{ count }} items have no barcode, so their SKU is printed as the code.",
+      "tooMany": "One print takes up to {{ max }} labels. Lower some counts and print the rest after.",
+      "summary": "{{ count }} labels",
+      "summaryA4": "{{ count }} labels on {{ sheets }} sheets",
+      "print": "Print",
+      "printTitle": "Labels {{ order }}"
+    }
   },
   "suppliers": {
     "add": "Add Supplier",

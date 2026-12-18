@@ -1753,6 +1753,9 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
+                    b.Property<long>("LastInternalBarcodeNumber")
+                        .HasColumnType("bigint");
+
                     b.Property<long>("LastPurchaseOrderNumber")
                         .HasColumnType("bigint");
 

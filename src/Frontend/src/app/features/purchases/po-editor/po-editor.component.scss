@@ -112,3 +112,45 @@
 
   a { display: inline-flex; align-items: center; text-decoration: none; }
 }
+
+/* "The cost changed — what about the selling price?" under an invoice line. */
+.data-table tr.price-row > td {
+  padding-block-start: 0;
+  border-block-start: none;
+}
+.price-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border-inline-start: 3px solid var(--color-warning);
+  background: var(--color-warning-subtle);
+}
+.price-note { font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.choice-group { display: flex; flex-wrap: wrap; gap: 6px; }
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 34px;
+  padding: 4px 12px;
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  background: var(--bg-input);
+  cursor: pointer;
+  font-size: 13px;
+  user-select: none;
+
+  input[type='radio'] { position: absolute; opacity: 0; inline-size: 1px; block-size: 1px; pointer-events: none; }
+  &:hover { border-color: var(--border-hover); }
+  &:focus-within { box-shadow: var(--shadow-focus); }
+  &.selected { border-color: var(--color-primary); background: var(--color-primary-subtle); color: var(--text-primary); }
+}
+.choice-label { color: var(--text-secondary); }
+.choice.selected .choice-label { color: var(--color-primary-light); }
+.choice-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+.custom-price { inline-size: 112px; block-size: 28px; padding-inline: 8px; text-align: end; }
+.price-warning { flex-basis: 100%; font-size: 12px; color: var(--color-warning); }
+.confirm-prices { margin-block-start: 8px; color: var(--text-secondary); }

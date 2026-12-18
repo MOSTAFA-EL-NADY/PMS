@@ -19,6 +19,11 @@ public class Tenant : AuditableEntity
     /// order's transaction, so PO numbers are sequential per tenant and never repeat.
     /// </summary>
     public long LastPurchaseOrderNumber { get; set; }
+    /// <summary>
+    /// Last internal barcode sequence issued (see <c>Ean13.Internal</c>), numbered the same way.
+    /// A number handed out is never reissued, even if the product it was meant for is never saved.
+    /// </summary>
+    public long LastInternalBarcodeNumber { get; set; }
 
     public ICollection<Store> Stores { get; set; } = new List<Store>();
 }

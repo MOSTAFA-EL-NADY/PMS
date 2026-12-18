@@ -87,6 +87,8 @@ export class ProductsComponent implements OnInit {
 
   loadingDetail = signal(false);
   matrixError = signal<string | null>(null);
+  /** Asking the server for a new internal barcode. */
+  generatingBarcode = signal(false);
   showMatrix = false;
   axes: MatrixAxis[] = [];
   /** Root that generated SKUs are prefixed with. Editable — see deriveSkuPrefix(). */
@@ -255,6 +257,19 @@ export class ProductsComponent implements OnInit {
   setPrimaryVariant(index: number) {
     if (!this.editingProduct) return;
     this.editingProduct.variants.forEach((v, i) => (v.isPrimary = i === index));
+  }
+
+  /**
+   * Fills an empty barcode with the tenant's next internal EAN-13 (200…). Only the box changes:
+   * nothing is saved until the product is, and typing or scanning a code stays the usual way.
+   */
+  generateBarcode(variant: VariantForm) {
+    this.generatingBarcode.set(true);
+    this.error.set(null);
+    this.productsApi.generateInternalBarcode().subscribe({
+      next: code => { this.generatingBarcode.set(false); variant.barcode = code; },
+      error: e => { this.generatingBarcode.set(false); this.error.set(this.errors.message(e)); },
+    });
   }
 
   // ---- Matrix generator ----

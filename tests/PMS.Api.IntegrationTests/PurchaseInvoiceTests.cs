@@ -76,6 +76,13 @@ public class PurchaseInvoiceTests : IClassFixture<CustomWebApplicationFactory>
         return await db.ProductVariants.IgnoreQueryFilters().Where(v => v.Id == variantId).Select(v => v.CostPrice).SingleAsync();
     }
 
+    private async Task<decimal> SellingPriceAsync(Guid variantId)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return await db.ProductVariants.IgnoreQueryFilters().Where(v => v.Id == variantId).Select(v => v.SellingPrice).SingleAsync();
+    }
+
     private async Task<int> ReceiptAuditCountAsync(Guid receiptId)
     {
         using var scope = _factory.Services.CreateScope();
@@ -228,6 +235,51 @@ public class PurchaseInvoiceTests : IClassFixture<CustomWebApplicationFactory>
         var request = new RecordPurchaseInvoiceRequest { SupplierId = shop.SupplierId, StoreId = theirStore };
         request.Lines.Add(new PurchaseOrderLineRequest { VariantId = shop.Variants["TEE-S"], Quantity = 1, UnitCost = 1m });
         Assert.Equal(ErrorCodes.Supplier.NotFound, (await ErrorAsync(RecordAsync(stranger, request), HttpStatusCode.NotFound)).Code);
+        Assert.Equal(5, await PosTestData.OnHandAsync(shop.Client, "TEE-S", shop.StoreId));
+    }
+
+    [Fact]
+    public async Task NewSellingPrices_ChosenOnTheInvoice_AreAppliedWithIt()
+    {
+        var shop = await SeedAsync();
+        var request = Invoice(shop, null, ("TEE-S", 2, 66m), ("LIN-1", 1, 40m));
+        // TEE-S cost went 60 → 66: the screen suggested 165 (same markup); the user typed 170.
+        request.PriceUpdates.Add(new PriceUpdateRequest { VariantId = shop.Variants["TEE-S"], SellingPrice = 170m });
+
+        var order = await OkAsync<PurchaseOrderDto>(RecordAsync(shop.Client, request));
+
+        Assert.Equal((170m, 99.99m), (await SellingPriceAsync(shop.Variants["TEE-S"]), await SellingPriceAsync(shop.Variants["LIN-1"])));
+        // The order's lines carry what a shelf label needs.
+        var tee = order.Lines.Single(l => l.Sku == "TEE-S");
+        Assert.Equal(("6221234567890", 170m), (tee.Barcode, tee.SellingPrice));
+        Assert.Null(order.Lines.Single(l => l.Sku == "LIN-1").Barcode);
+
+        // A retry doesn't apply anything again.
+        request.PriceUpdates[0].SellingPrice = 999m;
+        await OkAsync<PurchaseOrderDto>(RecordAsync(shop.Client, request));
+        Assert.Equal(170m, await SellingPriceAsync(shop.Variants["TEE-S"]));
+    }
+
+    [Fact]
+    public async Task BadPriceUpdates_AreRefusedWithCodes_AndChangeNothing()
+    {
+        var shop = await SeedAsync();
+
+        var notOnInvoice = Invoice(shop, null, ("TEE-S", 1, 66m));
+        notOnInvoice.PriceUpdates.Add(new PriceUpdateRequest { VariantId = shop.Variants["LIN-1"], SellingPrice = 120m });
+        var error = await ErrorAsync(RecordAsync(shop.Client, notOnInvoice), HttpStatusCode.BadRequest);
+        Assert.Equal(ErrorCodes.Purchase.PriceUpdateNotOnInvoice, error.Code);
+
+        var zero = Invoice(shop, null, ("TEE-S", 1, 66m));
+        zero.PriceUpdates.Add(new PriceUpdateRequest { VariantId = shop.Variants["TEE-S"], SellingPrice = 0m });
+        Assert.Equal(ErrorCodes.Purchase.PriceUpdateInvalid, (await ErrorAsync(RecordAsync(shop.Client, zero), HttpStatusCode.BadRequest)).Code);
+
+        var twice = Invoice(shop, null, ("TEE-S", 1, 66m));
+        twice.PriceUpdates.Add(new PriceUpdateRequest { VariantId = shop.Variants["TEE-S"], SellingPrice = 160m });
+        twice.PriceUpdates.Add(new PriceUpdateRequest { VariantId = shop.Variants["TEE-S"], SellingPrice = 165m });
+        Assert.Equal(ErrorCodes.Purchase.DuplicatePriceUpdate, (await ErrorAsync(RecordAsync(shop.Client, twice), HttpStatusCode.BadRequest)).Code);
+
+        Assert.Equal((150m, 60m), (await SellingPriceAsync(shop.Variants["TEE-S"]), await CostPriceAsync(shop.Variants["TEE-S"])));
         Assert.Equal(5, await PosTestData.OnHandAsync(shop.Client, "TEE-S", shop.StoreId));
     }
 }
