@@ -64,37 +64,8 @@
       </div>
     }
 
-    <!-- What needs attention: running out soon, and stock that isn't selling. -->
-    <div class="panels">
-      <div class="card panel" data-testid="running-out">
-        <div class="panel-head">
-          <h2 class="panel-title">{{ t('runningOut.title', { days: (o.runningOutDays | appNumber) }) }}</h2>
-          <span class="panel-count warning">{{ o.runningOutCount | appNumber }}</span>
-        </div>
-        <p class="panel-basis">{{ t('runningOut.basis', { days: (o.salesWindowDays | appNumber) }) }}</p>
-        @if (o.runningOut.length) {
-          <ul class="rows">
-            @for (r of o.runningOut; track r.variantId + r.storeId) {
-              <li class="row">
-                <div class="row-main">
-                  <span class="row-name">{{ r.productName }}</span>
-                  <span class="row-sub"><bdi>{{ r.sku }}</bdi>@if (allStores()) {<span class="row-store">{{ r.store }}</span>}</span>
-                </div>
-                <div class="row-end">
-                  <span class="cover">{{ t('runningOut.days', { days: (r.daysOfCover | appNumber:coverDigits) }) }}</span>
-                  <span class="row-sub">{{ t('runningOut.left', { count: (r.onHand | appNumber) }) }}</span>
-                </div>
-              </li>
-            }
-          </ul>
-          @if (o.runningOutCount > o.runningOut.length) {
-            <p class="panel-more">{{ t('runningOut.more', { count: (o.runningOutCount - o.runningOut.length | appNumber) }) }}</p>
-          }
-        } @else {
-          <p class="panel-empty">{{ t('runningOut.empty', { days: (o.runningOutDays | appNumber) }) }}</p>
-        }
-      </div>
-
+    <!-- Stock that isn't selling, and where the money sits. -->
+    <div class="panels single">
       <div class="card panel" data-testid="slow-movers">
         <div class="panel-head">
           <h2 class="panel-title">{{ t('slow.title', { days: (o.salesWindowDays | appNumber) }) }}</h2>

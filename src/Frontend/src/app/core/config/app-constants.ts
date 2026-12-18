@@ -153,16 +153,6 @@ export const PRICE_SCALE = 4;
 /** Money rounding — mirrors `DecimalPrecision.MoneyScale` (see `pos/state/sale-math.ts`). */
 export const MONEY_SCALE = 2;
 
-/** The inventory overview's windows — mirror `InventoryOverviewRules` (backend); change both together. */
-export const INVENTORY_OVERVIEW = {
-  /** Days of sales the daily rate comes from. */
-  salesWindowDays: 30,
-  /** Days of cover at or under which an item is running out. */
-  runningOutDays: 7,
-  /** Days of cover shown with one decimal. */
-  coverFractionDigits: 1,
-} as const;
-
 /** Delays and durations, in milliseconds. */
 export const UI_TIMINGS = {
   /** Wait after the last keystroke before searching the POS grid. */

@@ -141,6 +141,10 @@ test('Arabic: totals cover every stock row, follow the branch picker and filter 
   await expect(kpi(page, 'kpi-low')).toHaveText('1');
   await expect(kpi(page, 'kpi-out')).toHaveText('1');
 
+  // No "هيخلص خلال أيام" section any more; the slow-movers panel stays.
+  await expect(page.getByTestId('running-out')).toHaveCount(0);
+  await expect(page.getByTestId('slow-movers')).toContainText(ar('inventory.overview.slow.title', { days: 30 }));
+
   // ---- Phone: the page fits the screen without sideways scrolling.
   await page.setViewportSize({ width: 390, height: 844 });
   await picker.selectOption({ label: ar('inventory.overview.allStores') });
@@ -151,7 +155,7 @@ test('Arabic: totals cover every stock row, follow the branch picker and filter 
   expect(problems).toEqual([]);
 });
 
-test('English: value figures, running-out and slow-moving lists come from the server', async ({ page }) => {
+test('English: value figures and the slow-moving list come from the server; no running-out list', async ({ page }) => {
   const problems = watchConsole(page);
   const en = (key: string, params?: Record<string, string | number>) => tr('en', key, params);
 
@@ -168,7 +172,7 @@ test('English: value figures, running-out and slow-moving lists come from the se
   const id = (sku: string) => variants.find(v => v.sku === sku)!.variantId;
   await ok(api.post('inventory/adjust', { data: { variantId: id(fast), storeId: store.id, quantityChange: 30, reason: 'seed' } }));
   await ok(api.post('inventory/adjust', { data: { variantId: id(slow), storeId: store.id, quantityChange: 20, reason: 'seed' } }));
-  // 28 sold today leaves 2: under a day of cover at that pace, so it is running out.
+  // 28 sold today leaves 2, so the espresso is low and only the decaf is a slow mover.
   await ok(api.put('tax-rate/default', { data: { name: 'VAT', ratePercent: 14 } }));
   await ok(api.post('pos/checkout', {
     data: { storeId: store.id, lines: [{ variantId: id(fast), quantity: 28 }], payments: [{ method: 'cash', amount: 399 }] }, // 28 × 12.50 + 14%
@@ -187,8 +191,8 @@ test('English: value figures, running-out and slow-moving lists come from the se
   await expect(page.getByTestId('value-retail')).toHaveText(await money(page, 'en', retail, 'USD'));
   await expect(page.getByTestId('slow-movers')).toContainText(en('inventory.overview.slow.title', { days: 30 }));
   await expect(page.getByTestId('by-category')).toContainText('Coffee');
-  await expect(page.getByTestId('running-out')).toContainText('Espresso beans');
-  await expect(page.getByTestId('running-out').locator('.panel-count')).toHaveText('1');
+  // The "running out within N days" section was removed (2026-12-18).
+  await expect(page.getByTestId('running-out')).toHaveCount(0);
   await expect(page.getByTestId('slow-movers').locator('.panel-count')).toHaveText('1'); // the decaf, unsold
   await expect(page.getByTestId('slow-movers')).toContainText(en('inventory.overview.slow.value', { value: await money(page, 'en', 80, 'USD') }));
 
