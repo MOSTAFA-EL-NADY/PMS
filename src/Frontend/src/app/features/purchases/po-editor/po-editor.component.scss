@@ -154,3 +154,10 @@
 .custom-price { inline-size: 112px; block-size: 28px; padding-inline: 8px; text-align: end; }
 .price-warning { flex-basis: 100%; font-size: 12px; color: var(--color-warning); }
 .confirm-prices { margin-block-start: 8px; color: var(--text-secondary); }
+
+/* "Import from file" (invoice only), beside the scan box. */
+.import-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; white-space: nowrap;
+  svg { inline-size: 16px; block-size: 16px; }
+}
+.import-notice { margin-block: 4px 8px; font-size: 13px; color: var(--color-success); }

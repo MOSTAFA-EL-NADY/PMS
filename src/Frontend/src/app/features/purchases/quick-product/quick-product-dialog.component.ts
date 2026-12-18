@@ -22,6 +22,9 @@ export type QuickCreatedItem = PurchasableVariant;
  * purchase as a line.
  */
 
+/** What an imported invoice row already says about an item that doesn't exist yet. */
+export interface QuickProductPrefill { name?: string; cost?: number | null; barcode?: string; sku?: string }
+
 /** One attribute typed for a new category: its name and this item's value. */
 interface NewAttributeRow { label: string; value: string }
 @Component({
@@ -40,6 +43,11 @@ export class QuickProductDialogComponent implements OnInit {
 
   /** The scanned or typed code no item has. */
   readonly code = input('');
+  /**
+   * Fields known already (a row of an imported invoice): they replace the code as barcode/SKU
+   * and fill in the name and this purchase's cost. Everything stays editable.
+   */
+  readonly prefill = input<QuickProductPrefill | null>(null);
   readonly created = output<QuickCreatedItem>();
   readonly closed = output<void>();
 
@@ -69,8 +77,16 @@ export class QuickProductDialogComponent implements OnInit {
   error = signal<string | null>(null);
 
   ngOnInit(): void {
-    this.barcode = this.code().trim();
-    this.sku = this.code().trim();
+    const prefill = this.prefill();
+    if (prefill) {
+      this.name = prefill.name?.trim() ?? '';
+      this.cost = prefill.cost ?? null;
+      this.barcode = prefill.barcode?.trim() ?? '';
+      this.sku = prefill.sku?.trim() ?? '';
+    } else {
+      this.barcode = this.code().trim();
+      this.sku = this.code().trim();
+    }
     this.categoriesApi.list().subscribe({
       next: list => {
         this.categories.set(list);

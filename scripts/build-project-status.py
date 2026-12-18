@@ -94,7 +94,7 @@ ROWS = [
  ("Product Catalog", "Products CRUD", D, D, "Yes", "P0", "", "Paged list, search/category/status filters, FluentValidation."),
  ("Product Catalog", "Categories CRUD", D, D, "Yes", "P0", "", ""),
  ("Product Catalog", "Category-scoped attributes", D, D, "Yes", "P0", "", "Each category defines its own attribute types - the module's key design idea."),
- ("Product Catalog", "Create a category with its attributes in one step", P, P, "Yes", "P2", "", "Branch fix/barcode-labels-attributes (pushed 2026-12-18, not merged): POST /api/category takes attributes [{ label, key? }] (max 10, keys any script, CATEGORY.DUPLICATE_ATTRIBUTE); an existing name gets only the missing ones. Used by the purchase New item dialog, where a new category takes attributes and their values print on labels. Partial until merged."),
+ ("Product Catalog", "Create a category with its attributes in one step", D, D, "Yes", "P2", "", "PR #32 (merged 2026-12-18): POST /api/category takes attributes [{ label, key? }] (max 10, keys any script, CATEGORY.DUPLICATE_ATTRIBUTE); an existing name gets only the missing ones. Used by the purchase New item dialog, where a new category takes attributes and their values print on labels."),
  ("Product Catalog", "Variant matrix (per-variant SKU/barcode/pricing + generator)", D, D, "Yes", "P1", "", "ProductVariantSynchronizer owns all matrix rules. Deactivate-on-omit."),
  ("Product Catalog", "Product media upload (local disk)", D, D, "Yes", "P1", "", "Behind IFileStorageService; blob storage = new impl, no caller changes. Served only to the owning tenant (authenticated /uploads endpoint, token-fetched blob URLs) since 2026-12-16."),
  ("Product Catalog", "Barcode field + per-tenant uniqueness", D, D, "Yes", "P1", "", ""),
@@ -161,7 +161,8 @@ ROWS = [
  ("Purchasing & Suppliers", "Scan to add items on a purchase + create an unknown item from the scan", D, D, "Yes", "P2", "", "Built 2026-12-17: barcode or SKU + Enter on the invoice and PO editor (one more unit on a repeat scan). An unknown code opens New item (name, category or a new one, price, cost, code as barcode/SKU), which is created and goes onto the purchase."),
  ("Purchasing & Suppliers", "New selling price when an invoice changes the cost", D, D, "Yes", "P2", "", "Built 2026-12-18 (phase 2): a line whose cost differs offers keep / suggested (price × new cost ÷ old cost, to the cent) / another price; RecordPurchaseInvoiceRequest.PriceUpdates applies them with the invoice in one transaction, coded 400s for a price not on the invoice, twice or ≤ 0."),
  ("Purchasing & Suppliers", "Shelf labels after receiving (roll 50×25 mm or A4 3×8)", NA, D, "Yes", "P2", "", "Built 2026-12-18 (phase 2): Print labels on a received order, a label per unit by default; name, options, selling price, barcode drawn in the browser (EAN-13/UPC-A, else Code 128 of the SKU) with no library or network; window.print() via an iframe; size kept per device. Follow-ups on branch fix/barcode-labels-attributes (not merged): Arabic not cut, digits centred under the bars, price on its own line, long SKUs wrap, ASCII print-job name labels-PO-…; checked by e2e label-layout.spec.ts."),
- ("Purchasing & Suppliers", "Import a supplier invoice from Excel/CSV (review screen, supplier item codes)", N, N, "", "P2", "", "Phase 3 of the purchase-invoice plan."),
+ ("Purchasing & Suppliers", "Import a supplier invoice from Excel/CSV (review screen, supplier item codes)", D, D, "Yes", "P2", "", "Built 2026-12-18 (phase 3, branch feature/purchase-invoice-import, pushed, no PR): 'Import from file' on /purchases/invoice; .xlsx/.csv read in the browser (fflate + DOMParser; CSV UTF-8 or Windows-1256), 2 MB / 1,000 rows. Columns guessed from en/ar headers, review every row (matched by supplier code > barcode > SKU; find, new item or skip; an item at two costs -> pick a cost or the weighted average), lines merged into the editor (500-line cap kept). Supplier item codes learned on save. Excel template download. No screen to manage codes yet."),
+("Purchasing & Suppliers", "Manage supplier item codes (list, edit, delete)", N, N, "", "P3", "", "Codes are learned from imports only; a screen to manage them was left out on purpose (2026-12-18)."),
  ("Purchasing & Suppliers", "Import an ETA e-invoice (JSON)", N, N, "", "P3", "", "Phase 4 of the purchase-invoice plan."),
  ("Purchasing & Suppliers", "Read a paper invoice with OCR", N, N, "", "P3", "", "Phase 5, deferred. A paid OCR service needs the owner's approval first."),
  ("Purchasing & Suppliers", "Printed / emailed purchase order", N, N, "", "P3", "", ""),
@@ -328,7 +329,7 @@ PHASES = [
  ("Phase 18", "Redeem loyalty points as payment - points tender, atomic spend, void/return give-back", "Delivered"),
  ("Next", "Offline app start (service worker)", "Not started"),
  ("Phase 19", "Purchase invoice (PR #30) + barcodes, new selling prices, shelf labels (PR #31); quantity stepper (PR #28), sales chart (PR #29)", "Delivered"),
- ("Phase 19.1", "Barcode follow-ups - attributes for a new category in the New item dialog, label layout fixes (branch fix/barcode-labels-attributes)", "In progress"),
+ ("Phase 19.1", "Barcode follow-ups - attributes for a new category in the New item dialog, label layout fixes (PR #32)", "Delivered"),
  ("Next", "Desktop offline version - Electron + portable PostgreSQL, 9 phases", "Not started"),
 ]
 

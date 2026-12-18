@@ -35,5 +35,27 @@ public class RecordPurchaseInvoiceCommandValidator : AbstractValidator<RecordPur
             .WithMessage("A new selling price names an item that isn't on the invoice.")
             .WithErrorCode(ErrorCodes.Purchase.PriceUpdateNotOnInvoice)
             .WithState((_, p) => new Dictionary<string, object?> { ["variantId"] = p.VariantId });
+
+        RuleFor(x => x.Request.SupplierItemCodes.Count).LessThanOrEqualTo(PurchaseLimits.MaxLinesPerOrder);
+        RuleForEach(x => x.Request.SupplierItemCodes).ChildRules(code =>
+        {
+            code.RuleFor(c => c.VariantId).NotEmpty();
+            code.RuleFor(c => c.Code).NotEmpty().MaximumLength(FieldLengths.SupplierItemCode);
+        });
+        RuleForEach(x => x.Request.SupplierItemCodes)
+            .Must((x, c) => x.Request.Lines.Any(l => l.VariantId == c.VariantId))
+            .WithMessage("A supplier item code names an item that isn't on the invoice.")
+            .WithErrorCode(ErrorCodes.Purchase.SupplierCodeNotOnInvoice)
+            .WithState((_, c) => new Dictionary<string, object?> { ["variantId"] = c.VariantId });
+        RuleForEach(x => x.Request.SupplierItemCodes)
+            .Must((x, c) => x.Request.SupplierItemCodes.Count(o => SameCode(o.Code, c.Code)) == 1)
+            .When(x => x.Request.SupplierItemCodes.Count > 1)
+            .WithMessage("The same supplier item code appears twice on the invoice.")
+            .WithErrorCode(ErrorCodes.Purchase.DuplicateSupplierCode)
+            .WithState((_, c) => new Dictionary<string, object?> { ["code"] = c.Code?.Trim() });
     }
+
+    /// <summary>Codes compare trimmed and ignoring case, as the unique index does.</summary>
+    private static bool SameCode(string? a, string? b) =>
+        string.Equals(a?.Trim(), b?.Trim(), StringComparison.OrdinalIgnoreCase);
 }

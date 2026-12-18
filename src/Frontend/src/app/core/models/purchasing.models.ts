@@ -79,6 +79,31 @@ export interface RecordPurchaseInvoiceRequest {
   lines: PurchaseOrderLineRequest[];
   /** New selling prices chosen on the invoice, applied with it. */
   priceUpdates?: PriceUpdateRequest[];
+  /** Codes this supplier prints for items on the invoice, learned with it (from an import). */
+  supplierItemCodes?: SupplierItemCodeRequest[];
+}
+
+export interface SupplierItemCodeRequest {
+  variantId: string;
+  code: string;
+}
+
+/** The codes one imported row carries (at least one). */
+export interface ImportRowCodes {
+  supplierCode?: string;
+  barcode?: string;
+  sku?: string;
+}
+
+/** `Matched`, `NotFound` or `Inactive` (the code names an item no longer sold). */
+export type ImportMatchStatus = 'Matched' | 'NotFound' | 'Inactive';
+export type ImportMatchedBy = 'SupplierCode' | 'Barcode' | 'Sku';
+
+/** How one imported row matched, in request order. */
+export interface ImportRowMatch {
+  status: ImportMatchStatus;
+  matchedBy?: ImportMatchedBy | null;
+  item?: PurchasableVariant | null;
 }
 
 /** A new selling price for one item on the invoice (tax-exclusive). */

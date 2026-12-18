@@ -110,6 +110,46 @@ public class RecordPurchaseInvoiceRequest : IPurchaseLinesRequest
     /// the price the user typed, or the one the screen suggested when the cost changed.
     /// </summary>
     public List<PriceUpdateRequest> PriceUpdates { get; set; } = new();
+    /// <summary>
+    /// Supplier item codes to learn (optional), saved in the same transaction: the code an imported
+    /// row printed for an item the user matched by hand or created. A code already learned for
+    /// another item moves to this one.
+    /// </summary>
+    public List<SupplierItemCodeRequest> SupplierItemCodes { get; set; } = new();
+}
+
+/// <summary>The code the invoice's supplier prints for one item on the invoice.</summary>
+public class SupplierItemCodeRequest
+{
+    public Guid VariantId { get; set; }
+    public string Code { get; set; } = string.Empty;
+}
+
+/// <summary>Rows read from a supplier's invoice file, to be matched to the tenant's items.</summary>
+public class MatchInvoiceImportRequest
+{
+    public Guid SupplierId { get; set; }
+    public List<ImportRowCodes> Rows { get; set; } = new();
+}
+
+/// <summary>The codes one imported row carries; at least one is needed.</summary>
+public class ImportRowCodes
+{
+    public string? SupplierCode { get; set; }
+    public string? Barcode { get; set; }
+    public string? Sku { get; set; }
+}
+
+/// <summary>
+/// How one imported row matched, in request order. <see cref="Status"/>: <c>Matched</c>,
+/// <c>NotFound</c> or <c>Inactive</c> (the code names an item that is no longer sold);
+/// <see cref="MatchedBy"/>: <c>SupplierCode</c>, <c>Barcode</c> or <c>Sku</c>.
+/// </summary>
+public class ImportRowMatchDto
+{
+    public string Status { get; set; } = string.Empty;
+    public string? MatchedBy { get; set; }
+    public PurchasableVariantDto? Item { get; set; }
 }
 
 /// <summary>A new selling price for one item (tax-exclusive, in the tenant currency).</summary>

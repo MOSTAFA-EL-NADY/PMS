@@ -187,7 +187,11 @@
       "ITEM_NOT_FOUND": "No item has the code \"{{ code }}\".",
       "PRICE_UPDATE_NOT_ON_INVOICE": "A new selling price was sent for an item that isn't on this invoice.",
       "DUPLICATE_PRICE_UPDATE": "The same item has two new selling prices.",
-      "PRICE_UPDATE_INVALID": "A new selling price must be more than 0."
+      "PRICE_UPDATE_INVALID": "A new selling price must be more than 0.",
+      "IMPORT_TOO_MANY_ROWS": "An import can match at most {{ max }} rows.",
+      "IMPORT_ROW_NO_CODE": "Row {{ row }} has no supplier code, barcode or SKU.",
+      "SUPPLIER_CODE_NOT_ON_INVOICE": "A supplier item code was sent for an item that isn't on this invoice.",
+      "DUPLICATE_SUPPLIER_CODE": "Supplier code {{ code }} is on two items of this invoice."
     },
     "REPORT": {
       "INVALID_RANGE": "The end of the report period must be after its start.",
@@ -1138,6 +1142,147 @@
       "summary": "{{ count }} labels",
       "summaryA4": "{{ count }} labels on {{ sheets }} sheets",
       "print": "Print"
+    },
+    "import": {
+      "open": "Import from file",
+      "openHint": "Excel or CSV from the supplier",
+      "needSupplier": "Choose the supplier first",
+      "title": "Import the supplier's invoice",
+      "steps": {
+        "columns": "Columns",
+        "review": "Review",
+        "add": "Add"
+      },
+      "stepsLabel": "Import steps",
+      "file": {
+        "drop": "Drop the supplier's Excel or CSV file here",
+        "choose": "Choose a file",
+        "limits": "Up to {{ mb }} MB and {{ rows }} rows",
+        "rows": "{{ count }} rows",
+        "sheet": "Sheet: {{ name }}",
+        "change": "Choose another file",
+        "reading": "Reading the file…",
+        "label": "Supplier invoice file"
+      },
+      "template": "Download the Excel template",
+      "templateSheet": "Invoice",
+      "columns": {
+        "title": "Which column holds what",
+        "hasHeader": "The first row holds column names",
+        "none": "Not in the file",
+        "column": "Column {{ n }}",
+        "required": "Required",
+        "preview": "First rows of the file",
+        "codeHint": "At least one of supplier code, barcode or SKU."
+      },
+      "fields": {
+        "supplierCode": "Supplier code",
+        "barcode": "Barcode",
+        "sku": "SKU",
+        "name": "Item name",
+        "quantity": "Quantity",
+        "unitCost": "Unit cost"
+      },
+      "next": "Next",
+      "back": "Back",
+      "matching": "Matching items…",
+      "filters": {
+        "all": "All",
+        "attention": "Needs a decision",
+        "matched": "Ready",
+        "notFound": "Not found",
+        "inactive": "Not sold anymore",
+        "duplicate": "Two costs",
+        "invalid": "Bad number",
+        "skipped": "Skipped"
+      },
+      "filtersLabel": "Show rows",
+      "table": {
+        "row": "Row",
+        "code": "Code",
+        "item": "Item",
+        "quantity": "Quantity",
+        "cost": "Unit cost",
+        "status": "Status"
+      },
+      "status": {
+        "picked": "Picked by hand",
+        "created": "New item",
+        "notFound": "Not found",
+        "inactive": "Not sold anymore",
+        "duplicate": "Two costs",
+        "invalid": "Bad number",
+        "skipped": "Skipped"
+      },
+      "matchedBy": {
+        "SupplierCode": "Supplier code",
+        "Barcode": "Barcode",
+        "Sku": "SKU"
+      },
+      "problem": {
+        "quantity": "The quantity must be a whole number from 1 to {{ max }}.",
+        "cost": "The unit cost isn't a number of 0 or more."
+      },
+      "fromFile": "In the file: {{ name }}",
+      "noName": "No item name in the file",
+      "actions": {
+        "find": "Find item",
+        "create": "New item",
+        "skip": "Skip",
+        "undo": "Undo",
+        "change": "Change item"
+      },
+      "actionLabels": {
+        "find": "Find the item for row {{ row }}",
+        "create": "Add a new item for row {{ row }}",
+        "skip": "Skip row {{ row }}",
+        "undo": "Bring back row {{ row }}",
+        "change": "Change the item of row {{ row }}"
+      },
+      "search": {
+        "placeholder": "Name, SKU or barcode",
+        "label": "Find the item for row {{ row }}",
+        "noMatches": "No items match.",
+        "close": "Close"
+      },
+      "learnHint": "Code {{ code }} will be saved for this supplier.",
+      "inactiveHint": "{{ name }} isn't sold anymore. Pick another item or skip the row.",
+      "conflict": {
+        "title": "{{ name }} is in the file at different costs. Which unit cost goes on the invoice?",
+        "cost": "{{ cost }} for {{ quantity }} units",
+        "onInvoice": "{{ cost }}, already on the invoice ({{ quantity }} units)",
+        "average": "Weighted average {{ cost }}",
+        "total": "{{ quantity }} units in all on one line."
+      },
+      "pending": "{{ count }} rows need a decision",
+      "noRowsHere": "No rows here.",
+      "summary": {
+        "lines": "Lines to add",
+        "units": "Units",
+        "total": "Total",
+        "codes": "Supplier codes to save",
+        "skipped": "Rows skipped",
+        "merged": "{{ count }} of these items are on the invoice already: their quantities are added to the existing lines.",
+        "codesTitle": "Saved for this supplier when you save the invoice",
+        "tooManyLines": "An invoice takes at most {{ max }} lines; this would make {{ count }}. Skip rows or split the file."
+      },
+      "add": "Add {{ count }} lines to the invoice",
+      "added": "{{ count }} lines added from {{ file }}.",
+      "codesCleared": "The supplier changed, so the item codes from the import won't be saved for it.",
+      "errors": {
+        "fileType": "Choose an .xlsx or .csv file.",
+        "fileTooLarge": "The file is larger than {{ mb }} MB.",
+        "tooManyRows": "The file has more than {{ max }} rows. Split it into smaller files.",
+        "empty": "The file has no rows.",
+        "unreadable": "The file couldn't be read. Save it again as .xlsx or .csv and try again.",
+        "encrypted": "The file is password-protected. Remove the password and try again.",
+        "noSheet": "The workbook has no sheet to read.",
+        "tooLarge": "The file unpacks to more than {{ mb }} MB.",
+        "requiredColumns": "Choose the quantity and unit cost columns.",
+        "codeColumn": "Choose at least one code column: supplier code, barcode or SKU.",
+        "columnTwice": "A column can hold one field only.",
+        "noDataRows": "There are no rows under the column names."
+      }
     }
   },
   "suppliers": {

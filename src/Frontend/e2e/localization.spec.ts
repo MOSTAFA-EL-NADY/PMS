@@ -359,6 +359,28 @@ for (const lang of LANGS) {
       findings['/purchases/invoice › confirm'] = await capture('/purchases/invoice › confirm', { data: [supplierName] });
       await page.getByRole('alertdialog').getByRole('button', { name: tr(lang, 'common.cancel'), exact: true }).click();
 
+      // Import from file: the empty first step, the columns, the review (not found + bad number), the summary.
+      await page.getByTestId('import-open').click();
+      await expect(page.getByTestId('import-dialog')).toBeVisible();
+      findings['/purchases/invoice › import'] = await capture('/purchases/invoice › import', { data: [supplierName] });
+      const importHeaders = ['sku', 'name', 'quantity', 'unitCost'].map(f => tr(lang, `purchases.import.fields.${f}`)).join(',');
+      const importCsv = `${importHeaders}\n${data.sku},${data.product},2,9.5\nUNKNOWN-1,?,1,1\nBAD-1,?,x,1\n`;
+      await page.getByTestId('import-file').setInputFiles({ name: 'invoice.csv', mimeType: 'text/csv', buffer: Buffer.from(importCsv) });
+      await expect(page.locator('.import-panel .preview')).toBeVisible();
+      findings['/purchases/invoice › import columns'] = await capture('/purchases/invoice › import columns', { data: [supplierName, 'invoice.csv', 'UNKNOWN-1', 'BAD-1', '?'] });
+      await page.getByTestId('import-next').click();
+      await expect(page.locator('.import-panel .review-row').first()).toBeVisible();
+      await page.getByTestId('import-filter-all').click();
+      findings['/purchases/invoice › import review'] = await capture('/purchases/invoice › import review', { data: [supplierName, 'UNKNOWN-1', 'BAD-1', '?'] });
+      await page.getByTestId('import-row-3').getByTestId('import-skip').click();
+      await page.getByTestId('import-row-4').getByTestId('import-skip').click();
+      // The invoice already has this item at another cost: choose one (the average).
+      await page.locator('.import-panel .choice').last().click();
+      await page.getByTestId('import-next').click();
+      await expect(page.getByTestId('import-summary')).toBeVisible();
+      findings['/purchases/invoice › import summary'] = await capture('/purchases/invoice › import summary', { data: [supplierName] });
+      await closeModal(page);
+
       await page.goto('/purchases');
       await settle(page);
       await expect(page.locator('.po-row')).toHaveCount(1);
