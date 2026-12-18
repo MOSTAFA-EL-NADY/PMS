@@ -116,10 +116,8 @@
     } @else {
       <div class="lbl-code lbl-nocode"></div>
     }
-    <div class="lbl-foot">
-      <span class="lbl-digits">{{ item.code }}</span>
-      <span class="lbl-price">{{ item.price | money }}</span>
-    </div>
+    <div class="lbl-digits" dir="ltr">{{ item.code }}</div>
+    <div class="lbl-price">{{ item.price | money }}</div>
   </div>
 </ng-template>
 </ng-container>

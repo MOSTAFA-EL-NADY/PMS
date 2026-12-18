@@ -9,7 +9,7 @@ import { NumberStepperComponent } from '../../../shared/components/number-steppe
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
 import { encodeBarcode } from '../../../shared/barcode/barcode-encoder';
-import { LABEL_CSS, LabelSize, printLabels, sheetsFor } from './label-sheet';
+import { LABEL_CSS, LabelSize, labelFileTitle, printLabels, sheetsFor } from './label-sheet';
 
 /** The label size chosen last, kept on this device (each shop has one kind of printer). */
 const SIZE_KEY = 'pms.labelSize';
@@ -98,8 +98,7 @@ export class LabelPrintDialogComponent implements OnInit {
       const sheet = this.sheet()?.nativeElement;
       if (sheet) {
         const lang = this.transloco.getActiveLang();
-        printLabels(sheet, this.size(), this.transloco.translate('purchases.labels.printTitle', { order: this.title() }),
-          lang, document.documentElement.dir || 'ltr');
+        printLabels(sheet, this.size(), labelFileTitle(this.title()), lang, document.documentElement.dir || 'ltr');
       }
       this.printJob.set(null);
     }, { injector: this.injector });

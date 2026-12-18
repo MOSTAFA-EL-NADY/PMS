@@ -55,6 +55,8 @@ public static class ErrorCodes
         public const string NotFound = "CATEGORY.NOT_FOUND";
         public const string AttributeNotFound = "CATEGORY.ATTRIBUTE_NOT_FOUND";
         public const string AttributeKeyRequired = "CATEGORY.ATTRIBUTE_KEY_REQUIRED";
+        /// <summary>Two attributes of one new category normalize to the same key. Param: key.</summary>
+        public const string DuplicateAttribute = "CATEGORY.DUPLICATE_ATTRIBUTE";
     }
 
     public static class Product
