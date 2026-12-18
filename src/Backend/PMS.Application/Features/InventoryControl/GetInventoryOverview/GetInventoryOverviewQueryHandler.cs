@@ -25,15 +25,14 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
     private readonly IGenericRepository<Category> _categories;
     private readonly IGenericRepository<ProductVariant> _variants;
     private readonly IGenericRepository<SalesOrderLine> _saleLines;
-    private readonly IGenericRepository<SalesReturnLine> _returnLines;
 
     public GetInventoryOverviewQueryHandler(
         IGenericRepository<InventoryStock> stock, IGenericRepository<Store> stores,
         IGenericRepository<Category> categories, IGenericRepository<ProductVariant> variants,
-        IGenericRepository<SalesOrderLine> saleLines, IGenericRepository<SalesReturnLine> returnLines)
+        IGenericRepository<SalesOrderLine> saleLines)
     {
         _stock = stock; _stores = stores; _categories = categories; _variants = variants;
-        _saleLines = saleLines; _returnLines = returnLines;
+        _saleLines = saleLines;
     }
 
     /// <summary>
@@ -41,14 +40,6 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
     /// the <c>catalog.cost.view</c> check (docs/rbac-plan.md), and every cost figure turns null.
     /// </summary>
     private static bool CostVisible => true;
-
-    /// <summary>Units in or out of sales over the window: sold positive, returned negative.</summary>
-    private sealed class Movement
-    {
-        public Guid VariantId { get; init; }
-        public Guid StoreId { get; init; }
-        public int Quantity { get; init; }
-    }
 
     private sealed class Aggregate
     {
@@ -91,12 +82,8 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
         var since = DateTime.UtcNow.AddDays(-InventoryOverviewRules.SalesWindowDays);
         var soldLines = _saleLines.Query()
             .Where(l => l.Order!.Status != OrderStatus.Voided && l.Order.TransactionDateTime >= since);
-        var returnedLines = _returnLines.Query().Where(l => l.Return!.ReturnDateTime >= since);
         if (storeId is { } window)
-        {
             soldLines = soldLines.Where(l => l.Order!.StoreId == window);
-            returnedLines = returnedLines.Where(l => l.Return!.StoreId == window);
-        }
 
         // Slow movers: in stock in scope, and not sold in scope over the window (as the report has it).
         var soldVariants = soldLines.Select(l => l.VariantId);
@@ -105,8 +92,6 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
             .GroupBy(_ => 1)
             .Select(g => new { Count = g.Select(r => r.VariantId).Distinct().Count(), Cost = g.Sum(r => r.OnHand * r.CostPrice) })
             .FirstOrDefaultAsync(ct);
-
-        var runningOut = await RunningOutAsync(inStock, soldLines, returnedLines, ct);
 
         var categories = await BreakdownAsync(rows.GroupBy(r => r.CategoryId), ct);
         var categoryIds = categories.Select(c => c.Key).ToList();
@@ -136,11 +121,8 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
             LowCount = totals?.Low ?? 0,
             OutCount = totals?.Out ?? 0,
             NegativeCount = totals?.Negative ?? 0,
-            RunningOutCount = runningOut.Count,
             SlowMoverCount = slow?.Count ?? 0,
             SalesWindowDays = InventoryOverviewRules.SalesWindowDays,
-            RunningOutDays = InventoryOverviewRules.RunningOutDays,
-            RunningOut = runningOut.Items,
             Categories = categories
                 .Select(c => ToBreakdown(c, categoryNames.GetValueOrDefault(c.Key, string.Empty)))
                 .OrderByDescending(c => c.RetailValue).ThenBy(c => c.Name, StringComparer.Ordinal)
@@ -175,53 +157,6 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
         CostValue = CostVisible ? MoneyMath.Round(a.CostValue) : null,
         RetailValue = MoneyMath.Round(a.RetailValue)
     };
-
-    /// <summary>
-    /// Items at a store, in stock, whose net sales there (sold minus returned) over the window would
-    /// empty them within <see cref="InventoryOverviewRules.RunningOutDays"/>: on hand × window ≤ net × days.
-    /// </summary>
-    private async Task<(int Count, List<RunningOutItemDto> Items)> RunningOutAsync(
-        IQueryable<StockPosition> inStock, IQueryable<SalesOrderLine> soldLines, IQueryable<SalesReturnLine> returnedLines,
-        CancellationToken ct)
-    {
-        var movements = soldLines
-            .Select(l => new Movement { VariantId = l.VariantId, StoreId = l.Order!.StoreId, Quantity = l.Quantity })
-            .Concat(returnedLines.Select(l => new Movement { VariantId = l.VariantId, StoreId = l.Return!.StoreId, Quantity = -l.Quantity }));
-        var net = movements
-            .GroupBy(m => new { m.VariantId, m.StoreId })
-            .Select(g => new { g.Key.VariantId, g.Key.StoreId, Units = g.Sum(m => m.Quantity) })
-            .Where(x => x.Units > 0);
-
-        var candidates =
-            from r in inStock
-            join n in net on new { r.VariantId, r.StoreId } equals new { n.VariantId, n.StoreId }
-            where r.OnHand * InventoryOverviewRules.SalesWindowDays <= n.Units * InventoryOverviewRules.RunningOutDays
-            select new { r.VariantId, r.StoreId, r.OnHand, n.Units };
-
-        var count = await candidates.CountAsync(ct);
-        if (count == 0) return (0, new List<RunningOutItemDto>());
-
-        var top = await candidates
-            .OrderBy(c => (decimal)c.OnHand / c.Units).ThenBy(c => c.VariantId).ThenBy(c => c.StoreId)
-            .Take(InventoryOverviewRules.TopListSize)
-            .ToListAsync(ct);
-
-        var names = await NamesAsync(top.Select(t => t.VariantId), ct);
-        var storeIds = top.Select(t => t.StoreId).Distinct().ToList();
-        var storeNames = await _stores.Query().Where(s => storeIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name, ct);
-
-        return (count, top.Select(t => new RunningOutItemDto
-        {
-            VariantId = t.VariantId,
-            ProductName = names.GetValueOrDefault(t.VariantId)?.ProductName ?? string.Empty,
-            Sku = names.GetValueOrDefault(t.VariantId)?.Sku ?? string.Empty,
-            StoreId = t.StoreId,
-            Store = storeNames.GetValueOrDefault(t.StoreId, string.Empty),
-            OnHand = t.OnHand,
-            UnitsPerDay = InventoryOverviewRules.UnitsPerDay(t.Units),
-            DaysOfCover = InventoryOverviewRules.DaysOfCover(t.OnHand, t.Units) ?? 0m
-        }).ToList());
-    }
 
     private async Task<InventoryValueSummaryDto> ValueAsync(
         IQueryable<StockPosition> inStock, decimal cost, decimal retail, decimal slowCost, CancellationToken ct)
