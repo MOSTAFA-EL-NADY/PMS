@@ -39,7 +39,9 @@ export const METHODS: Method[] = ['cash', 'card', 'wallet', 'points'];
 
 export interface Item {
   sku: string; name: string; category: string; categoryId: string; variantId: string;
-  priceCents: number; costCents: number; currentCostCents: number;
+  priceCents: number; costCents: number;
+  /** The cost now, in cents with up to 2 decimals (the server keeps 4 decimal places of money). */
+  currentCostCents: number;
   kind: 'sell' | 'slow' | 'never';
 }
 export interface StoreRef { id: string; name: string }
@@ -307,8 +309,21 @@ export async function seedReportData(options: SeedOptions = {}): Promise<Dataset
       unitCost: dollars(Math.round(i.costCents * 1.5)),
     })),
   });
+  // The cost becomes the weighted average of the units on hand in every store (in − sold, voids
+  // put back, + restocked returns; all at the old cost) and the units received at the new one,
+  // rounded to 4 decimal places of money: 2 decimals of a cent.
+  const onHandEverywhere = (item: Item) => {
+    let qty = 0;
+    for (const [key, n] of stockIn) if (key.startsWith(`${item.variantId}|`)) qty += n;
+    for (const s of sales) if (!s.voided) for (const l of s.lines) if (l.item === item) qty -= l.qty;
+    for (const x of returns) for (const l of x.lines) if (l.restock && l.line.item === item) qty += l.qty;
+    return qty;
+  };
   for (const item of recosted) {
-    item.currentCostCents = Math.round(item.costCents * 1.5);
+    const before = onHandEverywhere(item);
+    const newCents = Math.round(item.costCents * 1.5);
+    item.currentCostCents = before <= 0 ? newCents
+      : Math.round((100 * (before * item.costCents + RECEIVED_QTY * newCents)) / (before + RECEIVED_QTY)) / 100;
     const key = `${item.variantId}|${stores.a.id}`;
     stockIn.set(key, (stockIn.get(key) ?? 0) + RECEIVED_QTY);
   }
@@ -481,6 +496,7 @@ export class Oracle {
       groups.set(row.item.variantId, g);
     }
     return [...groups.values()]
+      // Unrounded, as the server sums it; a figure on screen is this rounded to the cent.
       .map(g => ({ ...g, costCents: g.onHand * g.item.currentCostCents, retailCents: g.onHand * g.item.priceCents }))
       .sort((x, y) => y.costCents - x.costCents || (x.item.variantId < y.item.variantId ? -1 : 1));
   }
