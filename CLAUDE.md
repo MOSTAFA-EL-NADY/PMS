@@ -107,7 +107,7 @@ public/i18n/{en,ar}.json     Translations · e2e/ Playwright suite · scripts/ch
 
 Routing is in `app.routes.ts`. All authenticated routes are children of `ShellComponent` (sidebar + topbar layout). Routes use `loadComponent()` for lazy loading. Default route → `/dashboard`.
 
-**Current state:** Auth, products/categories, inventory (branch picker + server-side overview figures), stores, the **POS** (scan, NgRx cart, checkout, split tender, printed receipt), **Sales history + void** and Settings → Taxes use the real API; dashboard, reports, customers, purchases, suppliers, pricing, returns, users and the rest of settings still read `StaticDataService` mock data. The **whole UI is localized (English + Arabic RTL)** — see below.
+**Current state:** Auth, products/categories, inventory (branch picker + server-side overview figures), stores, the **POS** (scan, NgRx cart, checkout, split tender, printed receipt), **Sales history + void**, Settings → Taxes and **Users** (with temporary passwords and `/change-password`) use the real API; the rest of settings still reads `StaticDataService` mock data. The **whole UI is localized (English + Arabic RTL)** — see below.
 
 ---
 
@@ -193,7 +193,7 @@ All free; nothing here needs an API key. GitHub Free can't make checks required 
 **CI (`.github/workflows/ci.yml`), on every push/PR to `master`:**
 - `backend` — build, all tests (unit, integration, `tests/PMS.ArchitectureTests`), coverage report (ReportGenerator, artifact `coverage-report`) and a line-coverage gate (`COVERAGE_MIN`, `scripts/ci/check-coverage.sh`); `dotnet format --verify-no-changes` is report-only.
 - `frontend` — i18n check, production build; `npm audit --omit=dev --audit-level=high` is report-only.
-- `security` — gitleaks secret scan (blocking); Semgrep CE with `.semgrep/pms-rules.yml` (ERROR rules block: `IgnoreQueryFilters` outside the two Identity handlers, non-constant raw SQL; WARNING rules and the `p/csharp` + `p/typescript` community packs only report); `scripts/ci/check-nuget-vulns.sh` fails on High/Critical NuGet advisories, direct or transitive.
+- `security` — gitleaks secret scan (blocking); Semgrep CE with `.semgrep/pms-rules.yml` (ERROR rules block: `IgnoreQueryFilters` outside the login and registration handlers and `Identity/Common/UserEmails`, non-constant raw SQL; WARNING rules and the `p/csharp` + `p/typescript` community packs only report); `scripts/ci/check-nuget-vulns.sh` fails on High/Critical NuGet advisories, direct or transitive.
 - `e2e` — Playwright, after `backend` and `frontend`.
 
 **Architecture tests (`tests/PMS.ArchitectureTests`, NetArchTest):** layer dependencies (Domain → nothing outward; Application → no Infrastructure/Api/Npgsql/ASP.NET Core; controllers → no Infrastructure/EF Core; Infrastructure → no Api) and vertical-slice conventions (no `Commands/Queries/Handlers` namespaces, handlers named `*Handler` under `Features.`, validators named `*Validator`), plus `RequestAccessConventionTests` (every request declares exactly one access rule, only login/registration are anonymous, every permission key is known). A new rule in this file goes here too.

@@ -80,10 +80,20 @@
       "INVALID_TOKEN": "Your session is invalid. Please sign in again.",
       "USER_NOT_FOUND": "User not found.",
       "FORBIDDEN": "You don't have permission to do this. Ask the owner of the account if you need it.",
-      "USER_DISABLED": "Your account has been disabled. Ask the owner of the account to turn it back on."
+      "USER_DISABLED": "Your account has been disabled. Ask the owner of the account to turn it back on.",
+      "SESSION_CHANGED": "Your password was changed, so you were signed out. Sign in with the new password.",
+      "PASSWORD_CHANGE_REQUIRED": "Choose your own password before you continue.",
+      "WRONG_PASSWORD": "The current password is wrong.",
+      "PASSWORD_UNCHANGED": "Choose a new password that is different from the current one."
     },
     "USER": {
-      "UNSUPPORTED_LANGUAGE": "This language is not supported."
+      "UNSUPPORTED_LANGUAGE": "This language is not supported.",
+      "NOT_FOUND": "User not found.",
+      "EMAIL_TAKEN": "Another account already uses {{ email }}.",
+      "LAST_ADMIN": "The organization needs at least one active Admin.",
+      "CANNOT_DISABLE_SELF": "You can't disable your own account.",
+      "ROLE_NOT_ALLOWED": "You can only add and manage users with roles you're allowed to give.",
+      "STORE_REQUIRED": "Choose the branch this cashier works at."
     },
     "CATEGORY": {
       "NOT_FOUND": "Category not found.",
@@ -240,6 +250,9 @@
       "FREE_SALE": "Discounts can't bring the sale to zero: something must be left to pay.",
       "INVALID_KIND": "Choose a percent or an amount.",
       "INVALID_VALUE": "A discount must be more than 0, and a percent less than {{ max }}%."
+    },
+    "ROLE": {
+      "NOT_FOUND": "This role doesn't exist."
     }
   },
   "auth": {
@@ -275,7 +288,23 @@
       "currency": "Currency",
       "currencyHint": "Prices and reports use this currency. It can't be changed later."
     },
-    "copyright": "© {{ year }} PMS"
+    "copyright": "© {{ year }} PMS",
+    "changePassword": {
+      "title": "Change your password",
+      "subtitle": "Enter your current password, then choose a new one.",
+      "temporaryTitle": "Choose your own password",
+      "temporarySubtitle": "Welcome, {{ name }}. You signed in with a temporary password; choose your own to continue.",
+      "currentPassword": "Current password",
+      "temporaryPassword": "Temporary password",
+      "newPassword": "New password",
+      "confirmPassword": "Repeat the new password",
+      "hint": "At least {{ min }} characters, different from the current one.",
+      "submit": "Save password",
+      "back": "Back",
+      "missingFields": "Fill in your current and new password.",
+      "tooShort": "The new password needs at least {{ min }} characters.",
+      "mismatch": "The two new passwords don't match."
+    }
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -298,7 +327,8 @@
       "operations": "Operations",
       "commerce": "Commerce"
     },
-    "expenses": "Expenses"
+    "expenses": "Expenses",
+    "changePassword": "Change password"
   },
   "topbar": {
     "menu": "Menu",
@@ -1506,17 +1536,79 @@
   },
   "users": {
     "title": "Users & Roles",
-    "add": "Add User",
-    "addTitle": "Add New User",
-    "searchPlaceholder": "Search users…",
+    "add": "Add user",
+    "searchPlaceholder": "Search by name or email",
     "user": "User",
     "role": "Role",
-    "lastLogin": "Last Login",
-    "allStores": "All Stores",
-    "fullName": "Full Name",
-    "create": "Create User",
-    "comingSoonBanner": "User management is coming soon — the list below is sample data.",
-    "emailPlaceholder": "e.g. name@company.com"
+    "branch": "Branch",
+    "language": "Language",
+    "lastLogin": "Last sign-in",
+    "allStores": "All branches",
+    "create": "Add user",
+    "emailPlaceholder": "e.g. name@company.com",
+    "you": "(you)",
+    "temporaryPassword": "Temporary password",
+    "neverSignedIn": "Never signed in",
+    "empty": "No users match these filters.",
+    "pageOf": "Page {{ page }} of {{ pages }} · {{ total }} users",
+    "status": {
+      "active": "Active",
+      "inactive": "Disabled"
+    },
+    "actions": {
+      "reset": "Reset password",
+      "disable": "Disable",
+      "enable": "Enable",
+      "editUser": "Edit {{ name }}",
+      "resetUser": "Reset the password of {{ name }}",
+      "disableUser": "Disable {{ name }}",
+      "enableUser": "Enable {{ name }}"
+    },
+    "notice": {
+      "added": "{{ name }} was added. Give them the temporary password; they choose their own when they first sign in.",
+      "saved": "Changes to {{ name }} were saved.",
+      "enabled": "{{ name }} can sign in again.",
+      "disabled": "{{ name }} is disabled and was signed out.",
+      "reset": "{{ name }} has a new temporary password and was signed out everywhere."
+    },
+    "disableDialog": {
+      "title": "Disable this user?",
+      "body": "{{ name }} won't be able to sign in, and anything they have open stops working right away. You can enable them again later."
+    },
+    "resetDialog": {
+      "title": "Reset password",
+      "body": "Choose a temporary password for {{ name }} and give it to them. They'll be signed out everywhere and asked to choose their own when they next sign in.",
+      "submit": "Reset password"
+    },
+    "form": {
+      "addTitle": "Add user",
+      "editTitle": "Edit user",
+      "name": "Name",
+      "emailFixed": "The email can't be changed.",
+      "temporaryPassword": "Temporary password",
+      "showPassword": "Show",
+      "hidePassword": "Hide",
+      "temporaryHint": "At least {{ min }} characters. They'll replace it when they first sign in.",
+      "roleReach": "{{ count }} of {{ total }} permissions",
+      "managerHint": "As a manager, you can add and manage cashiers only.",
+      "pickBranch": "Choose a branch",
+      "cashierBranchHint": "A cashier works at one branch.",
+      "grantsTitle": "What a {{ role }} can do",
+      "allowed": "allowed",
+      "notAllowed": "not allowed",
+      "nameRequired": "Enter the user's name.",
+      "emailRequired": "Enter the user's email.",
+      "passwordTooShort": "The temporary password needs at least {{ min }} characters."
+    },
+    "permissionGroups": {
+      "selling": "Selling",
+      "customers": "Customers",
+      "catalog": "Products",
+      "inventory": "Stock",
+      "purchasing": "Purchasing",
+      "money": "Reports and money",
+      "admin": "Administration"
+    }
   },
   "settings": {
     "sections": {
@@ -1753,6 +1845,65 @@
       "deleteText": "Stop \"{{ category }}\" for good? Expenses it already added are kept.",
       "deleteTitle": "Stop recurring expense?",
       "deleteConfirm": "Stop"
+    }
+  },
+  "permissions": {
+    "pos": {
+      "sell": "Sell at the till",
+      "discount": {
+        "manual": "Give a manual discount",
+        "unlimited": "Give a discount above the cashier limit"
+      }
+    },
+    "sales": {
+      "view": {
+        "all": "See every cashier's sales"
+      },
+      "void": "Void a sale"
+    },
+    "returns": {
+      "create": "Take a return"
+    },
+    "customers": {
+      "manage": "Add and edit customers"
+    },
+    "loyalty": {
+      "adjust": "Adjust loyalty points"
+    },
+    "catalog": {
+      "manage": "Add and edit products and categories",
+      "cost": {
+        "view": "See cost prices"
+      }
+    },
+    "pricing": {
+      "manage": "Manage promotions"
+    },
+    "inventory": {
+      "view": "See stock",
+      "adjust": "Adjust stock",
+      "transfer": "Move stock between branches"
+    },
+    "purchasing": {
+      "manage": "Manage suppliers and purchase orders",
+      "receive": "Receive deliveries",
+      "pay": "Record supplier payments"
+    },
+    "reports": {
+      "sales": "See sales reports",
+      "profit": "See profit and stock value"
+    },
+    "expenses": {
+      "manage": "Record expenses"
+    },
+    "users": {
+      "manage": "Manage users"
+    },
+    "stores": {
+      "manage": "Manage branches"
+    },
+    "settings": {
+      "manage": "Change settings"
     }
   }
 }

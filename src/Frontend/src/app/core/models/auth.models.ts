@@ -12,6 +12,8 @@ export interface AuthUser {
    * buttons. The API checks every request itself. Missing on sessions cached before it was added.
    */
   permissions?: string[];
+  /** Someone else chose the password; the app asks for a new one before anything else. */
+  mustChangePassword?: boolean;
   tenantId: string;
   tenantName: string;
   storeId?: string | null;
@@ -24,6 +26,11 @@ export interface AuthResult {
   token: string;
   expiresAt: string;
   user: AuthUser;
+}
+
+export interface ChangePasswordPayload {
+  currentPassword: string;
+  newPassword: string;
 }
 
 export interface LoginPayload {

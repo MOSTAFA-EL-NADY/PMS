@@ -1,0 +1,115 @@
+<ng-container *transloco="let t">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? dismiss() : null">
+    <form class="modal-panel user-form" appDialog (dialogClose)="dismiss()" novalidate (ngSubmit)="save()">
+      <div class="modal-header">
+        <div class="modal-title">{{ t(user() ? 'users.form.editTitle' : 'users.form.addTitle') }}</div>
+        <button type="button" class="modal-close" (click)="closed.emit()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="user-name">{{ t('users.form.name') }}</label>
+            <input id="user-name" name="name" class="form-input" [(ngModel)]="name" [maxlength]="lengths.username" autocomplete="off" autofocus
+                   aria-required="true" [attr.aria-invalid]="errorField() === 'name' || null">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="user-email">{{ t('fields.email') }}</label>
+            @if (user(); as u) {
+              <input id="user-email" class="form-input" dir="ltr" [value]="u.email" readonly [attr.aria-describedby]="'user-email-hint'">
+              <p class="form-hint" id="user-email-hint">{{ t('users.form.emailFixed') }}</p>
+            } @else {
+              <input id="user-email" name="email" type="email" dir="ltr" class="form-input" [(ngModel)]="email" [maxlength]="lengths.email"
+                     autocomplete="off" [placeholder]="t('users.emailPlaceholder')" aria-required="true" [attr.aria-invalid]="errorField() === 'email' || null">
+            }
+          </div>
+        </div>
+
+        @if (!user()) {
+          <div class="form-group">
+            <label class="form-label" for="user-password">{{ t('users.form.temporaryPassword') }}</label>
+            <div class="password-field">
+              <input id="user-password" name="password" class="form-input" dir="ltr" [type]="showPassword ? 'text' : 'password'" [(ngModel)]="password"
+                     [maxlength]="rules.maxPasswordLength" autocomplete="new-password" aria-required="true"
+                     [attr.aria-invalid]="errorField() === 'password' || null" aria-describedby="user-password-hint">
+              <button type="button" class="btn-ghost reveal" (click)="showPassword = !showPassword" [attr.aria-pressed]="showPassword">
+                {{ t(showPassword ? 'users.form.hidePassword' : 'users.form.showPassword') }}
+              </button>
+            </div>
+            <p class="form-hint" id="user-password-hint">{{ t('users.form.temporaryHint', { min: rules.minPasswordLength }) }}</p>
+          </div>
+        }
+
+        <fieldset class="role-picker">
+          <legend class="form-label">{{ t('users.role') }}</legend>
+          <div class="role-options">
+            @for (r of roles(); track r.code) {
+              <label class="role-option" [class.selected]="role() === r.code" [class.locked]="!isSelectable(r)">
+                <input type="radio" name="role" [value]="r.code" [checked]="role() === r.code" [disabled]="!isSelectable(r)" (change)="pickRole(r.code)">
+                <span class="role-name">{{ t('roles.' + r.code) }}</span>
+                <span class="role-reach">{{ t('users.form.roleReach', { count: (r.permissions.length | appNumber), total: (totalCount | appNumber) }) }}</span>
+              </label>
+            }
+          </div>
+          @if (roles().length && !roles()[0].assignable) {
+            <p class="form-hint">{{ t('users.form.managerHint') }}</p>
+          }
+        </fieldset>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="user-store">{{ t('users.branch') }}</label>
+            <select id="user-store" name="storeId" class="form-select" [(ngModel)]="storeId" [attr.aria-invalid]="errorField() === 'store' || null"
+                    [attr.aria-required]="needsStore()">
+              @if (!needsStore()) { <option [ngValue]="null">{{ t('users.allStores') }}</option> }
+              @else if (!storeId) { <option [ngValue]="null" disabled>{{ t('users.form.pickBranch') }}</option> }
+              @for (s of stores(); track s.id) { <option [ngValue]="s.id">{{ s.name }}</option> }
+            </select>
+            @if (needsStore()) { <p class="form-hint">{{ t('users.form.cashierBranchHint') }}</p> }
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="user-language">{{ t('users.language') }}</label>
+            <select id="user-language" name="language" class="form-select" [(ngModel)]="language">
+              @for (l of languages; track l) { <option [ngValue]="l">{{ t('language.' + l) }}</option> }
+            </select>
+          </div>
+        </div>
+
+        <section class="grants" [attr.aria-label]="t('users.form.grantsTitle', { role: t('roles.' + role()) })">
+          <div class="grants-head">
+            <span class="grants-title">{{ t('users.form.grantsTitle', { role: t('roles.' + role()) }) }}</span>
+            <span class="grants-count">{{ t('users.form.roleReach', { count: (grantedCount() | appNumber), total: (totalCount | appNumber) }) }}</span>
+          </div>
+          <div class="grant-groups">
+            @for (g of groups; track g.group) {
+              <div class="grant-group">
+                <div class="grant-group-name">{{ t('users.permissionGroups.' + g.group) }}</div>
+                <ul>
+                  @for (key of g.keys; track key) {
+                    <li [class.granted]="granted().has(key)">
+                      @if (granted().has(key)) {
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                      } @else {
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="6" y1="12" x2="18" y2="12"/></svg>
+                      }
+                      <span>{{ t('permissions.' + key) }}</span>
+                      <span class="visually-hidden">{{ t(granted().has(key) ? 'users.form.allowed' : 'users.form.notAllowed') }}</span>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+          </div>
+        </section>
+
+        @if (error()) { <div class="error-msg form-error" role="alert">{{ error() }}</div> }
+      </div>
+
+      <div class="modal-footer">
+        <app-unsaved-hint [show]="guard.hint()" />
+        <button type="button" class="btn-secondary" (click)="closed.emit()">{{ t('common.cancel') }}</button>
+        <button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? t('common.saving') : t(user() ? 'common.save' : 'users.create') }}</button>
+      </div>
+    </form>
+  </div>
+</ng-container>

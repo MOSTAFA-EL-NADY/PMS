@@ -5,7 +5,7 @@ status: partial
 
 # Multi-Store & RBAC
 
-**Status: 🟡 partial.** Store management is built (list/create/edit/deactivate). **RBAC phase 1 is built (2026-12-18):** fixed roles with permissions, and the API checks a permission on every command and query. Still to come: user management (phase 2), hiding screens and buttons by permission (phase 3), cashier limits (phase 4). The plan lives in the project files (`docs/rbac-plan.md`, 6 phases, one PR each).
+**Status: 🟡 partial.** Store management is built (list/create/edit/deactivate). **RBAC phase 1 (2026-12-18, PR #37):** fixed roles with permissions, and the API checks a permission on every command and query. **Phase 2 (2026-12-18):** real user management and temporary passwords. Still to come: hiding screens and buttons by permission (phase 3), cashier limits (phase 4). The plan lives in the project files (`docs/rbac-plan.md`, 6 phases, one PR each).
 
 ## What's implemented
 - `Stores` — created as part of tenant registration (`RegisterTenantCommand`), plus full management on `StoreController`:
@@ -21,7 +21,17 @@ status: partial
   - `[AllowAnonymousRequest]` — login and registration only
   - `AuthorizationBehavior` runs first in the MediatR pipeline (before validation): a missing permission → **403 `AUTH.FORBIDDEN`** (`params.permission`); a request with no declaration is refused even for an Admin (fail closed). `RequestAccessConventionTests` (architecture) fails the build for a request without exactly one declaration; `RequestAccessMatrixTests` holds the hand-written table of which roles may send each request.
 - **Checked on every request, not baked into the token** — `CurrentUserPermissions` reads the user row each request (disabled → **401 `AUTH.USER_DISABLED`**, role change works on the next request with the same token) and caches each role's keys for 5 minutes (`PermissionCaching`).
-- `GET /api/auth/me`, login and registration return `role` (the code) and `permissions` (sorted keys) for the UI to show and hide things; the API never trusts that list.
+- `GET /api/auth/me`, login and registration return `role` (the code), `permissions` (sorted keys) and `mustChangePassword` for the UI; the API never trusts that list.
+- **Users (phase 2)** — `UsersController` / `RolesController`, all behind `users.manage`:
+  - `GET /api/users?search=&role=&isActive=&page=&pageSize=` — by name; search name or email; `canManage` per row for the signed-in user
+  - `POST /api/users` — name, email (unique across organizations), **temporary password**, role, branch (required for a cashier — `USER.STORE_REQUIRED`), language; the user has `MustChangePassword`
+  - `PUT /api/users/{id}` — name, role, branch, language (email is fixed)
+  - `PUT /api/users/{id}/active` — disable / enable; never yourself (`USER.CANNOT_DISABLE_SELF`)
+  - `POST /api/users/{id}/reset-password` — new temporary password; their sessions end
+  - `GET /api/roles` — the three roles with their permissions and `assignable`
+  - `PUT /api/auth/me/password` — any signed-in user; wrong current → `AUTH.WRONG_PASSWORD`, same as current → `AUTH.PASSWORD_UNCHANGED`; returns a fresh token
+- **Rules:** a manager adds, edits, disables and resets **cashiers only**, and can't promote them (`USER.ROLE_NOT_ALLOWED`, 403); the organization always keeps an active Admin (`USER.LAST_ADMIN`); a user with a temporary password gets 403 `AUTH.PASSWORD_CHANGE_REQUIRED` on everything but `/me`, preferences and the password change (`[AllowedWithTemporaryPassword]`); a password change or reset bumps `Users.SessionVersion` and older tokens get 401 `AUTH.SESSION_CHANGED`; a disabled user's correct password at sign-in gets 401 `AUTH.USER_DISABLED` (a wrong one stays `AUTH.INVALID_CREDENTIALS`).
+- **Screens:** `/users` (real; table with role, branch, status, temporary-password badge, last sign-in; add/edit dialog shows what the chosen role may do; disable with a confirm; reset password) and `/change-password` (outside the shell; the only page open while the password is temporary; also linked from the sidebar footer). After sign-in a cashier starts at the POS.
 
 ### Default role permissions
 | Role | Permissions |
@@ -31,7 +41,7 @@ status: partial
 | Cashier | `pos.sell`, `pos.discount.manual`, `returns.create`, `customers.manage`, `inventory.view` |
 
 ## What's missing
-- **No user management CRUD/invite flow** — `features/management/users/` is a mock screen; can't add a cashier from the UI yet (phase 2: manager adds cashiers only, temporary password changed on first login).
+- No email invite or password reset by email (there's no email sending yet): the admin hands over the temporary password.
 - **UI doesn't hide anything by permission yet** (phase 3) — a cashier would see menu items that answer 403.
 - **Cashier limits** (phase 4): costs still visible on inventory/product screens (`catalog.cost.view` not enforced on fields yet), manual discount limit (10%, configurable), one branch per cashier, own sales only, offline sales re-checked on sync and flagged.
 - Manager PIN override — later, by decision.
@@ -46,7 +56,8 @@ status: partial
 - Stores screen is fully localized; store names are data (any language — Arabic names covered by `MultilingualDataTests` and e2e). Duplicate names → `STORE.NAME_TAKEN` with `name` param; `STORE.LAST_ACTIVE_STORE`.
 - Roles are **codes** (`Admin` / `Manager` / `Cashier` → `roles.*`); never show the raw role name.
 - `AUTH.FORBIDDEN` and `AUTH.USER_DISABLED` are translated in `errors.AUTH.*` (en + ar); `e2e/permissions.spec.ts` checks the message in both languages.
-- **Language is per user** (`Users.PreferredLanguage`) — when user CRUD/invites are built, let the inviter pick the invitee's initial language and expose it on the user edit form.
+- **Language is per user** (`Users.PreferredLanguage`) — picked when the user is added, editable on the user form.
+- Users: `users.*`, `permissions.*`, `auth.changePassword.*`; errors listed in [[Localization]]. `e2e/users.spec.ts` (en + ar) adds a cashier with an Arabic name, forces the password change, and disables them.
 
 ## Related
 [[Multi-Tenancy]] · [[Database Schema]] §1 · [[Localization]] · [[Backend Architecture]] · [[Implementation Status]]

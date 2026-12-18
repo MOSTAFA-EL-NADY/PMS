@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { ShellComponent } from './shared/components/shell/shell.component';
-import { authGuard } from './core/auth/auth.guard';
+import { authGuard, temporaryPasswordGuard } from './core/auth/auth.guard';
 
 export const routes: Routes = [
   {
@@ -12,9 +12,16 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/register/register.component').then(m => m.RegisterComponent)
   },
   {
+    // Outside the shell: a user with a temporary password sees nothing else until it's changed.
+    path: 'change-password',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/auth/change-password/change-password.component').then(m => m.ChangePasswordComponent)
+  },
+  {
     path: '',
     component: ShellComponent,
     canActivate: [authGuard],
+    canActivateChild: [temporaryPasswordGuard],
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       {

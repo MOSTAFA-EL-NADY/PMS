@@ -1,0 +1,49 @@
+/* Wider than the default dialog: the permission list sits in two columns. */
+.user-form { max-inline-size: 720px; }
+
+.form-error { white-space: pre-line; margin-block-start: 16px; }
+.form-hint { font-size: 12px; color: var(--text-muted); margin-block: 6px 0; }
+
+.password-field { display: flex; gap: 8px; }
+.password-field .form-input { flex: 1; min-inline-size: 0; }
+.reveal { flex-shrink: 0; height: 40px; padding-inline: 12px; }
+
+/* Role picker: the three fixed roles side by side, each saying how much it opens up. */
+.role-picker { border: none; padding: 0; margin: 0 0 20px; min-inline-size: 0; }
+.role-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.role-option {
+  position: relative; display: flex; flex-direction: column; gap: 2px;
+  padding: 12px 14px; cursor: pointer;
+  border: 1px solid var(--border-input); border-radius: var(--radius-sm); background: var(--bg-input);
+  transition: border-color 0.15s, background 0.15s;
+  input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: inherit; }
+  &:hover:not(.locked) { border-color: var(--border-hover); }
+  &:focus-within { border-color: var(--color-primary-light); box-shadow: var(--shadow-focus); }
+  &.selected { border-color: var(--color-primary); background: var(--color-primary-subtle); }
+  &.locked { cursor: not-allowed; opacity: 0.45; }
+}
+.role-name { font-weight: 600; font-size: 14px; }
+.role-reach { font-size: 12px; color: var(--text-muted); }
+
+/* What the chosen role may do: allowed items read normally, the rest step back. */
+.grants {
+  margin-block-start: 8px; padding: 16px 18px;
+  background: var(--bg-panel); border: 1px solid var(--border-default);
+  border-inline-start: 3px solid var(--color-primary); border-radius: var(--radius-sm);
+}
+.grants-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-block-end: 12px; flex-wrap: wrap; }
+.grants-title { font-weight: 600; }
+.grants-count { font-size: 12px; color: var(--color-primary-light); }
+.grant-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; }
+.grant-group-name { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-block-end: 4px; }
+.grant-group ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.grant-group li {
+  display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-disabled);
+  svg { inline-size: 14px; block-size: 14px; flex-shrink: 0; }
+  &.granted { color: var(--text-primary); svg { color: var(--color-success); } }
+}
+
+@media (max-width: 640px) {
+  .role-options { grid-template-columns: 1fr; }
+  .grant-groups { grid-template-columns: 1fr; }
+}

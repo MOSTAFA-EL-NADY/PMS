@@ -10,3 +10,12 @@ export const authGuard: CanActivateFn = () => {
 
   return router.createUrlTree(['/login']);
 };
+
+/**
+ * Keeps a user with a temporary password on the change-password page. The API refuses everything
+ * else anyway (403 AUTH.PASSWORD_CHANGE_REQUIRED); this spares them a screen full of errors.
+ */
+export const temporaryPasswordGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  return auth.mustChangePassword() ? inject(Router).createUrlTree(['/change-password']) : true;
+};
