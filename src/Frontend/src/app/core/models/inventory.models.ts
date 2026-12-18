@@ -1,5 +1,8 @@
 export interface InventoryItem {
+  /** The stock row's id; the empty GUID when `stocked` is false. Rows are keyed by `positionKey()`. */
   id: string;
+  /** False for an item never stocked at this store: listed at zero (out of stock), no row yet. */
+  stocked: boolean;
   variantId: string;
   productName: string;
   sku: string;
@@ -13,6 +16,70 @@ export interface InventoryItem {
   lastUpdated: string | null;
   status: 'in-stock' | 'low' | 'out';
   attributeValues: Record<string, string>;
+}
+
+/**
+ * Numbers about all the stock (`GET /api/inventory/overview`), totals worked out by the server
+ * over every row — never over the page of the list on screen. Cost figures are null when hidden.
+ */
+export interface InventoryOverview {
+  itemCount: number;
+  productCount: number;
+  units: number;
+  inStockCount: number;
+  lowCount: number;
+  outCount: number;
+  negativeCount: number;
+  runningOutCount: number;
+  slowMoverCount: number;
+  salesWindowDays: number;
+  runningOutDays: number;
+  value: InventoryValueSummary | null;
+  runningOut: RunningOutItem[];
+  categories: InventoryBreakdown[];
+  stores: InventoryBreakdown[];
+}
+
+export interface InventoryValueSummary {
+  costValue: number;
+  retailValue: number;
+  potentialProfit: number;
+  marginPercent: number | null;
+  slowMoverCostValue: number;
+  zeroCostCount: number;
+  topByValue: TopValueItem[];
+}
+
+export interface RunningOutItem {
+  variantId: string;
+  productName: string;
+  sku: string;
+  storeId: string;
+  store: string;
+  onHand: number;
+  unitsPerDay: number;
+  daysOfCover: number;
+}
+
+export interface TopValueItem {
+  variantId: string;
+  productName: string;
+  sku: string;
+  onHand: number;
+  costValue: number;
+  retailValue: number;
+}
+
+/** One category or one store of the overview. */
+export interface InventoryBreakdown {
+  id: string;
+  name: string;
+  itemCount: number;
+  units: number;
+  lowCount: number;
+  outCount: number;
+  costValue: number | null;
+  retailValue: number;
 }
 
 export interface Store {
@@ -81,3 +148,6 @@ export interface StockTransfer {
   totalQuantity: number;
   lines: StockTransferLine[];
 }
+
+/** One item at one store: unique per list row, also for items not stocked there yet (no row id). */
+export const positionKey = (i: Pick<InventoryItem, 'variantId' | 'storeId'>) => `${i.variantId}|${i.storeId}`;

@@ -8,7 +8,8 @@ export const PAGE_SIZES = {
   /** API maximum — mirrors `Paging.MaxPageSize`. Used by `ApiService.getAll()`. */
   max: 200,
   products: 200,
-  inventory: 200,
+  /** Rows per page of the inventory table (the totals above it come from the server). */
+  inventory: 50,
   transferHistory: 100,
   posGrid: 60,
   salesHistory: 25,
@@ -150,6 +151,16 @@ export const PRICE_SCALE = 4;
 
 /** Money rounding — mirrors `DecimalPrecision.MoneyScale` (see `pos/state/sale-math.ts`). */
 export const MONEY_SCALE = 2;
+
+/** The inventory overview's windows — mirror `InventoryOverviewRules` (backend); change both together. */
+export const INVENTORY_OVERVIEW = {
+  /** Days of sales the daily rate comes from. */
+  salesWindowDays: 30,
+  /** Days of cover at or under which an item is running out. */
+  runningOutDays: 7,
+  /** Days of cover shown with one decimal. */
+  coverFractionDigits: 1,
+} as const;
 
 /** Delays and durations, in milliseconds. */
 export const UI_TIMINGS = {

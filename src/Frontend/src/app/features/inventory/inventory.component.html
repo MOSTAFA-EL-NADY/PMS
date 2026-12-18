@@ -18,40 +18,35 @@
     </div>
   </div>
 
-  <!-- Summary KPIs -->
-  <div class="inv-summary">
-    <div class="summary-card success">
-      <div class="summary-value">{{ inStockCount() | appNumber }}</div>
-      <div class="summary-label">{{ t('inventory.status.in-stock') }}</div>
-    </div>
-    <div class="summary-card warning">
-      <div class="summary-value">{{ lowStockCount() | appNumber }}</div>
-      <div class="summary-label">{{ t('inventory.status.low') }}</div>
-    </div>
-    <div class="summary-card error">
-      <div class="summary-value">{{ outOfStockCount() | appNumber }}</div>
-      <div class="summary-label">{{ t('inventory.status.out') }}</div>
-    </div>
-    <div class="summary-card info">
-      <div class="summary-value">{{ totalCount() | appNumber }}</div>
-      <div class="summary-label">{{ t('inventory.totalSkus') }}</div>
-    </div>
+  <!-- Branch: the numbers and the table both follow it. -->
+  <div class="scope-bar">
+    <label class="scope-label" for="inventory-store">{{ t('inventory.overview.store') }}</label>
+    <select id="inventory-store" class="form-select scope-select" [ngModel]="storeFilter" (ngModelChange)="setStore($event)">
+      <option value="">{{ t('inventory.overview.allStores') }}</option>
+      @for (s of allStores(); track s.id) {
+        <option [value]="s.id">{{ s.isActive ? s.name : t('inventory.overview.inactiveStore', { name: s.name }) }}</option>
+      }
+    </select>
   </div>
+
+  <!-- Numbers about all the stock, totalled by the server (never counted from the table's page). -->
+  <app-inventory-overview [overview]="overview()" [loading]="overviewLoading()" [error]="overviewError()"
+                          [allStores]="!storeFilter" [activeStatus]="statusFilter" (statusSelect)="toggleStatus($event)" />
 
   <!-- Filters -->
   <div class="filters-bar">
     <div class="search-bar list-search">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-      <input [(ngModel)]="searchQuery" [placeholder]="t('inventory.searchPlaceholder')" [attr.aria-label]="t('common.search')">
+      <input [(ngModel)]="searchQuery" (ngModelChange)="reloadList()" [placeholder]="t('inventory.searchPlaceholder')" [attr.aria-label]="t('common.search')">
     </div>
-    <select class="form-select category-filter" [(ngModel)]="categoryFilter" [attr.aria-label]="t('fields.category')">
+    <select class="form-select category-filter" [(ngModel)]="categoryFilter" (ngModelChange)="reloadList()" [attr.aria-label]="t('fields.category')">
       @for (category of categories; track category) {
         <option [value]="category">{{ category === allFilter ? t('inventory.allCategories') : category }}</option>
       }
     </select>
     <div class="status-tabs" role="group" [attr.aria-label]="t('common.status')">
       @for (s of statusFilters; track s) {
-        <button type="button" class="status-tab" [class.active]="statusFilter===s" [attr.aria-pressed]="statusFilter===s" (click)="statusFilter=s">
+        <button type="button" class="status-tab" [class.active]="statusFilter===s" [attr.aria-pressed]="statusFilter===s" (click)="setStatus(s)">
           {{ s === allFilter ? t('common.all') : t('inventory.status.' + s) }}
         </button>
       }
@@ -71,7 +66,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (item of filtered; track item.id) {
+        @for (item of items(); track key(item)) {
           <tr>
             <td>
               <div class="cell-strong">{{item.productName}}</div>
@@ -88,12 +83,16 @@
             <td>{{item.store}}</td>
             <td class="cell-qty">{{ item.onHand | appNumber }}</td>
             <td>
-              <button type="button" class="btn-ghost btn-sm reorder-btn"
-                      (click)="openReorder(item)" [title]="t('inventory.reorder.editFor', { sku: item.sku })"
-                      [attr.aria-label]="t('inventory.reorder.editFor', { sku: item.sku })">
-                {{ item.reorderPoint | appNumber }}
-                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-              </button>
+              @if (item.stocked) {
+                <button type="button" class="btn-ghost btn-sm reorder-btn"
+                        (click)="openReorder(item)" [title]="t('inventory.reorder.editFor', { sku: item.sku })"
+                        [attr.aria-label]="t('inventory.reorder.editFor', { sku: item.sku })">
+                  {{ item.reorderPoint | appNumber }}
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </button>
+              } @else {
+                <span class="td-muted">{{ item.reorderPoint | appNumber }}</span>
+              }
             </td>
             <td>
               <span class="badge" [class]="item.status==='in-stock'?'badge-success':item.status==='low'?'badge-warning':'badge-error'">
@@ -101,11 +100,15 @@
                 {{ t('inventory.status.' + item.status) }}
               </span>
             </td>
-            <td class="td-muted">{{ item.lastUpdated | appDate }}</td>
+            <td class="td-muted">
+              @if (item.stocked) { {{ item.lastUpdated | appDate }} } @else { <span class="not-stocked">{{ t('inventory.notStocked') }}</span> }
+            </td>
             <td>
               <div class="action-btns">
                 <button type="button" class="btn-ghost btn-sm" (click)="openAdjust(item)">{{ t('inventory.adjust') }}</button>
-                <button type="button" class="btn-ghost btn-sm" (click)="openTransfer(item)">{{ t('inventory.transfer') }}</button>
+                @if (item.stocked) {
+                  <button type="button" class="btn-ghost btn-sm" (click)="openTransfer(item)">{{ t('inventory.transfer') }}</button>
+                }
               </div>
             </td>
           </tr>
@@ -117,9 +120,10 @@
       <div class="empty-state">{{ t('inventory.loading') }}</div>
     } @else if (error()) {
       <div class="empty-state error" role="alert">{{error()}}</div>
-    } @else if (filtered.length === 0) {
+    } @else if (items().length === 0) {
       <div class="empty-state">{{ t('inventory.noMatches') }}</div>
     }
+    <app-report-pager [page]="page()" [pageCount]="pageCount()" [total]="total()" (pageChange)="goToPage($event)" />
   </div>
 </div>
 
@@ -181,7 +185,7 @@
         <div class="form-group">
           <label class="form-label" for="adjust-item">{{ t('inventory.item') }}</label>
           <select id="adjust-item" class="form-select" [(ngModel)]="adjustItemId">
-            @for (i of items(); track i.id) { <option [value]="i.id">{{i.productName}} — {{i.sku}} ({{i.store}})</option> }
+            @for (i of items(); track key(i)) { <option [value]="key(i)">{{i.productName}} — {{i.sku}} ({{i.store}})</option> }
           </select>
         </div>
         @if (adjustItem) {
@@ -227,7 +231,7 @@
         <div class="form-group">
           <label class="form-label" for="transfer-item">{{ t('inventory.item') }}</label>
           <select id="transfer-item" class="form-select" [(ngModel)]="transferItemId" (ngModelChange)="onTransferItemChange()">
-            @for (i of items(); track i.id) { <option [value]="i.id">{{i.productName}} — {{i.sku}} ({{i.store}})</option> }
+            @for (i of items(); track key(i)) { <option [value]="key(i)">{{i.productName}} — {{i.sku}} ({{i.store}})</option> }
           </select>
         </div>
         <div class="form-row">

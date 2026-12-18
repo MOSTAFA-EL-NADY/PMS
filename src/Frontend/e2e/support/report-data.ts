@@ -523,11 +523,10 @@ export class Oracle {
   }
 
   /** Stock rows at or below their reorder point (default 15), or out. */
+  /** Every item at every store, an item never stocked at a store counting there at 0 (out of stock). */
   lowStockRows(): number {
     const storeIds = [this.ds.stores.a.id, this.ds.stores.b.id, this.ds.stores.c.id];
-    return this.ds.items.flatMap(item => storeIds
-      .filter(id => this.ds.stockIn.has(`${item.variantId}|${id}`))
-      .map(id => this.onHand(item, id)))
+    return this.ds.items.flatMap(item => storeIds.map(id => this.onHand(item, id)))
       .filter(qty => qty <= 15).length;
   }
 }

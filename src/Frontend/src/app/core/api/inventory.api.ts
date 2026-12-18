@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
 import { PagedResult } from '../models/catalog.models';
 import {
-  AdjustStockRequest, CreateTransferRequest, InventoryItem, SetReorderPointRequest,
+  AdjustStockRequest, CreateTransferRequest, InventoryItem, InventoryOverview, SetReorderPointRequest,
   StockableVariant, StockTransfer,
 } from '../models/inventory.models';
 import { PAGE_SIZES } from '../config/app-constants';
@@ -23,6 +23,11 @@ export class InventoryApi {
       page: opts.page ?? 1,
       pageSize: opts.pageSize ?? PAGE_SIZES.inventory,
     });
+  }
+
+  /** Totals over every stock row, in one store or all (unknown store → 404 `STORE.NOT_FOUND`). */
+  overview(storeId?: string): Observable<InventoryOverview> {
+    return this.api.get<InventoryOverview>('inventory/overview', { storeId });
   }
 
   adjust(request: AdjustStockRequest): Observable<number> {
