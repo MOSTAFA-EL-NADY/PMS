@@ -43,6 +43,10 @@ public static class ErrorCodes
         public const string EmailTaken = "AUTH.EMAIL_TAKEN";
         public const string InvalidToken = "AUTH.INVALID_TOKEN";
         public const string UserNotFound = "AUTH.USER_NOT_FOUND";
+        /// <summary>The signed-in user's role lacks the permission the request needs (403). Param: permission.</summary>
+        public const string Forbidden = "AUTH.FORBIDDEN";
+        /// <summary>The user was disabled; their token stops working on the next request (401).</summary>
+        public const string UserDisabled = "AUTH.USER_DISABLED";
     }
 
     public static class User

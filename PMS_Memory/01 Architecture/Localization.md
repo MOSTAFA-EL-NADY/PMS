@@ -22,7 +22,7 @@ PMS is **bilingual: English and Arabic (RTL)**. Every screen, message, status an
 
 ## Backend
 - `PMS.SharedKernel/Common/ErrorCodes.cs` — catalogue of every error code (e.g. `PRODUCT.SKU_TAKEN`, `VALIDATION.MAX_LENGTH`). **Codes are a public contract**; renaming one breaks the UI.
-- Throw `BusinessRuleException` (400) / `NotFoundException` (404) with a code and `(key, value)` params. Never `InvalidOperationException` for business rules (it becomes 500 `COMMON.UNEXPECTED`).
+- Throw `BusinessRuleException` (400) / `NotFoundException` (404) with a code and `(key, value)` params. Permission failures come from the pipeline, never a handler: 403 `AUTH.FORBIDDEN` (`params.permission`) and 401 `AUTH.USER_DISABLED`, both translated under `errors.AUTH.*`. Never `InvalidOperationException` for business rules (it becomes 500 `COMMON.UNEXPECTED`).
 - FluentValidation: custom rules add `.WithErrorCode(ErrorCodes.X)`; built-ins map to `VALIDATION.*` with params (`maxLength`, `comparisonValue`…) via `ValidationErrorMapper`. Messages are pinned to English (they're only `devMessage`).
 - `Users.PreferredLanguage` (`en`/`ar`), returned by login/register/`/me`; changed with `PUT /api/auth/me/preferences`.
 - **Any-language data:** never restrict input to `a-z` — use `\p{L}\p{M}\p{N}` (letters, combining marks such as Arabic diacritics, digits). `AttributeKey.Normalize` and tenant slug generation already do.

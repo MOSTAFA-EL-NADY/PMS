@@ -78,7 +78,9 @@
       "INVALID_CREDENTIALS": "Invalid email or password.",
       "EMAIL_TAKEN": "An account with this email already exists.",
       "INVALID_TOKEN": "Your session is invalid. Please sign in again.",
-      "USER_NOT_FOUND": "User not found."
+      "USER_NOT_FOUND": "User not found.",
+      "FORBIDDEN": "You don't have permission to do this. Ask the owner of the account if you need it.",
+      "USER_DISABLED": "Your account has been disabled. Ask the owner of the account to turn it back on."
     },
     "USER": {
       "UNSUPPORTED_LANGUAGE": "This language is not supported."

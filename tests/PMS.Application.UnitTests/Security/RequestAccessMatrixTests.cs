@@ -1,0 +1,167 @@
+using MediatR;
+using PMS.Application.Common.Security;
+using PMS.SharedKernel.Security;
+
+namespace PMS.Application.UnitTests.Security;
+
+/// <summary>
+/// The reviewed contract of who may send what, request by request, with the default roles
+/// (A = Admin, M = Manager, C = Cashier). It is written out by hand on purpose: changing a
+/// request's [RequiresPermission] or a role's defaults changes this table too, in the same diff.
+/// A new request must be added here, so nobody adds an endpoint without deciding who gets it.
+/// </summary>
+public class RequestAccessMatrixTests
+{
+    private const string Anonymous = "anonymous";
+
+    private static readonly Dictionary<string, string> Expected = new()
+    {
+        ["LoginCommand"] = "anonymous",
+        ["RegisterTenantCommand"] = "anonymous",
+        ["GetCurrentUserQuery"] = "AMC",
+        ["UpdateMyPreferencesCommand"] = "AMC",
+        ["GetStoresQuery"] = "AMC",
+        ["CreateStoreCommand"] = "A",
+        ["UpdateStoreCommand"] = "A",
+        ["GetCategoriesQuery"] = "AMC",
+        ["CreateCategoryCommand"] = "AM",
+        ["AddAttributeCommand"] = "AM",
+        ["DeleteCategoryCommand"] = "AM",
+        ["RemoveAttributeCommand"] = "AM",
+        ["GetProductsQuery"] = "AM",
+        ["GetProductByIdQuery"] = "AM",
+        ["GetProductMediaQuery"] = "AM",
+        ["CreateProductCommand"] = "AM",
+        ["GenerateInternalBarcodeCommand"] = "AM",
+        ["UpdateProductCommand"] = "AM",
+        ["DeleteProductCommand"] = "AM",
+        ["UploadProductMediaCommand"] = "AM",
+        ["SetPrimaryProductMediaCommand"] = "AM",
+        ["DeleteProductMediaCommand"] = "AM",
+        ["GetMediaFileQuery"] = "AMC",
+        ["ScanPosItemQuery"] = "AMC",
+        ["SearchPosItemsQuery"] = "AMC",
+        ["CheckoutCommand"] = "AMC",
+        ["SyncOfflineSalesCommand"] = "AMC",
+        ["GetSalesOrdersQuery"] = "AMC",
+        ["GetSalesOrderQuery"] = "AMC",
+        ["VoidSaleCommand"] = "AM",
+        ["GetDefaultTaxRateQuery"] = "AMC",
+        ["SetDefaultTaxRateCommand"] = "A",
+        ["CreateReturnCommand"] = "AMC",
+        ["GetReturnsQuery"] = "AMC",
+        ["GetReturnQuery"] = "AMC",
+        ["GetReturnTotalsQuery"] = "AMC",
+        ["GetCustomersQuery"] = "AMC",
+        ["GetCustomerQuery"] = "AMC",
+        ["GetCustomerTotalsQuery"] = "AMC",
+        ["CreateCustomerCommand"] = "AMC",
+        ["UpdateCustomerCommand"] = "AMC",
+        ["SetCustomerActiveCommand"] = "AMC",
+        ["GetLoyaltyLedgerQuery"] = "AMC",
+        ["AdjustLoyaltyPointsCommand"] = "AM",
+        ["GetLoyaltySettingsQuery"] = "AMC",
+        ["UpdateLoyaltySettingsCommand"] = "A",
+        ["GetPromotionsQuery"] = "AM",
+        ["GetPromotionQuery"] = "AM",
+        ["GetPromotionTotalsQuery"] = "AM",
+        ["CreatePromotionCommand"] = "AM",
+        ["UpdatePromotionCommand"] = "AM",
+        ["SetPromotionActiveCommand"] = "AM",
+        ["GetPosPromotionsQuery"] = "AMC",
+        ["GetInventoryQuery"] = "AMC",
+        ["GetInventoryOverviewQuery"] = "AMC",
+        ["GetStockTransfersQuery"] = "AMC",
+        ["GetStockableVariantsQuery"] = "AM",
+        ["AdjustStockCommand"] = "AM",
+        ["SetReorderPointCommand"] = "AM",
+        ["CreateStockTransferCommand"] = "AM",
+        ["GetPurchaseOrdersQuery"] = "AM",
+        ["GetPurchaseOrderQuery"] = "AM",
+        ["GetPurchaseOrderTotalsQuery"] = "AM",
+        ["GetPurchasableVariantsQuery"] = "AM",
+        ["LookupPurchasableVariantQuery"] = "AM",
+        ["MatchInvoiceImportQuery"] = "AM",
+        ["CreatePurchaseOrderCommand"] = "AM",
+        ["UpdatePurchaseOrderCommand"] = "AM",
+        ["SubmitPurchaseOrderCommand"] = "AM",
+        ["CancelPurchaseOrderCommand"] = "AM",
+        ["ClosePurchaseOrderCommand"] = "AM",
+        ["ReceivePurchaseOrderCommand"] = "AM",
+        ["RecordPurchaseInvoiceCommand"] = "AM",
+        ["RecordPurchasePaymentCommand"] = "A",
+        ["RemovePurchasePaymentCommand"] = "A",
+        ["GetSuppliersQuery"] = "AM",
+        ["GetSupplierQuery"] = "AM",
+        ["CreateSupplierCommand"] = "AM",
+        ["UpdateSupplierCommand"] = "AM",
+        ["SetSupplierActiveCommand"] = "AM",
+        ["GetExpensesQuery"] = "A",
+        ["GetExpenseTotalsQuery"] = "A",
+        ["GetExpenseCategoriesQuery"] = "A",
+        ["CreateExpenseCommand"] = "A",
+        ["UpdateExpenseCommand"] = "A",
+        ["DeleteExpenseCommand"] = "A",
+        ["GetRecurringExpensesQuery"] = "A",
+        ["CreateRecurringExpenseCommand"] = "A",
+        ["UpdateRecurringExpenseCommand"] = "A",
+        ["SetRecurringExpenseActiveCommand"] = "A",
+        ["DeleteRecurringExpenseCommand"] = "A",
+        ["GenerateDueExpensesCommand"] = "A",
+        ["GetSalesSummaryQuery"] = "AM",
+        ["GetSalesTrendQuery"] = "AM",
+        ["GetCategorySalesQuery"] = "AM",
+        ["GetStoreSalesQuery"] = "AM",
+        ["GetProductPerformanceQuery"] = "AM",
+        ["GetSlowMoversQuery"] = "AM",
+        ["GetProfitReportQuery"] = "A",
+        ["GetCostChangesQuery"] = "A",
+        ["GetInventoryValuationQuery"] = "A",
+        ["GetInventoryValuationTotalsQuery"] = "A",
+        ["GetSupplierReportQuery"] = "A",
+        ["GetSupplierReportTotalsQuery"] = "A",
+        ["GetSupplierAgingQuery"] = "A",
+    };
+
+    private static readonly Dictionary<char, IReadOnlySet<string>> Roles = new()
+    {
+        ['A'] = DefaultRolePermissions.Admin.ToHashSet(),
+        ['M'] = DefaultRolePermissions.Manager.ToHashSet(),
+        ['C'] = DefaultRolePermissions.Cashier.ToHashSet(),
+    };
+
+    private static readonly Type[] Requests = typeof(DefaultRolePermissions).Assembly.GetTypes()
+        .Where(t => t is { IsAbstract: false, IsInterface: false }
+                    && t.GetInterfaces().Any(i => i == typeof(IRequest)
+                        || (i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IRequest<>))))
+        .ToArray();
+
+    public static TheoryData<string> RequestNames()
+    {
+        var data = new TheoryData<string>();
+        foreach (var t in Requests.OrderBy(t => t.Name)) data.Add(t.Name);
+        return data;
+    }
+
+    [Fact]
+    public void TheTable_ListsEveryRequest_AndNothingElse()
+    {
+        var actual = Requests.Select(t => t.Name).ToHashSet();
+
+        Assert.Empty(actual.Except(Expected.Keys).Order());
+        Assert.Empty(Expected.Keys.Except(actual).Order());
+    }
+
+    [Theory]
+    [MemberData(nameof(RequestNames))]
+    public void EachRequest_IsOpenToExactlyTheExpectedRoles(string requestName)
+    {
+        var access = RequestAccess.For(Requests.Single(t => t.Name == requestName));
+
+        var who = access.Anonymous
+            ? Anonymous
+            : string.Concat("AMC".Where(role => access.Allows(Roles[role])));
+
+        Assert.Equal(Expected[requestName], who);
+    }
+}

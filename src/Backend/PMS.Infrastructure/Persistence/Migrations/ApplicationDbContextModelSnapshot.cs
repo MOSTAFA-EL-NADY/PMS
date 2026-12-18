@@ -1131,8 +1131,16 @@ namespace PMS.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsSystem")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -1147,10 +1155,30 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("TenantID", "Code")
+                        .IsUnique();
+
                     b.HasIndex("TenantID", "Name")
                         .IsUnique();
 
                     b.ToTable("Roles", (string)null);
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.RolePermission", b =>
+                {
+                    b.Property<Guid>("TenantID")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PermissionKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("TenantID", "RoleId", "PermissionKey");
+
+                    b.ToTable("RolePermissions", (string)null);
                 });
 
             modelBuilder.Entity("PMS.Domain.Entities.SalesOrder", b =>
@@ -2255,6 +2283,18 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Navigation("Store");
                 });
 
+            modelBuilder.Entity("PMS.Domain.Entities.RolePermission", b =>
+                {
+                    b.HasOne("PMS.Domain.Entities.Role", "Role")
+                        .WithMany("Permissions")
+                        .HasForeignKey("TenantID", "RoleId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Role");
+                });
+
             modelBuilder.Entity("PMS.Domain.Entities.SalesOrder", b =>
                 {
                     b.HasOne("PMS.Domain.Entities.User", "Cashier")
@@ -2588,6 +2628,8 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("PMS.Domain.Entities.Role", b =>
                 {
+                    b.Navigation("Permissions");
+
                     b.Navigation("Users");
                 });
 

@@ -1,4 +1,6 @@
 using MediatR;
+using PMS.Application.Common.Security;
+using PMS.SharedKernel.Security;
 
 namespace PMS.Application.Features.ProductManagement.CreateCategory;
 
@@ -9,4 +11,5 @@ public record NewCategoryAttribute(string Label, string? Key = null);
 /// Creates a category, with its attributes, in one save. If a category with that name already
 /// exists (ignoring case) its id is returned and any attribute it lacks is added.
 /// </summary>
+[RequiresPermission(Permissions.Catalog.Manage, Permissions.Purchasing.Manage)]
 public record CreateCategoryCommand(string Name, IReadOnlyList<NewCategoryAttribute>? Attributes = null) : IRequest<Guid>;

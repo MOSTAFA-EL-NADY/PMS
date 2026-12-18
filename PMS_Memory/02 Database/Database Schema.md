@@ -20,7 +20,8 @@ Canonical source: `docs/product_management_schema.md`. This note restates it by 
 - **Tenants** — TenantID PK, Name, Slug (unique), CurrencyCode, ContactEmail, ContactPhone, IsActive
 - **Stores** — StoreID PK, TenantID FK, Name, Address, IsActive, IsWarehouse, **LastReceiptNumber** (per-store receipt counter)
 - **Users** — UserID PK, TenantID FK, StoreID FK (nullable = tenant-wide admin), Username, Email, PasswordHash, RoleID FK, IsActive, PreferredLanguage (`varchar(5)`, default `'en'`; UI language is **per user**, not per tenant — migration `AddUserPreferredLanguage`) — `(TenantID, StoreID)` composite FK
-- **Roles** — RoleID PK, TenantID FK (nullable for system roles), RoleName, IsSystemRole
+- **Roles** ✅ — Id PK, TenantID FK, Name, **Code** (`varchar(50)`, stable code `Admin`/`Manager`/`Cashier`, unique `(TenantID, Code)`), **IsSystem**. One set of three fixed roles per tenant (migration `AddRolePermissions` backfilled Code = Name for existing rows)
+- **RolePermissions** ✅ — TenantID, RoleId, PermissionKey (`varchar(64)`, a key from `PMS.SharedKernel/Security/Permissions`); PK `(TenantID, RoleId, PermissionKey)`, composite FK `(TenantID, RoleId)` → Roles, cascade delete. Tenant-scoped (query filter). Keys are code constants, not a table — the `AddRolePermissions` migration granted the default keys to every existing tenant's system roles
 - **Permissions** — PermissionID PK, Key (unique), Description — system-wide, not tenant-scoped
 - **RolePermissions** — composite PK (RoleID, PermissionID) — **table/model described in docs; verify presence in code, RBAC enforcement is not wired into controllers yet (`[Authorize]` only, no permission checks)**
 
@@ -132,3 +133,4 @@ PostgreSQL uses B-tree indexes by default — there's no SQL-Server-style "clust
 
 … later: `AddPricingAndPromotions` (2026-12-16) — Promotions, PromotionTargets, SalesOrderDiscounts (composite tenant FKs, CHECK constraints).
 … later: `AddPointsRedemption` (2026-12-16) — `Payments.Points` / `PointValue (18,4)` (both null or both set, points > 0; the `Points` payment method = 3), `Returns.PointsRefunded` / `PointsRefundValue (18,2)` (CHECK ≤ RefundTotal), `LoyaltySettings.RedemptionEnabled` / `PointValue` (default 0.10) / `MinRedeemPoints` (default 100). New ledger types `Redeem` (4) and `RedeemReversal` (5).
+… later: `AddRolePermissions` (2026-12-18) — `Roles.Code` (`varchar(50)`, backfilled from Name) + `IsSystem`, unique `(TenantID, Code)`; the `RolePermissions` table; default grants for every existing tenant's Admin / Manager / Cashier role.

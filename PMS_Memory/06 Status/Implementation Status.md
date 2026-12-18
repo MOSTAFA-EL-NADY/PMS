@@ -42,8 +42,8 @@ tags:
 | [[Reports & Analytics]] | 🟢 | 🟢 | Built 2026-11-21: `ReportController` (summary, trend, categories, stores, products, inventory valuation + totals, slow movers), dashboard + `/reports` on the real API, localized, unit + integration + e2e. Voids out, returns on their own date (tax excluded), cost at time of sale. Export to Excel / PDF built (browser-generated, user's language). Net profit via the Profit tab + [[Expenses]]; Suppliers tab (received / paid / owed, owed by age, delivery time, on-time, cost changes) (2026-11-21). Not built: cashier report (2c), stock aging by receipt date, permission check |
 | [[Expenses]] | 🟢 | 🟢 | Built 2026-11-21: one-off + recurring expenses (weekly / monthly / quarterly / yearly; created on read, once per date; pause skips; edits apply forward; delete keeps history), `/expenses`, profit report. Simple by design: text categories, no background job, no input VAT, server UTC "today". No permission check |
 | [[Multi-Store & RBAC]] — stores | 🟢 | 🟢 | list/create/edit/deactivate at `/stores` |
-| [[Multi-Store & RBAC]] — user mgmt | 🟡 | 🟠 | roles seeded, no CRUD/invite |
-| Permissions / granular RBAC | 🔴 | 🔴 | `[Authorize]` only, no permission checks |
+| [[Multi-Store & RBAC]] — user mgmt | 🟡 | 🟠 | three fixed roles (Admin / Manager / Cashier) with stable codes and default permissions; no CRUD/invite yet (RBAC phase 2) |
+| Permissions / granular RBAC | 🟡 | 🔴 | **Phase 1 built 2026-12-18** (branch `claude/project-thread-z4mtsi`): 23 permission keys, `RolePermissions`, every command/query declares who may send it and `AuthorizationBehavior` refuses the rest with 403 `AUTH.FORBIDDEN` before validation (fail closed, architecture test). Permissions read per request, so disabling a user (401 `AUTH.USER_DISABLED`) or changing a role works at once. `/me` returns the list. UI hiding (phase 3) and cashier limits — costs, discount cap, branch, own sales, offline re-check (phase 4) — not built |
 | Settings | 🟡 | 🟡 | Taxes and Loyalty sections are real; General shows the tenant currency read-only, Stores links to `/stores`, the rest show "coming soon" (fake data removed 2026-12-16) |
 | NgRx (cart/session/store context) | — | 🟡 | `@ngrx/signals` `CartStore` holds the POS cart + store context; session is still `AuthService` |
 | [[Offline Sync]] | 🟢 | 🟡 | Backend `POST /api/pos/sync` done. Frontend done for an **open** POS: IndexedDB queue, auto sync (reconnect / 15 s / manual), offline catalog snapshot + stock estimate, offline receipt, rejected-sale dialog, network failure mid-checkout falls back to the queue. Covered by e2e and manually verified by the user with the API stopped (2026-10-31). **Not built:** service worker, so the app can't be reloaded/opened offline |
@@ -65,8 +65,8 @@ tags:
 - Stores: done — list/create/edit/deactivate at `/stores`; no hard delete by design (deactivate instead)
 - Schema hardening: done — composite tenant FKs are **enforced at the DB level** as of migration `CompositeTenantForeignKeys` (17 FKs, verified by cross-tenant insert rejection; see [[Multi-Tenancy]])
 - `InventoryAuditLog`: every type is produced — Adjustment, Transfer, Sale, Void, Return and (since 2026-11-07) Receipt from purchase orders
-- Purchasing: any signed-in user can send, receive, close and cancel POs, record supplier invoices (and create items from a scan), record and remove supplier payments, and so change cost prices (no permission checks yet). Goods without a PO come in as a purchase invoice, which is a PO received in one step.
-- Void: any signed-in user can void (no permission checks yet); window is 24h, not a business day, because tenants have no time zone
+- Purchasing: any signed-in user can send, receive, close and cancel POs, record supplier invoices (and create items from a scan), record and remove supplier payments, and so change cost prices — since 2026-12-18 behind `purchasing.manage` / `purchasing.receive` (Admin, Manager) and `purchasing.pay` (Admin only). Goods without a PO come in as a purchase invoice, which is a PO received in one step.
+- Void: needs `sales.void` (Admin, Manager) since 2026-12-18; window is 24h, not a business day, because tenants have no time zone
 
 ## Cross-cutting / operational gaps
 - Payment gateway integration — `PaymentGatewayAdapter` is a placeholder

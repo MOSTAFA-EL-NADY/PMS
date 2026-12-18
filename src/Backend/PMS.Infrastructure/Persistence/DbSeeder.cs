@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Security;
 using PMS.Domain.Entities;
 using PMS.Domain.Enums;
 using PMS.Infrastructure.Services;
+using PMS.SharedKernel.Security;
 
 namespace PMS.Infrastructure.Persistence;
 
@@ -38,10 +40,9 @@ public static class DbSeeder
         db.Stores.Add(new Store { TenantID = tenant.Id, Name = "Warehouse", IsActive = true, IsWarehouse = true });
 
         // Roles + demo admin user (login: admin@pms.com / Admin@123).
-        var adminRole = new Role { TenantID = tenant.Id, Name = "Admin" };
-        db.Roles.Add(adminRole);
-        db.Roles.Add(new Role { TenantID = tenant.Id, Name = "Manager" });
-        db.Roles.Add(new Role { TenantID = tenant.Id, Name = "Cashier" });
+        var roles = DefaultRolePermissions.CreateSystemRoles(tenant.Id);
+        db.Roles.AddRange(roles);
+        var adminRole = roles.Single(r => r.Code == RoleCodes.Admin);
         db.Users.Add(new User
         {
             TenantID = tenant.Id,

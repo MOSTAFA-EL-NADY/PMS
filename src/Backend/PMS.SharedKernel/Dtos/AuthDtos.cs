@@ -27,7 +27,13 @@ public class UserDto
     public Guid Id { get; set; }
     public string Username { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
+    /// <summary>The role's stable code (<c>RoleCodes</c>); the UI translates it under <c>roles.*</c>.</summary>
     public string Role { get; set; } = string.Empty;
+    /// <summary>
+    /// What this user may do (<c>Permissions</c> keys), for showing and hiding screens and buttons.
+    /// The API checks every request itself; this list is never what grants access.
+    /// </summary>
+    public List<string> Permissions { get; set; } = new();
     public Guid TenantId { get; set; }
     public string TenantName { get; set; } = string.Empty;
     public Guid? StoreId { get; set; }

@@ -13,10 +13,12 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResultDto>
     private readonly IGenericRepository<User> _users;
     private readonly IPasswordHasher _hasher;
     private readonly IJwtTokenGenerator _jwt;
+    private readonly IGenericRepository<RolePermission> _rolePermissions;
 
-    public LoginCommandHandler(IGenericRepository<User> users, IPasswordHasher hasher, IJwtTokenGenerator jwt)
+    public LoginCommandHandler(IGenericRepository<User> users, IPasswordHasher hasher, IJwtTokenGenerator jwt,
+        IGenericRepository<RolePermission> rolePermissions)
     {
-        _users = users; _hasher = hasher; _jwt = jwt;
+        _users = users; _hasher = hasher; _jwt = jwt; _rolePermissions = rolePermissions;
     }
 
     public async Task<AuthResultDto> Handle(LoginCommand request, CancellationToken ct)
@@ -39,9 +41,15 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResultDto>
         if (user is null || !_hasher.Verify(request.Request.Password, user.PasswordHash))
             throw new BusinessRuleException(ErrorCodes.Auth.InvalidCredentials, "Invalid email or password.");
 
-        // Tenant is a required FK and is included above, so its name and currency are always there.
-        var roleName = user.Role?.Name ?? "Cashier";
-        var token = _jwt.Generate(user, roleName);
+        // Tenant and Role are required FKs and are included above.
+        var roleCode = user.Role!.Code;
+        var token = _jwt.Generate(user, roleCode);
+        // Login has no tenant context yet, so read the role's keys past the tenant filter, by role id.
+        var permissions = await _rolePermissions.Query().IgnoreQueryFilters()
+            .Where(p => p.TenantID == user.TenantID && p.RoleId == user.RoleId)
+            .Select(p => p.PermissionKey)
+            .OrderBy(k => k)
+            .ToListAsync(ct);
 
         return new AuthResultDto
         {
@@ -49,8 +57,14 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResultDto>
             ExpiresAt = token.ExpiresAt,
             User = new UserDto
             {
-                Id = user.Id, Username = user.Username, Email = user.Email, Role = roleName,
-                TenantId = user.TenantID, TenantName = user.Tenant!.Name, StoreId = user.StoreId,
+                Id = user.Id,
+                Username = user.Username,
+                Email = user.Email,
+                Role = roleCode,
+                Permissions = permissions,
+                TenantId = user.TenantID,
+                TenantName = user.Tenant!.Name,
+                StoreId = user.StoreId,
                 PreferredLanguage = user.PreferredLanguage,
                 CurrencyCode = user.Tenant!.CurrencyCode
             }
