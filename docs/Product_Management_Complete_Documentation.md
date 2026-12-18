@@ -916,7 +916,7 @@ flowchart LR
 | **VariantAttributeMap** | Links Variants to attribute values | **TenantID (FK)**, VariantID (FK), ValueID (FK) | Composite PK; chosen values must belong to the product's category (app-layer rule). |
 | **ProductMedia** | Images and metadata | MediaID (PK), **TenantID (FK)**, VariantID (FK, Nullable), ProductID (FK, Nullable), Url, IsPrimary, MediaType | CHECK: exactly one of Product/Variant set. |
 
-**Pricing/cost source of truth:** `ProductVariants.SellingPrice` (selling) and `ProductVariants.CostPrice` (cost, updated on PO receipt) are authoritative; `Products.Base*` are defaults. `PurchaseOrderLines.CostPerUnitReceived` is the historical receipt cost (audit only).
+**Pricing/cost source of truth:** `ProductVariants.SellingPrice` (selling) and `ProductVariants.CostPrice` (cost, a weighted average updated on PO receipt, restocked return and void) are authoritative; `Products.Base*` are defaults. `PurchaseOrderLines.CostPerUnitReceived` is the historical receipt cost (audit only).
 
 ---
 
@@ -976,7 +976,7 @@ flowchart LR
 |:-----------|:--------|:-----------|:--------------------|
 | **Suppliers** | Vendor information | SupplierID (PK), **TenantID (FK)**, Name, ContactInfo, IsActive | Belongs to a Tenant. |
 | **PurchaseOrders** | Orders to suppliers | POID (PK), **TenantID (FK)**, SupplierID (FK), StoreID (FK - Destination), OrderDate, ExpectedDate, Status (Draft, Ordered, PartiallyReceived, Received, Closed) | Composite FKs include TenantID. |
-| **PurchaseOrderLines** | Items in PO | POLineID (PK), **TenantID (FK)**, POID (FK), VariantID (FK), QuantityOrdered, **QuantityReceived**, CostPerUnitReceived | `QuantityReceived` supports partial receipts; on receipt updates variant cost + audit log |
+| **PurchaseOrderLines** | Items in PO | POLineID (PK), **TenantID (FK)**, POID (FK), VariantID (FK), QuantityOrdered, **QuantityReceived**, CostPerUnitReceived | `QuantityReceived` supports partial receipts; on receipt averages the cost into the variant cost (weighted by stock on hand) + audit log |
 
 ---
 
@@ -988,7 +988,7 @@ flowchart LR
 |:---------------|:--------|
 | **Daily Sales Summary View** | Aggregates SalesOrders + Payments by Day/Store/PaymentMethod, net of Returns (Real-Time Sales Tally) |
 | **Inventory Valuation Table** | Scheduled process: InventoryStock × authoritative `ProductVariants.CostPrice` for Stock Value |
-| **Profitability View** | SalesOrderLines (SellingPrice, net of tax/discount) joined with `ProductVariants.CostPrice` → Gross Margin % |
+| **Profitability View** | SalesOrderLines (SellingPrice, net of tax/discount) with each line's own `UnitCost` (the cost at the time of sale) → Gross Margin % |
 
 ---
 

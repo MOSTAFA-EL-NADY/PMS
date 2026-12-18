@@ -69,7 +69,7 @@ public class PurchaseOrdersController : ControllerBase
 
     /// <summary>
     /// Records a supplier's invoice for goods already in hand: creates the order and receives it in
-    /// full in one transaction (stock in, last-received cost, owed to the supplier). Retrying with
+    /// full in one transaction (stock in, weighted-average cost, owed to the supplier). Retrying with
     /// the same <c>id</c> returns the order unchanged. 400 <c>PURCHASE.INVOICE_NUMBER_TAKEN</c> /
     /// <c>PURCHASE.*</c> / <c>SUPPLIER.INACTIVE</c>; 404 <c>SUPPLIER.NOT_FOUND</c>.
     /// </summary>
@@ -158,7 +158,7 @@ public class PurchaseOrdersController : ControllerBase
 
     /// <summary>
     /// Receives goods (one transaction: receipt, order quantities and status, stock + Receipt audit,
-    /// last-received cost). Retrying with the same <c>id</c> returns the order unchanged.
+    /// weighted-average cost). Retrying with the same <c>id</c> returns the order unchanged.
     /// 400 <c>PURCHASE.OVER_RECEIPT</c> / <c>PURCHASE.NOTE_REQUIRED</c>…; 409 if the order changed concurrently.
     /// </summary>
     [HttpPost("{id:guid}/receipts")]

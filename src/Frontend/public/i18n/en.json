@@ -1064,7 +1064,7 @@
     "invoice": {
       "new": "Purchase invoice",
       "title": "New purchase invoice",
-      "intro": "Enter the supplier's invoice for goods you have received. Their cost is updated and the total is owed to the supplier.",
+      "intro": "Enter the supplier's invoice for goods you have received. Each item's cost becomes the average of the stock on hand and what you receive, and the total is owed to the supplier.",
       "number": "Supplier invoice no.",
       "saveAndReceive": "Save and receive",
       "confirmTitle": "Receive this invoice?",
@@ -1089,7 +1089,7 @@
       "pickCategory": "Choose…",
       "newCategoryPlaceholder": "New category name",
       "price": "Selling price",
-      "hint": "The scanned code is used as barcode and SKU; you can change them. Add photos and variants later from Products.",
+      "hint": "The scanned code is used as the barcode. The SKU is built from the item's name and attribute values (or is the scanned code when there are none); you can change both. Add photos and variants later from Products.",
       "save": "Add item",
       "errors": {
         "name": "Enter the item's name.",

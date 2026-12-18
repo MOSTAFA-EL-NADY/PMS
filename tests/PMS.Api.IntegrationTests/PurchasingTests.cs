@@ -12,7 +12,7 @@ namespace PMS.Api.IntegrationTests;
 
 /// <summary>
 /// Suppliers and purchase orders: supplier CRUD (any-language names, case-insensitive uniqueness,
-/// deactivation), the PO lifecycle, receiving (stock + Receipt audit + last-received cost, partial
+/// deactivation), the PO lifecycle, receiving (stock + Receipt audit + weighted-average cost, partial
 /// receipts, over-receipt, cost notes, idempotency, concurrent receipts) and the list, search and
 /// status counts — with Arabic data and tenant isolation.
 /// </summary>
@@ -215,7 +215,8 @@ public class PurchasingTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(("PartiallyReceived", 220.00m), (partly.Status, partly.ReceivedTotal));
         Assert.Equal(4, partly.Lines.Single(l => l.Sku == "TEE-S").QuantityReceived);
         Assert.Equal(9, await PosTestData.OnHandAsync(shop.Client, "TEE-S", shop.StoreId));
-        Assert.Equal(55m, await CostPriceAsync(shop.Variants["TEE-S"]));
+        // Weighted average: 5 on hand at 60 + 4 at 55 = 520 / 9.
+        Assert.Equal(57.7778m, await CostPriceAsync(shop.Variants["TEE-S"]));
 
         var audit = Assert.Single(await ReceiptAuditAsync(receipt1.Id!.Value));
         Assert.Equal((4, 9, AuditReferenceTypes.GoodsReceipt, shop.StoreId), (audit.QuantityChange, audit.BalanceAfter, audit.ReferenceType, audit.StoreId));
@@ -233,7 +234,9 @@ public class PurchasingTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(("زيادة في سعر المورد", 494.00m, shop.Auth.User.Username), (last.Note, last.Total, last.User));
         Assert.Equal(15, await PosTestData.OnHandAsync(shop.Client, "TEE-S", shop.StoreId));
         Assert.Equal(4, await PosTestData.OnHandAsync(shop.Client, "LIN-1", shop.StoreId));
+        // LIN-1 had nothing on hand, so it takes the received cost; TEE-S: 9 at 57.7778 + 6 at 55.
         Assert.Equal(41m, await CostPriceAsync(shop.Variants["LIN-1"]));
+        Assert.Equal(56.6667m, await CostPriceAsync(shop.Variants["TEE-S"]));
 
         // Nothing more can arrive, and the supplier shows the activity.
         error = await ErrorAsync(ReceiveAsync(shop.Client, order, Receipt(order, null, ("TEE-S", 1, 55m))), HttpStatusCode.BadRequest);

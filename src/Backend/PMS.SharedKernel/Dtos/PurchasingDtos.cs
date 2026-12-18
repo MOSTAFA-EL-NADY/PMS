@@ -282,7 +282,7 @@ public class PurchaseOrderTotalsDto
     public int Cancelled { get; set; }
 }
 
-/// <summary>A variant that can be put on a purchase order, with its current (last received) cost.</summary>
+/// <summary>A variant that can be put on a purchase order, with its current (weighted-average) cost.</summary>
 public class PurchasableVariantDto
 {
     public Guid VariantId { get; set; }

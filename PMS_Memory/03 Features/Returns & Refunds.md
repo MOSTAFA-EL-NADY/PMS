@@ -14,6 +14,7 @@ status: done
 - **Partial returns**: any number of returns per sale, up to the quantity sold on each line.
 - **Refund worked out by the server**: each unit refunds what was paid for it (`LineTotal / Quantity`, tax included, rounded); the units that complete a line take `LineTotal − already refunded`, so the refunds of a line always add up to exactly what was paid — no rounding drift.
 - **One refund method per return** (`cash`/`card`/`wallet` codes, the existing `PaymentMethod` enum; no PaymentMethods table). The UI defaults it to the sale's largest tender. Recorded only — no gateway reversal (same as void).
+- **Cost on restock** (2026-12-18): restocked units come back at the cost they were sold at (`SalesOrderLines.UnitCost`), averaged into `CostPrice` like a delivery (`InventoryCostAveraging`). Units not restocked don't touch the cost.
 - **Restock where the items come back**: the return's store may differ from the sale's; a stock row is opened there if the item was never stocked. `Restock` is per line — damaged/poor conditions default to *not* restocking in the UI, and the cashier can override.
 - **Return numbers** sequential per store (`Stores.LastReturnNumber`, same atomic `UPDATE … RETURNING` as receipts), shown as `R-12`.
 - A sale with any return can no longer be voided (`VoidableUntil` requires `Completed`).

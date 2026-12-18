@@ -158,6 +158,7 @@ PMS is bilingual. **No feature is done until it is fully localized.** Full refer
 - Use `AsNoTracking()` for read-only queries; avoid N+1 queries
 - Explicit transactions required for Sales, Returns, and Stock Adjustments
 - Optimistic concurrency on `InventoryStock` (EF Core concurrency token)
+- **Cost is a weighted average.** Anything that puts units into stock at a cost (purchase receipt / invoice / import, restocked return, void) calls `Common/Inventory/InventoryCostAveraging.ApplyAsync` **before** it changes the stock rows, in the same transaction; it blends against the on-hand total of all stores and copies the primary variant's cost to `Products.BaseCost`. Adjustments and transfers don't move the cost. Sales snapshot `SalesOrderLines.UnitCost`; reports use it, never the current cost.
 - **No secrets in source control** — connection strings, keys and passwords come from user-secrets (dev) or environment variables; `appsettings*.json` holds only non-secret settings.
 - **Uploaded media is never public** — it lives outside the web root and is served only by `MediaController` (`GET /uploads/{folder}/{tenantId}/{file}`, `[Authorize]`, owning tenant only, other tenant → 404). Don't add `UseStaticFiles` for it; the frontend shows media with the `mediaSrc` pipe (token-authenticated blob URLs), never a plain `src`.
 - Centralized exception middleware — never expose stack traces; return unified `ApiResponse<T>` whose errors carry **codes** (see Localization)
@@ -167,6 +168,7 @@ PMS is bilingual. **No feature is done until it is fully localized.** Full refer
 
 **Frontend:**
 - Standalone components only (no NgModules)
+- SKUs built from a name and attribute values go through `shared/utils/sku.ts` (`buildSku`, `skuPrefixFromName`, `uniqueSku`) — product form, variant generator and the purchase New item dialog share it.
 - NgRx for cart, session, and store context state
 - POS module must load and be interactive first — prioritize its performance
 - Offline mode: IndexedDB via Angular service → batch sync to API on reconnect

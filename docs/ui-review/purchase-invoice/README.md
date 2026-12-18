@@ -3,7 +3,7 @@
 This feature lets you enter a supplier's invoice for goods already in hand. You scan each item or type its SKU.
 
 - A code no item has opens **New item**.
-- **Save and receive** creates the order and receives it in full in one step. The stock goes in, each item's cost is updated, and the total is owed to the supplier.
+- **Save and receive** creates the order and receives it in full in one step. The stock goes in, each item's cost becomes the weighted average of the stock on hand and what was received, and the total is owed to the supplier.
 
 ## Screenshots
 

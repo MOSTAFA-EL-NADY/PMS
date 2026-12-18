@@ -12,7 +12,7 @@ namespace PMS.Api.IntegrationTests;
 
 /// <summary>
 /// Recording a supplier's invoice for goods already in hand (one step: order, receipt, stock,
-/// last-received cost, owed to the supplier), the supplier invoice number's uniqueness, safe
+/// weighted-average cost, owed to the supplier), the supplier invoice number's uniqueness, safe
 /// retries, the scan lookup used to fill the invoice, and an item created on the spot from a scan —
 /// with Arabic data and tenant isolation.
 /// </summary>
@@ -113,7 +113,8 @@ public class PurchaseInvoiceTests : IClassFixture<CustomWebApplicationFactory>
 
         Assert.Equal(15, await PosTestData.OnHandAsync(shop.Client, "TEE-S", shop.StoreId));
         Assert.Equal(4, await PosTestData.OnHandAsync(shop.Client, "LIN-1", shop.StoreId));
-        Assert.Equal((55m, 41m), (await CostPriceAsync(shop.Variants["TEE-S"]), await CostPriceAsync(shop.Variants["LIN-1"])));
+        // TEE-S: 5 on hand at 60 + 10 at 55 = 850 / 15; LIN-1 had none, so it takes 41.
+        Assert.Equal((56.6667m, 41m), (await CostPriceAsync(shop.Variants["TEE-S"]), await CostPriceAsync(shop.Variants["LIN-1"])));
 
         var supplier = await OkAsync<SupplierDto>(shop.Client.GetAsync($"/api/suppliers/{shop.SupplierId}"));
         Assert.Equal((1, 714.00m, 714.00m), (supplier.OrderCount, supplier.ReceivedTotal, supplier.Owed));

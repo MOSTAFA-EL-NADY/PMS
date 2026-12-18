@@ -35,8 +35,9 @@ function parseNumber(text: string): number {
 }
 const numberIn = async (locator: Locator) => parseNumber(await locator.innerText());
 
+/** `cents` may carry fractions of a cent (a weighted-average cost has 4 decimals); the screen shows it rounded. */
 async function expectMoney(locator: Locator, cents: number) {
-  await expect.poll(() => numberIn(locator), { message: `money in ${locator}` }).toBeCloseTo(cents / 100, 2);
+  await expect.poll(() => numberIn(locator), { message: `money in ${locator}` }).toBeCloseTo(Math.round(cents) / 100, 2);
 }
 async function expectCount(locator: Locator, count: number) {
   await expect.poll(() => numberIn(locator), { message: `count in ${locator}` }).toBe(count);
@@ -469,7 +470,10 @@ test.describe.serial('@heavy reports and dashboard under a heavy data set', () =
     const row = oracle.valuation(ds.stores.a.id).find(r => r.item === item)!;
     const stock = await pageTo(page.getByTestId('stock-valuation'), oracle.valuation(ds.stores.a.id).map(r => r.item.sku), item.sku);
     await expectCount(stock.nth(2), row.onHand);
-    await expectMoney(stock.nth(3), item.currentCostCents);
+    // The new delivery is averaged with what was on hand, so the cost moved, but by less than 50%.
+    expect(item.currentCostCents).toBeGreaterThan(item.costCents);
+    expect(item.currentCostCents).toBeLessThan(Math.round(item.costCents * 1.5));
+    await expect.poll(() => numberIn(stock.nth(3)), { message: 'unit cost' }).toBeCloseTo(item.currentCostCents / 100, 4);
     await expectMoney(stock.nth(4), row.costCents);
   });
 

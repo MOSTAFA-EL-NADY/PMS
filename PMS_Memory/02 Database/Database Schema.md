@@ -33,7 +33,7 @@ Canonical source: `docs/product_management_schema.md`. This note restates it by 
 - **VariantAttributeMap** — composite PK (VariantID, ValueID) + TenantID — a variant's attribute values must belong to attributes of its product's category (app-layer rule, FluentValidation, not a DB constraint)
 - **ProductMedia** — MediaID PK, TenantID FK, VariantID FK nullable, ProductID FK nullable, Url, IsPrimary, MediaType — CHECK: exactly one of Product/Variant set. Entity exists but **no upload endpoint/UI yet**.
 
-**Pricing/cost source of truth:** `ProductVariants.SellingPrice`/`CostPrice` are authoritative for POS and valuation. `CostPrice` updates on each Purchase Order receipt (last-received cost); `PurchaseOrderLines.CostPerUnitReceived` is a historical audit record, not a retroactive override.
+**Pricing/cost source of truth:** `ProductVariants.SellingPrice`/`CostPrice` are authoritative for POS and valuation. `CostPrice` is a **weighted average** (2026-12-18): each receipt, restocked return and void blends its units into it against the stock on hand in all stores; the primary variant's value is copied to `Products.BaseCost`. `GoodsReceiptLines.UnitCost` / `SalesOrderLines.UnitCost` keep the cost of each delivery and each sale, never rewritten. No schema change.
 
 **Gap vs. spec:** only a single primary variant per product is supported in the UI today — no size×color variant matrix, no per-variant SKU/pricing editing yet. Barcode field missing from the add/edit product modal. See [[Implementation Status]].
 

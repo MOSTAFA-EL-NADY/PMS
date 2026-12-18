@@ -2,6 +2,7 @@ using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using PMS.Application.Common.Behaviors;
+using PMS.Application.Common.Inventory;
 using PMS.Application.Common.Loyalty;
 using PMS.Application.Common.Pagination;
 using PMS.Application.Features.ProductManagement.Common;
@@ -27,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<ProductVariantSynchronizer>();
         services.AddScoped<SaleLoyalty>();
         services.AddScoped<ReceiptStockPosting>();
+        services.AddScoped<InventoryCostAveraging>();
         return services;
     }
 }

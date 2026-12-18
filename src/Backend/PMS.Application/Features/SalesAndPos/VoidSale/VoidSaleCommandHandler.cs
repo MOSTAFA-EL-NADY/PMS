@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Inventory;
 using PMS.Application.Common.Loyalty;
 using PMS.Application.Features.SalesAndPos.Common;
 using PMS.Application.Interfaces;
@@ -15,7 +16,8 @@ namespace PMS.Application.Features.SalesAndPos.VoidSale;
 
 /// <summary>
 /// Voids a completed sale in ONE explicit transaction: every line's quantity goes back to the
-/// store's stock with a `Void` audit row, and the order is kept (status Voided, who, when, why).
+/// store's stock with a `Void` audit row (at the cost it was sold at, which moves the item's
+/// weighted-average cost — see <see cref="InventoryCostAveraging"/>), and the order is kept (status Voided, who, when, why).
 /// Both the order and the stock rows carry xmin, so two tills voiding at once can't restock twice.
 /// The customer, if any, loses every point the sale earned.
 /// Money handed back is outside the system: there is no payment gateway to refund through yet.
@@ -26,13 +28,14 @@ public class VoidSaleCommandHandler : IRequestHandler<VoidSaleCommand, SalesOrde
     private readonly IGenericRepository<InventoryStock> _stock;
     private readonly IGenericRepository<InventoryAuditLog> _audit;
     private readonly SaleLoyalty _loyalty;
+    private readonly InventoryCostAveraging _costs;
     private readonly IUnitOfWork _uow;
 
     public VoidSaleCommandHandler(
         IGenericRepository<SalesOrder> orders, IGenericRepository<InventoryStock> stock,
-        IGenericRepository<InventoryAuditLog> audit, SaleLoyalty loyalty, IUnitOfWork uow)
+        IGenericRepository<InventoryAuditLog> audit, SaleLoyalty loyalty, InventoryCostAveraging costs, IUnitOfWork uow)
     {
-        _orders = orders; _stock = stock; _audit = audit; _loyalty = loyalty; _uow = uow;
+        _orders = orders; _stock = stock; _audit = audit; _loyalty = loyalty; _costs = costs; _uow = uow;
     }
 
     public async Task<SalesOrderDto> Handle(VoidSaleCommand command, CancellationToken ct)
@@ -46,6 +49,9 @@ public class VoidSaleCommandHandler : IRequestHandler<VoidSaleCommand, SalesOrde
 
             var now = DateTime.UtcNow;
             order.Void(command.UserId, command.Request.Reason, now);
+
+            // Back at the cost each unit was sold at, before the stock moves (see InventoryCostAveraging).
+            await _costs.ApplyAsync(order.Lines.Select(l => new CostInflow(l.VariantId, l.Quantity, l.UnitCost)).ToList(), tx);
 
             var variantIds = order.Lines.Select(l => l.VariantId).Distinct().ToList();
             var stocks = await _stock.QueryTracked()

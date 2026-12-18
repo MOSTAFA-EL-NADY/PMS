@@ -126,7 +126,7 @@
         <button class="modal-close" (click)="closeModal()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <div class="modal-body">
-        <div class="form-group"><label class="form-label" for="product-name">{{ t('products.name') }}</label><input id="product-name" class="form-input" [(ngModel)]="editingProduct.name" [maxlength]="lengths.productName" [placeholder]="t('products.namePlaceholder')"></div>
+        <div class="form-group"><label class="form-label" for="product-name">{{ t('products.name') }}</label><input id="product-name" class="form-input" [(ngModel)]="editingProduct.name" (ngModelChange)="onNameChange()" [maxlength]="lengths.productName" [placeholder]="t('products.namePlaceholder')"></div>
         <div class="form-row">
           <div class="form-group"><label class="form-label" for="product-category">{{ t('fields.category') }}</label>
             <select id="product-category" class="form-select" [(ngModel)]="editingProduct.category" (ngModelChange)="onCategoryChange($event)">
@@ -166,7 +166,7 @@
               </div>
               <div class="matrix-axis">
                 <label class="form-label" for="matrix-sku-prefix">{{ t('products.matrix.skuPrefix') }}</label>
-                <input id="matrix-sku-prefix" class="form-input" [(ngModel)]="skuPrefix" [maxlength]="lengths.sku" [placeholder]="t('products.matrix.skuPrefixPlaceholder')">
+                <input id="matrix-sku-prefix" class="form-input" [(ngModel)]="skuPrefix" (ngModelChange)="onSkuPrefixInput()" [maxlength]="lengths.sku" [placeholder]="t('products.matrix.skuPrefixPlaceholder')">
               </div>
               @if (skuPreview) {
                 <div class="td-muted field-hint sku-preview">
@@ -218,7 +218,7 @@
                                (change)="setPrimaryVariant($index)"
                                [title]="t('products.variant.makeDefault', { sku: variant.sku || t('products.variant.thisVariant') })">
                       </td>
-                      <td><input class="form-input variant-input" [(ngModel)]="variant.sku" [ngModelOptions]="{standalone:true}" [maxlength]="lengths.sku" [placeholder]="t('fields.sku')" [attr.aria-label]="t('fields.sku')"></td>
+                      <td><input class="form-input variant-input" [(ngModel)]="variant.sku" (ngModelChange)="onSkuInput(variant, $event)" [ngModelOptions]="{standalone:true}" [maxlength]="lengths.sku" [placeholder]="t('fields.sku')" [attr.aria-label]="t('fields.sku')"></td>
                       <td>
                         <div class="barcode-cell">
                           <input class="form-input variant-input" [(ngModel)]="variant.barcode" [ngModelOptions]="{standalone:true}" [maxlength]="lengths.barcode" placeholder="—" [attr.aria-label]="t('fields.barcode')" dir="ltr">
@@ -230,7 +230,7 @@
                       </td>
                       @for (attribute of getCategoryAttributes(editingProduct.category); track attribute.key) {
                         <td>
-                          <input class="form-input variant-input" [(ngModel)]="variant.attributeValues[attribute.key]"
+                          <input class="form-input variant-input" [(ngModel)]="variant.attributeValues[attribute.key]" (ngModelChange)="refreshAutoSkus()"
                                  [ngModelOptions]="{standalone:true}" [maxlength]="lengths.attributeValue" [placeholder]="attribute.label" [attr.aria-label]="attribute.label">
                         </td>
                       }
