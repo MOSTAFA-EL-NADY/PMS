@@ -34,7 +34,7 @@ Phase 1 of the "enter the supplier's invoice" plan. For goods already in hand, t
 - **Data:** `PurchaseOrders.SupplierInvoiceNumber` `varchar(50)` null, with a filtered unique index `(TenantID, SupplierId, SupplierInvoiceNumber)` where the number is not null (migration `AddSupplierInvoiceNumber`).
 - **Next phases (planned, not built):**
   - 2: built 2026-12-18, see the next section.
-  - 3: Excel/CSV import with a review screen and supplier item codes.
+  - 3: built 2026-12-18, see "Phase 3" below.
   - 4: ETA e-invoice JSON import.
   - 5: OCR (deferred).
 - **Tests:**
@@ -81,6 +81,29 @@ Phase 1 of the "enter the supplier's invoice" plan. For goods already in hand, t
   - Unit: `CreateCategoryValidationTests` (5).
   - Integration: `CategoryAttributesTests` (5).
   - e2e: `label-layout.spec.ts` (6). It measures each printed sticker for roll and A4 in ar and en, and runs a new category with two Arabic attributes through to the labels. Against the old CSS, the measurements fail: the Arabic name is cut, the digits are off-centre and the price overlaps the digits.
+
+## Phase 3 — import the supplier's invoice from Excel/CSV (2026-12-18, branch `feature/purchase-invoice-import`, pushed, no PR yet)
+
+- **Where:** "Import from file" beside the scan box on `/purchases/invoice` only (not the PO editor). It needs the supplier chosen first (`purchases.import.needSupplier`).
+- **The file is read in the browser.** The server never receives it, only the codes.
+  - `.xlsx`: fflate unzips only the workbook, its rels, the shared strings and the worksheets, and refuses a zip that would unpack past 20 MB before expanding it. `DOMParser` reads the XML; the first sheet is read. A password-protected workbook (OLE file) gets its own message.
+  - `.csv`: UTF-8 (BOM or not) if it decodes strictly, else Windows-1256 (Arabic Excel's "CSV"). The delimiter (`,` `;` Tab) is detected; quoted fields may hold delimiters, quotes and line breaks.
+  - Limits (`INVOICE_IMPORT`): 2 MB, 1,000 data rows (+ a header row). `fflate` moved from devDependencies to dependencies; no new package.
+  - Numbers: Arabic-Indic digits, `٫` `٬`, `1,250.50` / `1.250,50` / `12,5`, a currency word around them. Codes get Western digits.
+- **Step 1, columns:** supplier code, barcode, SKU, item name, quantity (required), unit cost (required), and at least one code column. Guessed from English or Arabic headers (letter variants and diacritics folded); the choice is kept per supplier on the device (`localStorage` `pms.importMapping.<supplierId>`). "The first row holds column names" can be unticked. A preview shows the first 5 rows with the chosen columns marked. "Download the Excel template" writes an `.xlsx` (write-excel-file, lazy) with the headers in the user's language, right-to-left in Arabic.
+- **Step 2, review every row:** one `POST …/invoices/import/match` for all rows with a code. Each row shows its file row number, code, item, quantity, unit cost and a status chip, with a status rail on the inline-start edge. Filters: needs a decision (the default when any), ready, not found, not sold anymore, two costs, bad number, skipped.
+  - Not found / inactive: **Find item** (search inline) or **New item** (the New item dialog, prefilled with the row's name, cost, barcode and SKU or supplier code). Every undecided row with the same supplier code gets the same item.
+  - Bad quantity (not a whole number 1–100,000) or cost: only **Skip**. Any row can be skipped and brought back.
+  - **An item at two costs** (in the file, or in the file and already on the invoice): marked; the user picks one of the costs or the weighted average (decided 2026-12-18). Same cost: the quantities just add up.
+  - "Next" waits until every row is decided ("N rows need a decision").
+- **Step 3, add:** lines, units, total, codes to save, rows skipped, the codes with their items. The lines are merged per item; one already on the invoice gets the units and the chosen cost. An invoice still takes at most 500 lines: past that, "Add" is refused with a message (decided 2026-12-18; the file limit is 1,000 rows).
+- **Supplier item codes (`SupplierItemCodes`):** learned only when the invoice is saved, from rows whose item the user picked or created (`RecordPurchaseInvoiceRequest.SupplierItemCodes: [{ variantId, code }]`). A code already learned moves to the item picked this time. A removed line drops its code; changing the supplier after an import drops them all (`purchases.import.codesCleared`). Case is ignored (decided 2026-12-18). No screen to manage them yet (decided).
+- **Matching:** `POST /api/purchase-orders/invoices/import/match` `{ supplierId, rows: [{ supplierCode?, barcode?, sku? }] }` → one `{ status: Matched|NotFound|Inactive, matchedBy?: SupplierCode|Barcode|Sku, item? }` per row, in order. Supplier code (this supplier's only) → barcode (exact) → SKU (any case); an active item wins over an inactive one further up. Three set queries whatever the row count; read-only; not paged (a lookup of at most 1,000 codes). 400 `PURCHASE.IMPORT_TOO_MANY_ROWS` (param `max`), `PURCHASE.IMPORT_ROW_NO_CODE` (param `row`), `SUPPLIER.INACTIVE`; 404 `SUPPLIER.NOT_FOUND`.
+- **Recording with codes:** `PURCHASE.SUPPLIER_CODE_NOT_ON_INVOICE` (param `variantId`), `PURCHASE.DUPLICATE_SUPPLIER_CODE` (param `code`). A unique-index race while saving (two invoices learning one new code, or the same invoice number at once) is now a 409; a retry with the same id gets the coded answer.
+- **Code:** slice `MatchInvoiceImport`; `Common/ImportMatchCodes`; `PurchaseLimits.MaxImportRows`; entity `SupplierItemCode`; frontend `features/purchases/invoice-import/` (`xlsx-reader`, `csv-reader`, `import-numbers`, `import-rows` — pure — `import-template`, `invoice-import-dialog`); `QuickProductDialog` takes a `prefill`.
+- **Design:** Superdesign drafts (project "PMS — Invoice import from file"), built with the frontend-design guidance in the existing dark system.
+- **Tests:** unit `InvoiceImportValidationTests` (8); integration `PurchaseInvoiceImportTests` (6: match order, inactive/not found, learning and moving codes, retry learns nothing, coded refusals, 1,000/1,001 rows, inactive supplier, tenant isolation); e2e `invoice-import.unit.spec.ts` (13, Node: numbers, CSV encodings, column guessing, rows, conflicts, result, template) and `purchase-invoice-import.spec.ts` (ar/en desktop + ar phone: xlsx → new item, hand match, cost choice, skip → received, codes then match by themselves; a Windows-1256 CSV), plus the dialog's three steps in the localization audit.
+- **Not built:** a screen to manage supplier codes, import in the PO editor, ETA e-invoice JSON/QR (phase 4), OCR (phase 5).
 
 ## Paying suppliers (2026-11-07, branch `feature/po-payments`)
 Deliberately simple: it tracks numbers only — what was paid to each supplier and what is still owed. No payment methods, references or statement page.

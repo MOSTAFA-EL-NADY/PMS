@@ -17,6 +17,8 @@ import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
 import { round2 } from '../../pos/state/sale-math';
 import { NumberStepperComponent } from '../../../shared/components/number-stepper/number-stepper.component';
 import { QuickProductDialogComponent } from '../quick-product/quick-product-dialog.component';
+import { InvoiceImport, InvoiceImportDialogComponent } from '../invoice-import/invoice-import-dialog.component';
+import { ExistingLine } from '../invoice-import/import-rows';
 
 /** What happens to an item's selling price when this invoice changes its cost. */
 export type PriceChoice = 'keep' | 'suggested' | 'custom';
@@ -55,7 +57,7 @@ const ITEM_NOT_FOUND = 'PURCHASE.ITEM_NOT_FOUND';
 @Component({
   selector: 'app-po-editor',
   standalone: true,
-  imports: [NumberStepperComponent, FormsModule, RouterLink, TranslocoDirective, DialogDirective, QuickProductDialogComponent, ...LOCALE_PIPES],
+  imports: [NumberStepperComponent, FormsModule, RouterLink, TranslocoDirective, DialogDirective, QuickProductDialogComponent, InvoiceImportDialogComponent, ...LOCALE_PIPES],
   templateUrl: './po-editor.component.html',
   styleUrl: './po-editor.component.scss'
 })
@@ -113,6 +115,17 @@ export class PoEditorComponent implements OnInit {
   /** The code the "new item" dialog is open for ('' = opened without a scan); null = closed. */
   quickCreateCode = signal<string | null>(null);
   private scanInput = viewChild<ElementRef<HTMLInputElement>>('scanInput');
+
+  // ---- importing the supplier's invoice file (invoice only) ----
+  importing = signal(false);
+  /** The invoice's lines by item when the import opened (quantity and cost), to merge into. */
+  importExisting = new Map<string, ExistingLine>();
+  /** Supplier codes learned from imports, by lower-case code: saved with the invoice. */
+  private learnedCodes = new Map<string, { variantId: string; code: string }>();
+  /** The supplier the learned codes belong to. */
+  private learnedFor = '';
+  /** A note about the last import (lines added, or codes dropped when the supplier changed). */
+  importNotice = signal<string | null>(null);
 
   saving = signal(false);
   error = signal<string | null>(null);
@@ -273,6 +286,57 @@ export class PoEditorComponent implements OnInit {
     this.lines.update(lines => lines.filter(l => l !== line));
   }
 
+  /** The import needs the supplier: its own item codes are matched first. */
+  openImport(): void {
+    if (!this.supplierId) { this.error.set(this.transloco.translate('purchases.import.needSupplier')); return; }
+    this.error.set(null);
+    this.importNotice.set(null);
+    // The lines can't change while the dialog is open: one snapshot for it to merge into.
+    this.importExisting = new Map(this.lines().map(l => [l.variantId, { quantity: l.quantity || 0, unitCost: l.unitCost || 0 }]));
+    this.importing.set(true);
+  }
+
+  /**
+   * Adds the imported lines: an item already on the invoice gets the file's units and the cost
+   * chosen in the import; a new item comes in at the file's cost (which may offer a new price).
+   */
+  onImported(result: InvoiceImport): void {
+    this.importing.set(false);
+    const byId = new Map(result.lines.map(l => [l.item.variantId, l]));
+    const merged = this.lines().map(l => {
+      const add = byId.get(l.variantId);
+      if (!add) return l;
+      byId.delete(l.variantId);
+      return { ...l, quantity: (l.quantity || 0) + add.quantity, unitCost: add.unitCost };
+    });
+    const added = [...byId.values()].map(l => ({
+      variantId: l.item.variantId, productName: l.item.productName, sku: l.item.sku, quantity: l.quantity, unitCost: l.unitCost,
+      oldCost: l.item.costPrice, currentPrice: l.item.sellingPrice, priceChoice: 'keep' as PriceChoice, customPrice: null,
+    }));
+    this.lines.set([...merged, ...added]);
+    if (this.learnedFor !== this.supplierId) this.learnedCodes.clear();
+    this.learnedFor = this.supplierId;
+    for (const c of result.codes) this.learnedCodes.set(c.code.toLowerCase(), c);
+    const message = this.transloco.translate('purchases.import.added', { count: result.lines.length, file: result.fileName });
+    this.importNotice.set(message);
+    this.scanAnnouncement.set(message);
+  }
+
+  /** Codes learned from an import belong to its supplier: another supplier drops them. */
+  onSupplierChange(): void {
+    if (this.learnedCodes.size && this.supplierId !== this.learnedFor) {
+      this.learnedCodes.clear();
+      this.importNotice.set(this.transloco.translate('purchases.import.codesCleared'));
+    }
+  }
+
+  /** The learned codes still naming an item on the invoice (a removed line takes its code with it). */
+  private supplierItemCodes(): { variantId: string; code: string }[] {
+    if (this.learnedFor !== this.supplierId) return [];
+    const onInvoice = new Set(this.lines().map(l => l.variantId));
+    return [...this.learnedCodes.values()].filter(c => onInvoice.has(c.variantId));
+  }
+
   /** Re-emits the lines after an in-place edit so totals recompute. */
   touch(): void {
     this.lines.update(lines => [...lines]);
@@ -372,6 +436,7 @@ export class PoEditorComponent implements OnInit {
       notes: this.notes.trim() || undefined,
       lines: this.lines().map(l => ({ variantId: l.variantId, quantity: l.quantity, unitCost: l.unitCost })),
       priceUpdates: this.priceUpdates(),
+      supplierItemCodes: this.supplierItemCodes(),
     }).subscribe({
       next: po => { this.saving.set(false); this.router.navigate(['/purchases', po.id]); },
       error: e => { this.saving.set(false); this.error.set(this.errors.message(e)); },

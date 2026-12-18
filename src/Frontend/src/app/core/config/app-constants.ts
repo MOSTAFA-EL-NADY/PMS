@@ -102,6 +102,26 @@ export const PURCHASE_LIMITS = {
   maxLineQuantity: 100_000,
 } as const;
 
+/** Importing a supplier's invoice file (Excel/CSV) into the invoice editor. */
+export const INVOICE_IMPORT = {
+  /** Most rows a file may have — mirrors `PurchaseLimits.MaxImportRows`. */
+  maxRows: 1000,
+  /** Largest file accepted, in bytes (2 MB). */
+  maxFileBytes: 2 * 1024 * 1024,
+  /** Most bytes an .xlsx may unpack to (guards against zip bombs). */
+  maxUnzippedBytes: 20 * 1024 * 1024,
+  /** File rows shown in the column preview. */
+  previewRows: 5,
+  /** Most supplier item code characters — mirrors `FieldLengths.SupplierItemCode`. */
+  maxCodeLength: 50,
+  /** The template's file name (ASCII, so every browser saves it as is). */
+  templateFileName: 'invoice-import-template.xlsx',
+  /** Column widths of the template, in characters. */
+  templateColumnWidth: 18,
+  /** Device storage key prefix for the columns last chosen for a supplier. */
+  mappingStorageKey: 'pms.importMapping.',
+} as const;
+
 /** Loyalty limits — mirror `LoyaltyLimits`. */
 export const LOYALTY_LIMITS = {
   maxAdjustmentPoints: 1_000_000,

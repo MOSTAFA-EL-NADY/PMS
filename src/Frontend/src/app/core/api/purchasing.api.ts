@@ -3,6 +3,7 @@ import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
 import { PagedResult } from '../models/catalog.models';
 import {
+  ImportRowCodes, ImportRowMatch,
   PurchasableVariant, PurchaseOrder, PurchaseOrderFilter, PurchaseOrderSummary, PurchaseOrderTotals,
   ReceivePurchaseOrderRequest, RecordPurchaseInvoiceRequest, RecordPurchasePaymentRequest, SavePurchaseOrderRequest, SaveSupplierRequest, Supplier, SupplierFilter,
 } from '../models/purchasing.models';
@@ -78,6 +79,14 @@ export class PurchaseOrdersApi {
    */
   lookup(code: string): Observable<PurchasableVariant> {
     return this.api.get<PurchasableVariant>('purchase-orders/variants/lookup', { code });
+  }
+
+  /**
+   * Matches the rows of an imported invoice file to items for this supplier: one result per row,
+   * in order (supplier code, then barcode, then SKU). At most `INVOICE_IMPORT.maxRows` rows.
+   */
+  matchImport(supplierId: string, rows: ImportRowCodes[]): Observable<ImportRowMatch[]> {
+    return this.api.post<ImportRowMatch[]>('purchase-orders/invoices/import/match', { supplierId, rows });
   }
 
   /** Records a supplier's invoice: the order is created and received in full in one step. */

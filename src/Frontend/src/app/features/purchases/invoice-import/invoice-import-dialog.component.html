@@ -1,0 +1,286 @@
+<ng-container *transloco="let t">
+<div class="modal-overlay open import-overlay" (click)="$event.target === $event.currentTarget ? close() : null">
+  <div class="modal-panel import-panel" appDialog (dialogClose)="close()" data-testid="import-dialog">
+    <div class="modal-header">
+      <div class="title-block">
+        <div class="modal-title">{{ t('purchases.import.title') }}</div>
+        <ol class="import-steps" [attr.aria-label]="t('purchases.import.stepsLabel')">
+          @for (s of [1, 2, 3]; track s) {
+            <li [class.active]="step() === s" [class.done]="step() > s" [attr.aria-current]="step() === s ? 'step' : null">
+              <span class="step-num" aria-hidden="true">
+                @if (step() > s) {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                } @else { {{ s | appNumber }} }
+              </span>
+              <span class="step-label">{{ t('purchases.import.steps.' + (s === 1 ? 'columns' : s === 2 ? 'review' : 'add')) }}</span>
+            </li>
+          }
+        </ol>
+      </div>
+      <button type="button" class="modal-close" (click)="close()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+
+    <div class="modal-body">
+      @switch (step()) {
+        <!-- ===================================================== 1: file and columns -->
+        @case (1) {
+          <div class="file-row">
+            <label class="drop-zone" [class.dragging]="dragging()" [class.chosen]="fileName()"
+                   (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
+              <input type="file" class="visually-hidden" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+                     data-testid="import-file" [attr.aria-label]="t('purchases.import.file.label')" (change)="onFileChosen($event)" [disabled]="busy()">
+              <svg class="drop-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>
+              @if (busy()) {
+                <span class="drop-title">{{ t('purchases.import.file.reading') }}</span>
+              } @else if (fileName()) {
+                <span class="drop-title"><bdi>{{ fileName() }}</bdi></span>
+                <span class="drop-meta">
+                  @if (sheetName()) { <span>{{ t('purchases.import.file.sheet', { name: sheetName() }) }}</span> }
+                  <span>{{ t('purchases.import.file.rows', { count: (dataRowCount() | appNumber) }) }}</span>
+                </span>
+                <span class="drop-action">{{ t('purchases.import.file.change') }}</span>
+              } @else {
+                <span class="drop-title">{{ t('purchases.import.file.drop') }}</span>
+                <span class="drop-meta">{{ t('purchases.import.file.limits', { mb: (maxMb | appNumber), rows: (limits.maxRows | appNumber) }) }}</span>
+                <span class="drop-action">{{ t('purchases.import.file.choose') }}</span>
+              }
+            </label>
+            <button type="button" class="btn-ghost template-btn" (click)="downloadTemplate()" data-testid="import-template">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+              {{ t('purchases.import.template') }}
+            </button>
+          </div>
+
+          @if (fileName() && columnCount()) {
+            <section class="columns" aria-labelledby="import-columns-title">
+              <div class="columns-head">
+                <h3 id="import-columns-title" class="section-title">{{ t('purchases.import.columns.title') }}</h3>
+                <label class="check">
+                  <input type="checkbox" [checked]="hasHeader()" (change)="toggleHeader($any($event.target).checked)" data-testid="import-has-header">
+                  {{ t('purchases.import.columns.hasHeader') }}
+                </label>
+              </div>
+              <div class="columns-grid">
+                @for (f of fields; track f) {
+                  <div class="form-group">
+                    <label class="form-label" [for]="'import-col-' + f">
+                      {{ t('purchases.import.fields.' + f) }}
+                      @if (isRequired(f)) { <span class="req">{{ t('purchases.import.columns.required') }}</span> }
+                    </label>
+                    <select class="form-select" [id]="'import-col-' + f" [attr.data-testid]="'import-col-' + f"
+                            [ngModel]="map()[f]" (ngModelChange)="setColumn(f, $event)">
+                      <option [ngValue]="-1">{{ t('purchases.import.columns.none') }}</option>
+                      @for (i of columnIndexes(); track i) { <option [ngValue]="i">{{ columnLabel(i) }}</option> }
+                    </select>
+                  </div>
+                }
+              </div>
+              <p class="hint">{{ t('purchases.import.columns.codeHint') }}</p>
+
+              <h3 class="section-title preview-title">{{ t('purchases.import.columns.preview') }}</h3>
+              <div class="table-scroll preview">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      @for (i of columnIndexes(); track i) {
+                        <th [class.mapped]="mappedColumns().has(i)"><bdi>{{ columnLabel(i) }}</bdi></th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of preview(); track $index) {
+                      <tr>
+                        @for (i of columnIndexes(); track i) { <td [class.mapped]="mappedColumns().has(i)"><bdi>{{ row[i] }}</bdi></td> }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          }
+        }
+
+        <!-- ===================================================== 2: review -->
+        @case (2) {
+          <div class="filter-chips" role="group" [attr.aria-label]="t('purchases.import.filtersLabel')">
+            @for (f of filters; track f) {
+              @if (f === 'all' || counts()[f] > 0) {
+                <button type="button" class="chip" [class]="'chip chip-' + f" [class.selected]="filter() === f" [attr.aria-pressed]="filter() === f"
+                        [attr.data-testid]="'import-filter-' + f" (click)="setFilter(f)">
+                  {{ t('purchases.import.filters.' + f) }} <span class="chip-count">{{ counts()[f] | appNumber }}</span>
+                </button>
+              }
+            }
+          </div>
+
+          <div class="table-scroll review">
+            <table class="data-table review-table">
+              <thead>
+                <tr>
+                  <th class="num">{{ t('purchases.import.table.row') }}</th>
+                  <th>{{ t('purchases.import.table.code') }}</th>
+                  <th>{{ t('purchases.import.table.item') }}</th>
+                  <th class="num">{{ t('purchases.import.table.quantity') }}</th>
+                  <th class="num">{{ t('purchases.import.table.cost') }}</th>
+                  <th>{{ t('purchases.import.table.status') }}</th>
+                  <th><span class="visually-hidden">{{ t('common.actions') }}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of visibleRows(); track r.index) {
+                  @let st = status(r);
+                  <tr class="review-row" [class]="'review-row st-' + st" [attr.data-testid]="'import-row-' + r.rowNumber">
+                    <td class="num td-muted" data-label="#">{{ r.rowNumber | appNumber }}</td>
+                    <td class="code-cell"><bdi dir="ltr">{{ rowCode(r) }}</bdi></td>
+                    <td class="item-cell">
+                      @if (r.item && st !== 'inactive') {
+                        <div class="data strong">{{ r.item.productName }}</div>
+                        <div class="td-muted"><bdi dir="ltr">{{ r.item.sku }}</bdi></div>
+                      } @else {
+                        <div class="from-file">{{ r.name ? t('purchases.import.fromFile', { name: r.name }) : t('purchases.import.noName') }}</div>
+                      }
+                    </td>
+                    <td class="num qty-cell">
+                      @if (r.quantity !== null) { {{ r.quantity | appNumber }} } @else { <span class="td-muted">—</span> }
+                    </td>
+                    <td class="num cost-cell">
+                      @if (r.unitCost !== null) { {{ r.unitCost | unitMoney }} } @else { <span class="td-muted">—</span> }
+                    </td>
+                    <td class="status-cell"><span class="status-chip" [class]="'status-chip sc-' + st">{{ statusLabel(r) }}</span></td>
+                    <td class="actions-cell">
+                      <div class="row-actions">
+                        @if (st === 'skipped') {
+                          <button type="button" class="btn-ghost btn-sm" (click)="skip(r, false)" [attr.aria-label]="t('purchases.import.actionLabels.undo', { row: r.rowNumber })">{{ t('purchases.import.actions.undo') }}</button>
+                        } @else {
+                          @if (st === 'notFound' || st === 'inactive') {
+                            <button type="button" class="btn-ghost btn-sm" (click)="openSearch(r)" [attr.aria-label]="t('purchases.import.actionLabels.find', { row: r.rowNumber })" data-testid="import-find">{{ t('purchases.import.actions.find') }}</button>
+                            <button type="button" class="btn-ghost btn-sm" (click)="openCreate(r)" [attr.aria-label]="t('purchases.import.actionLabels.create', { row: r.rowNumber })" data-testid="import-create">{{ t('purchases.import.actions.create') }}</button>
+                          } @else if (st === 'picked' || st === 'created') {
+                            <button type="button" class="btn-ghost btn-sm" (click)="openSearch(r)" [attr.aria-label]="t('purchases.import.actionLabels.change', { row: r.rowNumber })">{{ t('purchases.import.actions.change') }}</button>
+                          }
+                          <button type="button" class="btn-ghost btn-sm skip-btn" (click)="skip(r, true)" [attr.aria-label]="t('purchases.import.actionLabels.skip', { row: r.rowNumber })" data-testid="import-skip">{{ t('purchases.import.actions.skip') }}</button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+
+                  @if (st === 'invalid' && r.problem) {
+                    <tr class="sub-row st-invalid"><td colspan="7"><div class="sub note-error">{{ t('purchases.import.problem.' + r.problem, { max: (maxQuantity | appNumber) }) }}</div></td></tr>
+                  }
+                  @if (st === 'inactive' && r.match?.item) {
+                    <tr class="sub-row st-inactive"><td colspan="7"><div class="sub td-muted">{{ t('purchases.import.inactiveHint', { name: r.match!.item!.productName }) }}</div></td></tr>
+                  }
+                  @if ((st === 'picked' || st === 'created') && r.supplierCode) {
+                    <tr class="sub-row st-matched"><td colspan="7"><div class="sub learn">{{ t('purchases.import.learnHint', { code: r.supplierCode }) }}</div></td></tr>
+                  }
+
+                  @if (searchRow() === r.index) {
+                    <tr class="sub-row search-row"><td colspan="7">
+                      <div class="sub row-search" (keydown.escape)="closeSearch()">
+                        <input type="search" class="form-input" [(ngModel)]="searchTerm" (ngModelChange)="onSearch($event)" autofocus
+                               [placeholder]="t('purchases.import.search.placeholder')" [attr.aria-label]="t('purchases.import.search.label', { row: r.rowNumber })" data-testid="import-search">
+                        <ul class="search-results">
+                          @for (v of results(); track v.variantId) {
+                            <li><button type="button" class="picker-item" (click)="pick(r, v)">
+                              <span class="name-sku"><span class="data strong">{{ v.productName }}</span><span class="td-muted"><bdi dir="ltr">{{ v.sku }}</bdi></span></span>
+                              <span class="td-muted">{{ v.costPrice | unitMoney }}</span>
+                            </button></li>
+                          } @empty {
+                            <li class="td-muted search-empty">{{ searching() ? t('common.loading') : t('purchases.import.search.noMatches') }}</li>
+                          }
+                        </ul>
+                        <button type="button" class="btn-ghost btn-sm" (click)="closeSearch()">{{ t('purchases.import.search.close') }}</button>
+                      </div>
+                    </td></tr>
+                  }
+
+                  @if (conflictAt().get(r.index); as c) {
+                    <tr class="sub-row st-duplicate" [attr.data-testid]="'import-conflict-' + r.rowNumber"><td colspan="7">
+                      <div class="sub conflict">
+                        <p class="conflict-title" [id]="'conflict-' + c.variantId">{{ t('purchases.import.conflict.title', { name: c.productName }) }}</p>
+                        <div class="choice-group" role="radiogroup" [attr.aria-labelledby]="'conflict-' + c.variantId">
+                          @for (o of costOptions(c); track o.id) {
+                            <label class="choice" [class.selected]="chosenOption().get(c.variantId) === o.id">
+                              <input type="radio" [name]="'cost-' + c.variantId" [checked]="chosenOption().get(c.variantId) === o.id" (change)="choose(c, o)">
+                              <span class="choice-label">
+                                @if (o.average) { {{ t('purchases.import.conflict.average', { cost: (o.cost | unitMoney) }) }} }
+                                @else if (o.onInvoice) { {{ t('purchases.import.conflict.onInvoice', { cost: (o.cost | unitMoney), quantity: (o.quantity | appNumber) }) }} }
+                                @else { {{ t('purchases.import.conflict.cost', { cost: (o.cost | unitMoney), quantity: (o.quantity | appNumber) }) }} }
+                              </span>
+                            </label>
+                          }
+                        </div>
+                        <p class="td-muted">{{ t('purchases.import.conflict.total', { quantity: (c.quantity | appNumber) }) }}</p>
+                      </div>
+                    </td></tr>
+                  }
+                } @empty {
+                  <tr><td colspan="7" class="empty-state">{{ t('purchases.import.noRowsHere') }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        <!-- ===================================================== 3: add -->
+        @case (3) {
+          <div class="summary" data-testid="import-summary">
+            <div class="figure lead"><span class="figure-value">{{ result().lines.length | appNumber }}</span><span class="figure-label">{{ t('purchases.import.summary.lines') }}</span></div>
+            <div class="figure"><span class="figure-value">{{ units() | appNumber }}</span><span class="figure-label">{{ t('purchases.import.summary.units') }}</span></div>
+            <div class="figure"><span class="figure-value">{{ total() | money }}</span><span class="figure-label">{{ t('purchases.import.summary.total') }}</span></div>
+            <div class="figure minor"><span class="figure-value">{{ result().codes.length | appNumber }}</span><span class="figure-label">{{ t('purchases.import.summary.codes') }}</span></div>
+            <div class="figure minor"><span class="figure-value">{{ skippedCount() | appNumber }}</span><span class="figure-label">{{ t('purchases.import.summary.skipped') }}</span></div>
+          </div>
+
+          @if (mergedCount()) {
+            <p class="note">{{ t('purchases.import.summary.merged', { count: (mergedCount() | appNumber) }) }}</p>
+          }
+
+          @if (codeNames().length) {
+            <section class="codes" aria-labelledby="import-codes-title">
+              <h3 id="import-codes-title" class="section-title">{{ t('purchases.import.summary.codesTitle') }}</h3>
+              <ul>
+                @for (c of codeNames(); track c.code) {
+                  <li><bdi dir="ltr" class="code-tag">{{ c.code }}</bdi><span class="data">{{ c.name }}</span></li>
+                }
+              </ul>
+            </section>
+          }
+
+          @if (lineCountAfter() > maxLines) {
+            <div class="warning" role="alert">{{ t('purchases.import.summary.tooManyLines', { max: (maxLines | appNumber), count: (lineCountAfter() | appNumber) }) }}</div>
+          }
+        }
+      }
+
+      @if (error()) { <div class="error-msg import-error" role="alert">{{ error() }}</div> }
+    </div>
+
+    <div class="modal-footer">
+      @switch (step()) {
+        @case (1) {
+          <button type="button" class="btn-secondary" (click)="close()">{{ t('common.cancel') }}</button>
+          <button type="button" class="btn-primary" (click)="matchRows()" [disabled]="busy() || !fileName()" data-testid="import-next">
+            {{ busy() && fileName() ? t('purchases.import.matching') : t('purchases.import.next') }}
+          </button>
+        }
+        @case (2) {
+          @if (pending() > 0) { <span class="footer-reason" role="status">{{ t('purchases.import.pending', { count: (pending() | appNumber) }) }}</span> }
+          <button type="button" class="btn-secondary" (click)="step.set(1)">{{ t('purchases.import.back') }}</button>
+          <button type="button" class="btn-primary" (click)="toSummary()" [disabled]="pending() > 0" data-testid="import-next">{{ t('purchases.import.next') }}</button>
+        }
+        @case (3) {
+          <button type="button" class="btn-secondary" (click)="step.set(2)">{{ t('purchases.import.back') }}</button>
+          <button type="button" class="btn-primary" (click)="add()" [disabled]="lineCountAfter() > maxLines || !result().lines.length" data-testid="import-add">
+            {{ t('purchases.import.add', { count: (result().lines.length | appNumber) }) }}
+          </button>
+        }
+      }
+    </div>
+  </div>
+</div>
+
+@if (createRow() !== null) {
+  <app-quick-product-dialog [prefill]="createPrefill()" (created)="onCreated($event)" (closed)="closeCreate()" />
+}
+</ng-container>
