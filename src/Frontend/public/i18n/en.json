@@ -86,7 +86,8 @@
     "CATEGORY": {
       "NOT_FOUND": "Category not found.",
       "ATTRIBUTE_NOT_FOUND": "Attribute not found.",
-      "ATTRIBUTE_KEY_REQUIRED": "Attribute name is required."
+      "ATTRIBUTE_KEY_REQUIRED": "Attribute name is required.",
+      "DUPLICATE_ATTRIBUTE": "The attribute \"{{ key }}\" appears twice."
     },
     "PRODUCT": {
       "NOT_FOUND": "Product not found.",
@@ -1091,8 +1092,18 @@
         "category": "Choose or add a category.",
         "price": "Enter a selling price of 0 or more.",
         "cost": "A cost can't be negative.",
-        "sku": "Enter a SKU."
-      }
+        "sku": "Enter a SKU.",
+        "attributeName": "Give every attribute with a value a name.",
+        "attributeDuplicate": "Two attributes have the same name."
+      },
+      "attributes": "Attributes",
+      "attributeName": "Name (e.g. Size)",
+      "attributeValue": "Value (e.g. 1 L)",
+      "attributeNameN": "Attribute {{ n }} name",
+      "attributeValueN": "Attribute {{ n }} value",
+      "removeAttribute": "Remove attribute {{ n }}",
+      "addAttribute": "Add attribute",
+      "attributesHint": "Attributes belong to the category, so the next item in it gets the same fields. The values show on the labels."
     },
     "newHint": "Order from the supplier, receive later",
     "priceSuggest": {
@@ -1126,8 +1137,7 @@
       "tooMany": "One print takes up to {{ max }} labels. Lower some counts and print the rest after.",
       "summary": "{{ count }} labels",
       "summaryA4": "{{ count }} labels on {{ sheets }} sheets",
-      "print": "Print",
-      "printTitle": "Labels {{ order }}"
+      "print": "Print"
     }
   },
   "suppliers": {

@@ -92,6 +92,11 @@ export const EXPENSE_SUGGESTED_CATEGORIES = [
 ] as const;
 
 /** Purchasing request limits — mirror `PurchaseLimits`. */
+/** Category limits — mirror `CategoryLimits`. */
+export const CATEGORY_LIMITS = {
+  maxAttributesOnCreate: 10,   // CategoryLimits.MaxAttributesOnCreate
+} as const;
+
 export const PURCHASE_LIMITS = {
   maxLinesPerOrder: 500,
   maxLineQuantity: 100_000,
@@ -235,6 +240,8 @@ export const SKU_PREFIX_MAX_LENGTH = 12;
 
 /** Shelf / price labels printed after a purchase is received. */
 export const LABEL_PRINTING = {
+  /** Digits the order number is padded to in the print job's name: labels-PO-000123. */
+  fileNumberDigits: 6,
   /** Most labels one print job takes (all lines together). */
   maxPerPrint: 1000,
   /** A roll of single 50 × 25 mm stickers (thermal label printers). */

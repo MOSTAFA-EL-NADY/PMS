@@ -13,18 +13,24 @@ const A4 = LABEL_PRINTING.a4;
 export const LABEL_CSS = `
   .lbl {
     box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden;
-    background: #fff; color: #000; font-family: Arial, Tahoma, 'Segoe UI', sans-serif; line-height: 1.15;
+    background: #fff; color: #000; font-family: Arial, Tahoma, 'Segoe UI', sans-serif; line-height: 1.2;
   }
-  .lbl-roll { inline-size: ${ROLL.widthMm}mm; block-size: ${ROLL.heightMm}mm; padding: 1.5mm 2mm; }
-  .lbl-a4 { inline-size: ${A4.widthMm}mm; block-size: ${A4.heightMm}mm; padding: 2.5mm 4mm; }
-  .lbl-name { font-weight: 700; font-size: 7.5pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext; }
-  .lbl-attrs { font-size: 6pt; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext; }
-  .lbl-code { flex: 1 1 auto; min-block-size: 0; margin-block: 0.6mm 0.3mm; }
+  .lbl > * { flex: none; min-inline-size: 0; }
+  .lbl-roll { inline-size: ${ROLL.widthMm}mm; block-size: ${ROLL.heightMm}mm; padding: 1.2mm 2mm; }
+  .lbl-a4 { inline-size: ${A4.widthMm}mm; block-size: ${A4.heightMm}mm; padding: 2mm 4mm; }
+  /* Name and options: one line each, tall enough for Arabic letters that dip below the line. */
+  .lbl-name { font-weight: 700; font-size: 7.5pt; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext; }
+  .lbl-attrs { font-size: 6pt; line-height: 1.45; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext; }
+  /* The bars take what is left, and never spill onto the lines around them. */
+  .lbl-code { flex: 1 1 auto; min-block-size: 0; overflow: hidden; margin-block-start: 0.4mm; }
   .lbl-code app-barcode, .lbl-code svg { display: block; inline-size: 100%; block-size: 100%; }
   .lbl-nocode { display: flex; align-items: center; justify-content: center; font-size: 7pt; border: 0.2mm dashed #999; }
-  .lbl-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 1.5mm; }
-  .lbl-digits { direction: ltr; unicode-bidi: isolate; font-size: 6pt; letter-spacing: 0.2pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lbl-price { font-weight: 800; font-size: 10pt; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  /* The human-readable code: centred under the bars, left-to-right in every language; a long one wraps. */
+  .lbl-digits {
+    direction: ltr; unicode-bidi: isolate; text-align: center; font-size: 6pt; line-height: 1.25; letter-spacing: 0.2pt;
+    white-space: normal; overflow-wrap: anywhere; word-break: break-all; font-variant-numeric: tabular-nums;
+  }
+  .lbl-price { font-weight: 800; font-size: 9pt; line-height: 1.2; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .lbl-a4 .lbl-name { font-size: 10pt; }
   .lbl-a4 .lbl-attrs { font-size: 7.5pt; }
   .lbl-a4 .lbl-digits { font-size: 7.5pt; }
@@ -57,6 +63,10 @@ export function sheetsFor(count: number): number {
  * no network (no fonts or scripts are loaded), through the browser's own print dialog.
  */
 export function printLabels(sheet: Element, size: LabelSize, title: string, lang: string, dir: string): void {
+  // Browsers name a "Save as PDF" file after the page title: use a plain ASCII one while printing.
+  const pageTitle = document.title;
+  const restoreTitle = () => { document.title = pageTitle; };
+  document.title = title;
   const frame = document.createElement('iframe');
   frame.setAttribute('aria-hidden', 'true');
   frame.style.cssText = 'position:fixed;width:0;height:0;border:0;inset-inline-start:-9999px';
@@ -70,10 +80,21 @@ export function printLabels(sheet: Element, size: LabelSize, title: string, lang
   doc.close();
 
   const win = frame.contentWindow!;
-  win.addEventListener('afterprint', () => frame.remove(), { once: true });
+  win.addEventListener('afterprint', () => { frame.remove(); restoreTitle(); }, { once: true });
   win.focus();
   win.print();
-  setTimeout(() => frame.isConnected && frame.remove(), UI_TIMINGS.printFrameCleanupMs);
+  setTimeout(() => { if (frame.isConnected) frame.remove(); restoreTitle(); }, UI_TIMINGS.printFrameCleanupMs);
+}
+
+/**
+ * "labels-PO-000123": the print job's name, which a saved PDF takes as its file name. ASCII
+ * only, so every system can save it; an order number on its own gets the PO- prefix and padding.
+ */
+export function labelFileTitle(order: string): string {
+  const trimmed = order.trim();
+  if (/^\d+$/.test(trimmed)) return `labels-PO-${trimmed.padStart(LABEL_PRINTING.fileNumberDigits, '0')}`;
+  const safe = trimmed.normalize('NFKD').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
+  return safe ? `labels-${safe}` : 'labels';
 }
 
 function escapeHtml(text: string): string {

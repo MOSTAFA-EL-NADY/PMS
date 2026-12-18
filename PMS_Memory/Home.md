@@ -37,6 +37,7 @@ Stack: .NET 10 Web API + Angular 20 + PostgreSQL, Clean Architecture backend, st
 - [[Expenses]]
 - [[Multi-Store & RBAC]]
 - [[Offline Sync]]
+- [[Desktop Offline]] — planned, not started
 
 ## Flows & design
 - [[Core User Flows]] — cashier checkout, returns, manager dashboard, receiving, registration, offline sync

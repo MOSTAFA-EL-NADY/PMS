@@ -33,6 +33,40 @@
             </select>
           }
         </div>
+
+        <!-- A new category: its attributes, each with this item's value. -->
+        @if (addingCategory()) {
+          <fieldset class="attributes">
+            <legend class="form-label">{{ t('purchases.quickCreate.attributes') }} <span class="td-muted">({{ t('common.optional') }})</span></legend>
+            @for (row of newAttributes; track $index; let i = $index) {
+              <div class="attribute-row">
+                <input class="form-input" [name]="'attrName' + i" [(ngModel)]="row.label" [maxlength]="lengths.attributeLabel"
+                       [placeholder]="t('purchases.quickCreate.attributeName')" [attr.aria-label]="t('purchases.quickCreate.attributeNameN', { n: i + 1 })" autocomplete="off">
+                <input class="form-input" [name]="'attrValue' + i" [(ngModel)]="row.value" [maxlength]="lengths.attributeValue"
+                       [placeholder]="t('purchases.quickCreate.attributeValue')" [attr.aria-label]="t('purchases.quickCreate.attributeValueN', { n: i + 1 })" autocomplete="off">
+                <button type="button" class="btn-ghost btn-sm remove-attr" (click)="removeAttributeRow(i)"
+                        [attr.aria-label]="t('purchases.quickCreate.removeAttribute', { n: i + 1 })">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+              </div>
+            }
+            @if (newAttributes.length < maxAttributes) {
+              <button type="button" class="btn-ghost btn-sm add-attr" (click)="addAttributeRow()">+ {{ t('purchases.quickCreate.addAttribute') }}</button>
+            }
+            <div class="td-muted hint">{{ t('purchases.quickCreate.attributesHint') }}</div>
+          </fieldset>
+        } @else if (selectedAttributes().length) {
+          <!-- A chosen category with attributes: this item's value for each. -->
+          <div class="form-row attribute-values">
+            @for (a of selectedAttributes(); track a.key) {
+              <div class="form-group">
+                <label class="form-label" [for]="'qp-attr-' + $index">{{ a.label }}</label>
+                <input [id]="'qp-attr-' + $index" [name]="'attr-' + a.key" class="form-input" [(ngModel)]="values[a.key]"
+                       [maxlength]="lengths.attributeValue" [placeholder]="t('common.optional')" autocomplete="off">
+              </div>
+            }
+          </div>
+        }
         <div class="form-row">
           <div class="form-group">
             <label class="form-label" for="qp-price">{{ t('purchases.quickCreate.price') }}</label>

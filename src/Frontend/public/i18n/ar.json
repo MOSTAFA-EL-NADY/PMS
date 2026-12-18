@@ -86,7 +86,8 @@
     "CATEGORY": {
       "NOT_FOUND": "الفئة غير موجودة.",
       "ATTRIBUTE_NOT_FOUND": "الخاصية غير موجودة.",
-      "ATTRIBUTE_KEY_REQUIRED": "اسم الخاصية مطلوب."
+      "ATTRIBUTE_KEY_REQUIRED": "اسم الخاصية مطلوب.",
+      "DUPLICATE_ATTRIBUTE": "الخاصية \"{{ key }}\" مكررة."
     },
     "PRODUCT": {
       "NOT_FOUND": "المنتج غير موجود.",
@@ -1091,8 +1092,18 @@
         "category": "اختر تصنيفًا أو أضف تصنيفًا جديدًا.",
         "price": "اكتب سعر بيع صفر أو أكثر.",
         "cost": "التكلفة لا يمكن أن تكون بالسالب.",
-        "sku": "اكتب كود الصنف."
-      }
+        "sku": "اكتب كود الصنف.",
+        "attributeName": "اكتب اسمًا لكل خاصية ليها قيمة.",
+        "attributeDuplicate": "فيه خاصيتين بنفس الاسم."
+      },
+      "attributes": "الخصائص",
+      "attributeName": "الاسم (مثل: الحجم)",
+      "attributeValue": "القيمة (مثل: ١ لتر)",
+      "attributeNameN": "اسم الخاصية {{ n }}",
+      "attributeValueN": "قيمة الخاصية {{ n }}",
+      "removeAttribute": "إزالة الخاصية {{ n }}",
+      "addAttribute": "إضافة خاصية",
+      "attributesHint": "الخصائص تتبع التصنيف، فأي صنف جديد فيه هيظهر له نفس الخانات. القيم بتظهر على الملصقات."
     },
     "newHint": "اطلب من المورد، واستلم بعدين",
     "priceSuggest": {
@@ -1126,8 +1137,7 @@
       "tooMany": "الطباعة الواحدة بتاخد لحد {{ max }} ملصق. قلّل شوية أعداد واطبع الباقي بعدين.",
       "summary": "{{ count }} ملصق",
       "summaryA4": "{{ count }} ملصق على {{ sheets }} ورقة",
-      "print": "اطبع",
-      "printTitle": "ملصقات {{ order }}"
+      "print": "اطبع"
     }
   },
   "suppliers": {

@@ -74,8 +74,12 @@ export class CategoriesApi {
     return this.api.getAll<CategoryDto>('category');
   }
 
-  create(name: string): Observable<string> {
-    return this.api.post<string>('category', { name });
+  /**
+   * Creates a category (or returns the one with that name), with any attributes given in the same
+   * request. Each attribute's key comes from its label on the server.
+   */
+  create(name: string, attributes: { label: string }[] = []): Observable<string> {
+    return this.api.post<string>('category', attributes.length ? { name, attributes } : { name });
   }
 
   remove(id: string): Observable<boolean> {

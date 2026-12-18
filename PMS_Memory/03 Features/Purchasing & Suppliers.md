@@ -12,7 +12,7 @@ status: done
 - **Purchase orders** (`/purchases`, `/purchases/new`, `/purchases/:id`, `/purchases/:id/edit`): status tiles (also the status filter), search ("PO-12", a number or the supplier name), supplier and store filters, paged list. The editor picks items by name/SKU/barcode and pre-fills each line's cost from the variant's `CostPrice`; "Save draft" or "Save and order". The detail page shows ordered/received/remaining per line, receipt history, and the actions the status allows.
 - **Receiving**: a dialog per delivery; quantities default to what's left, costs to the ordered cost. One transaction: receipt + lines, the order's received quantities/total/status, stock into the **order's store** (opening a stock row if the store never had the item), one `Receipt` audit row per item (`ReferenceType = GoodsReceipt`), and `ProductVariants.CostPrice` set to the cost just received.
 
-## Purchase invoice — goods received without a PO (2026-12-17, branch `feature/purchase-invoice`)
+## Purchase invoice — goods received without a PO (2026-12-17, PR #30)
 Phase 1 of the "enter the supplier's invoice" plan. For goods already in hand, the user enters the supplier's invoice instead of ordering first.
 - **Screen:** `/purchases/invoice` (the PO editor in invoice mode, route data `mode: 'invoice'`). The primary button on `/purchases` is now **Purchase invoice**, with **New PO** beside it. The screen has a supplier, a store, the **supplier's invoice number** (optional) and notes, and the lines.
 - **Telling the two apart:** the two screens share most of the form. Each button on the list has a line under it saying when to use it (`purchases.newHint`, `purchases.invoice.newHint`), which is also the link's accessible description. The invoice screen opens with a green notice (`role=note`) saying the goods go into stock at the chosen store on save (`purchases.invoice.noticeTitle`, param `store`). The PO editor has no such notice.
@@ -43,7 +43,7 @@ Phase 1 of the "enter the supplier's invoice" plan. For goods already in hand, t
   - e2e: `purchase-invoice.spec.ts` (ar/en × desktop/phone), plus the invoice screen, new-item dialog and confirmation in the localization audit.
   - Screenshots: `docs/ui-review/purchase-invoice/`.
 
-## Phase 2 — new selling prices, internal barcodes, shelf labels (2026-12-18, branch `claude/project-thread-puqd3p`)
+## Phase 2 — new selling prices, internal barcodes, shelf labels (2026-12-18, PR #31)
 
 - **New selling price on an invoice:** a line whose cost differs from the item's current cost shows a choice under it: keep the price (default), the suggested price, or another price.
   - Suggested = current price × new cost ÷ old cost, rounded to the cent (keeps the margin ratio); none when the old cost or price is 0.
@@ -58,6 +58,29 @@ Phase 1 of the "enter the supplier's invoice" plan. For goods already in hand, t
   - Bars are drawn by `shared/barcode/barcode-encoder.ts` (EAN-13, UPC-A, Code 128 B/C; output checked against python-barcode) into `<app-barcode>` SVG: no library, no network, so it works offline. Printing copies the rendered sheet into a throwaway iframe and calls `window.print()`; the preview in the dialog uses the same CSS at real size.
   - `PurchaseOrderLineDto` now carries `Barcode`, `SellingPrice`, `Attributes`; `PurchasableVariantDto` carries `SellingPrice`.
 - **Tests:** unit `Ean13Tests` (11); integration `InternalBarcodeTests` (4) and +2 in `PurchaseInvoiceTests`; e2e `barcode-labels.spec.ts` (ar/en desktop + an Arabic phone run), and the price choice and labels dialog in the localization audit.
+
+## Barcode follow-ups (2026-12-18, branch `fix/barcode-labels-attributes`, not merged yet)
+
+- **Attributes in the New item dialog:**
+  - While adding a new category, the user can add attribute rows (name and this item's value; add/remove; up to `CATEGORY_LIMITS.maxAttributesOnCreate` = 10).
+  - A chosen category that has attributes shows one value field per attribute.
+  - The values are saved on the item (`attributeValues`), so its labels print them.
+  - The category is created once: a retry after a failed product save reuses it.
+  - Client errors: `purchases.quickCreate.errors.attributeName` (a value with no name) and `attributeDuplicate`.
+  - Backend: `POST /api/category` takes optional `attributes: [{ label, key? }]` (see [[Product Catalog]]).
+- **Label layout:**
+  - Name and options lines are tall enough for Arabic descenders.
+  - The bars take the space left and never cover text.
+  - The digits are centred under the bars and always LTR.
+  - The price has its own line.
+  - A long Code 128 SKU wraps instead of ending in "…".
+  - Bar drawing is unchanged.
+  - The print job's title is ASCII, `labels-PO-000123` (`labelFileTitle`; the order number is padded to `LABEL_PRINTING.fileNumberDigits`), so a saved PDF gets that name. The page title comes back after printing. The unused `purchases.labels.printTitle` key is gone.
+- **Dropped:** "the PDF won't open". It opens.
+- **Tests:**
+  - Unit: `CreateCategoryValidationTests` (5).
+  - Integration: `CategoryAttributesTests` (5).
+  - e2e: `label-layout.spec.ts` (6). It measures each printed sticker for roll and A4 in ar and en, and runs a new category with two Arabic attributes through to the labels. Against the old CSS, the measurements fail: the Arabic name is cut, the digits are off-centre and the price overlaps the digits.
 
 ## Paying suppliers (2026-11-07, branch `feature/po-payments`)
 Deliberately simple: it tracks numbers only — what was paid to each supplier and what is still owed. No payment methods, references or statement page.

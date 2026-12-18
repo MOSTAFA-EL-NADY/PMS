@@ -4,9 +4,9 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { switchMap, of, map } from 'rxjs';
 import { CategoriesApi, ProductsApi } from '../../../core/api/catalog.api';
 import { PurchaseOrdersApi } from '../../../core/api/purchasing.api';
-import { FIELD_LENGTHS, PRICE_SCALE } from '../../../core/config/app-constants';
+import { CATEGORY_LIMITS, FIELD_LENGTHS, PRICE_SCALE } from '../../../core/config/app-constants';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
-import { CategoryDto } from '../../../core/models/catalog.models';
+import { AttributeDto, CategoryDto } from '../../../core/models/catalog.models';
 import { PurchasableVariant } from '../../../core/models/purchasing.models';
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
 
@@ -16,9 +16,14 @@ export type QuickCreatedItem = PurchasableVariant;
 /**
  * "No item has this code — add it now": the few fields an item needs to be bought and sold (name,
  * category, selling price, this purchase's cost), with the scanned code as its barcode and SKU.
- * A category can be added on the spot. On save the item is created and handed back, ready to go
- * onto the purchase as a line.
+ * A category can be added on the spot, with its attributes (name + this item's value, e.g. Size =
+ * 1 L); a chosen category that has attributes shows a value field for each. On save the item is
+ * created with those values (so its labels show them) and handed back, ready to go onto the
+ * purchase as a line.
  */
+
+/** One attribute typed for a new category: its name and this item's value. */
+interface NewAttributeRow { label: string; value: string }
 @Component({
   selector: 'app-quick-product-dialog',
   standalone: true,
@@ -39,6 +44,7 @@ export class QuickProductDialogComponent implements OnInit {
   readonly closed = output<void>();
 
   readonly lengths = FIELD_LENGTHS;
+  readonly maxAttributes = CATEGORY_LIMITS.maxAttributesOnCreate;
   readonly priceStep = 1 / 10 ** PRICE_SCALE;
 
   categories = signal<CategoryDto[]>([]);
@@ -52,6 +58,10 @@ export class QuickProductDialogComponent implements OnInit {
   cost: number | null = null;
   barcode = '';
   sku = '';
+  /** Attributes of the new category being typed (only while adding a category). */
+  newAttributes: NewAttributeRow[] = [];
+  /** This item's values for the chosen category's attributes, by attribute key. */
+  values: Record<string, string> = {};
 
   saving = signal(false);
   /** Asking the server for a new internal barcode. */
@@ -86,6 +96,21 @@ export class QuickProductDialogComponent implements OnInit {
   toggleNewCategory(): void {
     this.addingCategory.update(v => !v);
     this.newCategory = '';
+    this.newAttributes = [];
+  }
+
+  /** The attributes of the chosen (existing) category, each of which gets a value field. */
+  selectedAttributes(): AttributeDto[] {
+    if (this.addingCategory()) return [];
+    return this.categories().find(c => c.name === this.category)?.attributes ?? [];
+  }
+
+  addAttributeRow(): void {
+    if (this.newAttributes.length < this.maxAttributes) this.newAttributes = [...this.newAttributes, { label: '', value: '' }];
+  }
+
+  removeAttributeRow(index: number): void {
+    this.newAttributes = this.newAttributes.filter((_, i) => i !== index);
   }
 
   save(): void {
@@ -95,24 +120,19 @@ export class QuickProductDialogComponent implements OnInit {
     this.saving.set(true);
 
     const newCategory = this.addingCategory() ? this.newCategory.trim() : '';
-    const category = newCategory || this.category;
     const sku = this.sku.trim();
     const cost = this.cost ?? 0;
-    const category$ = newCategory ? this.categoriesApi.create(newCategory).pipe(map(() => newCategory)) : of(category);
+    const rows = this.newAttributes.map(r => ({ label: r.label.trim(), value: r.value.trim() })).filter(r => r.label);
+    const category$ = newCategory ? this.createCategory(newCategory, rows) : of(this.category);
 
     category$.pipe(
-      // Once a new category exists, a retry must not try to create it again.
-      switchMap(name => {
-        if (newCategory) {
-          this.categories.update(list => [...list, { id: '', name, attributes: [] }]);
-          this.category = name;
-          this.addingCategory.set(false);
-        }
-        return this.productsApi.create({
-          name: this.name.trim(), category: name, price: this.price ?? 0, cost, status: 'active',
-          variants: [{ sku, barcode: this.barcode.trim() || undefined, sellingPrice: this.price ?? 0, costPrice: cost, isPrimary: true, isActive: true, attributeValues: {} }],
-        });
-      }),
+      switchMap(name => this.productsApi.create({
+        name: this.name.trim(), category: name, price: this.price ?? 0, cost, status: 'active',
+        variants: [{
+          sku, barcode: this.barcode.trim() || undefined, sellingPrice: this.price ?? 0, costPrice: cost,
+          isPrimary: true, isActive: true, attributeValues: this.chosenValues(),
+        }],
+      })),
       switchMap(() => this.ordersApi.lookup(sku)),
     ).subscribe({
       next: item => { this.saving.set(false); this.created.emit({ ...item, costPrice: cost }); },
@@ -120,10 +140,49 @@ export class QuickProductDialogComponent implements OnInit {
     });
   }
 
+  /**
+   * Creates the category with its attributes, then reads it back for the keys the server gave
+   * them. From then on it is an ordinary chosen category (a retry won't create it again), and the
+   * typed values sit under their keys.
+   */
+  private createCategory(name: string, rows: { label: string; value: string }[]) {
+    return this.categoriesApi.create(name, rows.map(r => ({ label: r.label }))).pipe(
+      switchMap(() => this.categoriesApi.list()),
+      map(list => {
+        const created = list.find(c => c.name.toLowerCase() === name.toLowerCase());
+        this.categories.set(list);
+        this.category = created?.name ?? name;
+        this.values = {};
+        for (const r of rows) {
+          const key = created?.attributes.find(a => a.label === r.label)?.key;
+          if (key && r.value) this.values[key] = r.value;
+        }
+        this.addingCategory.set(false);
+        this.newAttributes = [];
+        return this.category;
+      }),
+    );
+  }
+
+  /** The filled-in values for the chosen category's attributes. */
+  private chosenValues(): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const a of this.selectedAttributes()) {
+      const v = (this.values[a.key] ?? '').trim();
+      if (v) out[a.key] = v;
+    }
+    return out;
+  }
+
   /** The translation key of the first missing or invalid field, if any. */
   private validate(): string | null {
     if (!this.name.trim()) return 'purchases.quickCreate.errors.name';
     if (this.addingCategory() ? !this.newCategory.trim() : !this.category) return 'purchases.quickCreate.errors.category';
+    if (this.addingCategory()) {
+      if (this.newAttributes.some(r => !r.label.trim() && r.value.trim())) return 'purchases.quickCreate.errors.attributeName';
+      const names = this.newAttributes.map(r => r.label.trim().toLowerCase()).filter(Boolean);
+      if (new Set(names).size !== names.length) return 'purchases.quickCreate.errors.attributeDuplicate';
+    }
     if (this.price === null || Number.isNaN(this.price) || this.price < 0) return 'purchases.quickCreate.errors.price';
     if (this.cost !== null && (Number.isNaN(this.cost) || this.cost < 0)) return 'purchases.quickCreate.errors.cost';
     if (!this.sku.trim()) return 'purchases.quickCreate.errors.sku';

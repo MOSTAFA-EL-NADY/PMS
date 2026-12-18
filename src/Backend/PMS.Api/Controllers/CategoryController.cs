@@ -12,7 +12,8 @@ using PMS.Application.Features.ProductManagement.RemoveAttribute;
 
 namespace PMS.Api.Controllers;
 
-public record CreateCategoryRequest(string Name);
+/// <summary>A new category; <c>Attributes</c> (optional) are created with it.</summary>
+public record CreateCategoryRequest(string Name, List<NewCategoryAttribute>? Attributes = null);
 public record AddAttributeRequest(string Key, string Label);
 
 [Authorize]
@@ -31,7 +32,7 @@ public class CategoryController : ControllerBase
 
     [HttpPost]
     public async Task<ActionResult<ApiResponse<Guid>>> Create([FromBody] CreateCategoryRequest request, CancellationToken ct)
-        => Ok(ApiResponse<Guid>.Ok(await _sender.Send(new CreateCategoryCommand(request.Name), ct)));
+        => Ok(ApiResponse<Guid>.Ok(await _sender.Send(new CreateCategoryCommand(request.Name, request.Attributes), ct)));
 
     [HttpDelete("{id:guid}")]
     public async Task<ActionResult<ApiResponse<bool>>> Delete(Guid id, CancellationToken ct)
