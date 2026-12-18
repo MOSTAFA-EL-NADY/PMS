@@ -1,6 +1,6 @@
 # PMS — Feature Implementation Status
 
-_Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of implemented and unimplemented work, last checked against the code on 2026-12-16 (`master` = `0d8c394`). The living, more detailed version is `PMS_Memory/06 Status/Implementation Status.md`; the stakeholder roll-up is `PMS-Project-Status.xlsx`._
+_Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of implemented and unimplemented work, last checked against the code on 2026-12-18 (`master` = `984c311`, after PRs #28–#31). The living, more detailed version is `PMS_Memory/06 Status/Implementation Status.md`; the stakeholder roll-up is `PMS-Project-Status.xlsx`._
 
 ## Implemented so far
 - **Phase 0 — Foundations**: Clean Architecture, EF Core, DI, `ApiResponse`, CORS, exception middleware, validation pipeline, centralized pagination
@@ -23,8 +23,11 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 - **Expenses** (2026-11-21): one-off + recurring expenses, net profit (P&L)
 - **Discounts & Promotions** (2026-12-16, part 1): promotions (percentage / fixed per unit / buy X get Y on all items, categories or products, for a period, switchable), manual line and sale discounts at the till, one pricing engine on the server mirrored exactly at the POS, tax after discounts, discounts on receipts / history / offline sales, refunds and reports after discounts
 - **CRM & Loyalty** (2026-12-16): customer register + customer page (purchase history, points ledger, manual adjustments), customer on a POS sale (offline too), points earned per sale and reversed on void / returns, computed tiers, Settings → Loyalty; paying with points at the till (online, atomic, given back by voids and returns)
+- **Purchase invoice** (2026-12-17, PR #30): goods received without a PO in one step (stock, cost, owed), supplier invoice number, scan to add, quick-create of an unknown item
+- **Barcodes, new selling prices, shelf labels** (2026-12-18, PR #31): internal `200…` EAN-13 barcodes, a new selling price choice when an invoice changes the cost, labels on a roll or A4 printed in the browser
+- **UI polish** (2026-12-17): a shared quantity stepper on every whole-number field (PR #28) and one sales trend chart for the dashboard and reports (PR #29)
 - **CI + quality gates** (2026-12-15): GitHub Actions on every push/PR to `master` — backend build + tests on PostgreSQL + architecture tests + coverage gate, security job (gitleaks, Semgrep CE, NuGet advisories), i18n check + production build, Playwright e2e; Dependabot
-- **Testing**: 382 backend tests (221 unit + 161 integration on real PostgreSQL) + 8 architecture tests; 123 Playwright tests — localization audit of every screen in both languages, an Arabic-data walkthrough of every implemented feature, the full POS cycle incl. offline, a heavy reports suite checked against an independent oracle, and the pricing engine checked against shared vectors in both C# and TypeScript (`npm run e2e`)
+- **Testing**: 424 backend tests (242 unit + 182 integration on real PostgreSQL) + 8 architecture tests; 162 Playwright tests (2026-12-18, on `fix/barcode-labels-attributes`) — localization audit of every screen in both languages, an Arabic-data walkthrough of every implemented feature, the full POS cycle incl. offline, a heavy reports suite checked against an independent oracle, and the pricing engine checked against shared vectors in both C# and TypeScript (`npm run e2e`)
 
 **Legend:** `Done` = implemented & verified · `Partial` = started, with gaps · `Mock` = UI exists but uses static data (already localized) · `Not started` = no backend or frontend yet
 
@@ -43,7 +46,7 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 | 5 | Customers / CRM | Done | Done | Phase 7 | **Built 2026-12-16:** customers CRUD + deactivate, search (name / email / phone digits in any script), customer page with purchase history, customer on a POS sale (picker, quick-add, offline from recent customers). **Left:** segmented promotions, marketing messages, import, merging duplicates. | Done: names any language, phones LTR and matched on digits, tier as a code, `CUSTOMER.*` codes |
 | 6 | Loyalty (points & tiers) | Done | Done | Phase 7 | **Built 2026-12-16:** `LoyaltyTransactions` ledger (earn, void / return reversal, adjustments), atomic balances, tiers computed from lifetime points against tenant thresholds, Settings → Loyalty (amount per point, e.g. 100 = 1 point; switched off = no points shown at the till). **Paying with points** (2026-12-16): a tender at the tenant's point value, online only, spent atomically, given back by voids and returns. | Done: tiers and ledger types as codes, points via `appNumber`, `LOYALTY.*` codes |
 | 7 | Suppliers | Done | Done | Phase 5 | **Built 2026-11-07:** CRUD, deactivate, case-insensitive names, amount owed per supplier. **Left:** statements, payment methods, performance metrics. | Supplier data any language; status as code |
-| 8 | Purchase Orders / Receiving | Done | Done | Phase 5 | **Built 2026-11-07:** PO life cycle, receiving against a PO (partial, idempotent, 409 on a concurrent receipt; stock + cost + `Receipt` audit), partial supplier payments. **Left:** manual receipt (no PO), printed/emailed PO, supplier returns, landed costs, vendor catalog sync. | PO status as code (`purchases.status.*`); receiving errors as codes |
+| 8 | Purchase Orders / Receiving | Done | Done | Phase 5 | **Built 2026-11-07:** PO life cycle, receiving against a PO (partial, idempotent, 409 on a concurrent receipt; stock + cost + `Receipt` audit), partial supplier payments. **Purchase invoice** (no PO) built 2026-12-17 (PR #30); new selling prices, barcodes and labels 2026-12-18 (PR #31). **Left:** invoice import (Excel/ETA/OCR), printed/emailed PO, supplier returns, landed costs, vendor catalog sync. | PO status as code (`purchases.status.*`); receiving errors as codes |
 | 9 | Reports & Dashboard | Done | Done | Phase 6 | **Built 2026-11-21:** `/api/report/*`, dashboard + `/reports`, Excel/PDF export (browser, user's language), Profit tab (net profit with expenses), Suppliers tab. **Left:** cashier report (2c), stock aging by receipt date, scheduled reports. | **Reports follow the user's language**; APIs return numbers/ISO dates/codes |
 | 10 | Expenses | Done | Done | Phase 6 | **Built 2026-11-21:** one-off + recurring, created on read. **Left (by design):** expense categories table, input VAT, attachments. | Category is free text (data) |
 | 11 | User management | Partial | Mock | Next | Roles seeded; no user CRUD/invite. `users` screen is mock. | Roles as codes (`roles.*`); set the new user's initial `PreferredLanguage` on invite/edit |
@@ -59,7 +62,7 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 | # | Area | Gap |
 |---|---|---|
 | 16 | Product edit | No multi-store initial stock on create; images can only be added after the product is first saved. |
-| 17 | Barcode generator | Partly built 2026-12-18: internal `200…` EAN-13 barcodes on request (product form and New item dialog) and shelf labels with bars drawn in the browser. QR codes are not generated. Scanning existing EAN-13/QR codes at the POS works. |
+| 17 | Barcode generator | Partly built 2026-12-18 (PR #31): internal `200…` EAN-13 barcodes on request (product form and New item dialog) and shelf labels with bars drawn in the browser. QR codes are not generated. Scanning existing EAN-13/QR codes at the POS works. **In progress** (branch `fix/barcode-labels-attributes`, not merged): attributes for a new category in the New item dialog (values print on labels) and label layout fixes (Arabic not cut, digits centred under the bars, price on its own line, long SKUs wrap, print job named `labels-PO-…`). The "PDF won't open" item was dropped. |
 | 18 | Inventory | Reorder **alerts** / recommendations, bulk import/export and unit conversion not built; reserved qty always 0 (needs hold/park). |
 | 19 | Mock screens | Users and most of settings still read mock data (`StaticDataService` / inline lists). They are fully localized; keep their translation keys when wiring the real API. |
 
@@ -76,6 +79,7 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 | 24 | CD (deployment pipeline) | DevOps | Not started — CI is done (`.github/workflows/ci.yml`) |
 | 25 | Frontend unit tests (Karma) | Testing | None written yet |
 | 26 | Backend module READMEs (endpoints, tables, rules) | Docs | None written yet; the vault feature notes cover the same ground |
+| 27 | Desktop offline version (one shop, one PC, no network) | Platform | **Planned, not started.** Electron + portable PostgreSQL, the same code in `Hosting:Mode=Desktop`; 9 phases. Starts after the barcode follow-ups, on the owner's word. Plan: `docs/desktop-offline-plan.md`. Mobile later |
 
 ---
 

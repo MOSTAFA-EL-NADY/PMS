@@ -31,6 +31,7 @@ status: in-progress
 - **Tests (e2e, `pos.spec.ts`):** sell offline (local search/scan/estimate, cash + card), queue dialog, reconnect → receipt numbers #6/#7 in history; a sale beyond server stock → shortfall notice and stock −2; checkout response lost (`route.fetch` then abort) → queued, probe brings the till back, sync = duplicate, stock taken once; a sale with an unknown item injected into IndexedDB → rejected with `SALE.UNKNOWN_ITEM` translated, Send again keeps it. Localization audit renders the offline POS, offline success and queue in en + ar.
 
 ## Still to build
+- A separate track, [[Desktop Offline]] (planned, not started), covers a shop with no network at all: Electron + portable PostgreSQL on one PC.
 - **Offline app start:** no service worker — reloading or opening the app offline fails (queued sales are safe and sync next time it opens online). Add `@angular/service-worker` caching the app shell, `public/i18n/{en,ar}.json` and fonts.
 - Offline sales don't appear in Sales history until synced; there is no manager-wide view of rejected sales across devices (only on the device that holds them).
 - No `navigator.storage.persist()` request yet — the browser may evict IndexedDB under storage pressure.
