@@ -10,12 +10,12 @@ Clean Architecture, 5 projects under `src/Backend/`. Dependency flow: **Api → 
 
 ### PMS.Api — presentation layer
 Controllers, currently:
-- `AuthController` — register (tenant + admin + store), login, `/me`
+- `AuthController` — register (tenant + admin + store), login, `/me`, `PUT me/preferences`, `PUT me/password` (change own password; also how a temporary one is replaced; returns a fresh token)
 - `ProductController` — full CRUD (`GetProducts`, `GetById`, `Create`, `Update`, `Delete`)
 - `CategoryController` — categories + category-scoped attributes (add/remove attribute)
 - `InventoryController` — `GET /` (paged list), `GET /overview` (2026-12-18: page figures aggregated in the DB over all stock, one store or all — see [[Inventory Management]]), `GET /stockable`, `POST /adjust`, `POST /transfer`
 - `StoreController` — store listing
-- `UserController` — **stub**, no real logic yet
+- `UsersController` (`api/users`, 2026-12-18, RBAC phase 2) — list (search, role, status, paged), create (temporary password), edit, `PUT {id}/active`, `POST {id}/reset-password`; `RolesController` (`api/roles`) — the fixed roles with their permissions. All need `users.manage`; a manager manages cashiers only (handlers, `Identity/Common/UserAccounts`) — see [[Multi-Store & RBAC]]
 - `ExpensesController` (`api/expenses`) — one-off + recurring expenses (list/totals/categories, CRUD, pause/resume) — see [[Expenses]]
 - `ReportController` (`api/report`) — read-only reports: `summary`, `profit`, `sales-trend`, `categories`, `stores`, `products`, `inventory-valuation` (+ `/totals`), `slow-movers` — see [[Reports & Analytics]]
 - `PosController` — `GET /api/pos/items/scan`, `GET /api/pos/items`, `POST /api/pos/checkout`, `GET /api/pos/orders` (paged sales history), `GET /api/pos/orders/{id}`, `POST /api/pos/orders/{id}/void` — see [[POS & Checkout]]

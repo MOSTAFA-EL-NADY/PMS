@@ -26,17 +26,25 @@ public class AuthorizationBehaviorTests
 
     public record Undeclared : IRequest<int>;
 
+    [AnyAuthenticatedUser]
+    [AllowedWithTemporaryPassword]
+    public record OwnProfile : IRequest<int>;
+
     private sealed class FakePermissions(params string[] granted) : ICurrentUserPermissions
     {
         public int Calls { get; private set; }
         public Exception? Throw { get; init; }
+        public bool MustChangePassword { get; init; }
 
-        public Task<IReadOnlySet<string>> GetAsync(CancellationToken ct)
+        public Task<CurrentUserAccess> GetAccessAsync(CancellationToken ct)
         {
             Calls++;
             if (Throw is not null) throw Throw;
-            return Task.FromResult<IReadOnlySet<string>>(granted.ToHashSet());
+            return Task.FromResult(new CurrentUserAccess(Guid.NewGuid(), Guid.NewGuid(), RoleCodes.Cashier,
+                granted.ToHashSet(), MustChangePassword));
         }
+
+        public async Task<IReadOnlySet<string>> GetAsync(CancellationToken ct) => (await GetAccessAsync(ct)).Permissions;
 
         public async Task<bool> HasAsync(string permission, CancellationToken ct) => (await GetAsync(ct)).Contains(permission);
     }
@@ -107,4 +115,17 @@ public class AuthorizationBehaviorTests
     public async Task UndeclaredRequest_IsRefused_EvenForAnAdmin()
         => await Assert.ThrowsAsync<ForbiddenException>(() =>
             SendAsync(new Undeclared(), new FakePermissions(Permissions.All.ToArray())));
+
+    [Fact]
+    public async Task TemporaryPassword_AllowsOnlyRequestsMarkedForIt()
+    {
+        var temporary = new FakePermissions(Permissions.Sales.Void) { MustChangePassword = true };
+
+        var ex = await Assert.ThrowsAsync<ForbiddenException>(() => SendAsync(new VoidLike(), temporary));
+        Assert.Equal(ErrorCodes.Auth.PasswordChangeRequired, ex.Code);
+        await Assert.ThrowsAsync<ForbiddenException>(() => SendAsync(new AnyUser(), temporary));
+
+        Assert.True((await SendAsync(new OwnProfile(), temporary)).Reached);
+        Assert.True((await SendAsync(new AnyUser(), new FakePermissions())).Reached);
+    }
 }

@@ -6,4 +6,5 @@ namespace PMS.Application.Features.Identity.UpdateMyPreferences;
 
 /// <summary>Updates the signed-in user's own preferences (currently just UI language).</summary>
 [AnyAuthenticatedUser]
+[AllowedWithTemporaryPassword]
 public record UpdateMyPreferencesCommand(Guid UserId, UpdatePreferencesRequest Request) : IRequest<bool>;

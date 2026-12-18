@@ -17,6 +17,10 @@
     <h1 class="heading">{{ t('auth.login.title') }}</h1>
     <p class="subheading">{{ t('auth.login.subtitle') }}</p>
 
+    @if (signedOutReason(); as reason) {
+      <div class="signed-out-note" role="status">{{ t(reason) }}</div>
+    }
+
     <!-- novalidate: the browser's own "required" bubbles are in the browser's language, not the app's. -->
     <form (ngSubmit)="login()" novalidate>
       <div class="form-group">

@@ -23,6 +23,7 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, U
                 Email = u.Email,
                 Role = u.Role!.Code,
                 Permissions = u.Role!.Permissions.Select(p => p.PermissionKey).OrderBy(k => k).ToList(),
+                MustChangePassword = u.MustChangePassword,
                 TenantId = u.TenantID,
                 TenantName = u.Tenant!.Name,
                 StoreId = u.StoreId,

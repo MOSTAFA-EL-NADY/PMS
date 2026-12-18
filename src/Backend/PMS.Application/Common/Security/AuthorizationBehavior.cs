@@ -15,6 +15,8 @@ public sealed class AuthorizationBehavior<TRequest, TResponse> : IPipelineBehavi
 {
     // Read once per request type, not per call.
     private static readonly RequestAccess Access = RequestAccess.For(typeof(TRequest));
+    private static readonly bool AllowedWithTemporaryPassword =
+        Attribute.IsDefined(typeof(TRequest), typeof(AllowedWithTemporaryPasswordAttribute), inherit: false);
 
     private readonly ICurrentUserPermissions _permissions;
 
@@ -26,11 +28,17 @@ public sealed class AuthorizationBehavior<TRequest, TResponse> : IPipelineBehavi
             return await next(cancellationToken);
 
         // Even "any signed-in user" requests confirm the user still exists and is active.
-        var granted = await _permissions.GetAsync(cancellationToken);
+        var access = await _permissions.GetAccessAsync(cancellationToken);
+        var granted = access.Permissions;
 
         if (!Access.IsDeclared)
             throw new ForbiddenException(ErrorCodes.Auth.Forbidden,
                 $"{typeof(TRequest).Name} does not declare who may send it.");
+
+        // Someone else chose this password: nothing but changing it until the user does.
+        if (access.MustChangePassword && !AllowedWithTemporaryPassword)
+            throw new ForbiddenException(ErrorCodes.Auth.PasswordChangeRequired,
+                "Change the temporary password before doing anything else.");
 
         if (!Access.Allows(granted))
         {

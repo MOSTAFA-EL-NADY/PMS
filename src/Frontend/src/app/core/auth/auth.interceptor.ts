@@ -4,7 +4,18 @@ import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 
-/** Attaches the bearer token and redirects to /login on 401 (expired/invalid token). */
+/** 401 codes that end the session for a reason the login page explains (`errors.AUTH.*`). */
+export const SIGN_OUT_REASONS = ['AUTH.USER_DISABLED', 'AUTH.SESSION_CHANGED'] as const;
+const PASSWORD_CHANGE_REQUIRED = 'AUTH.PASSWORD_CHANGE_REQUIRED';
+
+const errorCode = (error: HttpErrorResponse): string | undefined =>
+  (error.error as { errors?: { code?: string }[] } | null)?.errors?.[0]?.code;
+
+/**
+ * Attaches the bearer token. On 401 (expired/invalid token, disabled user, password changed
+ * elsewhere) it signs out and goes to /login, with the reason when there is one; on 403
+ * AUTH.PASSWORD_CHANGE_REQUIRED it sends the user to change their temporary password.
+ */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const router = inject(Router);
@@ -16,9 +27,15 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(request).pipe(
     catchError((error: HttpErrorResponse) => {
-      if (error.status === 401) {
+      const code = errorCode(error);
+      // A wrong password at sign-in is the login page's own error, not a session ending.
+      if (error.status === 401 && token) {
         auth.logout();
-        router.navigate(['/login']);
+        const reason = SIGN_OUT_REASONS.find(r => r === code);
+        router.navigate(['/login'], reason ? { queryParams: { reason } } : {});
+      } else if (error.status === 403 && code === PASSWORD_CHANGE_REQUIRED) {
+        auth.markPasswordChangeRequired();
+        router.navigate(['/change-password']);
       }
       return throwError(() => error);
     })

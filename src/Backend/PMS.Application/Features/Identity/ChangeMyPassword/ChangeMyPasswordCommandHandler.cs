@@ -1,0 +1,61 @@
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using PMS.Application.Common.Exceptions;
+using PMS.Application.Common.Interfaces;
+using PMS.Application.Interfaces;
+using PMS.Domain.Entities;
+using PMS.SharedKernel.Common;
+using PMS.SharedKernel.Dtos;
+
+namespace PMS.Application.Features.Identity.ChangeMyPassword;
+
+public class ChangeMyPasswordCommandHandler : IRequestHandler<ChangeMyPasswordCommand, AuthResultDto>
+{
+    private readonly IGenericRepository<User> _users;
+    private readonly IPasswordHasher _hasher;
+    private readonly IJwtTokenGenerator _jwt;
+    private readonly IUnitOfWork _uow;
+
+    public ChangeMyPasswordCommandHandler(IGenericRepository<User> users, IPasswordHasher hasher, IJwtTokenGenerator jwt, IUnitOfWork uow)
+    {
+        _users = users; _hasher = hasher; _jwt = jwt; _uow = uow;
+    }
+
+    public async Task<AuthResultDto> Handle(ChangeMyPasswordCommand request, CancellationToken ct)
+    {
+        var user = await _users.QueryTracked()
+                       .Include(u => u.Role).ThenInclude(r => r!.Permissions)
+                       .Include(u => u.Tenant)
+                       .FirstOrDefaultAsync(u => u.Id == request.UserId, ct)
+                   ?? throw new NotFoundException(ErrorCodes.Auth.UserNotFound, "User not found.");
+
+        if (!_hasher.Verify(request.Request.CurrentPassword, user.PasswordHash))
+            throw new BusinessRuleException(ErrorCodes.Auth.WrongPassword, "The current password is wrong.");
+
+        user.PasswordHash = _hasher.Hash(request.Request.NewPassword);
+        user.MustChangePassword = false;
+        user.SessionVersion++;
+        await _uow.SaveChangesAsync(ct);
+
+        var token = _jwt.Generate(user, user.Role!.Code);
+        return new AuthResultDto
+        {
+            Token = token.Token,
+            ExpiresAt = token.ExpiresAt,
+            User = new UserDto
+            {
+                Id = user.Id,
+                Username = user.Username,
+                Email = user.Email,
+                Role = user.Role.Code,
+                Permissions = user.Role.Permissions.Select(p => p.PermissionKey).Order(StringComparer.Ordinal).ToList(),
+                MustChangePassword = false,
+                TenantId = user.TenantID,
+                TenantName = user.Tenant!.Name,
+                StoreId = user.StoreId,
+                PreferredLanguage = user.PreferredLanguage,
+                CurrencyCode = user.Tenant.CurrencyCode,
+            },
+        };
+    }
+}

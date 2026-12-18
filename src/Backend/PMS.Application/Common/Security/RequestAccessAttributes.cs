@@ -25,3 +25,11 @@ public sealed class AnyAuthenticatedUserAttribute : Attribute;
 /// <summary>No signed-in user needed: login and registration only.</summary>
 [AttributeUsage(AttributeTargets.Class, Inherited = false)]
 public sealed class AllowAnonymousRequestAttribute : Attribute;
+
+/// <summary>
+/// The request also works while the user still has a temporary password (their own profile,
+/// language and the password change itself). Every other request answers 403
+/// <c>AUTH.PASSWORD_CHANGE_REQUIRED</c> until the password is changed.
+/// </summary>
+[AttributeUsage(AttributeTargets.Class, Inherited = false)]
+public sealed class AllowedWithTemporaryPasswordAttribute : Attribute;

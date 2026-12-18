@@ -34,12 +34,20 @@ public class UserDto
     /// The API checks every request itself; this list is never what grants access.
     /// </summary>
     public List<string> Permissions { get; set; } = new();
+    /// <summary>The password was set by someone else; the UI asks for a new one before anything else.</summary>
+    public bool MustChangePassword { get; set; }
     public Guid TenantId { get; set; }
     public string TenantName { get; set; } = string.Empty;
     public Guid? StoreId { get; set; }
     public string PreferredLanguage { get; set; } = SupportedLanguages.Default;
     /// <summary>The tenant's single currency (ISO 4217); the UI formats every amount with it.</summary>
     public string CurrencyCode { get; set; } = "USD";
+}
+
+public class ChangePasswordRequest
+{
+    public string CurrentPassword { get; set; } = string.Empty;
+    public string NewPassword { get; set; } = string.Empty;
 }
 
 public class UpdatePreferencesRequest

@@ -8,9 +8,9 @@ using PMS.SharedKernel.Common;
 namespace PMS.Application.Common.Security;
 
 /// <summary>
-/// Reads the signed-in user's role and active flag from the database on every request, so a user
-/// who is disabled or moved to another role is affected on their very next call, whatever their
-/// token says. A role's permission keys are cached for <see cref="PermissionCaching.RolePermissionsLifetime"/>.
+/// Reads the signed-in user's role, active flag and session version from the database on every
+/// request, so a user who is disabled, moved to another role or whose password was reset is
+/// affected on their very next call, whatever their token says. A role's permission keys are cached for <see cref="PermissionCaching.RolePermissionsLifetime"/>.
 /// One instance per request: the result is computed once and reused by every request it sends.
 /// </summary>
 public sealed class CurrentUserPermissions : ICurrentUserPermissions
@@ -20,7 +20,7 @@ public sealed class CurrentUserPermissions : ICurrentUserPermissions
     private readonly IGenericRepository<User> _users;
     private readonly IGenericRepository<RolePermission> _rolePermissions;
     private readonly IMemoryCache _cache;
-    private IReadOnlySet<string>? _granted;
+    private CurrentUserAccess? _access;
 
     public CurrentUserPermissions(
         ICurrentUser currentUser, ITenantContext tenant, IGenericRepository<User> users,
@@ -30,9 +30,9 @@ public sealed class CurrentUserPermissions : ICurrentUserPermissions
         _rolePermissions = rolePermissions; _cache = cache;
     }
 
-    public async Task<IReadOnlySet<string>> GetAsync(CancellationToken ct)
+    public async Task<CurrentUserAccess> GetAccessAsync(CancellationToken ct)
     {
-        if (_granted is not null) return _granted;
+        if (_access is not null) return _access;
 
         if (_currentUser.UserId is not { } userId || _tenant.TenantId == Guid.Empty)
             throw new UnauthorizedException(ErrorCodes.Auth.InvalidToken, "No signed-in user.");
@@ -40,14 +40,16 @@ public sealed class CurrentUserPermissions : ICurrentUserPermissions
         // Tenant-filtered: a token can only ever resolve a user of its own tenant.
         var user = await _users.Query()
             .Where(u => u.Id == userId)
-            .Select(u => new { u.RoleId, u.IsActive })
+            .Select(u => new { u.RoleId, RoleCode = u.Role!.Code, u.IsActive, u.MustChangePassword, u.SessionVersion })
             .FirstOrDefaultAsync(ct);
         if (user is null)
             throw new UnauthorizedException(ErrorCodes.Auth.InvalidToken, "The signed-in user no longer exists.");
         if (!user.IsActive)
             throw new UnauthorizedException(ErrorCodes.Auth.UserDisabled, "This user has been disabled.");
+        if (_currentUser.SessionVersion < user.SessionVersion)
+            throw new UnauthorizedException(ErrorCodes.Auth.SessionChanged, "The password changed after this session started.");
 
-        _granted = await _cache.GetOrCreateAsync(PermissionCaching.Key(_tenant.TenantId, user.RoleId), async entry =>
+        var granted = await _cache.GetOrCreateAsync(PermissionCaching.Key(_tenant.TenantId, user.RoleId), async entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = PermissionCaching.RolePermissionsLifetime;
             var keys = await _rolePermissions.Query()
@@ -57,8 +59,11 @@ public sealed class CurrentUserPermissions : ICurrentUserPermissions
             return (IReadOnlySet<string>)keys.ToHashSet(StringComparer.Ordinal);
         }) ?? new HashSet<string>();
 
-        return _granted;
+        _access = new CurrentUserAccess(userId, user.RoleId, user.RoleCode, granted, user.MustChangePassword);
+        return _access;
     }
+
+    public async Task<IReadOnlySet<string>> GetAsync(CancellationToken ct) => (await GetAccessAsync(ct)).Permissions;
 
     public async Task<bool> HasAsync(string permission, CancellationToken ct)
         => (await GetAsync(ct)).Contains(permission);

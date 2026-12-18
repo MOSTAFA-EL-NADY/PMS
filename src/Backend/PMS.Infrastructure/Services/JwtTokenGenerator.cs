@@ -1,10 +1,10 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
 using Microsoft.IdentityModel.Tokens;
 using PMS.Application.Common.Interfaces;
 using PMS.Domain.Entities;
 using PMS.SharedKernel.Settings;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
 
 namespace PMS.Infrastructure.Services;
 
@@ -29,6 +29,7 @@ public class JwtTokenGenerator : IJwtTokenGenerator
             new Claim(JwtRegisteredClaimNames.Email, user.Email),
             new Claim(ClaimTypes.Role, roleName),
             new Claim(TenantClaim, user.TenantID.ToString()),
+            new Claim(SessionClaims.SessionVersion, user.SessionVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)),
         };
 
         var token = new JwtSecurityToken(

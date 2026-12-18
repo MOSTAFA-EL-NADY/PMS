@@ -1,6 +1,7 @@
 using FluentValidation;
-using PMS.SharedKernel.Common;
+using PMS.Application.Features.Identity.Common;
 using PMS.Domain.Common;
+using PMS.SharedKernel.Common;
 
 namespace PMS.Application.Features.Identity.RegisterTenant;
 
