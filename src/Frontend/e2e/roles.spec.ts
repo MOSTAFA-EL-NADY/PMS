@@ -28,10 +28,11 @@ for (const lang of ['ar', 'en'] as Lang[]) {
       await seedCatalog(owner, { category: lang === 'ar' ? 'ملابس' : 'Clothes', product, sku: `RL-${lang.toUpperCase()}-1` });
       // One sale, so the sales screen has something to open.
       const api = await apiContext(owner.token);
-      const store = ((await (await api.get('store')).json()) as { data: { items: { id: string }[] } }).data.items[0];
-      const item = ((await (await api.get(`inventory/stockable?storeId=${store.id}`)).json()) as { data: { items: { variantId: string }[] } }).data.items[0];
+      // The stock row the catalog seed filled (whichever branch it is).
+      const stock = ((await (await api.get('inventory')).json()) as { data: { items: { variantId: string; storeId: string; onHand: number }[] } })
+        .data.items.find(i => i.onHand > 0)!;
       const sale = await api.post('pos/checkout', {
-        data: { storeId: store.id, lines: [{ variantId: item.variantId, quantity: 1 }], payments: [{ method: 'cash', amount: 120 }] },
+        data: { storeId: stock.storeId, lines: [{ variantId: stock.variantId, quantity: 1 }], payments: [{ method: 'cash', amount: 120 }] },
       });
       expect(sale.ok(), await sale.text()).toBeTruthy();
       await api.dispose();
