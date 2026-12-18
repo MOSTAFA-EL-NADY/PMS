@@ -5,7 +5,7 @@ export const API_URL = 'https://localhost:5002/api';
 
 export interface Session {
   token: string;
-  user: { id: string; username: string; email: string; role: string; tenantId: string; tenantName: string; preferredLanguage: Lang; currencyCode: string };
+  user: { id: string; username: string; email: string; role: string; tenantId: string; tenantName: string; preferredLanguage: Lang; currencyCode: string; permissions?: string[] };
   email: string;
   password: string;
 }
@@ -85,4 +85,37 @@ export async function seedCatalog(session: Session, data: { category: string; pr
     { data: { items: { variantId: string }[] } }).data.items;
   await ok(api.post('inventory/adjust', { data: { variantId: stockable[0].variantId, storeId: stores[0].id, quantityChange: 30, reason: 'seed' } }));
   await api.dispose();
+}
+
+/**
+ * Adds a manager or cashier to the owner's organization through the API and replaces their
+ * temporary password, so the test starts with a ready session for that role.
+ */
+export async function createStaff(owner: Session, opts: { role: 'Manager' | 'Cashier'; name: string; lang: Lang; storeId?: string }): Promise<Session> {
+  const admin = await apiContext(owner.token);
+  const check = async <T>(p: ReturnType<APIRequestContext['post']>): Promise<T> => {
+    const r = await p;
+    if (!r.ok()) throw new Error(`staff setup failed: ${r.status()} ${await r.text()}`);
+    return ((await r.json()) as { data: T }).data;
+  };
+  let storeId = opts.storeId;
+  if (!storeId && opts.role === 'Cashier') {
+    storeId = (await check<{ items: { id: string }[] }>(admin.get('store'))).items[0].id;
+  }
+  const email = `e2e-${opts.role.toLowerCase()}-${unique()}@example.test`;
+  const temporary = testPassword();
+  await check(admin.post('users', {
+    data: { username: opts.name, email, password: temporary, role: opts.role, storeId: storeId ?? null, preferredLanguage: opts.lang },
+  }));
+  await admin.dispose();
+
+  const anonymous = await apiContext();
+  const login = await check<{ token: string }>(anonymous.post('auth/login', { data: { email, password: temporary } }));
+  await anonymous.dispose();
+  const password = testPassword();
+  const staff = await apiContext(login.token);
+  const changed = await check<{ token: string; user: Session['user'] }>(
+    staff.put('auth/me/password', { data: { currentPassword: temporary, newPassword: password } }));
+  await staff.dispose();
+  return { token: changed.token, user: changed.user, email, password };
 }

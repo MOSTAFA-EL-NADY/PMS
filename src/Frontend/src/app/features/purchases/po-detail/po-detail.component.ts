@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { AuthService } from '../../../core/auth/auth.service';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -35,6 +36,7 @@ type Dialog = 'receive' | 'close' | 'cancel' | 'submit' | 'pay' | 'removePayment
 })
 export class PoDetailComponent implements OnInit {
   private api = inject(PurchaseOrdersApi);
+  private auth = inject(AuthService);
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
   private route = inject(ActivatedRoute);
@@ -52,7 +54,7 @@ export class PoDetailComponent implements OnInit {
   error = signal<string | null>(null);
 
   readonly canEdit = computed(() => this.order()?.status === 'Draft');
-  readonly canReceive = computed(() => ['Ordered', 'PartiallyReceived'].includes(this.order()?.status ?? ''));
+  readonly canReceive = computed(() => this.auth.can('purchasing.receive') && ['Ordered', 'PartiallyReceived'].includes(this.order()?.status ?? ''));
   readonly canCancel = computed(() => ['Draft', 'Ordered'].includes(this.order()?.status ?? ''));
   readonly canClose = computed(() => this.order()?.status === 'PartiallyReceived');
   readonly remainingUnits = computed(() =>
@@ -63,7 +65,9 @@ export class PoDetailComponent implements OnInit {
   printingLabels = signal(false);
   /** Sent, not cancelled: money can be paid on it. */
   readonly payable = computed(() => this.order()?.paymentStatus != null);
-  readonly canPay = computed(() => this.payable() && (this.order()?.remaining ?? 0) > 0);
+  /** Supplier payments are the owner's (purchasing.pay); the API checks too. */
+  readonly mayPay = this.auth.can('purchasing.pay');
+  readonly canPay = computed(() => this.mayPay && this.payable() && (this.order()?.remaining ?? 0) > 0);
 
   // ---- payment dialog ----
   payAmount: number | null = null;

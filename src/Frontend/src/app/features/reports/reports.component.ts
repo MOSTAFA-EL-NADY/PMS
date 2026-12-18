@@ -1,4 +1,5 @@
 import { Component, DestroyRef, ElementRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { AuthService } from '../../core/auth/auth.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -27,6 +28,14 @@ import { ExportFormat, ReportExportService } from './export/report-export.servic
 export const REPORT_TABS = ['sales', 'products', 'profit', 'suppliers', 'inventory'] as const;
 export type ReportTab = typeof REPORT_TABS[number];
 
+/**
+ * The permission each tab's data needs: sales and products are sales figures; profit, suppliers
+ * and stock value show costs, which only the owner sees (`reports.profit`). Mirrors the API.
+ */
+export const REPORT_TAB_PERMISSIONS: Readonly<Record<ReportTab, string>> = {
+  sales: 'reports.sales', products: 'reports.sales', profit: 'reports.profit', suppliers: 'reports.profit', inventory: 'reports.profit',
+};
+
 /** Sales, product and stock reports over a period, for one store or all. */
 @Component({
   selector: 'app-reports',
@@ -43,7 +52,8 @@ export class ReportsComponent implements OnInit {
   private exporter = inject(ReportExportService);
   private host = inject(ElementRef<HTMLElement>);
 
-  readonly tabs = REPORT_TABS;
+  /** Only the tabs this user's role may open. */
+  readonly tabs = REPORT_TABS.filter(tab => inject(AuthService).can(REPORT_TAB_PERMISSIONS[tab]));
   readonly periods = REPORT_PERIODS;
   readonly sorts = PRODUCT_SORTS;
   readonly slowMoverDayChoices = REPORTS.slowMoverDayChoices;

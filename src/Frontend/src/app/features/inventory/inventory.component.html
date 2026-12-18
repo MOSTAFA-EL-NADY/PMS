@@ -6,10 +6,10 @@
       <h1 class="page-title">{{ t('nav.inventory') }}</h1>
     </div>
     <div class="page-header-actions">
-      <button class="btn-secondary" (click)="openAdd()">{{ t('inventory.addItem') }}</button>
+      @if (canAdjust) { <button class="btn-secondary" (click)="openAdd()">{{ t('inventory.addItem') }}</button> }
       <button class="btn-secondary" (click)="openHistory()">{{ t('inventory.transferHistory') }}</button>
-      <button class="btn-secondary" (click)="openTransfer()" [disabled]="!items().length">{{ t('inventory.transferStock') }}</button>
-      <button class="btn-secondary" (click)="openAdjust()" [disabled]="!items().length">{{ t('inventory.adjustStock') }}</button>
+      @if (canTransfer) { <button class="btn-secondary" (click)="openTransfer()" [disabled]="!items().length">{{ t('inventory.transferStock') }}</button> }
+      @if (canAdjust) { <button class="btn-secondary" (click)="openAdjust()" [disabled]="!items().length">{{ t('inventory.adjustStock') }}</button> }
       <!-- Export isn't built yet: kept visible, but inert and labelled as coming soon. -->
       <button class="btn-primary" disabled aria-disabled="true" [title]="t('common.comingSoon')">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -83,7 +83,7 @@
             <td>{{item.store}}</td>
             <td class="cell-qty">{{ item.onHand | appNumber }}</td>
             <td>
-              @if (item.stocked) {
+              @if (item.stocked && canAdjust) {
                 <button type="button" class="btn-ghost btn-sm reorder-btn"
                         (click)="openReorder(item)" [title]="t('inventory.reorder.editFor', { sku: item.sku })"
                         [attr.aria-label]="t('inventory.reorder.editFor', { sku: item.sku })">
@@ -105,8 +105,8 @@
             </td>
             <td>
               <div class="action-btns">
-                <button type="button" class="btn-ghost btn-sm" (click)="openAdjust(item)">{{ t('inventory.adjust') }}</button>
-                @if (item.stocked) {
+                @if (canAdjust) { <button type="button" class="btn-ghost btn-sm" (click)="openAdjust(item)">{{ t('inventory.adjust') }}</button> }
+                @if (item.stocked && canTransfer) {
                   <button type="button" class="btn-ghost btn-sm" (click)="openTransfer(item)">{{ t('inventory.transfer') }}</button>
                 }
               </div>

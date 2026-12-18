@@ -49,6 +49,13 @@ export class SidebarComponent {
   readonly userName  = computed(() => this.auth.user()?.username ?? '');
   readonly userRole  = computed(() => this.auth.user()?.role ?? '');
   readonly userInitials = computed(() => initialsOf(this.userName()));
+  /** Only the screens this user's role opens, and no group left empty. */
+  readonly visibleGroups = computed(() => {
+    this.auth.user(); // recompute when the user (and so the permissions) changes
+    return this.navGroups
+      .map(g => ({ ...g, items: g.items.filter(i => this.auth.canOpen(i.route)) }))
+      .filter(g => g.items.length);
+  });
 
   logout(): void {
     this.auth.logout();

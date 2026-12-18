@@ -109,7 +109,7 @@
                 <span class="td-muted">{{ localDate(p.paidOn) | appDate }} · <span class="data">{{ p.user }}</span></span>
                 @if (p.removedAt) {
                   <span class="badge badge-error">{{ t('purchases.payment.removed') }}</span>
-                } @else {
+                } @else if (mayPay) {
                   <button type="button" class="btn-ghost row-btn" (click)="askRemove(p)"
                           [attr.aria-label]="t('purchases.payment.removeOf', { amount: (p.amount | money) })">{{ t('common.remove') }}</button>
                 }

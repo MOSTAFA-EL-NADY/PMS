@@ -24,7 +24,7 @@
         <button type="button" class="btn-secondary" (click)="toggleActive()" [disabled]="toggling()">
           {{ t(c.isActive ? 'customers.deactivate' : 'customers.activate') }}
         </button>
-        <button type="button" class="btn-primary" (click)="openAdjust()">{{ t('customers.adjust.button') }}</button>
+        @if (canAdjustPoints) { <button type="button" class="btn-primary" (click)="openAdjust()">{{ t('customers.adjust.button') }}</button> }
       </div>
     }
   </div>

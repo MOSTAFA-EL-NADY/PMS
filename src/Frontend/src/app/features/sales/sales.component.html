@@ -200,11 +200,11 @@
               {{ voidSaving() ? t('sales.void.voiding') : t('sales.void.confirm') }}
             </button>
           } @else {
-            @if (o.voidableUntil) {
+            @if (o.voidableUntil && canVoid) {
               <button type="button" class="btn-secondary void-start" (click)="startVoid()">{{ t('sales.void.action') }}</button>
             }
-            @if (o.returnableUntil) {
-              <button type="button" class="btn-secondary return-start" [class.lead]="!o.voidableUntil" (click)="startReturn()">{{ t('sales.history.returnItems') }}</button>
+            @if (o.returnableUntil && canReturn) {
+              <button type="button" class="btn-secondary return-start" [class.lead]="!o.voidableUntil || !canVoid" (click)="startReturn()">{{ t('sales.history.returnItems') }}</button>
             }
             <button type="button" class="btn-primary" (click)="print()">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
