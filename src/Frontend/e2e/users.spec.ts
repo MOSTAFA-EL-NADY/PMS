@@ -57,10 +57,10 @@ for (const lang of ['ar', 'en'] as Lang[]) {
       const dialog = modal(admin);
       // Cashier is picked by default, at the only branch, and the dialog says what it may do.
       await expect(dialog.locator('.grants-count')).toHaveText(reach(CASHIER_PERMISSIONS));
-      await dialog.locator('.role-option', { hasText: tr(lang, 'roles.Manager') }).click();
+      await dialog.locator('.role-option:has(input[value="Manager"])').click();
       await expect(dialog.locator('.grants-count')).toHaveText(reach(MANAGER_PERMISSIONS));
       await expect(dialog.locator('li.granted', { hasText: tr(lang, 'permissions.sales.void') })).toBeVisible();
-      await dialog.locator('.role-option', { hasText: tr(lang, 'roles.Cashier') }).click();
+      await dialog.locator('.role-option:has(input[value="Cashier"])').click();
       await expect(dialog.locator('li:not(.granted)', { hasText: tr(lang, 'permissions.sales.void') })).toBeVisible();
 
       // Client-side checks are translated.
