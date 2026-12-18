@@ -1,5 +1,8 @@
 export interface InventoryItem {
+  /** The stock row's id; the empty GUID when `stocked` is false. Rows are keyed by `positionKey()`. */
   id: string;
+  /** False for an item never stocked at this store: listed at zero (out of stock), no row yet. */
+  stocked: boolean;
   variantId: string;
   productName: string;
   sku: string;
@@ -145,3 +148,6 @@ export interface StockTransfer {
   totalQuantity: number;
   lines: StockTransferLine[];
 }
+
+/** One item at one store: unique per list row, also for items not stocked there yet (no row id). */
+export const positionKey = (i: Pick<InventoryItem, 'variantId' | 'storeId'>) => `${i.variantId}|${i.storeId}`;

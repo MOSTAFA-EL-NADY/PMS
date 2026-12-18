@@ -84,22 +84,23 @@ test('dashboard low-stock alerts follow the selected store', async ({ page }) =>
   const listed = () => page.locator('.alert-item').evaluateAll(items => items.map(i => i.getAttribute('data-sku')).sort());
   const storeSelect = page.getByRole('combobox', { name: en('pos.store') });
 
-  // All stores: both alerts.
+  // All stores: each item is low at one store and was never stocked at the other (out there).
+  await expect(count).toHaveText('4');
+  await expect.poll(listed).toEqual([`LOF-${run}`, `LOF-${run}`, `RUN-${run}`, `RUN-${run}`].sort());
+
+  // One store at a time: only that store's alerts — its low item, and the other one at 0.
+  await storeSelect.selectOption({ label: 'Uptown' });
+  await expect(count).toHaveText('2');
+  await expect.poll(listed).toEqual([`LOF-${run}`, `RUN-${run}`].sort());
+  await expect(page.locator('.alert-item').filter({ hasText: 'Uptown' })).toHaveCount(2);
+  await expect(page.locator('.alert-item').filter({ hasText: 'Downtown' })).toHaveCount(0);
+
+  await storeSelect.selectOption({ label: 'Downtown' });
   await expect(count).toHaveText('2');
   await expect.poll(listed).toEqual([`LOF-${run}`, `RUN-${run}`].sort());
 
-  // One store at a time: only that store's alert.
-  await storeSelect.selectOption({ label: 'Uptown' });
-  await expect(count).toHaveText('1');
-  await expect.poll(listed).toEqual([`LOF-${run}`]);
-  await expect(page.locator('.alert-item')).toContainText('Uptown');
-
-  await storeSelect.selectOption({ label: 'Downtown' });
-  await expect(count).toHaveText('1');
-  await expect.poll(listed).toEqual([`RUN-${run}`]);
-
   await storeSelect.selectOption({ label: en('sales.history.allStores') });
-  await expect(count).toHaveText('2');
+  await expect(count).toHaveText('4');
 
   expect(problems).toEqual([]);
 });

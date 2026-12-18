@@ -2,7 +2,10 @@ namespace PMS.SharedKernel.Dtos;
 
 public class InventoryItemDto
 {
+    /// <summary>The stock row's id; <see cref="Guid.Empty"/> when <see cref="Stocked"/> is false.</summary>
     public Guid Id { get; set; }
+    /// <summary>False for an item never stocked at this store: shown at zero (out of stock), with no row yet.</summary>
+    public bool Stocked { get; set; } = true;
     public Guid VariantId { get; set; }
     public string ProductName { get; set; } = string.Empty;
     public string Sku { get; set; } = string.Empty;

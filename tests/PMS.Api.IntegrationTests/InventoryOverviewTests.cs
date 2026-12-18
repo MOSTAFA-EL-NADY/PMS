@@ -88,7 +88,8 @@ public class InventoryOverviewTests : IClassFixture<CustomWebApplicationFactory>
         // Per item at a store: TEE-S main (10) and branch (3) are both under 15 → 2 low.
         Assert.Equal(2, o.LowCount);
         Assert.Equal(2, o.InStockCount);
-        Assert.Equal(0, o.OutCount);
+        // TEE-M and LIN-1 were never stocked at the branch: out of stock there.
+        Assert.Equal(2, o.OutCount);
 
         // Cost 43×60 + 20×40 = 3,380; selling 43×150 + 20×99.99 = 8,449.80.
         Assert.NotNull(o.Value);
@@ -111,9 +112,10 @@ public class InventoryOverviewTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(2, o.Stores.Count);
         var branch = o.Stores.Single(s => s.Id == shop.BranchId);
         Assert.Equal("فرع المعادى", branch.Name);
-        Assert.Equal(1, branch.ItemCount);
+        Assert.Equal(3, branch.ItemCount);
         Assert.Equal(3, branch.Units);
         Assert.Equal(1, branch.LowCount);
+        Assert.Equal(2, branch.OutCount);
         Assert.Equal(180m, branch.CostValue);
         Assert.Equal(450m, branch.RetailValue);
         Assert.Equal(shop.MainId, o.Stores[0].Id);
@@ -125,10 +127,11 @@ public class InventoryOverviewTests : IClassFixture<CustomWebApplicationFactory>
         var shop = await SeedAsync();
 
         var branch = await OverviewAsync(shop.Client, shop.BranchId);
-        Assert.Equal(1, branch.ItemCount);
-        Assert.Equal(1, branch.ProductCount);
+        Assert.Equal(3, branch.ItemCount); // the two never stocked here count, at zero
+        Assert.Equal(2, branch.ProductCount);
         Assert.Equal(3, branch.Units);
         Assert.Equal(1, branch.LowCount);
+        Assert.Equal(2, branch.OutCount);
         Assert.Equal(180m, branch.Value!.CostValue);
         Assert.Empty(branch.Stores);
 
@@ -136,6 +139,7 @@ public class InventoryOverviewTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(3, main.ItemCount);
         Assert.Equal(60, main.Units);
         Assert.Equal(1, main.LowCount);
+        Assert.Equal(0, main.OutCount);
     }
 
     [Fact]
@@ -152,10 +156,81 @@ public class InventoryOverviewTests : IClassFixture<CustomWebApplicationFactory>
 
         var o = await OverviewAsync(shop.Client);
         Assert.Equal(3, o.ItemCount); // out-of-stock items are still items
-        Assert.Equal(2, o.OutCount);
+        Assert.Equal(4, o.OutCount); // 2 at the main store, 2 never stocked at the branch
         Assert.Equal(1, o.NegativeCount);
         Assert.Equal(13, o.Units); // the -2 doesn't take units away
         Assert.Equal(13 * 60m, o.Value!.CostValue);
+    }
+
+    [Fact]
+    public async Task NeverStockedItems_CountAsOut_AtEveryActiveStore_AndShowInTheList()
+    {
+        var shop = await SeedAsync();
+        // Created and never received: no stock row anywhere. The products page shows it at 0.
+        await PosTestData.CreateProductAsync(shop.Client, "جاكيت جديد", "active",
+            new SaveVariantRequest { Sku = "JKT-1", SellingPrice = 500, CostPrice = 300, IsPrimary = true });
+        // A closed branch doesn't get empty positions; a non-sellable item doesn't either.
+        var closedId = await PosTestData.AddStoreAsync(shop.Client, "فرع مغلق");
+        await WithDbAsync(async db =>
+        {
+            var closed = await db.Stores.IgnoreQueryFilters().SingleAsync(s => s.Id == closedId);
+            closed.IsActive = false;
+        });
+        await PosTestData.CreateProductAsync(shop.Client, "صنف موقوف", "active",
+            new SaveVariantRequest { Sku = "OFF-1", SellingPrice = 10, CostPrice = 5, IsPrimary = true });
+        await WithDbAsync(async db =>
+        {
+            var off = await db.ProductVariants.IgnoreQueryFilters().SingleAsync(v => v.Sku == "OFF-1" && v.TenantID == shop.TenantId);
+            off.IsActive = false;
+        });
+
+        var o = await OverviewAsync(shop.Client);
+        Assert.Equal(4, o.ItemCount);
+        Assert.Equal(3, o.ProductCount);
+        Assert.Equal(63, o.Units);
+        // JKT-1 at both active stores + TEE-M and LIN-1 at the branch.
+        Assert.Equal(4, o.OutCount);
+        Assert.Equal(3380m, o.Value!.CostValue); // nothing on hand, nothing valued
+        Assert.DoesNotContain(o.Stores, s => s.Id == closedId);
+
+        var main = await OverviewAsync(shop.Client, shop.MainId);
+        Assert.Equal(1, main.OutCount);
+
+        // The list shows the same rows, at zero, marked as not stocked yet.
+        var outList = await ListAsync(shop.Client, "?status=out&pageSize=50");
+        Assert.Equal(o.OutCount, outList.TotalCount);
+        var jacket = outList.Items.Where(i => i.Sku == "JKT-1").ToList();
+        Assert.Equal(2, jacket.Count);
+        Assert.All(jacket, i =>
+        {
+            Assert.False(i.Stocked);
+            Assert.Equal(Guid.Empty, i.Id);
+            Assert.Equal(0, i.OnHand);
+            Assert.Equal("out", i.Status);
+            Assert.Equal("جاكيت جديد", i.ProductName);
+            Assert.Null(i.LastUpdated);
+        });
+        Assert.DoesNotContain(outList.Items, i => i.Sku == "OFF-1" || i.StoreId == closedId);
+        var all = await ListAsync(shop.Client, "?pageSize=50");
+        Assert.Equal(4 * 2, all.TotalCount); // 4 sellable items × 2 active stores
+        Assert.True(all.Items.Single(i => i.Sku == "TEE-S" && i.StoreId == shop.MainId).Stocked);
+
+        // Adding stock to the empty position creates the row; it then counts as stocked.
+        await PosTestData.StockAsync(shop.Client, jacket[0].VariantId, shop.MainId, 40);
+        var after = await OverviewAsync(shop.Client);
+        Assert.Equal(3, after.OutCount);
+        Assert.Equal(103, after.Units);
+        var stocked = (await ListAsync(shop.Client, $"?storeId={shop.MainId}&search=JKT-1")).Items.Single();
+        Assert.True(stocked.Stocked);
+        Assert.NotEqual(Guid.Empty, stocked.Id);
+        Assert.Equal(40, stocked.OnHand);
+    }
+
+    private static async Task<PagedResult<InventoryItemDto>> ListAsync(HttpClient client, string query)
+    {
+        var response = await client.GetAsync("/api/inventory" + query);
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<ApiResponse<PagedResult<InventoryItemDto>>>())!.Data!;
     }
 
     [Fact]

@@ -7,8 +7,9 @@ import { watchConsole } from './support/scanner';
 /**
  * Inventory overview: the branch picker, the figures at the top of the page and the stock table.
  * Every figure comes from the server and covers ALL of the tenant's stock — the table is paged
- * (50 rows a page), so the seed below holds more stock rows than one page to prove the totals
- * never come from what is on screen.
+ * (50 rows a page), so the seed below holds more rows than one page to prove the totals never
+ * come from what is on screen. Every item counts at every branch: one never stocked at a branch
+ * is out of stock there, as the products page shows it (0).
  */
 
 const run = Date.now().toString(36);
@@ -16,7 +17,7 @@ const LOCALES: Record<Lang, string> = { en: 'en-US', ar: 'ar-EG-u-nu-latn' }; //
 
 const MAIN = 'الفرع الرئيسي';
 const BRANCH = 'فرع المعادى';
-const PRODUCTS = 55;      // one stock row each at the main store, plus one at the branch = 56 rows
+const PRODUCTS = 55;      // × 2 branches = 110 rows; only one item was ever stocked at the branch
 const PRICE = 100;
 const COST = 40;
 
@@ -70,7 +71,8 @@ test('Arabic: totals cover every stock row, follow the branch picker and filter 
   const mainUnits = (PRODUCTS - 2) * 20 + 5;
   const allUnits = mainUnits + 4;
 
-  // ---- All branches
+  // ---- All branches. Every item counts at every branch: the 54 never stocked at the branch
+  // are out of stock there (0), as the products page shows them.
   await signInWithStorage(page, session);
   await page.goto('/inventory');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
@@ -79,19 +81,19 @@ test('Arabic: totals cover every stock row, follow the branch picker and filter 
   await expect(page.getByTestId('kpi-items').locator('.kpi-sub')).toHaveText(ar('inventory.overview.ofProducts', { count: await num(page, 'ar', PRODUCTS) }));
   await expect(kpi(page, 'kpi-units')).toHaveText(await num(page, 'ar', allUnits));
   await expect(kpi(page, 'kpi-low')).toHaveText('2');
-  await expect(kpi(page, 'kpi-out')).toHaveText('1');
+  await expect(kpi(page, 'kpi-out')).toHaveText(await num(page, 'ar', 1 + (PRODUCTS - 1)));
   await expect(page.getByTestId('value-cost')).toHaveText(await money(page, 'ar', allUnits * COST, 'EGP'));
   await expect(page.getByTestId('value-retail')).toHaveText(await money(page, 'ar', allUnits * PRICE, 'EGP'));
   await expect(page.getByTestId('value-profit')).toHaveText(await money(page, 'ar', allUnits * (PRICE - COST), 'EGP'));
   await expect(page.getByTestId('by-store')).toContainText(MAIN);
   await expect(page.getByTestId('by-store')).toContainText(BRANCH);
 
-  // The table holds one page (50 of 56 rows), while the figures above count all of them.
+  // The table holds one page (50 of 110 rows: 55 items × 2 branches), the figures count all of them.
   const pager = page.getByTestId('pager-text');
-  await expect(pager).toHaveText(ar('reports.pageOf', { page: 1, pages: 2, total: await num(page, 'ar', PRODUCTS + 1) }));
+  await expect(pager).toHaveText(ar('reports.pageOf', { page: 1, pages: 3, total: await num(page, 'ar', PRODUCTS * 2) }));
   await expect(rows(page)).toHaveCount(50);
   await page.getByRole('button', { name: ar('sales.history.next') }).click();
-  await expect(rows(page)).toHaveCount(PRODUCTS + 1 - 50);
+  await expect(pager).toHaveText(ar('reports.pageOf', { page: 2, pages: 3, total: await num(page, 'ar', PRODUCTS * 2) }));
   await expect(kpi(page, 'kpi-items')).toHaveText(await num(page, 'ar', PRODUCTS));
 
   // Pressing "low" filters the table to the low rows at every branch, across all pages.
@@ -101,18 +103,27 @@ test('Arabic: totals cover every stock row, follow the branch picker and filter 
   for (const row of await rows(page).all()) await expect(cell(row, 5)).toContainText(ar('inventory.status.low'));
   await expect(rows(page).filter({ hasText: BRANCH })).toHaveCount(1);
   await expect(pager).toHaveCount(0);
+
+  // "Out" lists as many rows as its tile says: the row at 0 and the items never stocked here.
   await page.getByTestId('kpi-out').click();
-  await expect(rows(page)).toHaveCount(1);
-  await expect(rows(page).first()).toContainText(outSku);
+  await expect(pager).toHaveText(ar('reports.pageOf', { page: 1, pages: 2, total: await num(page, 'ar', PRODUCTS) }));
+  await page.getByPlaceholder(ar('inventory.searchPlaceholder')).fill(outSku);
+  await expect(rows(page)).toHaveCount(2);
+  await expect(rows(page).filter({ hasText: MAIN })).not.toContainText(ar('inventory.notStocked'));
+  const neverStocked = rows(page).filter({ hasText: BRANCH });
+  await expect(neverStocked).toContainText(ar('inventory.notStocked'));
+  await expect(cell(neverStocked, 3)).toHaveText('0');
+  await expect(neverStocked.getByRole('button', { name: ar('inventory.transfer'), exact: true })).toHaveCount(0);
+  await page.getByPlaceholder(ar('inventory.searchPlaceholder')).fill('');
 
   // ---- One branch: the figures, the table and the address follow the picker.
   const picker = page.locator('#inventory-store');
   await picker.selectOption({ label: BRANCH });
   await expect(page).toHaveURL(new RegExp(`store=${branch.id}`));
-  await expect(kpi(page, 'kpi-items')).toHaveText('1');
+  await expect(kpi(page, 'kpi-items')).toHaveText(await num(page, 'ar', PRODUCTS));
   await expect(kpi(page, 'kpi-units')).toHaveText('4');
   await expect(kpi(page, 'kpi-low')).toHaveText('1');
-  await expect(kpi(page, 'kpi-out')).toHaveText('0');
+  await expect(kpi(page, 'kpi-out')).toHaveText(await num(page, 'ar', PRODUCTS - 1));
   await expect(page.getByTestId('value-cost')).toHaveText(await money(page, 'ar', 4 * COST, 'EGP'));
   await expect(page.getByTestId('by-store')).toHaveCount(0);
   await page.getByTestId('kpi-low').click();
@@ -128,6 +139,7 @@ test('Arabic: totals cover every stock row, follow the branch picker and filter 
   await expect(kpi(page, 'kpi-items')).toHaveText(await num(page, 'ar', PRODUCTS));
   await expect(kpi(page, 'kpi-units')).toHaveText(await num(page, 'ar', mainUnits));
   await expect(kpi(page, 'kpi-low')).toHaveText('1');
+  await expect(kpi(page, 'kpi-out')).toHaveText('1');
 
   // ---- Phone: the page fits the screen without sideways scrolling.
   await page.setViewportSize({ width: 390, height: 844 });

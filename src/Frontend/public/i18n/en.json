@@ -409,6 +409,7 @@
     "allCategories": "All categories",
     "loading": "Loading inventory…",
     "noMatches": "No inventory items match your filters.",
+    "notStocked": "Not stocked here yet",
     "overview": {
       "label": "Stock numbers",
       "store": "Branch",

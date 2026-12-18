@@ -11,7 +11,7 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { InventoryApi } from '../../core/api/inventory.api';
 import { CategoriesApi } from '../../core/api/catalog.api';
 import { StoresApi } from '../../core/api/organization.api';
-import { InventoryItem, InventoryOverview, StockableVariant, StockTransfer, Store } from '../../core/models/inventory.models';
+import { InventoryItem, InventoryOverview, StockableVariant, StockTransfer, Store, positionKey } from '../../core/models/inventory.models';
 import { ErrorMessageService } from '../../core/i18n/error-message.service';
 import { NumberStepperComponent } from '../../shared/components/number-stepper/number-stepper.component';
 import { ReportPagerComponent } from '../reports/report-pager.component';
@@ -203,6 +203,9 @@ export class InventoryComponent implements OnInit {
     this.load(1);
   }
 
+  /** Row key: one item at one store (a row not stocked yet has no id of its own). */
+  readonly key = positionKey;
+
   get categories() { return [ALL_FILTER, ...this.categoryNames()]; }
 
   attributePairs(item: { attributeValues?: Record<string, string> }) {
@@ -212,7 +215,7 @@ export class InventoryComponent implements OnInit {
 
   // ---- Adjust ----
   openAdjust(item?: InventoryItem) {
-    this.adjustItemId = item?.id ?? this.items()[0]?.id ?? '';
+    this.adjustItemId = (item ?? this.items()[0]) ? positionKey((item ?? this.items()[0])!) : '';
     this.adjustDirection = 'add';
     this.adjustQuantity = 1;
     this.adjustReason = '';
@@ -225,7 +228,7 @@ export class InventoryComponent implements OnInit {
   dismissAdjust() { this.formGuard.dismiss(() => this.closeAdjust()); }
 
   get adjustItem(): InventoryItem | undefined {
-    return this.items().find(i => i.id === this.adjustItemId);
+    return this.items().find(i => positionKey(i) === this.adjustItemId);
   }
 
   submitAdjust() {
@@ -246,10 +249,10 @@ export class InventoryComponent implements OnInit {
 
   // ---- Transfer ----
   openTransfer(item?: InventoryItem) {
-    this.transferItemId = item?.id ?? this.items()[0]?.id ?? '';
+    this.transferItemId = (item ?? this.items()[0]) ? positionKey((item ?? this.items()[0])!) : '';
     this.transferQuantity = 1;
     this.transferNotes = '';
-    const src = this.items().find(i => i.id === this.transferItemId);
+    const src = this.items().find(i => positionKey(i) === this.transferItemId);
     this.transferDestStoreId = this.stores().find(s => s.id !== src?.storeId)?.id ?? '';
     this.modalError.set(null);
     this.transferOpen.set(true);
@@ -260,7 +263,7 @@ export class InventoryComponent implements OnInit {
   dismissTransfer() { this.formGuard.dismiss(() => this.closeTransfer()); }
 
   get transferItem(): InventoryItem | undefined {
-    return this.items().find(i => i.id === this.transferItemId);
+    return this.items().find(i => positionKey(i) === this.transferItemId);
   }
 
   get destStores(): Store[] {
@@ -302,7 +305,7 @@ export class InventoryComponent implements OnInit {
 
   // ---- Reorder point ----
   openReorder(item: InventoryItem) {
-    this.reorderItemId = item.id;
+    this.reorderItemId = positionKey(item);
     this.reorderValue = item.reorderPoint;
     this.modalError.set(null);
     this.reorderOpen.set(true);
@@ -311,7 +314,7 @@ export class InventoryComponent implements OnInit {
   closeReorder() { this.reorderOpen.set(false); }
 
   get reorderItem(): InventoryItem | undefined {
-    return this.items().find(i => i.id === this.reorderItemId);
+    return this.items().find(i => positionKey(i) === this.reorderItemId);
   }
 
   submitReorder() {

@@ -15,6 +15,8 @@ namespace PMS.Application.Features.InventoryControl.GetInventoryOverview;
 /// <summary>
 /// Every figure is an aggregate in the database (counts, sums, a few top-N lists), so the page
 /// never has to load the stock rows to describe them. Statuses follow <see cref="StockStatusCodes"/>.
+/// Counted per item at a store over <see cref="StockPositions"/>: an active item never stocked at an
+/// active store counts there as out of stock.
 /// </summary>
 public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOverviewQuery, InventoryOverviewDto>
 {
@@ -39,19 +41,6 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
     /// the <c>catalog.cost.view</c> check (docs/rbac-plan.md), and every cost figure turns null.
     /// </summary>
     private static bool CostVisible => true;
-
-    /// <summary>A stock row flattened, so it can be grouped by item, product, category or store.</summary>
-    private sealed class StockRow
-    {
-        public Guid VariantId { get; init; }
-        public Guid ProductId { get; init; }
-        public Guid CategoryId { get; init; }
-        public Guid StoreId { get; init; }
-        public int OnHand { get; init; }
-        public int ReorderPoint { get; init; }
-        public decimal CostPrice { get; init; }
-        public decimal SellingPrice { get; init; }
-    }
 
     /// <summary>Units in or out of sales over the window: sold positive, returned negative.</summary>
     private sealed class Movement
@@ -79,21 +68,8 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
             // The tenant filter hides other tenants' stores, so a foreign id reads as unknown (404).
             throw new NotFoundException(ErrorCodes.Store.NotFound, "Store not found.");
 
-        var stock = _stock.Query();
-        if (storeId is { } only)
-            stock = stock.Where(s => s.StoreId == only);
-
-        var rows = stock.Select(s => new StockRow
-        {
-            VariantId = s.VariantId,
-            ProductId = s.Variant!.ProductId,
-            CategoryId = s.Variant.Product!.CategoryId,
-            StoreId = s.StoreId,
-            OnHand = s.QuantityOnHand,
-            ReorderPoint = s.ReorderPoint,
-            CostPrice = s.Variant.CostPrice,
-            SellingPrice = s.Variant.SellingPrice
-        });
+        // Every item at every store in scope, a never-stocked one at zero (out of stock).
+        var rows = StockPositions.Query(_stock.Query(), _variants.Query(), _stores.Query(), storeId);
         var inStock = rows.Where(r => r.OnHand > 0);
 
         var totals = await rows
@@ -176,7 +152,7 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
         };
     }
 
-    private static Task<List<Aggregate>> BreakdownAsync(IQueryable<IGrouping<Guid, StockRow>> groups, CancellationToken ct)
+    private static Task<List<Aggregate>> BreakdownAsync(IQueryable<IGrouping<Guid, StockPosition>> groups, CancellationToken ct)
         => groups.Select(g => new Aggregate
         {
             Key = g.Key,
@@ -205,7 +181,7 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
     /// empty them within <see cref="InventoryOverviewRules.RunningOutDays"/>: on hand × window ≤ net × days.
     /// </summary>
     private async Task<(int Count, List<RunningOutItemDto> Items)> RunningOutAsync(
-        IQueryable<StockRow> inStock, IQueryable<SalesOrderLine> soldLines, IQueryable<SalesReturnLine> returnedLines,
+        IQueryable<StockPosition> inStock, IQueryable<SalesOrderLine> soldLines, IQueryable<SalesReturnLine> returnedLines,
         CancellationToken ct)
     {
         var movements = soldLines
@@ -248,7 +224,7 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
     }
 
     private async Task<InventoryValueSummaryDto> ValueAsync(
-        IQueryable<StockRow> inStock, decimal cost, decimal retail, decimal slowCost, CancellationToken ct)
+        IQueryable<StockPosition> inStock, decimal cost, decimal retail, decimal slowCost, CancellationToken ct)
     {
         var zeroCost = await inStock.Where(r => r.CostPrice <= 0).Select(r => r.VariantId).Distinct().CountAsync(ct);
 
