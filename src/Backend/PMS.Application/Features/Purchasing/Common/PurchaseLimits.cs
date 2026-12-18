@@ -10,6 +10,13 @@ public static class PurchaseLimits
     public const int MaxLineQuantity = 100_000;
 
     /// <summary>
+    /// Most rows one invoice file import may match. The file may hold more rows than an order may
+    /// have lines (<see cref="MaxLinesPerOrder"/>): repeated items merge, and the screen refuses to
+    /// add more lines than an order takes.
+    /// </summary>
+    public const int MaxImportRows = 1000;
+
+    /// <summary>
     /// Days past today (UTC) a payment date may be: the user's local "today" can already be
     /// tomorrow in UTC. Anything later is a future date (<c>PURCHASE.PAYMENT_DATE_IN_FUTURE</c>).
     /// </summary>

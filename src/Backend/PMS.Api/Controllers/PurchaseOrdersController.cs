@@ -11,6 +11,7 @@ using PMS.Application.Features.Purchasing.GetPurchaseOrder;
 using PMS.Application.Features.Purchasing.GetPurchaseOrders;
 using PMS.Application.Features.Purchasing.GetPurchaseOrderTotals;
 using PMS.Application.Features.Purchasing.LookupPurchasableVariant;
+using PMS.Application.Features.Purchasing.MatchInvoiceImport;
 using PMS.Application.Features.Purchasing.ReceivePurchaseOrder;
 using PMS.Application.Features.Purchasing.RecordPurchaseInvoice;
 using PMS.Application.Features.Purchasing.RecordPurchasePayment;
@@ -80,6 +81,18 @@ public class PurchaseOrdersController : ControllerBase
             return Unauthorized(ApiResponse<PurchaseOrderDto>.Fail(ErrorCodes.Auth.InvalidToken, "Invalid token."));
         return Ok(ApiResponse<PurchaseOrderDto>.Ok(await _sender.Send(new RecordPurchaseInvoiceCommand(userId, request), ct)));
     }
+
+    /// <summary>
+    /// Matches the rows of a supplier's invoice file (read in the browser) to the tenant's items:
+    /// one result per row, in order, by supplier code, then barcode, then SKU. Not paged: it is a
+    /// lookup of at most <c>PurchaseLimits.MaxImportRows</c> codes, not a list.
+    /// 400 <c>PURCHASE.IMPORT_TOO_MANY_ROWS</c> / <c>PURCHASE.IMPORT_ROW_NO_CODE</c> / <c>SUPPLIER.INACTIVE</c>;
+    /// 404 <c>SUPPLIER.NOT_FOUND</c>.
+    /// </summary>
+    [HttpPost("invoices/import/match")]
+    public async Task<ActionResult<ApiResponse<List<ImportRowMatchDto>>>> MatchImport(
+        [FromBody] MatchInvoiceImportRequest request, CancellationToken ct)
+        => Ok(ApiResponse<List<ImportRowMatchDto>>.Ok(await _sender.Send(new MatchInvoiceImportQuery(request), ct)));
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ApiResponse<PurchaseOrderDto>>> Get(Guid id, CancellationToken ct)

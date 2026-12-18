@@ -43,6 +43,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<SalesReturn> Returns => Set<SalesReturn>();
     public DbSet<SalesReturnLine> ReturnLines => Set<SalesReturnLine>();
     public DbSet<Supplier> Suppliers => Set<Supplier>();
+    public DbSet<SupplierItemCode> SupplierItemCodes => Set<SupplierItemCode>();
     public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
     public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
     public DbSet<GoodsReceipt> GoodsReceipts => Set<GoodsReceipt>();

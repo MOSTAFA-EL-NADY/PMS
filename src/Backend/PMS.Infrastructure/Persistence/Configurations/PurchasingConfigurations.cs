@@ -26,6 +26,31 @@ public class SupplierConfiguration : IEntityTypeConfiguration<Supplier>
     }
 }
 
+public class SupplierItemCodeConfiguration : IEntityTypeConfiguration<SupplierItemCode>
+{
+    public void Configure(EntityTypeBuilder<SupplierItemCode> b)
+    {
+        b.ToTable("SupplierItemCodes");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Code).IsRequired().HasMaxLength(FieldLengths.SupplierItemCode);
+
+        // A learned code is a lookup aid, not a record: it goes with its supplier or item.
+        b.HasOne(x => x.Supplier).WithMany()
+            .HasForeignKey(x => new { x.TenantID, x.SupplierId })
+            .HasPrincipalKey(s => new { s.TenantID, s.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+        b.HasOne(x => x.Variant).WithMany()
+            .HasForeignKey(x => new { x.TenantID, x.VariantId })
+            .HasPrincipalKey(v => new { v.TenantID, v.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // One item per code per supplier, case ignored: a raw-SQL unique index on
+        // ("TenantID", "SupplierId", lower("Code")) (migration AddSupplierItemCodes) — EF can't
+        // model expression indexes. Matching queries use Code.ToLower() so they hit it.
+        b.HasIndex(x => new { x.TenantID, x.VariantId });
+    }
+}
+
 public class PurchaseOrderConfiguration : IEntityTypeConfiguration<PurchaseOrder>
 {
     public void Configure(EntityTypeBuilder<PurchaseOrder> b)

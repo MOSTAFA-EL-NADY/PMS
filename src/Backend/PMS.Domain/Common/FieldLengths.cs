@@ -54,6 +54,8 @@ public static class FieldLengths
     public const int PurchaseOrderNotes = 1000;
     /// <summary>The supplier's own number on a purchase invoice (any format they print).</summary>
     public const int SupplierInvoiceNumber = 50;
+    /// <summary>The code a supplier prints for an item on its invoices (learned from imports).</summary>
+    public const int SupplierItemCode = 50;
     public const int ReceiptNote = 500;
     public const int CloseReason = 500;
     public const int PaymentNote = 500;

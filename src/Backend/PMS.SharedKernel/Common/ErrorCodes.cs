@@ -254,6 +254,14 @@ public static class ErrorCodes
         public const string DuplicatePriceUpdate = "PURCHASE.DUPLICATE_PRICE_UPDATE";
         /// <summary>A new selling price must be more than zero.</summary>
         public const string PriceUpdateInvalid = "PURCHASE.PRICE_UPDATE_INVALID";
+        /// <summary>An imported file has more rows than one import may match. Param: max.</summary>
+        public const string ImportTooManyRows = "PURCHASE.IMPORT_TOO_MANY_ROWS";
+        /// <summary>An imported row has no supplier code, barcode or SKU to match by. Param: row (1-based).</summary>
+        public const string ImportRowNoCode = "PURCHASE.IMPORT_ROW_NO_CODE";
+        /// <summary>A supplier item code names an item that isn't on the invoice. Param: variantId.</summary>
+        public const string SupplierCodeNotOnInvoice = "PURCHASE.SUPPLIER_CODE_NOT_ON_INVOICE";
+        /// <summary>The same supplier item code appears twice on one invoice. Param: code.</summary>
+        public const string DuplicateSupplierCode = "PURCHASE.DUPLICATE_SUPPLIER_CODE";
     }
 
     public static class Payment
