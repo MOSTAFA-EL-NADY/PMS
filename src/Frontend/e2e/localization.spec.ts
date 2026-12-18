@@ -374,6 +374,8 @@ for (const lang of LANGS) {
       findings['/purchases/invoice › import review'] = await capture('/purchases/invoice › import review', { data: [supplierName, 'UNKNOWN-1', 'BAD-1', '?'] });
       await page.getByTestId('import-row-3').getByTestId('import-skip').click();
       await page.getByTestId('import-row-4').getByTestId('import-skip').click();
+      // The invoice already has this item at another cost: choose one (the average).
+      await page.locator('.import-panel .choice').last().click();
       await page.getByTestId('import-next').click();
       await expect(page.getByTestId('import-summary')).toBeVisible();
       findings['/purchases/invoice › import summary'] = await capture('/purchases/invoice › import summary', { data: [supplierName] });
