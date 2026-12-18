@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Inventory;
 using PMS.Application.Common.Loyalty;
 using PMS.Application.Features.Returns.Common;
 using PMS.Application.Features.SalesAndPos.Common;
@@ -18,7 +19,8 @@ namespace PMS.Application.Features.Returns.CreateReturn;
 /// Takes items back in ONE explicit transaction: the return and its lines (refund worked out by
 /// <see cref="SalesOrder.Return"/>), the store's next return number, the sale's new status and
 /// refunded total, and — for lines marked restock — stock back into the returning store with a
-/// `Return` audit row. The sale row carries xmin, so two tills returning against it at once can't
+/// `Return` audit row; those units come back at the cost they were sold at, which moves the item's
+/// weighted-average cost (<see cref="InventoryCostAveraging"/>). The sale row carries xmin, so two tills returning against it at once can't
 /// over-return a line (the loser gets 409). The sale's customer, if any, loses the share of the
 /// sale's points the refunds now cover. The refund itself is recorded only: there is no
 /// payment gateway to send it through yet.
@@ -32,15 +34,17 @@ public class CreateReturnCommandHandler : IRequestHandler<CreateReturnCommand, R
     private readonly IGenericRepository<Store> _stores;
     private readonly IReceiptNumberAllocator _numbers;
     private readonly SaleLoyalty _loyalty;
+    private readonly InventoryCostAveraging _costs;
     private readonly IUnitOfWork _uow;
 
     public CreateReturnCommandHandler(
         IGenericRepository<SalesOrder> orders, IGenericRepository<SalesReturn> returns,
         IGenericRepository<InventoryStock> stock, IGenericRepository<InventoryAuditLog> audit,
-        IGenericRepository<Store> stores, IReceiptNumberAllocator numbers, SaleLoyalty loyalty, IUnitOfWork uow)
+        IGenericRepository<Store> stores, IReceiptNumberAllocator numbers, SaleLoyalty loyalty,
+        InventoryCostAveraging costs, IUnitOfWork uow)
     {
         _orders = orders; _returns = returns; _stock = stock; _audit = audit;
-        _stores = stores; _numbers = numbers; _loyalty = loyalty; _uow = uow;
+        _stores = stores; _numbers = numbers; _loyalty = loyalty; _costs = costs; _uow = uow;
     }
 
     public async Task<ReturnDto> Handle(CreateReturnCommand command, CancellationToken ct)
@@ -83,6 +87,12 @@ public class CreateReturnCommandHandler : IRequestHandler<CreateReturnCommand, R
                 .ToList();
             if (restock.Count > 0)
             {
+                // Back at the cost each unit was sold at, before the stock moves (see InventoryCostAveraging).
+                var soldCost = order.Lines.ToDictionary(l => l.Id, l => l.UnitCost);
+                await _costs.ApplyAsync(salesReturn.Lines.Where(l => l.Restock)
+                    .Select(l => new CostInflow(l.VariantId, l.Quantity, soldCost.GetValueOrDefault(l.OriginalLineId)))
+                    .ToList(), tx);
+
                 var variantIds = restock.Select(x => x.VariantId).ToList();
                 var stocks = await _stock.QueryTracked()
                     .Where(s => s.StoreId == r.StoreId && variantIds.Contains(s.VariantId))

@@ -15,8 +15,8 @@ namespace PMS.Application.Features.Purchasing.ReceivePurchaseOrder;
 /// <summary>
 /// Receives goods in ONE explicit transaction: the receipt and its lines (rules in
 /// <see cref="PurchaseOrder.Receive"/>), the order's received quantities, total and status, stock
-/// into the order's store with a `Receipt` audit row per item, and each item's cost price set to the
-/// cost just received (last-received cost). The order row carries xmin, so two people receiving
+/// into the order's store with a `Receipt` audit row per item, and each item's cost price moved to
+/// the weighted average of the stock on hand and the units just received. The order row carries xmin, so two people receiving
 /// against it at once can't over-receive — the loser gets 409.
 /// </summary>
 public class ReceivePurchaseOrderCommandHandler : IRequestHandler<ReceivePurchaseOrderCommand, PurchaseOrderDto>

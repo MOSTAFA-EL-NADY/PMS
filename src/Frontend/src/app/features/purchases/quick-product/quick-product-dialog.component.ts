@@ -9,13 +9,16 @@ import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { AttributeDto, CategoryDto } from '../../../core/models/catalog.models';
 import { PurchasableVariant } from '../../../core/models/purchasing.models';
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
+import { buildSku, skuPrefixFromName } from '../../../shared/utils/sku';
 
 /** What the dialog hands back: the new item, with the cost the user typed for this purchase. */
 export type QuickCreatedItem = PurchasableVariant;
 
 /**
  * "No item has this code — add it now": the few fields an item needs to be bought and sold (name,
- * category, selling price, this purchase's cost), with the scanned code as its barcode and SKU.
+ * category, selling price, this purchase's cost), with the scanned code as its barcode. Its SKU is
+ * built from the name and the attribute values typed (as on the product form — see shared/utils/sku),
+ * or is the scanned code when there are none; typing a SKU of one's own stops that.
  * A category can be added on the spot, with its attributes (name + this item's value, e.g. Size =
  * 1 L); a chosen category that has attributes shows a value field for each. On save the item is
  * created with those values (so its labels show them) and handed back, ready to go onto the
@@ -66,6 +69,10 @@ export class QuickProductDialogComponent implements OnInit {
   cost: number | null = null;
   barcode = '';
   sku = '';
+  /** The user typed their own SKU (or the import gave one), so it is no longer built automatically. */
+  private skuEdited = false;
+  /** The SKU when no attribute value is filled in: the scanned code, or the import's SKU. */
+  private fallbackSku = '';
   /** Attributes of the new category being typed (only while adding a category). */
   newAttributes: NewAttributeRow[] = [];
   /** This item's values for the chosen category's attributes, by attribute key. */
@@ -82,16 +89,20 @@ export class QuickProductDialogComponent implements OnInit {
       this.name = prefill.name?.trim() ?? '';
       this.cost = prefill.cost ?? null;
       this.barcode = prefill.barcode?.trim() ?? '';
-      this.sku = prefill.sku?.trim() ?? '';
+      this.fallbackSku = prefill.sku?.trim() ?? '';
+      // An imported SKU is the shop's own code for the item: keep it as typed.
+      this.skuEdited = !!this.fallbackSku;
     } else {
       this.barcode = this.code().trim();
-      this.sku = this.code().trim();
+      this.fallbackSku = this.code().trim();
     }
+    this.sku = this.fallbackSku;
     this.categoriesApi.list().subscribe({
       next: list => {
         this.categories.set(list);
         if (list.length === 1) this.category = list[0].name;
         if (!list.length) this.addingCategory.set(true);
+        this.refreshSku();
       },
       error: e => this.error.set(this.errors.message(e)),
     });
@@ -113,6 +124,7 @@ export class QuickProductDialogComponent implements OnInit {
     this.addingCategory.update(v => !v);
     this.newCategory = '';
     this.newAttributes = [];
+    this.refreshSku();
   }
 
   /** The attributes of the chosen (existing) category, each of which gets a value field. */
@@ -127,6 +139,31 @@ export class QuickProductDialogComponent implements OnInit {
 
   removeAttributeRow(index: number): void {
     this.newAttributes = this.newAttributes.filter((_, i) => i !== index);
+    this.refreshSku();
+  }
+
+  /** Typing a SKU keeps it; clearing the box hands it back to the automatic SKU. */
+  onSkuInput(value: string): void {
+    this.skuEdited = !!value.trim();
+    if (!this.skuEdited) this.refreshSku();
+  }
+
+  /**
+   * Builds the SKU from the item's name and the attribute values filled in (the new category's
+   * rows, or the chosen category's fields, in their order): "بنطلون ميلتون" + L → "بنطلونميلتون-L".
+   * With no value it falls back to the scanned code. Leaves a SKU the user typed alone.
+   */
+  refreshSku(): void {
+    if (this.skuEdited) return;
+    const values = this.attributeValuesInOrder();
+    this.sku = values.length ? buildSku(skuPrefixFromName(this.name), values) : this.fallbackSku;
+  }
+
+  private attributeValuesInOrder(): string[] {
+    const values = this.addingCategory()
+      ? this.newAttributes.filter(r => r.label.trim()).map(r => r.value)
+      : this.selectedAttributes().map(a => this.values[a.key] ?? '');
+    return values.map(v => v.trim()).filter(Boolean);
   }
 
   save(): void {

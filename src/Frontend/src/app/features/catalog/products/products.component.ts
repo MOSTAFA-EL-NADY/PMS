@@ -12,7 +12,8 @@ import {
 import { MediaSrcPipe } from '../../../shared/pipes/media-src.pipe';
 import { AsyncPipe } from '@angular/common';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
-import { ALL_FILTER, FIELD_LENGTHS, PRODUCT_LOW_STOCK_THRESHOLD, SKU_PREFIX_MAX_LENGTH } from '../../../core/config/app-constants';
+import { ALL_FILTER, FIELD_LENGTHS, PRODUCT_LOW_STOCK_THRESHOLD } from '../../../core/config/app-constants';
+import { buildSku, skuPrefixFromName, skuToken, uniqueSku } from '../../../shared/utils/sku';
 
 /** One editable row in the variant table. */
 interface VariantForm {
@@ -24,6 +25,11 @@ interface VariantForm {
   isPrimary: boolean;
   isActive: boolean;
   attributeValues: Record<string, string>;
+  /**
+   * The SKU follows the row's attribute values (prefix + values) until the user types their own.
+   * True for rows added in this form; saved variants keep the SKU they have.
+   */
+  skuAuto?: boolean;
 }
 
 interface ProductForm {
@@ -93,6 +99,8 @@ export class ProductsComponent implements OnInit {
   axes: MatrixAxis[] = [];
   /** Root that generated SKUs are prefixed with. Editable — see deriveSkuPrefix(). */
   skuPrefix = '';
+  /** The user typed their own prefix, so a name change no longer rewrites it. */
+  private skuPrefixEdited = false;
 
   constructor(private productsApi: ProductsApi, private categoriesApi: CategoriesApi) {}
 
@@ -166,6 +174,43 @@ export class ProductsComponent implements OnInit {
       }
       variant.attributeValues = next;
     }
+    this.refreshAutoSkus();
+  }
+
+  /** A new product's SKU prefix follows its name until the user types a prefix of their own. */
+  onNameChange() {
+    if (!this.editingProduct || this.editingProduct.id || this.skuPrefixEdited) return;
+    this.skuPrefix = skuPrefixFromName(this.editingProduct.name);
+    this.refreshAutoSkus();
+  }
+
+  onSkuPrefixInput() {
+    this.skuPrefixEdited = true;
+    this.refreshAutoSkus();
+  }
+
+  /** Typing a SKU takes the row off the automatic SKU; clearing it hands the row back. */
+  onSkuInput(variant: VariantForm, value: string) {
+    variant.skuAuto = !value.trim();
+    if (variant.skuAuto) this.refreshAutoSkus();
+  }
+
+  /**
+   * Rebuilds the SKU of every row still on the automatic SKU from the prefix and its attribute
+   * values (in the category's attribute order), keeping it unique within the product. A row with
+   * no values yet gets no SKU, so nothing half-built is saved.
+   */
+  refreshAutoSkus() {
+    if (!this.editingProduct) return;
+    const attributes = this.getCategoryAttributes(this.editingProduct.category);
+    const variants = this.editingProduct.variants;
+    for (const variant of variants) {
+      if (!variant.skuAuto) continue;
+      const values = attributes.map(a => (variant.attributeValues[a.key] ?? '').trim()).filter(Boolean);
+      if (!values.length) { variant.sku = ''; continue; }
+      const taken = new Set(variants.filter(v => v !== variant).map(v => v.sku.trim().toUpperCase()).filter(Boolean));
+      variant.sku = uniqueSku(buildSku(this.skuPrefix, values), taken);
+    }
   }
 
   openAdd() {
@@ -236,13 +281,14 @@ export class ProductsComponent implements OnInit {
   private blankVariant(categoryName: string, isPrimary: boolean): VariantForm {
     const attributeValues: Record<string, string> = {};
     for (const attribute of this.getCategoryAttributes(categoryName)) attributeValues[attribute.key] = '';
-    return { sku: '', barcode: '', costPrice: 0, sellingPrice: 0, isPrimary, isActive: true, attributeValues };
+    return { sku: '', barcode: '', costPrice: 0, sellingPrice: 0, isPrimary, isActive: true, attributeValues, skuAuto: true };
   }
 
   addVariant() {
     if (!this.editingProduct) return;
     const first = this.editingProduct.variants.length === 0;
     this.editingProduct.variants.push(this.blankVariant(this.editingProduct.category, first));
+    this.refreshAutoSkus();
   }
 
   removeVariant(index: number) {
@@ -277,13 +323,8 @@ export class ProductsComponent implements OnInit {
   buildAxes(categoryName: string) {
     this.axes = this.getCategoryAttributes(categoryName).map(a => ({ key: a.key, label: a.label, raw: '' }));
     this.skuPrefix = this.deriveSkuPrefix();
+    this.skuPrefixEdited = false;
     this.matrixError.set(null);
-  }
-
-  private static token(value: string): string {
-    // Letters in any script survive ("أحمر" stays), so non-Latin attribute values still make
-    // distinct SKU parts instead of collapsing to empty strings.
-    return value.toLocaleUpperCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
   }
 
   /**
@@ -298,18 +339,18 @@ export class ProductsComponent implements OnInit {
   private deriveSkuPrefix(): string {
     const first = this.editingProduct?.variants?.[0];
     if (!first?.sku?.trim()) {
-      return ProductsComponent.token(this.editingProduct?.name ?? '').slice(0, SKU_PREFIX_MAX_LENGTH);
+      return skuPrefixFromName(this.editingProduct?.name ?? '');
     }
 
     const ownTokens = new Set(
       Object.values(first.attributeValues ?? {})
-        .map(v => ProductsComponent.token(v))
+        .map(v => skuToken(v))
         .filter(Boolean),
     );
 
     return first.sku
       .split('-')
-      .map(part => ProductsComponent.token(part))
+      .map(part => skuToken(part))
       .filter(part => part && !ownTokens.has(part))
       .join('-');
   }
@@ -364,12 +405,7 @@ export class ProductsComponent implements OnInit {
 
       // Never emit an SKU the product already uses — the backend rejects duplicates, and a
       // silently colliding row would only surface as an error on save.
-      let sku = this.suggestSku(this.skuPrefix, combo);
-      if (takenSkus.has(sku.toUpperCase())) {
-        let n = 2;
-        while (takenSkus.has(`${sku}-${n}`.toUpperCase())) n++;
-        sku = `${sku}-${n}`;
-      }
+      const sku = uniqueSku(this.suggestSku(this.skuPrefix, combo), takenSkus);
       takenSkus.add(sku.toUpperCase());
       variant.sku = sku;
       variant.costPrice = Number(this.editingProduct.cost) || 0;
@@ -393,13 +429,7 @@ export class ProductsComponent implements OnInit {
 
   /** "TSH" + {size:M, color:Red} -> "TSH-M-RED". An empty prefix yields the combination alone. */
   private suggestSku(prefix: string, combo: Record<string, string>): string {
-    const suffix = Object.values(combo)
-      .map(v => ProductsComponent.token(v))
-      .filter(Boolean)
-      .join('-');
-    // Tokenize per segment so a hyphenated prefix ("TSH-CLS-001") keeps its shape.
-    const root = prefix.split('-').map(p => ProductsComponent.token(p)).filter(Boolean).join('-');
-    return [root, suffix].filter(Boolean).join('-');
+    return buildSku(prefix, Object.values(combo));
   }
 
   /** Live example so the prefix's effect is visible before generating. */
