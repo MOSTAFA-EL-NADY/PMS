@@ -12,7 +12,7 @@
         }
         <div class="form-group">
           <label class="form-label" for="qp-name">{{ t('purchases.quickCreate.name') }}</label>
-          <input id="qp-name" name="name" class="form-input" [(ngModel)]="name" [maxlength]="lengths.productName" autofocus autocomplete="off">
+          <input id="qp-name" name="name" class="form-input" [(ngModel)]="name" (ngModelChange)="refreshSku()" [maxlength]="lengths.productName" autofocus autocomplete="off">
         </div>
         <div class="form-group">
           <div class="label-row">
@@ -27,7 +27,7 @@
             <input id="qp-new-category" name="newCategory" class="form-input" [(ngModel)]="newCategory" [maxlength]="lengths.categoryName"
                    [placeholder]="t('purchases.quickCreate.newCategoryPlaceholder')" autocomplete="off">
           } @else {
-            <select id="qp-category" name="category" class="form-select" [(ngModel)]="category">
+            <select id="qp-category" name="category" class="form-select" [(ngModel)]="category" (ngModelChange)="refreshSku()">
               <option value="" disabled>{{ t('purchases.quickCreate.pickCategory') }}</option>
               @for (c of categories(); track c.name) { <option [value]="c.name">{{ c.name }}</option> }
             </select>
@@ -40,9 +40,9 @@
             <legend class="form-label">{{ t('purchases.quickCreate.attributes') }} <span class="td-muted">({{ t('common.optional') }})</span></legend>
             @for (row of newAttributes; track $index; let i = $index) {
               <div class="attribute-row">
-                <input class="form-input" [name]="'attrName' + i" [(ngModel)]="row.label" [maxlength]="lengths.attributeLabel"
+                <input class="form-input" [name]="'attrName' + i" [(ngModel)]="row.label" (ngModelChange)="refreshSku()" [maxlength]="lengths.attributeLabel"
                        [placeholder]="t('purchases.quickCreate.attributeName')" [attr.aria-label]="t('purchases.quickCreate.attributeNameN', { n: i + 1 })" autocomplete="off">
-                <input class="form-input" [name]="'attrValue' + i" [(ngModel)]="row.value" [maxlength]="lengths.attributeValue"
+                <input class="form-input" [name]="'attrValue' + i" [(ngModel)]="row.value" (ngModelChange)="refreshSku()" [maxlength]="lengths.attributeValue"
                        [placeholder]="t('purchases.quickCreate.attributeValue')" [attr.aria-label]="t('purchases.quickCreate.attributeValueN', { n: i + 1 })" autocomplete="off">
                 <button type="button" class="btn-ghost btn-sm remove-attr" (click)="removeAttributeRow(i)"
                         [attr.aria-label]="t('purchases.quickCreate.removeAttribute', { n: i + 1 })">
@@ -61,7 +61,7 @@
             @for (a of selectedAttributes(); track a.key) {
               <div class="form-group">
                 <label class="form-label" [for]="'qp-attr-' + $index">{{ a.label }}</label>
-                <input [id]="'qp-attr-' + $index" [name]="'attr-' + a.key" class="form-input" [(ngModel)]="values[a.key]"
+                <input [id]="'qp-attr-' + $index" [name]="'attr-' + a.key" class="form-input" [(ngModel)]="values[a.key]" (ngModelChange)="refreshSku()"
                        [maxlength]="lengths.attributeValue" [placeholder]="t('common.optional')" autocomplete="off">
               </div>
             }
@@ -88,7 +88,7 @@
           </div>
           <div class="form-group">
             <label class="form-label" for="qp-sku">{{ t('fields.sku') }}</label>
-            <input id="qp-sku" name="sku" class="form-input" [(ngModel)]="sku" [maxlength]="lengths.sku" dir="ltr" autocomplete="off">
+            <input id="qp-sku" name="sku" class="form-input" [(ngModel)]="sku" (ngModelChange)="onSkuInput($event)" [maxlength]="lengths.sku" dir="ltr" autocomplete="off">
           </div>
         </div>
         <div class="td-muted hint">{{ t('purchases.quickCreate.hint') }}</div>

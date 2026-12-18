@@ -73,7 +73,7 @@ This section handles the complexity of product attributes, sizes, colors, and un
 
 **Pricing & cost resolution (source of truth):**
 - `ProductVariants.SellingPrice` is the **authoritative selling price** used by POS. In most cases it equals the parent `Products.BasePrice`, but a variant may override it.
-- `ProductVariants.CostPrice` is the **authoritative current cost** used for valuation/profitability, defaulting from `Products.BaseCost` and **updated on each Purchase Order receipt** (last-received cost). `PurchaseOrderLines.CostPerUnitReceived` records the historical cost at receipt time for audit; it does not override the variant cost retroactively.
+- `ProductVariants.CostPrice` is the **authoritative current cost** used for valuation/profitability, defaulting from `Products.BaseCost` and kept as a **weighted average**: each Purchase Order receipt or purchase invoice (and each restocked return or void, at the cost the units were sold at) blends its units into it against the stock on hand in all stores. The primary variant's average is copied to `Products.BaseCost`. `PurchaseOrderLines.CostPerUnitReceived` records the historical cost at receipt time for audit; each sale line keeps its own `UnitCost`, so past profit is never recalculated.
 
 #### 2.3. Inventory Management
 
@@ -125,7 +125,7 @@ Returns are a first-class POS flow (restock + refund) and must be modeled explic
 | :--- | :--- | :--- | :--- |
 | **Suppliers** | Vendor information. | SupplierID (PK), **TenantID (FK)**, Name, ContactInfo, IsActive | Belongs to a Tenant. |
 | **PurchaseOrders** | Tracks orders placed to suppliers. | POID (PK), **TenantID (FK)**, SupplierID (FK), StoreID (FK, Destination), OrderDate, ExpectedDate, Status (Draft, Ordered, PartiallyReceived, Received, Closed) | Composite FKs include `TenantID`. |
-| **PurchaseOrderLines** | Items included in the PO. | POLineID (PK), **TenantID (FK)**, POID (FK), VariantID (FK), QuantityOrdered, **QuantityReceived**, CostPerUnitReceived | `QuantityReceived` supports partial receipts and drives the `PartiallyReceived`/`Received` PO status. On receipt, updates `ProductVariants.CostPrice` and writes `InventoryAuditLog`. |
+| **PurchaseOrderLines** | Items included in the PO. | POLineID (PK), **TenantID (FK)**, POID (FK), VariantID (FK), QuantityOrdered, **QuantityReceived**, CostPerUnitReceived | `QuantityReceived` supports partial receipts and drives the `PartiallyReceived`/`Received` PO status. On receipt, averages the received cost into `ProductVariants.CostPrice` (weighted by quantity on hand) and writes `InventoryAuditLog`. |
 
 ---
 

@@ -365,7 +365,13 @@ app-number-stepper.stepper-compact { inline-size: auto; }
   /* Cap the panel and let the body scroll, so a tall form can never push the
      footer (and its Save button) out of the viewport. */
   display: flex; flex-direction: column; max-height: 90vh;
+  /* Phones: the visible height, so the browser's own bars never hide the footer. */
+  max-height: 90dvh;
 }
+/* A form that wraps the body and footer (rather than being the panel itself) must hand the
+   panel's height down, or the body never gets a height to scroll in and the bottom of a tall
+   form is simply cut off. */
+.modal-panel > form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 @keyframes modalIn {
   from { opacity: 0; transform: translateY(12px) scale(0.98); }
   to   { opacity: 1; transform: none; }

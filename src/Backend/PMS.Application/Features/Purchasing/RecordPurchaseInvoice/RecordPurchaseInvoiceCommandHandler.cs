@@ -13,7 +13,7 @@ namespace PMS.Application.Features.Purchasing.RecordPurchaseInvoice;
 /// <summary>
 /// A supplier's invoice for goods already in hand, in ONE explicit transaction: the purchase order
 /// (next PO number), sent and received in full (<see cref="PurchaseOrder.ReceiveInFull"/>), stock
-/// into the store with a `Receipt` audit row per item, and the last-received cost as each item's
+/// into the store with a `Receipt` audit row per item, and the weighted-average cost as each item's
 /// cost price. What is owed to the supplier follows from the received order, as for any order.
 /// The supplier's invoice number is unique per supplier (<c>PURCHASE.INVOICE_NUMBER_TAKEN</c>).
 /// New selling prices chosen on the invoice are applied in the same transaction, and so are the
