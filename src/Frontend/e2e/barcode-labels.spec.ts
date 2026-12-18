@@ -217,7 +217,7 @@ for (const lang of ['ar', 'en'] as const) {
 
     // Too many labels for one print: refused with a reason.
     await labels.getByLabel(t('purchases.labels.countOf', { sku: unknown })).fill('1500');
-    await expect(labels.getByRole('alert')).toHaveText(t('purchases.labels.tooMany', { max: 1000 }));
+    await expect(labels.getByRole('alert')).toHaveText(t('purchases.labels.tooMany', { max: '1,000' }) /* shown through appNumber */);
     await expect(labels.getByRole('button', { name: t('purchases.labels.print'), exact: true })).toBeDisabled();
     await labels.getByLabel(t('purchases.labels.countOf', { sku: unknown })).fill('3');
 
