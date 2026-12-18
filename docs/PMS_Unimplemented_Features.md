@@ -50,7 +50,7 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 | 8 | Purchase Orders / Receiving | Done | Done | Phase 5 | **Built 2026-11-07:** PO life cycle, receiving against a PO (partial, idempotent, 409 on a concurrent receipt; stock + cost + `Receipt` audit), partial supplier payments. **Purchase invoice** (no PO) built 2026-12-17 (PR #30); new selling prices, barcodes and labels 2026-12-18 (PR #31). Invoice import from Excel/CSV (review screen, supplier item codes) 2026-12-18 (phase 3, branch `feature/purchase-invoice-import`). **Left:** ETA e-invoice and OCR import, printed/emailed PO, supplier returns, landed costs, vendor catalog sync. | PO status as code (`purchases.status.*`); receiving errors as codes |
 | 9 | Reports & Dashboard | Done | Done | Phase 6 | **Built 2026-11-21:** `/api/report/*`, dashboard + `/reports`, Excel/PDF export (browser, user's language), Profit tab (net profit with expenses), Suppliers tab. **Left:** cashier report (2c), stock aging by receipt date, scheduled reports. | **Reports follow the user's language**; APIs return numbers/ISO dates/codes |
 | 10 | Expenses | Done | Done | Phase 6 | **Built 2026-11-21:** one-off + recurring, created on read. **Left (by design):** expense categories table, input VAT, attachments. | Category is free text (data) |
-| 11 | User management | Partial | Mock | Next | Three fixed roles (Admin / Manager / Cashier) with codes and default permissions (2026-12-18); no user CRUD/invite yet (RBAC phase 2). `users` screen is mock. | Roles as codes (`roles.*`); set the new user's initial `PreferredLanguage` on invite/edit |
+| 11 | User management | Done | Done | RBAC phase 2 | **Built 2026-12-18:** `/users` on the real API: add with a temporary password (changed at first sign-in), edit, disable/enable, reset password; a manager manages cashiers only; the last Admin is kept. **Left:** email invites (no email sending yet). | Done: `users.*`, `permissions.*`, `auth.changePassword.*`, `USER.*` / `ROLE.*` / new `AUTH.*` codes; the new user's language is picked on the form |
 | 12 | Permissions / RBAC granularity | Partial | Not started | Next | **Phase 1 built 2026-12-18:** 23 permission keys, `RolePermissions`, every command/query checked on the server (403 `AUTH.FORBIDDEN`, before validation), `/me` returns the list. **Left:** hiding screens and buttons by permission (phase 3), cashier limits: costs hidden, discount cap, one branch, own sales, offline re-check (phase 4). | Done: `AUTH.FORBIDDEN` / `AUTH.USER_DISABLED` translated; permission names on screens when the UI uses them |
 | 13 | Settings | Partial | Partial | Next | Taxes and Loyalty sections are real; general, currency, payment methods, receipts etc. are mock. Tenants have no time zone yet. | Currency names from `Intl` (already); time-zone ids shown as-is |
 | 14 | NgRx state (cart/session/store context) | — | Partial | Phase 4 | `@ngrx/signals` CartStore holds the POS cart + store context; session still in AuthService. | Keep language in `LanguageService` (or move it into the session slice) |
@@ -75,7 +75,7 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 |---|---|---|---|
 | 20 | Payment gateway integration (`PaymentGatewayAdapter` not built) | Integrations | Not started. Gateway errors mapped to `ErrorCodes` |
 | 21 | Email / SMS receipts (printing is done, English-only) | POS | Not started. Email/SMS need server-side templates |
-| 22 | Refresh tokens / password reset / forgot-password | Security | Not started. Reset emails in the user's `PreferredLanguage` |
+| 22 | Refresh tokens / forgot-password | Security | Not started. An admin or manager can reset a password and users change their own (2026-12-18); self-service reset by email needs email sending. Reset emails in the user's `PreferredLanguage` |
 | 23 | Secrets management in production (vault / managed secrets) | Security | Dev done (2026-12-16): DB password and JWT key moved to user-secrets / env vars; no secret left in `appsettings*.json`. Old DB password remains in git history — rotate it. A production secret store comes with CD |
 | 24 | CD (deployment pipeline) | DevOps | Not started — CI is done (`.github/workflows/ci.yml`) |
 | 25 | Frontend unit tests (Karma) | Testing | None written yet |
@@ -85,8 +85,8 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 ---
 
 ### Summary counts
-- Core features: **15** — Done on both layers: **9** (POS, tax, returns, CRM, loyalty, suppliers, POs, reports, expenses)
-- Backend not started: **0**; partial: **3** (user management, permissions, settings)
-- Frontend mock / not started: **2** (user management, permissions)
+- Core features: **15** — Done on both layers: **10** (POS, tax, returns, CRM, loyalty, suppliers, POs, reports, expenses, user management)
+- Backend not started: **0**; partial: **2** (permissions, settings)
+- Frontend mock / not started: **1** (permissions)
 - Partial gaps in done modules: **4**
 - Cross-cutting / ops items: **7**

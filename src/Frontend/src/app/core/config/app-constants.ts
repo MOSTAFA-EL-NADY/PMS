@@ -25,6 +25,7 @@ export const PAGE_SIZES = {
   dashboardCard: 5,
   expenses: 25,
   customers: 25,
+  users: 25,
   /** A customer's points ledger on the detail page. */
   customerLedger: 25,
   /** A customer's purchase history on the detail page. */
@@ -248,10 +249,12 @@ export const EXPORT = {
   },
 } as const;
 
-/** Account rules — mirror `AccountRules` (PMS.Application, Identity/RegisterTenant). */
+/** Account rules — mirror `AccountRules` (PMS.Application, Identity/Common). */
 export const ACCOUNT_RULES = {
   /** Mirrors `AccountRules.MinPasswordLength`. */
   minPasswordLength: 8,
+  /** Mirrors `AccountRules.MaxPasswordLength`. */
+  maxPasswordLength: 128,
 } as const;
 
 /**

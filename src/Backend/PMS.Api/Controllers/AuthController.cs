@@ -2,12 +2,13 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PMS.Api.Extensions;
-using PMS.SharedKernel.Common;
-using PMS.SharedKernel.Dtos;
+using PMS.Application.Features.Identity.ChangeMyPassword;
 using PMS.Application.Features.Identity.GetCurrentUser;
 using PMS.Application.Features.Identity.Login;
 using PMS.Application.Features.Identity.RegisterTenant;
 using PMS.Application.Features.Identity.UpdateMyPreferences;
+using PMS.SharedKernel.Common;
+using PMS.SharedKernel.Dtos;
 
 namespace PMS.Api.Controllers;
 
@@ -54,5 +55,19 @@ public class AuthController : ControllerBase
         return ok
             ? Ok(ApiResponse<bool>.Ok(true))
             : NotFound(ApiResponse<bool>.Fail(ErrorCodes.Auth.UserNotFound, "User not found."));
+    }
+
+    /// <summary>
+    /// Changes the signed-in user's own password. Works with a temporary password too (that is how
+    /// it is replaced). Other sessions end; the answer carries a new token for this one.
+    /// </summary>
+    [Authorize]
+    [HttpPut("me/password")]
+    public async Task<ActionResult<ApiResponse<AuthResultDto>>> ChangePassword([FromBody] ChangePasswordRequest request, CancellationToken ct)
+    {
+        if (User.GetUserId() is not { } userId)
+            return Unauthorized(ApiResponse<AuthResultDto>.Fail(ErrorCodes.Auth.InvalidToken, "Invalid token."));
+
+        return Ok(ApiResponse<AuthResultDto>.Ok(await _sender.Send(new ChangeMyPasswordCommand(userId, request), ct)));
     }
 }

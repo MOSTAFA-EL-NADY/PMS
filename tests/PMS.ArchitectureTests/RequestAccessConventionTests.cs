@@ -55,10 +55,21 @@ public class RequestAccessConventionTests
         var misplaced = Assemblies.Application.GetTypes()
             .Where(t => !Requests.Contains(t)
                         && t.GetCustomAttributes(false).Any(a => a is RequiresPermissionAttribute
-                            or AnyAuthenticatedUserAttribute or AllowAnonymousRequestAttribute))
+                            or AnyAuthenticatedUserAttribute or AllowAnonymousRequestAttribute
+                            or AllowedWithTemporaryPasswordAttribute))
             .Select(t => t.FullName)
             .ToList();
 
         Assert.True(misplaced.Count == 0, "Access attributes only work on requests: " + string.Join(", ", misplaced));
+    }
+
+    [Fact]
+    public void OnlyOwnAccountRequests_WorkWithATemporaryPassword()
+    {
+        var allowed = Requests
+            .Where(t => t.IsDefined(typeof(AllowedWithTemporaryPasswordAttribute), false))
+            .Select(t => t.Name).Order().ToList();
+
+        Assert.Equal(["ChangeMyPasswordCommand", "GetCurrentUserQuery", "UpdateMyPreferencesCommand"], allowed);
     }
 }

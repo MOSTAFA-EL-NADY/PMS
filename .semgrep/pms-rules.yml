@@ -6,13 +6,14 @@ rules:
     severity: ERROR
     message: >-
       IgnoreQueryFilters() turns off the TenantID filter, so this query can read other
-      tenants' rows. Only the login and tenant-registration handlers may use it. If this use
+      tenants' rows. Only the login and tenant-registration handlers, and the cross-tenant email check (UserEmails), may use it. If this use
       is really needed, add the file to this rule's exclude list in the same PR so it gets reviewed.
     pattern: $Q.IgnoreQueryFilters(...)
     paths:
       exclude:
         - "**/Features/Identity/Login/LoginCommandHandler.cs"
         - "**/Features/Identity/RegisterTenant/RegisterTenantCommandHandler.cs"
+        - "**/Features/Identity/Common/UserEmails.cs"
 
   - id: pms-raw-sql-not-constant
     languages: [csharp]

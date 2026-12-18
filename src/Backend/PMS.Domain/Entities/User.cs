@@ -12,6 +12,21 @@ public class User : AuditableEntity, ITenantScoped
     public string PasswordHash { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
 
+    /// <summary>
+    /// Set when someone else chose this password (a new user, or a reset by a manager): the user may
+    /// only change it before doing anything else.
+    /// </summary>
+    public bool MustChangePassword { get; set; }
+
+    /// <summary>When the user last signed in (UTC); null if never.</summary>
+    public DateTime? LastLoginAt { get; set; }
+
+    /// <summary>
+    /// Goes up when the password changes. Each token carries the version it was issued at, so a
+    /// reset ends every session that was signed in with the old password.
+    /// </summary>
+    public int SessionVersion { get; set; }
+
     /// <summary>UI language code ("en" / "ar"); see SupportedLanguages. Per user, not per tenant.</summary>
     public string PreferredLanguage { get; set; } = "en";
 

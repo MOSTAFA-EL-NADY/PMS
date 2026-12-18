@@ -1,11 +1,12 @@
-import { Component, signal, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Component, OnInit, signal, inject } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { FormsModule } from '@angular/forms';
 import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher.component';
 import { ParticleCanvasComponent } from '../../../shared/components/particle-canvas/particle-canvas.component';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
+import { SIGN_OUT_REASONS } from '../../../core/auth/auth.interceptor';
 
 @Component({
   selector: 'app-login',
@@ -14,9 +15,10 @@ import { ErrorMessageService } from '../../../core/i18n/error-message.service';
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss'
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
+  private route = inject(ActivatedRoute);
 
   email = '';
   password = '';
@@ -26,7 +28,16 @@ export class LoginComponent {
   loading = signal(false);
   error = signal<string | null>(null);
 
+  /** Why the last session ended (disabled, or the password changed), as a translation key. */
+  signedOutReason = signal<string | null>(null);
+
   constructor(private auth: AuthService, private router: Router) {}
+
+  ngOnInit(): void {
+    const reason = this.route.snapshot.queryParamMap.get('reason');
+    // Only codes the app itself sends here; anything else in the address is ignored.
+    if (reason && (SIGN_OUT_REASONS as readonly string[]).includes(reason)) this.signedOutReason.set('errors.' + reason);
+  }
 
   login() {
     if (!this.email || !this.password) {
@@ -35,8 +46,9 @@ export class LoginComponent {
     }
     this.loading.set(true);
     this.error.set(null);
+    this.signedOutReason.set(null);
     this.auth.login({ email: this.email, password: this.password }).subscribe({
-      next: () => { this.loading.set(false); this.router.navigate(['/dashboard']); },
+      next: () => { this.loading.set(false); this.router.navigateByUrl(this.auth.landingRoute()); },
       error: e => { this.loading.set(false); this.error.set(this.errors.message(e)); },
     });
   }

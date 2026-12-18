@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Common.Security;
+using PMS.Application.Features.Identity.Common;
 using PMS.Application.Interfaces;
 using PMS.Domain.Entities;
 using PMS.SharedKernel.Common;
@@ -36,7 +37,7 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
         var r = request.Request;
 
         // Globally-unique email guard (ignore tenant filter — no tenant context yet).
-        if (await _users.Query().IgnoreQueryFilters().AnyAsync(u => u.Email == r.Email.Trim().ToLower(), ct))
+        if (await _users.Query().IsTakenAnywhereAsync(UserEmails.Normalize(r.Email), ct))
             throw new BusinessRuleException(ErrorCodes.Auth.EmailTaken, "An account with this email already exists.");
 
         var slug = await GenerateUniqueSlugAsync(r.OrganizationName, ct);
@@ -46,7 +47,7 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
             Name = r.OrganizationName.Trim(),
             Slug = slug,
             CurrencyCode = r.CurrencyCode.ToUpper(),
-            ContactEmail = r.Email.Trim().ToLower(),
+            ContactEmail = UserEmails.Normalize(r.Email),
             ContactPhone = r.ContactPhone,
             IsActive = true
         };
@@ -72,7 +73,7 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
             StoreId = store.Id,
             RoleId = adminRole.Id,
             Username = string.IsNullOrWhiteSpace(r.FullName) ? r.Email.Trim() : r.FullName!.Trim(),
-            Email = r.Email.Trim().ToLower(),
+            Email = UserEmails.Normalize(r.Email),
             PasswordHash = _hasher.Hash(r.Password),
             PreferredLanguage = string.IsNullOrWhiteSpace(r.PreferredLanguage)
                 ? SupportedLanguages.Default

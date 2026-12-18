@@ -76,6 +76,7 @@
   svg { width: 18px; height: 18px; }
   &:hover { color: var(--color-error); background: var(--color-error-subtle); }
 }
+.sidebar-footer-password:hover { color: var(--color-primary-light); background: var(--color-primary-subtle); }
 
 /* Collapsed at 1024px */
 @media (max-width: 1024px) {

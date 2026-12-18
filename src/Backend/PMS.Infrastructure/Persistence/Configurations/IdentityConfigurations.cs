@@ -46,6 +46,8 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         b.Property(x => x.Email).IsRequired().HasMaxLength(FieldLengths.Email);
         b.Property(x => x.PasswordHash).IsRequired().HasMaxLength(FieldLengths.PasswordHash);
         b.Property(x => x.PreferredLanguage).IsRequired().HasMaxLength(FieldLengths.LanguageCode).HasDefaultValue(SupportedLanguages.Default);
+        b.Property(x => x.MustChangePassword).HasDefaultValue(false);
+        b.Property(x => x.SessionVersion).HasDefaultValue(0);
 
         b.HasOne(x => x.Role).WithMany(r => r.Users)
             .HasForeignKey(x => new { x.TenantID, x.RoleId })

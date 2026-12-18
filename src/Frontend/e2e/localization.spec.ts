@@ -12,6 +12,7 @@ import { Finding, findUntranslated, watchConsole } from './support/scanner';
 const AUTHED_ROUTES = [
   '/dashboard', '/pos', '/sales', '/products', '/inventory', '/customers', '/reports', '/purchases',
   '/suppliers', '/pricing', '/returns', '/users', '/settings', '/categories', '/stores', '/expenses',
+  '/change-password',
 ];
 
 async function settle(page: Page) {
@@ -162,6 +163,15 @@ for (const lang of LANGS) {
         await settle(page);
         await page.getByRole('button', { name: tr(lang, key) }).first().click();
         findings[`${route} › ${key}`] = await capture(`${route} › ${key}`);
+        await closeModal(page);
+      }
+      // Users: edit and reset-password dialogs on the owner's own row.
+      await page.goto('/users');
+      await settle(page);
+      for (const key of ['common.edit', 'users.actions.reset']) {
+        await page.locator('.row-btn', { hasText: tr(lang, key) }).first().click();
+        await settle(page);
+        findings[`/users › ${key}`] = await capture(`/users › ${key}`);
         await closeModal(page);
       }
       // Pricing: a promotion card and its edit dialog (categories to choose from).

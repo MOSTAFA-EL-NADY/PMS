@@ -2,91 +2,163 @@
 <div class="main-panel">
   <div class="page-header">
     <div>
-      <div class="breadcrumb"><span>{{ t('common.management') }}</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg><span>{{ t('nav.users') }}</span></div>
+      <div class="breadcrumb"><span>{{ t('common.management') }}</span><svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg><span>{{ t('nav.users') }}</span></div>
       <h1 class="page-title">{{ t('users.title') }}</h1>
     </div>
-    <button type="button" class="btn-primary" (click)="openAdd()">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      {{ t('users.add') }}
-    </button>
+    @if (canAdd()) {
+      <button type="button" class="btn-primary" (click)="openAdd()" [disabled]="!stores().length">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        {{ t('users.add') }}
+      </button>
+    }
   </div>
 
-  <!-- User management isn't connected to the API yet: say so, so nobody mistakes the sample rows for real users. -->
-  <div class="sample-banner" role="note">
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-    <span>{{ t('users.comingSoonBanner') }}</span>
-  </div>
-
-  <!-- Filters -->
-  <div class="filters-bar">
-    <div class="search-bar list-search">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-      <input [(ngModel)]="searchQuery" [placeholder]="t('users.searchPlaceholder')" [attr.aria-label]="t('common.search')">
+  <div class="filters">
+    <input type="search" class="form-input search" [(ngModel)]="search" (ngModelChange)="reload()"
+           [placeholder]="t('users.searchPlaceholder')" [attr.aria-label]="t('users.searchPlaceholder')">
+    <!-- Loop variable is `r`, not `t`: `t` is the translate function in this template. -->
+    <div class="status-tabs" role="toolbar" [attr.aria-label]="t('users.role')">
+      @for (r of roleFilters; track r) {
+        <button type="button" class="status-tab" [class.active]="role===r" [attr.aria-pressed]="role===r" (click)="setRole(r)">
+          {{ r === 'all' ? t('common.all') : t('roles.' + r) }}
+        </button>
+      }
     </div>
-    <div class="role-pills" role="group" [attr.aria-label]="t('users.role')">
-      @for (r of roles; track r) {
-        <button type="button" class="filter-pill" [class.active]="roleFilter===r" [attr.aria-pressed]="roleFilter===r" (click)="roleFilter=r">{{ r === allFilter ? t('common.all') : t('roles.' + r) }}</button>
+    <div class="status-tabs" role="toolbar" [attr.aria-label]="t('common.status')">
+      @for (s of statuses; track s) {
+        <button type="button" class="status-tab" [class.active]="status===s" [attr.aria-pressed]="status===s" (click)="setStatus(s)">
+          {{ t(s === 'all' ? 'common.all' : 'users.status.' + s) }}
+        </button>
       }
     </div>
   </div>
 
+  @if (notice()) { <div class="notice" role="status">{{ notice() }}</div> }
+
   <div class="card">
     <div class="table-scroll">
-    <table class="data-table">
-      <thead><tr><th>{{ t('users.user') }}</th><th>{{ t('users.role') }}</th><th>{{ t('fields.storeId') }}</th><th>{{ t('common.status') }}</th><th>{{ t('users.lastLogin') }}</th><th>{{ t('common.actions') }}</th></tr></thead>
-      <tbody>
-        @for (u of filtered; track u.id) {
+      <table class="data-table">
+        <thead>
           <tr>
-            <td>
-              <div class="user-cell">
-                <div class="user-avatar-cell" aria-hidden="true">{{u.initials}}</div>
-                <div><div class="user-name">{{u.name}}</div><div class="user-email">{{u.email}}</div></div>
-              </div>
-            </td>
-            <td><span class="badge" [class]="roleBadgeClass(u.role)">{{ t('roles.' + u.role) }}</span></td>
-            <td>{{ u.store ?? t('users.allStores') }}</td>
-            <td><span class="badge" [class]="u.status==='Active'?'badge-success':'badge-error'">{{ t(u.status === 'Active' ? 'common.active' : 'common.inactive') }}</span></td>
-            <td class="td-muted">{{ u.lastLogin | appDate }}</td>
-            <td>
-              <div class="action-btns">
-                <button type="button" class="btn-ghost btn-sm" disabled aria-disabled="true" [title]="t('common.comingSoon')">{{ t('common.edit') }}</button>
-              </div>
-            </td>
+            <th>{{ t('users.user') }}</th>
+            <th>{{ t('users.role') }}</th>
+            <th>{{ t('users.branch') }}</th>
+            <th>{{ t('common.status') }}</th>
+            <th>{{ t('users.lastLogin') }}</th>
+            <th class="col-actions"><span class="visually-hidden">{{ t('common.actions') }}</span></th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (u of users(); track u.id) {
+            <tr [class.row-muted]="!u.isActive">
+              <td>
+                <div class="user-cell">
+                  <span class="user-avatar-cell" aria-hidden="true">{{ initials(u.username) }}</span>
+                  <span>
+                    <span class="user-name data">{{ u.username }}@if (u.id === myId()) { <span class="you">{{ t('users.you') }}</span> }</span>
+                    <span class="user-email"><bdi dir="ltr">{{ u.email }}</bdi></span>
+                  </span>
+                </div>
+              </td>
+              <td><span class="badge" [class]="roleBadge(u.role)">{{ t('roles.' + u.role) }}</span></td>
+              <td><span class="data">{{ u.storeName ?? t('users.allStores') }}</span></td>
+              <td>
+                <div class="status-cell">
+                  <span class="badge" [class]="u.isActive ? 'badge-success' : 'badge-error'">
+                    <span class="badge-dot"></span>{{ t(u.isActive ? 'users.status.active' : 'users.status.inactive') }}
+                  </span>
+                  @if (u.mustChangePassword) { <span class="badge badge-warning">{{ t('users.temporaryPassword') }}</span> }
+                </div>
+              </td>
+              <td class="td-muted">{{ u.lastLoginAt ? (u.lastLoginAt | appDate:'dateTime') : t('users.neverSignedIn') }}</td>
+              <td class="col-actions">
+                @if (u.canManage) {
+                  <div class="action-btns">
+                    <button type="button" class="btn-ghost row-btn" (click)="openEdit(u)" [attr.aria-label]="t('users.actions.editUser', { name: u.username })">{{ t('common.edit') }}</button>
+                    <button type="button" class="btn-ghost row-btn" (click)="openReset(u)" [disabled]="busy() === u.id"
+                            [attr.aria-label]="t('users.actions.resetUser', { name: u.username })">{{ t('users.actions.reset') }}</button>
+                    @if (u.id !== myId()) {
+                      <button type="button" class="btn-ghost row-btn" (click)="toggleActive(u)" [disabled]="busy() === u.id"
+                              [attr.aria-label]="t(u.isActive ? 'users.actions.disableUser' : 'users.actions.enableUser', { name: u.username })">
+                        {{ t(u.isActive ? 'users.actions.disable' : 'users.actions.enable') }}
+                      </button>
+                    }
+                  </div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
     </div>
+    @if (loading() && !users().length) {
+      <div class="empty-state">{{ t('common.loading') }}</div>
+    } @else if (error()) {
+      <div class="empty-state error" role="alert">{{ error() }}</div>
+    } @else if (!users().length) {
+      <div class="empty-state">{{ t('users.empty') }}</div>
+    }
+    @if (totalCount() > users().length) {
+      <div class="pager">
+        <button type="button" class="btn-ghost" (click)="goToPage(page() - 1)" [disabled]="page() <= 1">
+          <svg class="flip-rtl" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+          {{ t('sales.history.previous') }}
+        </button>
+        <span class="td-muted">{{ t('users.pageOf', { page: (page() | appNumber), pages: (pageCount() | appNumber), total: (totalCount() | appNumber) }) }}</span>
+        <button type="button" class="btn-ghost" (click)="goToPage(page() + 1)" [disabled]="page() >= pageCount()">
+          {{ t('sales.history.next') }}
+          <svg class="flip-rtl" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+    }
   </div>
 </div>
 
-@if (showModal) {
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeModal() : null">
-    <div class="modal-panel" appDialog (dialogClose)="closeModal()">
-      <div class="modal-header"><div class="modal-title">{{ t('users.addTitle') }}</div><button type="button" class="modal-close" (click)="closeModal()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
-      <div class="modal-body">
-        <div class="form-group"><label class="form-label" for="user-name">{{ t('users.fullName') }}</label><input id="user-name" class="form-input" [(ngModel)]="newUser.name" [maxlength]="lengths.username" [placeholder]="t('auth.register.fullNamePlaceholder')"></div>
-        <div class="form-group"><label class="form-label" for="user-email">{{ t('fields.email') }}</label><input id="user-email" class="form-input" type="email" [(ngModel)]="newUser.email" [maxlength]="lengths.email" [placeholder]="t('users.emailPlaceholder')"></div>
-        <div class="form-row">
-          <div class="form-group"><label class="form-label" for="user-role">{{ t('users.role') }}</label>
-            <select id="user-role" class="form-select" [(ngModel)]="newUser.role">
-              @for (r of assignableRoles; track r) { <option [value]="r">{{ t('roles.' + r) }}</option> }
-            </select>
-          </div>
-          <div class="form-group"><label class="form-label" for="user-store">{{ t('fields.storeId') }}</label>
-            <select id="user-store" class="form-select" [(ngModel)]="newUser.storeId">
-              <option [ngValue]="null">{{ t('users.allStores') }}</option>
-              @for (s of stores(); track s.id) { <option [ngValue]="s.id">{{ s.name }}</option> }
-            </select>
-          </div>
-        </div>
+@if (editing(); as u) {
+  <app-user-form [user]="u" [roles]="roles()" [stores]="stores()" (saved)="saved($event)" (closed)="closeForm()" />
+} @else if (editing() === null) {
+  <app-user-form [user]="null" [roles]="roles()" [stores]="stores()" (saved)="saved($event)" (closed)="closeForm()" />
+}
+
+@if (confirmingDisable(); as u) {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? confirmingDisable.set(null) : null">
+    <div class="modal-panel confirm-panel" appDialog (dialogClose)="confirmingDisable.set(null)" role="alertdialog">
+      <div class="modal-header">
+        <div class="modal-title">{{ t('users.disableDialog.title') }}</div>
+        <button type="button" class="modal-close" (click)="confirmingDisable.set(null)" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
+      <div class="modal-body"><p>{{ t('users.disableDialog.body', { name: u.username }) }}</p></div>
       <div class="modal-footer">
-        <button type="button" class="btn-secondary" (click)="closeModal()">{{ t('common.cancel') }}</button>
-        <!-- Creating users isn't connected yet; the button stays visible but inert. -->
-        <button type="button" class="btn-primary" disabled aria-disabled="true" [title]="t('common.comingSoon')">{{ t('users.create') }}</button>
+        <button type="button" class="btn-secondary" (click)="confirmingDisable.set(null)">{{ t('common.cancel') }}</button>
+        <button type="button" class="btn-danger" (click)="confirmDisable()">{{ t('users.actions.disable') }}</button>
       </div>
     </div>
+  </div>
+}
+
+@if (resetting(); as u) {
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? resetting.set(null) : null">
+    <form class="modal-panel confirm-panel" appDialog (dialogClose)="resetting.set(null)" novalidate (ngSubmit)="confirmReset()">
+      <div class="modal-header">
+        <div class="modal-title">{{ t('users.resetDialog.title') }}</div>
+        <button type="button" class="modal-close" (click)="resetting.set(null)" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p class="reset-body">{{ t('users.resetDialog.body', { name: u.username }) }}</p>
+        <div class="form-group">
+          <label class="form-label" for="reset-password">{{ t('users.form.temporaryPassword') }}</label>
+          <input id="reset-password" name="resetPassword" class="form-input" dir="ltr" type="text" [(ngModel)]="resetPassword"
+                 [maxlength]="rules.maxPasswordLength" autocomplete="new-password" autofocus aria-describedby="reset-password-hint"
+                 [attr.aria-invalid]="resetError() ? true : null">
+          <p class="form-hint" id="reset-password-hint">{{ t('users.form.temporaryHint', { min: rules.minPasswordLength }) }}</p>
+        </div>
+        @if (resetError()) { <div class="error-msg" role="alert">{{ resetError() }}</div> }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="resetting.set(null)">{{ t('common.cancel') }}</button>
+        <button type="submit" class="btn-primary" [disabled]="busy() === u.id">{{ t('users.resetDialog.submit') }}</button>
+      </div>
+    </form>
   </div>
 }
 </ng-container>

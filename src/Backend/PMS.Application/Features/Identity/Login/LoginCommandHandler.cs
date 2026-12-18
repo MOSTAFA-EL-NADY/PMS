@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Interfaces;
 using PMS.Domain.Entities;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
@@ -14,11 +15,12 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResultDto>
     private readonly IPasswordHasher _hasher;
     private readonly IJwtTokenGenerator _jwt;
     private readonly IGenericRepository<RolePermission> _rolePermissions;
+    private readonly IUnitOfWork _uow;
 
     public LoginCommandHandler(IGenericRepository<User> users, IPasswordHasher hasher, IJwtTokenGenerator jwt,
-        IGenericRepository<RolePermission> rolePermissions)
+        IGenericRepository<RolePermission> rolePermissions, IUnitOfWork uow)
     {
-        _users = users; _hasher = hasher; _jwt = jwt; _rolePermissions = rolePermissions;
+        _users = users; _hasher = hasher; _jwt = jwt; _rolePermissions = rolePermissions; _uow = uow;
     }
 
     public async Task<AuthResultDto> Handle(LoginCommand request, CancellationToken ct)
@@ -26,10 +28,10 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResultDto>
         var email = request.Request.Email.Trim().ToLower();
 
         // No tenant context at login → bypass the global tenant filter and resolve by email.
-        var query = _users.Query().IgnoreQueryFilters()
+        var query = _users.QueryTracked().IgnoreQueryFilters()
             .Include(u => u.Role)
             .Include(u => u.Tenant)
-            .Where(u => u.Email == email && u.IsActive);
+            .Where(u => u.Email == email);
 
         if (!string.IsNullOrWhiteSpace(request.Request.TenantSlug))
         {
@@ -40,6 +42,12 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResultDto>
         var user = await query.FirstOrDefaultAsync(ct);
         if (user is null || !_hasher.Verify(request.Request.Password, user.PasswordHash))
             throw new BusinessRuleException(ErrorCodes.Auth.InvalidCredentials, "Invalid email or password.");
+        // Only after the password is right, so the message tells a stranger nothing about the account.
+        if (!user.IsActive)
+            throw new UnauthorizedException(ErrorCodes.Auth.UserDisabled, "This user has been disabled.");
+
+        user.LastLoginAt = DateTime.UtcNow;
+        await _uow.SaveChangesAsync(ct);
 
         // Tenant and Role are required FKs and are included above.
         var roleCode = user.Role!.Code;
@@ -62,6 +70,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResultDto>
                 Email = user.Email,
                 Role = roleCode,
                 Permissions = permissions,
+                MustChangePassword = user.MustChangePassword,
                 TenantId = user.TenantID,
                 TenantName = user.Tenant!.Name,
                 StoreId = user.StoreId,

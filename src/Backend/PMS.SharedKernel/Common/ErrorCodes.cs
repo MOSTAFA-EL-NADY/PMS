@@ -47,11 +47,35 @@ public static class ErrorCodes
         public const string Forbidden = "AUTH.FORBIDDEN";
         /// <summary>The user was disabled; their token stops working on the next request (401).</summary>
         public const string UserDisabled = "AUTH.USER_DISABLED";
+        /// <summary>The password was changed or reset since this token was issued; sign in again (401).</summary>
+        public const string SessionChanged = "AUTH.SESSION_CHANGED";
+        /// <summary>The user has a temporary password and must change it before anything else (403).</summary>
+        public const string PasswordChangeRequired = "AUTH.PASSWORD_CHANGE_REQUIRED";
+        /// <summary>The current password given to change it is wrong.</summary>
+        public const string WrongPassword = "AUTH.WRONG_PASSWORD";
+        /// <summary>The new password is the same as the current one.</summary>
+        public const string PasswordUnchanged = "AUTH.PASSWORD_UNCHANGED";
     }
 
     public static class User
     {
         public const string UnsupportedLanguage = "USER.UNSUPPORTED_LANGUAGE";
+        public const string NotFound = "USER.NOT_FOUND";
+        /// <summary>Another account already uses this email. Param: email.</summary>
+        public const string EmailTaken = "USER.EMAIL_TAKEN";
+        /// <summary>The change would leave the organization without an active Admin.</summary>
+        public const string LastAdmin = "USER.LAST_ADMIN";
+        public const string CannotDisableSelf = "USER.CANNOT_DISABLE_SELF";
+        /// <summary>The signed-in user may not give or manage this role (a manager handles cashiers only). Param: role.</summary>
+        public const string RoleNotAllowed = "USER.ROLE_NOT_ALLOWED";
+        /// <summary>A cashier works at one branch, so a branch is required.</summary>
+        public const string StoreRequired = "USER.STORE_REQUIRED";
+    }
+
+    public static class Role
+    {
+        /// <summary>Param: role.</summary>
+        public const string NotFound = "ROLE.NOT_FOUND";
     }
 
     public static class Category
