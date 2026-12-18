@@ -8,6 +8,7 @@ status: done
 **Status: 🟢 built (2026-11-21, branch `feature/reports-dashboard`).** The dashboard and `/reports` read real sales, returns and stock through `ReportController`. **Net profit** built 2026-11-21 (Profit tab, see [[Expenses]]). Not built: stock aging by receipt date, scheduled reports. No permission check yet — anyone signed in sees costs and margins (RBAC is planned as the last phase).
 
 ## Rules every report shares (`Features/Reporting/Common/SalesFacts`)
+- **Every figure on screen comes from the API (2026-12-18 audit).** Percent changes (`ReportMath.PercentChange`), payment-method shares (`ReportMath.SharePercent`) and the trend chart's total are worked out on the server; the browser only formats them. The P&L report's `ProfitReportDto.changes` does the same for net sales, gross profit, expenses and net profit. Tests: `ReportChangeTests` (unit), `ReportsTests.SalesTrendTotal_EqualsTheSummaryNetSales` and the change assertions.
 - **A sale** = a `SalesOrder` in [from, to) whose status is not `Voided` (partly/fully returned sales still count — their returns come off separately).
 - **A return counts on its own date and in the store that took it back**, not on the sale's date.
 - **Money is tax-exclusive and after discounts**: gross sales = Σ (`SubTotal` − `DiscountTotal`) (since 2026-12-16; the summary, P&L and export also show **Discounts** = Σ `DiscountTotal`); refunds come off as their tax-exclusive share, `qty × (LineTotal − TaxAmount) / Quantity` of the original line. Net sales = gross − refunds net. `RefundTotal` (tax included) is shown separately, as are payment-method amounts (tax included).
@@ -21,8 +22,8 @@ status: done
 ## Endpoints (`ReportController`, `api/report`, all `[Authorize]`, read-only)
 | Endpoint | Returns |
 |---|---|
-| `GET summary?from&to&storeId` | `SalesSummaryDto`: current + previous `PeriodTotalsDto` (sale count, items sold/returned, gross sales, tax, return count, refund total/net, net sales, average sale, cost of goods, gross profit, margin), payment mix (received/refunded/net per method, zeros included; `points` since 2026-12-16 — the points share of a return counts under points, the rest under its refund method), `hasEstimatedCost` |
-| `GET sales-trend?from&to&storeId&timeZone` | every local day in the range (zeros filled) with sale count and net sales |
+| `GET summary?from&to&storeId` | `SalesSummaryDto`: current + previous `PeriodTotalsDto` (sale count, items sold/returned, gross sales, tax, return count, refund total/net, net sales, average sale, cost of goods, gross profit, margin), `changes` (percent change on the previous period for net sales, sale count, average sale, gross profit, refunds — **computed by the server since 2026-12-18**, null when the previous value was 0), payment mix (received/refunded/net per method and `sharePercent` = its share of everything received, zeros included; `points` since 2026-12-16 — the points share of a return counts under points, the rest under its refund method), `hasEstimatedCost` |
+| `GET sales-trend?from&to&storeId&timeZone` | every local day in the range (zeros filled) with sale count and net sales, and `total` — net sales over the whole range, the same figure as the summary's (the chart showed a sum of the days, which could be a cent off once per-day refunds were rounded) |
 | `GET categories` (paged) | net sales, units, gross profit per category |
 | `GET stores` (paged) | sale count, gross, refunds net, net per store |
 | `GET products?sort=netSales\|quantity\|profit\|margin` (paged) | units, net sales, cost, profit, margin, `costEstimated` per variant |

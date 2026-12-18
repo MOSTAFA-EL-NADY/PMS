@@ -126,11 +126,17 @@ public class ReportsTests : IClassFixture<CustomWebApplicationFactory>
 
         Assert.Equal(0, summary.Previous.SaleCount);
         Assert.Null(summary.Previous.MarginPercent);
+        // Nothing to compare with: the server says "no change figure", not "+100 %".
+        Assert.Null(summary.Changes.NetSales);
+        Assert.Null(summary.Changes.SaleCount);
 
         Assert.Equal(["cash", "card", "wallet", "points"], summary.PaymentMix.Select(m => m.Method));
         var cash = summary.PaymentMix[0];
         Assert.Equal((626.99m, 171.00m, 455.99m), (cash.Received, cash.Refunded, cash.Net));
         Assert.All(summary.PaymentMix.Skip(1), m => Assert.Equal(0, m.Received));
+        // Shares come from the server, over everything received in the period.
+        Assert.Equal(100m, cash.SharePercent);
+        Assert.All(summary.PaymentMix.Skip(1), m => Assert.Equal(0m, m.SharePercent));
     }
 
     [Fact]
@@ -150,6 +156,27 @@ public class ReportsTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(-60.00m, today.Current.CostOfGoods);
         // Previous period of the same length holds the sale itself.
         Assert.Equal((1, 300.00m), (today.Previous.SaleCount, today.Previous.NetSales));
+        // (−150 − 300) / 300 = −150 %; sales 0 vs 1 = −100 %.
+        Assert.Equal(-150m, today.Changes.NetSales);
+        Assert.Equal(-100m, today.Changes.SaleCount);
+    }
+
+    [Fact]
+    public async Task SalesTrendTotal_EqualsTheSummaryNetSales()
+    {
+        var shop = await SeedAsync();
+        var a = await SellAsync(shop, ("TEE-S", 3), ("LIN-1", 1));
+        await SellAsync(shop, ("LIN-1", 2));
+        await ReturnAsync(shop, a, "TEE-S", 1);
+        await VoidAsync(shop, await SellAsync(shop, ("TEE-S", 1)));
+
+        var now = DateTime.UtcNow;
+        var range = $"from={Iso(now.AddDays(-3))}&to={Iso(now.AddHours(1))}";
+        var summary = await GetAsync<SalesSummaryDto>(shop.Client, $"/api/report/summary?{range}");
+        var trend = await GetAsync<SalesTrendDto>(shop.Client, $"/api/report/sales-trend?{range}");
+
+        Assert.Equal(summary.Current.NetSales, trend.Total);
+        Assert.Equal(trend.Days.Sum(d => d.NetSales), trend.Total);
     }
 
     [Fact]

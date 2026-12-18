@@ -52,6 +52,8 @@ public class GetSalesTrendQueryHandler : IRequestHandler<GetSalesTrendQuery, Sal
                 NetSales = (sale?.Gross ?? 0) - ReportMath.Money(refunds.GetValueOrDefault(day))
             });
         }
-        return new SalesTrendDto { TimeZone = timeZone, Days = days };
+        // The range's total as the summary has it: refunds rounded once over the range, not per day.
+        var total = sales.Values.Sum(s => s.Gross) - ReportMath.Money(refunds.Values.Sum());
+        return new SalesTrendDto { TimeZone = timeZone, Days = days, Total = total };
     }
 }

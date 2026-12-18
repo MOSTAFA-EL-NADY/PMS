@@ -22,15 +22,22 @@
   <div class="filters-bar">
     <div class="search-bar list-search">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-      <input type="text" [(ngModel)]="searchQuery" [placeholder]="t('inventory.searchPlaceholder')" [attr.aria-label]="t('common.search')">
+      <input type="text" [(ngModel)]="searchQuery" (ngModelChange)="reloadList()" [placeholder]="t('inventory.searchPlaceholder')" [attr.aria-label]="t('common.search')">
     </div>
     <div class="filter-pills" role="group" [attr.aria-label]="t('fields.category')">
       @for (cat of categories; track cat) {
-        <button class="filter-pill" [class.active]="categoryFilter===cat" [attr.aria-pressed]="categoryFilter===cat" (click)="categoryFilter=cat">{{ cat === allFilter ? t('common.all') : cat }}</button>
+        <button class="filter-pill" [class.active]="categoryFilter===cat" [attr.aria-pressed]="categoryFilter===cat" (click)="setCategory(cat)">{{ cat === allFilter ? t('common.all') : cat }}</button>
       }
     </div>
-    <select class="form-select status-filter" [(ngModel)]="statusFilter" [attr.aria-label]="t('common.status')">
+    <select class="form-select status-filter" [(ngModel)]="statusFilter" (ngModelChange)="reloadList()" [attr.aria-label]="t('common.status')">
       <option [value]="allFilter">{{ t('common.all') }}</option><option value="active">{{ t('products.status.active') }}</option><option value="draft">{{ t('products.status.draft') }}</option>
+    </select>
+    <!-- The stock column follows this branch; "all branches" judges each branch on its own. -->
+    <select id="products-store" class="form-select store-filter" data-testid="products-store" [ngModel]="storeFilter" (ngModelChange)="setStore($event)" [attr.aria-label]="t('products.stockAt')">
+      <option value="">{{ t('products.stockAllStores') }}</option>
+      @for (s of stores(); track s.id) {
+        <option [value]="s.id">{{ s.isActive ? s.name : t('inventory.overview.inactiveStore', { name: s.name }) }}</option>
+      }
     </select>
   </div>
   @if (categoriesError()) {
@@ -51,7 +58,7 @@
       </thead>
       <tbody>
         <!-- Rows are variants, so product ids repeat — variantId is the only unique track key. -->
-        @for (p of filtered; track p.variantId) {
+        @for (p of products(); track p.variantId) {
           <tr>
             <td>
               <div class="product-cell">
@@ -94,6 +101,9 @@
                       [title]="t('inventory.status.' + stockStatus(p))">
                   {{ p.stock | appNumber }}<span class="visually-hidden"> — {{ t('inventory.status.' + stockStatus(p)) }}</span>
                 </span>
+                @if (storesNeedingStock(p)) {
+                  <div class="stock-note" data-testid="stock-note">{{ t('products.storesNeedingStock', { count: (storesNeedingStock(p) | appNumber), total: (p.storeCount | appNumber) }) }}</div>
+                }
               }
             </td>
             <td><span class="badge" [class]="p.status==='active'?'badge-success':'badge-primary'">{{ t('products.status.' + p.status) }}</span></td>
@@ -111,9 +121,10 @@
       <div class="empty-state">{{ t('products.loading') }}</div>
     } @else if (error() && !showModal) {
       <div class="empty-state error" role="alert">{{error()}}</div>
-    } @else if (filtered.length === 0) {
+    } @else if (products().length === 0) {
       <div class="empty-state">{{ t('products.noMatches') }}</div>
     }
+    <app-report-pager [page]="page()" [pageCount]="pageCount()" [total]="total()" (pageChange)="goToPage($event)" />
   </div>
 </div>
 

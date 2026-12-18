@@ -43,6 +43,17 @@ See [[Database Schema]] §2 for full detail. Key point: `Products.BaseCost`/`Bas
 - `VariantCount` and `IsPrimary` are carried so a repeated product name can be labelled ("Default of 4 variants" / "One of 4 variants").
 - Covered by `ProductList_ReturnsOneRowPerActiveVariant` and `ProductList_ExcludesDeactivatedVariants`.
 
+## Stock on the products grid — one rule, from the server (2026-12-18)
+
+The user decided: **one definition of low / out everywhere**. Before, the grid called a row "low" when its stock *added up over every branch* was under 10 (`PRODUCT_LOW_STOCK_THRESHOLD`, in the browser) — so an item at 3 in one branch and 40 in another was "in stock", and the inventory page disagreed. That rule is gone.
+
+- `GET /api/product?storeId=` (optional). Stock and its status come from `InventoryControl/Common/StockPositions` — the positions the inventory page counts: every stock row plus a zero position for an active variant never stocked at an active store. Each branch is judged on its own: out at ≤ 0, low at ≤ that branch's reorder point (default 15), else in stock (`StockStatusCodes.For`).
+- One branch picked → `Stock` = on hand there, `StockStatus` = that branch's status (exactly the inventory page's).
+- Every branch → `Stock` = the total, `StockStatus` = `out` when out in every branch, `low` when low or out in **any** branch (`StockStatusCodes.ForStores`), plus `StoreCount`, `LowStoreCount`, `OutStoreCount`; the grid adds "Low or out in 1 of 2 branches" when only some need stock.
+- Unknown / other tenant's store → 404 `STORE.NOT_FOUND`; empty id → 400 `VALIDATION.INVALID`. Stock is read for the page's variants only (one grouped query).
+- **The grid is paged by the server** (50 a page, `PAGE_SIZES.products`; pager under the table). Before, the page loaded the first 200 variants and searched / filtered those in the browser, so item 201+ could never be found. Search (debounced), category and status now go to the API; the branch picker keeps `?store=` in the address like the inventory page.
+- Tests: `ProductStockStatusTests` (all-stores vs one store, matches the inventory list position by position, a raised reorder point turns it low, 260 variants over 6 pages with search and category over all of them, 404/400), `ReportChangeTests.ForStores_*` (unit), `e2e/products-stock.spec.ts` (en + ar, 55 products over 2 pages).
+
 ## Gaps vs. the full spec
 - No multi-store initial stock assignment when creating a product.
 - Images can only be added to a **saved** product — the create modal has no upload step (needs a product id first).
@@ -76,6 +87,7 @@ Attrs = v.AttributeMap
 - Attribute keys keep Unicode letters/marks/digits (`AttributeKey.Normalize` — `\p{L}\p{M}\p{N}_-`), so `مقاس`, `Größe`, `颜色` are valid keys. Covered by `AttributeKeyTests` and `MultilingualDataTests`.
 - The variant generator splits values on `,` `،` `，` and keeps non-Latin values in generated SKU parts.
 - Product status is a code (`active`/`draft` → `products.status.*`); prices use `money` and the price labels name the tenant currency.
+- Stock status is a code from the API (`inventory.status.*`); the branch picker and the "low or out in N of M branches" note are `products.stockAt`, `products.stockAllStores`, `products.storesNeedingStock`.
 - Errors: `PRODUCT.*`, `CATEGORY.*`, `MEDIA.*` codes (e.g. `SKU_TAKEN` with the SKU as a param).
 - Barcode generator (not built yet): output is a technical code — no translation, but its UI and errors follow the checklist in [[Localization]].
 

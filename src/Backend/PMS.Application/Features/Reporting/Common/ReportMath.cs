@@ -15,6 +15,18 @@ public static class ReportMath
     public static decimal? MarginPercent(decimal grossProfit, decimal netSales)
         => netSales == 0 ? null : Math.Round(grossProfit / netSales * 100m, PercentScale, MidpointRounding.AwayFromZero);
 
+    /// <summary>
+    /// Change from <paramref name="previous"/> to <paramref name="current"/> as a percent of the previous
+    /// value's size (so a smaller loss reads as a rise); null when there is no previous value to compare.
+    /// </summary>
+    public static decimal? PercentChange(decimal current, decimal previous)
+        => previous == 0 ? null
+            : Math.Round((current - previous) / Math.Abs(previous) * 100m, PercentScale, MidpointRounding.AwayFromZero);
+
+    /// <summary><paramref name="part"/> as a percent of <paramref name="whole"/>; 0 when the whole is 0 or less.</summary>
+    public static decimal SharePercent(decimal part, decimal whole)
+        => whole <= 0 ? 0 : Math.Round(Math.Max(part, 0) / whole * 100m, PercentScale, MidpointRounding.AwayFromZero);
+
     /// <summary>The same length of time just before [from, to).</summary>
     public static (DateTime From, DateTime To) PreviousPeriod(DateTime from, DateTime to) => (from - (to - from), from);
 

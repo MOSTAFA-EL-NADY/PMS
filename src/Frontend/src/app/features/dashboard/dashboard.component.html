@@ -78,7 +78,7 @@
         <div class="card-header"><div><div class="card-title">{{ t('dashboard.salesTrend') }}</div><div class="card-subtitle">{{ period() === 'today' ? t('dashboard.lastDays', { days: (trendDays | appNumber) }) : t('dashboard.netSalesPerDay') }}</div></div></div>
         <div class="card-body">
           @if (trendMax() > 0) {
-            <app-trend-chart data-testid="dashboard-trend" [points]="d.trend" [label]="t('dashboard.salesTrend')" />
+            <app-trend-chart data-testid="dashboard-trend" [points]="d.trend" [total]="d.trendTotal" [label]="t('dashboard.salesTrend')" />
           } @else {
             <div class="empty-state">{{ t('reports.noSales') }}</div>
           }

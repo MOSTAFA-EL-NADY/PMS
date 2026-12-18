@@ -53,6 +53,8 @@ export class TrendChartComponent {
   readonly points = input.required<SalesTrendPoint[]>();
   /** The chart's title, used in its spoken summary and the hidden table's caption. */
   readonly label = input.required<string>();
+  /** Net sales over the range, from the server — never added up here from the rounded days. */
+  readonly total = input.required<number>();
 
   private readonly plot = viewChild.required<ElementRef<HTMLElement>>('plot');
   private readonly axis = viewChild.required<ElementRef<HTMLElement>>('axis');
@@ -69,7 +71,6 @@ export class TrendChartComponent {
     this.language.current();
     return this.scale().ticks.map(v => this.format.compactNumber(v));
   });
-  readonly total = computed(() => this.points().reduce((sum, p) => sum + p.netSales, 0));
   readonly best = computed(() =>
     this.points().reduce<SalesTrendPoint | null>((b, p) => (!b || p.netSales > b.netSales ? p : b), null));
 

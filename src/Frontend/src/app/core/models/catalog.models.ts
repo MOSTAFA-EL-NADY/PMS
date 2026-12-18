@@ -40,7 +40,17 @@ export interface ProductListItem {
   barcode?: string;
   status: 'active' | 'draft';
   attributeValues: Record<string, string>;
+  /** Units on hand in the branch picked, or across every branch. */
   stock: number | null;
+  /**
+   * From the server, per branch against that branch's reorder point (as on the inventory page):
+   * one branch → its status; every branch → `out` when out everywhere, `low` when low or out in any.
+   */
+  stockStatus: 'in-stock' | 'low' | 'out' | null;
+  /** Branches judged, and how many of them are low / out. */
+  storeCount: number;
+  lowStoreCount: number;
+  outStoreCount: number;
   imageUrl?: string;
 }
 

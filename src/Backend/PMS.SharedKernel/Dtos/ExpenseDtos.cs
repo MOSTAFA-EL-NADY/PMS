@@ -88,12 +88,23 @@ public class ProfitTotalsDto
     public decimal? NetMarginPercent { get; set; }
 }
 
+/// <summary>Percent change from the previous period of the same length; null when that period had none.</summary>
+public class ProfitChangesDto
+{
+    public decimal? NetSales { get; set; }
+    public decimal? GrossProfit { get; set; }
+    public decimal? Expenses { get; set; }
+    public decimal? NetProfit { get; set; }
+}
+
 public class ProfitReportDto
 {
     public DateTime From { get; set; }
     public DateTime To { get; set; }
     public ProfitTotalsDto Current { get; set; } = new();
     public ProfitTotalsDto Previous { get; set; } = new();
+    /// <summary>Current against previous; null where the previous period had none.</summary>
+    public ProfitChangesDto Changes { get; set; } = new();
     public bool HasEstimatedCost { get; set; }
     /// <summary>A store is selected: only its own expenses count; business-wide ones are left out.</summary>
     public bool StoreExpensesOnly { get; set; }

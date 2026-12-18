@@ -18,6 +18,17 @@ public static class StockStatusCodes
     public static string For(int onHand, int reorderPoint)
         => onHand <= 0 ? Out : onHand <= reorderPoint ? Low : InStock;
 
+    /// <summary>
+    /// One item over several stores (each judged on its own, as above): out when it is out at every
+    /// store, low when it is low or out at one or more, otherwise in stock; null with no store at all.
+    /// The products list uses it for its "all stores" view, so it never disagrees with the inventory page.
+    /// </summary>
+    public static string? ForStores(int storeCount, int lowStores, int outStores)
+        => storeCount <= 0 ? null
+            : outStores >= storeCount ? Out
+            : lowStores + outStores > 0 ? Low
+            : InStock;
+
     /// <summary>Filters stock rows to one status code (validated beforehand).</summary>
     public static IQueryable<InventoryStock> WhereStatus(this IQueryable<InventoryStock> stock, string code) => code switch
     {

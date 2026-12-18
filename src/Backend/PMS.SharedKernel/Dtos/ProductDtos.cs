@@ -28,8 +28,23 @@ public class ProductListItemDto
     public string Status { get; set; } = "active";
     /// <summary>This variant's own attribute values, e.g. {"size":"30 ML"}.</summary>
     public Dictionary<string, string> AttributeValues { get; set; } = new();
-    /// <summary>This variant's on-hand total across stores.</summary>
+    /// <summary>
+    /// On hand at the store asked for, or the total across stores; null when there is no store to
+    /// hold it. An item never stocked at a store counts there as 0.
+    /// </summary>
     public int? Stock { get; set; }
+    /// <summary>
+    /// `in-stock` / `low` / `out`, each store judged against its own reorder point (as on the
+    /// inventory page). Across stores: out when out at every store, low when low or out at one or more.
+    /// Null when <see cref="Stock"/> is.
+    /// </summary>
+    public string? StockStatus { get; set; }
+    /// <summary>Stores the status covers (1 when one store was asked for).</summary>
+    public int StoreCount { get; set; }
+    /// <summary>Of those, stores where this item is low (above 0, at or below the reorder point).</summary>
+    public int LowStoreCount { get; set; }
+    /// <summary>Of those, stores where this item is out (0 or below, or never stocked there).</summary>
+    public int OutStoreCount { get; set; }
     /// <summary>Root-relative URL of the primary image, if one has been uploaded.</summary>
     public string? ImageUrl { get; set; }
 }
