@@ -1101,7 +1101,7 @@
       "keep": "Keep",
       "suggested": "Suggested",
       "custom": "Other price",
-      "customOf": "New selling price for {{ sku }}",
+      "customOf": "Other selling price for {{ sku }}",
       "belowCost": "This price is below the new cost.",
       "confirmPrices": "The selling price of {{ count }} items changes too."
     },
