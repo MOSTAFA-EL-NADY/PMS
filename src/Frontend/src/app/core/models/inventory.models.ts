@@ -30,12 +30,9 @@ export interface InventoryOverview {
   lowCount: number;
   outCount: number;
   negativeCount: number;
-  runningOutCount: number;
   slowMoverCount: number;
   salesWindowDays: number;
-  runningOutDays: number;
   value: InventoryValueSummary | null;
-  runningOut: RunningOutItem[];
   categories: InventoryBreakdown[];
   stores: InventoryBreakdown[];
 }
@@ -48,17 +45,6 @@ export interface InventoryValueSummary {
   slowMoverCostValue: number;
   zeroCostCount: number;
   topByValue: TopValueItem[];
-}
-
-export interface RunningOutItem {
-  variantId: string;
-  productName: string;
-  sku: string;
-  storeId: string;
-  store: string;
-  onHand: number;
-  unitsPerDay: number;
-  daysOfCover: number;
 }
 
 export interface TopValueItem {

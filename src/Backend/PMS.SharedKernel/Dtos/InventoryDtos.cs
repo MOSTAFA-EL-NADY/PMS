@@ -124,18 +124,12 @@ public class InventoryOverviewDto
     public int OutCount { get; set; }
     /// <summary>Stock rows below zero (offline sales beyond the balance): they need a count.</summary>
     public int NegativeCount { get; set; }
-    /// <summary>Items at a store whose stock lasts <see cref="RunningOutDays"/> days or less at the recent sales rate.</summary>
-    public int RunningOutCount { get; set; }
     /// <summary>Items in stock that did not sell in the last <see cref="SalesWindowDays"/> days.</summary>
     public int SlowMoverCount { get; set; }
-    /// <summary>Days of sales the rates are taken from.</summary>
+    /// <summary>Days of sales the slow-mover check looks back over.</summary>
     public int SalesWindowDays { get; set; }
-    /// <summary>Days of cover at or under which an item is running out.</summary>
-    public int RunningOutDays { get; set; }
     /// <summary>Stock value at cost and at selling price; null when costs are hidden from the user.</summary>
     public InventoryValueSummaryDto? Value { get; set; }
-    /// <summary>The items running out first (fewest days of cover).</summary>
-    public List<RunningOutItemDto> RunningOut { get; set; } = new();
     /// <summary>Per category, by stock value at selling price, largest first.</summary>
     public List<InventoryBreakdownDto> Categories { get; set; } = new();
     /// <summary>Per store; empty when the overview is of one store.</summary>
@@ -156,19 +150,6 @@ public class InventoryValueSummaryDto
     public int ZeroCostCount { get; set; }
     /// <summary>Items holding the most money (at cost), largest first.</summary>
     public List<TopValueItemDto> TopByValue { get; set; } = new();
-}
-
-public class RunningOutItemDto
-{
-    public Guid VariantId { get; set; }
-    public string ProductName { get; set; } = string.Empty;
-    public string Sku { get; set; } = string.Empty;
-    public Guid StoreId { get; set; }
-    public string Store { get; set; } = string.Empty;
-    public int OnHand { get; set; }
-    /// <summary>Net units sold a day over the window (sold minus returned).</summary>
-    public decimal UnitsPerDay { get; set; }
-    public decimal DaysOfCover { get; set; }
 }
 
 public class TopValueItemDto

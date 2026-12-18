@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PMS.Domain.Entities;
@@ -293,47 +294,41 @@ public class InventoryOverviewTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
-    public async Task RunningOut_UsesNetSalesOfTheWindow_AndSlowMoversTheRest()
+    public async Task SlowMovers_AreItemsInStockThatDidntSellInTheWindow()
     {
         var shop = await SeedAsync();
 
-        // Nothing sold yet: everything in stock is a slow mover, nothing runs out.
-        var before = await OverviewAsync(shop.Client);
-        Assert.Equal(3, before.SlowMoverCount);
-        Assert.Equal(0, before.RunningOutCount);
+        // Nothing sold yet: everything in stock is a slow mover.
+        Assert.Equal(3, (await OverviewAsync(shop.Client)).SlowMoverCount);
 
-        // 9 of TEE-S's 10 sold at the main store: 1 left at 9 a month → 3.33 days.
-        var sale = await SellAsync(shop, "TEE-S", 9);
+        // TEE-S sold at the main store, so only TEE-M and LIN-1 are slow: 30×60 + 20×40.
+        await SellAsync(shop, "TEE-S", 9);
         var o = await OverviewAsync(shop.Client);
-        Assert.Equal(1, o.RunningOutCount);
-        var item = Assert.Single(o.RunningOut);
-        Assert.Equal("TEE-S", item.Sku);
-        Assert.Equal(shop.MainId, item.StoreId);
-        Assert.Equal(1, item.OnHand);
-        Assert.Equal(0.3m, item.UnitsPerDay);
-        Assert.Equal(3.33m, item.DaysOfCover);
-        // TEE-S sold, so only TEE-M and LIN-1 are slow: 30×60 + 20×40.
         Assert.Equal(2, o.SlowMoverCount);
         Assert.Equal(2600m, o.Value!.SlowMoverCostValue);
 
-        // One back into stock: 2 left, 8 net → 7.5 days, no longer running out.
-        var returnRequest = new CreateReturnRequest { OrderId = sale.Id, StoreId = shop.MainId, Reason = "changedMind", RefundMethod = "cash" };
-        returnRequest.Lines.Add(new CreateReturnLineRequest { OrderLineId = sale.Lines.Single().Id, Quantity = 1, Condition = "good", Restock = true });
-        var returned = await shop.Client.PostAsJsonAsync("/api/returns", returnRequest);
-        Assert.True(returned.IsSuccessStatusCode, await returned.Content.ReadAsStringAsync());
-        Assert.Equal(0, (await OverviewAsync(shop.Client)).RunningOutCount);
-
-        // A voided sale doesn't count: void it and TEE-S has no sales left.
+        // A voided sale doesn't count: TEE-M sells, then the sale is voided and it is slow again.
         var voidSale = await SellAsync(shop, "TEE-M", 29);
-        Assert.Equal(1, (await OverviewAsync(shop.Client)).RunningOutCount);
+        Assert.Equal(1, (await OverviewAsync(shop.Client)).SlowMoverCount);
         (await shop.Client.PostAsJsonAsync($"/api/pos/orders/{voidSale.Id}/void", new VoidSaleRequest { Reason = "خطأ" }))
             .EnsureSuccessStatusCode();
-        Assert.Equal(0, (await OverviewAsync(shop.Client)).RunningOutCount);
+        Assert.Equal(2, (await OverviewAsync(shop.Client)).SlowMoverCount);
 
-        // The branch sold nothing: per store, the main store's sales don't make its TEE-S run out.
-        var branch = await OverviewAsync(shop.Client, shop.BranchId);
-        Assert.Equal(0, branch.RunningOutCount);
-        Assert.Equal(1, branch.SlowMoverCount);
+        // The branch sold nothing: per store, the main store's sales don't count there.
+        Assert.Equal(1, (await OverviewAsync(shop.Client, shop.BranchId)).SlowMoverCount);
+    }
+
+    [Fact]
+    public async Task Overview_NoLongerSendsARunningOutList()
+    {
+        var shop = await SeedAsync();
+        await SellAsync(shop, "TEE-S", 9);
+
+        using var json = JsonDocument.Parse(await shop.Client.GetStringAsync("/api/inventory/overview"));
+        var data = json.RootElement.GetProperty("data");
+        Assert.False(data.TryGetProperty("runningOut", out _));
+        Assert.False(data.TryGetProperty("runningOutCount", out _));
+        Assert.False(data.TryGetProperty("runningOutDays", out _));
     }
 
     [Fact]
@@ -348,7 +343,6 @@ public class InventoryOverviewTests : IClassFixture<CustomWebApplicationFactory>
         });
 
         var o = await OverviewAsync(shop.Client);
-        Assert.Equal(0, o.RunningOutCount);
         Assert.Equal(3, o.SlowMoverCount);
     }
 
@@ -373,7 +367,6 @@ public class InventoryOverviewTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(0m, o.Value!.CostValue);
         Assert.Null(o.Value.MarginPercent);
         Assert.Empty(o.Categories);
-        Assert.Empty(o.RunningOut);
         // Its own (empty) store still shows in the breakdown.
         Assert.Single(o.Stores);
     }

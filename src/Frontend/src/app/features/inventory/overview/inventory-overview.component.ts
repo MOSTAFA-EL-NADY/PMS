@@ -1,7 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
 import { TranslocoDirective, TranslocoPipe } from '@jsverse/transloco';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
-import { INVENTORY_OVERVIEW } from '../../../core/config/app-constants';
 import { InventoryBreakdown, InventoryOverview } from '../../../core/models/inventory.models';
 
 /**
@@ -25,8 +24,6 @@ export class InventoryOverviewComponent {
   activeStatus = input<string>('');
   /** A low / out tile was pressed: the parent filters the table (pressing again clears it). */
   statusSelect = output<'low' | 'out'>();
-
-  readonly coverDigits = INVENTORY_OVERVIEW.coverFractionDigits;
 
   /** Cost and profit as shares of the selling value, for the value bar (0 when there's nothing to sell). */
   readonly valueSplit = computed(() => {

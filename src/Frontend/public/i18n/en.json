@@ -465,14 +465,6 @@
         "bar": "Cost {{ cost }} out of a selling value of {{ retail }}",
         "zeroCost": "{{ count }} items have no cost price, so the profit shows higher than it is."
       },
-      "runningOut": {
-        "title": "Running out within {{ days }} days",
-        "basis": "At the rate of the last {{ days }} days of sales.",
-        "days": "About {{ days }} days left",
-        "left": "{{ count }} on hand",
-        "more": "And {{ count }} more",
-        "empty": "Nothing runs out within {{ days }} days at the current rate."
-      },
       "slow": {
         "title": "No sales in {{ days }} days",
         "basis": "Items in stock that didn't sell.",
