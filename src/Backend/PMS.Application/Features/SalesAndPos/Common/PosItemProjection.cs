@@ -44,7 +44,8 @@ internal static class PosItemProjection
         return rows.Select(r =>
         {
             var onHand = r.Stock?.QuantityOnHand ?? 0;
-            var reorderPoint = r.Stock?.ReorderPoint ?? 0;
+            // Never stocked here: the reorder point a stock row would open with.
+            var reorderPoint = r.Stock?.ReorderPoint ?? InventoryStock.DefaultReorderPoint;
             return new PosItemDto
             {
                 VariantId = r.Id,
@@ -56,6 +57,7 @@ internal static class PosItemProjection
                 Category = r.Category,
                 Price = r.SellingPrice,
                 OnHand = onHand,
+                ReorderPoint = reorderPoint,
                 // Same thresholds as the inventory screen.
                 StockStatus = StockStatusCodes.For(onHand, reorderPoint),
                 AttributeValues = r.Attrs.GroupBy(a => a.Key).ToDictionary(g => g.Key, g => g.First().ValueName),

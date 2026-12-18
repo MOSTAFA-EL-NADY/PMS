@@ -40,6 +40,18 @@ public class PaymentMixDto
     public decimal Received { get; set; }
     public decimal Refunded { get; set; }
     public decimal Net { get; set; }
+    /// <summary>This method's share of everything received (refunds are not a share of takings), 0–100.</summary>
+    public decimal SharePercent { get; set; }
+}
+
+/// <summary>Percent change from the previous period of the same length; null when that period had none.</summary>
+public class SalesChangesDto
+{
+    public decimal? NetSales { get; set; }
+    public decimal? SaleCount { get; set; }
+    public decimal? AverageSale { get; set; }
+    public decimal? GrossProfit { get; set; }
+    public decimal? RefundTotal { get; set; }
 }
 
 public class SalesSummaryDto
@@ -49,6 +61,8 @@ public class SalesSummaryDto
     public PeriodTotalsDto Current { get; set; } = new();
     /// <summary>The same length of time just before <see cref="From"/>.</summary>
     public PeriodTotalsDto Previous { get; set; } = new();
+    /// <summary>Current against previous, worked out here so every screen shows the same figure.</summary>
+    public SalesChangesDto Changes { get; set; } = new();
     /// <summary>Every payment method, in a fixed order, zeros included.</summary>
     public List<PaymentMixDto> PaymentMix { get; set; } = new();
     /// <summary>Some sold lines predate cost tracking, so the cost and margin are estimates.</summary>
@@ -69,6 +83,11 @@ public class SalesTrendDto
     public string TimeZone { get; set; } = string.Empty;
     /// <summary>Every day in the range, oldest first, zeros included.</summary>
     public List<SalesTrendPointDto> Days { get; set; } = new();
+    /// <summary>
+    /// Net sales of the whole range, worked out like the summary's <see cref="PeriodTotalsDto.NetSales"/>
+    /// (refunds rounded once, not per day), so it matches that card to the cent.
+    /// </summary>
+    public decimal Total { get; set; }
 }
 
 public class CategorySalesDto

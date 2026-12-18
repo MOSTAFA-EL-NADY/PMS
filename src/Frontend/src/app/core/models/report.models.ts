@@ -28,6 +28,17 @@ export interface PaymentMix {
   received: number;
   refunded: number;
   net: number;
+  /** Share of everything received in the period, in percent (from the server). */
+  sharePercent: number;
+}
+
+/** Percent change on the previous period, from the server; null when the previous value was 0. */
+export interface SalesChanges {
+  netSales: number | null;
+  saleCount: number | null;
+  averageSale: number | null;
+  grossProfit: number | null;
+  refundTotal: number | null;
 }
 
 export interface SalesSummary {
@@ -36,6 +47,7 @@ export interface SalesSummary {
   current: PeriodTotals;
   previous: PeriodTotals;
   paymentMix: PaymentMix[];
+  changes: SalesChanges;
   hasEstimatedCost: boolean;
 }
 
@@ -49,6 +61,8 @@ export interface SalesTrendPoint {
 export interface SalesTrend {
   timeZone: string;
   days: SalesTrendPoint[];
+  /** Net sales over the whole range, from the server (the same figure as the summary's net sales). */
+  total: number;
 }
 
 export interface CategorySales {

@@ -141,7 +141,7 @@
         <div class="card-header"><div><div class="card-title">{{ t('reports.revenueTrend') }}</div><div class="card-subtitle">{{ t('dashboard.netSalesPerDay') }}</div></div></div>
         <div class="card-body">
           @if (trendMax() > 0) {
-            <app-trend-chart data-testid="report-trend" [points]="trend()" [label]="t('reports.revenueTrend')" />
+            <app-trend-chart data-testid="report-trend" [points]="trend()" [total]="trendTotal()" [label]="t('reports.revenueTrend')" />
           } @else {
             <div class="empty-state">{{ t('reports.noSales') }}</div>
           }

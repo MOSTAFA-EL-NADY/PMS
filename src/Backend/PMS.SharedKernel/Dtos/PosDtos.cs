@@ -18,6 +18,8 @@ public class PosItemDto
     public decimal Price { get; set; }
     /// <summary>On hand at the requested store; 0 when the variant has never been stocked there.</summary>
     public int OnHand { get; set; }
+    /// <summary>The store's reorder point for this item, so a till selling offline can keep the status in step.</summary>
+    public int ReorderPoint { get; set; }
     public string StockStatus { get; set; } = "out";
     public Dictionary<string, string> AttributeValues { get; set; } = new();
     public string? ImageUrl { get; set; }

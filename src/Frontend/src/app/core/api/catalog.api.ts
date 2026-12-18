@@ -15,12 +15,14 @@ import { PAGE_SIZES } from '../config/app-constants';
 export class ProductsApi {
   private api = inject(ApiService);
 
-  list(opts: { search?: string; category?: string; status?: string; page?: number; pageSize?: number } = {})
+  /** One page of variants; `storeId` judges stock and its status at that branch only. */
+  list(opts: { search?: string; category?: string; status?: string; storeId?: string; page?: number; pageSize?: number } = {})
     : Observable<PagedResult<ProductListItem>> {
     return this.api.get<PagedResult<ProductListItem>>('product', {
       search: opts.search,
       category: opts.category,
       status: opts.status,
+      storeId: opts.storeId,
       page: opts.page ?? 1,
       pageSize: opts.pageSize ?? PAGE_SIZES.products,
     });

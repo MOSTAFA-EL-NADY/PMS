@@ -15,7 +15,7 @@ import {
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 import { PagedTable } from './paged-table';
 import {
-  REPORT_PERIODS, ReportPeriod, barHeight, dayCount, percentChange, periodDays, toDateInput, toReportRange,
+  REPORT_PERIODS, ReportPeriod, barHeight, dayCount, periodDays, toDateInput, toReportRange,
 } from './report-period';
 import { TrendChartComponent } from './trend-chart/trend-chart.component';
 import { ReportPagerComponent } from './report-pager.component';
@@ -71,15 +71,8 @@ export class ReportsComponent implements OnInit {
   profit = signal<ProfitReport | null>(null);
   profitLoading = signal(false);
   profitError = signal<string | null>(null);
-  readonly profitChanges = computed(() => {
-    const p = this.profit();
-    if (!p) return null;
-    return {
-      grossProfit: percentChange(p.current.grossProfit, p.previous.grossProfit),
-      expenses: percentChange(p.current.expenses, p.previous.expenses),
-      netProfit: percentChange(p.current.netProfit, p.previous.netProfit),
-    };
-  });
+  /** Changes on the previous period, worked out by the server. */
+  readonly profitChanges = computed(() => this.profit()?.changes ?? null);
 
   /** Why the chosen range can't be reported on (translation key), or null. */
   rangeProblem = signal<string | null>(null);
@@ -92,6 +85,8 @@ export class ReportsComponent implements OnInit {
   // ---- sales tab ----
   summary = signal<SalesSummary | null>(null);
   trend = signal<SalesTrendPoint[]>([]);
+  /** Net sales over the range, from the server. */
+  trendTotal = signal(0);
   salesLoading = signal(false);
   salesError = signal<string | null>(null);
   readonly categories = new PagedTable<CategorySales>(page => this.reportsApi.categories(this.range()!, { page }), this.errors, this.destroyRef);
@@ -113,16 +108,8 @@ export class ReportsComponent implements OnInit {
   private fresh = new Set<ReportTab>();
 
   readonly current = computed(() => this.summary()?.current ?? null);
-  readonly changes = computed(() => {
-    const s = this.summary();
-    if (!s) return null;
-    return {
-      netSales: percentChange(s.current.netSales, s.previous.netSales),
-      saleCount: percentChange(s.current.saleCount, s.previous.saleCount),
-      grossProfit: percentChange(s.current.grossProfit, s.previous.grossProfit),
-      refundTotal: percentChange(s.current.refundTotal, s.previous.refundTotal),
-    };
-  });
+  /** Changes on the previous period, worked out by the server. */
+  readonly changes = computed(() => this.summary()?.changes ?? null);
   readonly trendMax = computed(() => Math.max(0, ...this.trend().map(d => d.netSales)));
   readonly categoryMax = computed(() => Math.max(0, ...this.categories.items().map(c => c.netSales)));
   readonly productsHaveEstimates = computed(() => this.products.items().some(p => p.costEstimated));
@@ -136,7 +123,7 @@ export class ReportsComponent implements OnInit {
         this.salesError.set(null);
         return forkJoin({
           summary: this.reportsApi.summary(range),
-          trend: this.reportsApi.salesTrend(range).pipe(map(t => t.days)),
+          trend: this.reportsApi.salesTrend(range),
         }).pipe(catchError(e => { this.salesError.set(this.errors.message(e)); return of(null); }));
       }),
       takeUntilDestroyed(this.destroyRef),
@@ -144,7 +131,8 @@ export class ReportsComponent implements OnInit {
       this.salesLoading.set(false);
       if (!result) return;
       this.summary.set(result.summary);
-      this.trend.set(result.trend);
+      this.trend.set(result.trend.days);
+      this.trendTotal.set(result.trend.total);
     });
 
     this.reload();
@@ -261,6 +249,7 @@ export class ReportsComponent implements OnInit {
     if (!range) {
       this.summary.set(null);
       this.trend.set([]);
+      this.trendTotal.set(0);
       this.categories.clear();
       this.storeSales.clear();
       this.products.clear();

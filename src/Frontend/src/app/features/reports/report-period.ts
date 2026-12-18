@@ -75,12 +75,6 @@ export function dayCount(days: DayRange): number {
   return count;
 }
 
-/** Change from `previous` to `current` in percent; null when there is nothing to compare with. */
-export function percentChange(current: number, previous: number): number | null {
-  if (!previous) return null;
-  return ((current - previous) / Math.abs(previous)) * 100;
-}
-
 /** Bar height for a chart, as a CSS percentage of the largest value (0 → a sliver, never negative). */
 export function barHeight(value: number, max: number): string {
   if (max <= 0 || value <= 0) return '0%';

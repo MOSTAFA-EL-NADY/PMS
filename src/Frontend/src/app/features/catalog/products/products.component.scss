@@ -1,11 +1,13 @@
 .filters-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .list-search { flex: 1; max-width: 320px; height: 40px; }
 .status-filter { width: 140px; }
+.store-filter { width: 180px; }
 .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
 .categories-error { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .list-card { margin-top: 24px; }
 .product-cell { display: flex; align-items: center; gap: 10px; }
 .variant-note { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.stock-note { font-size: 12px; color: var(--color-warning); margin-top: 4px; white-space: nowrap; }
 .attr-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .badge.attr-badge { font-size: 11px; padding: 2px 8px; }
 

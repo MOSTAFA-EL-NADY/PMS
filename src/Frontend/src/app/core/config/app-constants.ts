@@ -7,7 +7,8 @@
 export const PAGE_SIZES = {
   /** API maximum — mirrors `Paging.MaxPageSize`. Used by `ApiService.getAll()`. */
   max: 200,
-  products: 200,
+  /** Rows per page of the products table (search, filters and the total run on the server). */
+  products: 50,
   /** Rows per page of the inventory table (the totals above it come from the server). */
   inventory: 50,
   transferHistory: 100,
@@ -262,9 +263,6 @@ export const ACCOUNT_RULES = {
 export const REGISTRATION_CURRENCIES = ['EGP', 'SAR', 'AED', 'KWD', 'QAR', 'BHD', 'OMR', 'JOD', 'USD', 'EUR', 'GBP'] as const;
 export type RegistrationCurrency = typeof REGISTRATION_CURRENCIES[number];
 export const DEFAULT_REGISTRATION_CURRENCY: RegistrationCurrency = REGISTRATION_CURRENCIES[0];
-
-/** Products list: total stock below this shows the "low" badge. */
-export const PRODUCT_LOW_STOCK_THRESHOLD = 10;
 
 /** Longest SKU prefix the variant generator derives from a product name. */
 export const SKU_PREFIX_MAX_LENGTH = 12;

@@ -1,18 +1,24 @@
-import { Component, OnInit, signal, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, signal, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { DirtyGuard, UnsavedHintComponent } from '../../../shared/utils/dirty-guard';
 import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
 import { ProductsApi, CategoriesApi } from '../../../core/api/catalog.api';
+import { StoresApi } from '../../../core/api/organization.api';
+import { Store } from '../../../core/models/inventory.models';
+import { ReportPagerComponent } from '../../reports/report-pager.component';
 import {
   CategoryDto, ProductListItem, ProductMedia, SaveProductRequest, SaveVariantRequest,
 } from '../../../core/models/catalog.models';
 import { MediaSrcPipe } from '../../../shared/pipes/media-src.pipe';
 import { AsyncPipe } from '@angular/common';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
-import { ALL_FILTER, FIELD_LENGTHS, PRODUCT_LOW_STOCK_THRESHOLD } from '../../../core/config/app-constants';
+import { ALL_FILTER, FIELD_LENGTHS, PAGE_SIZES, UI_TIMINGS } from '../../../core/config/app-constants';
 import { buildSku, skuPrefixFromName, skuToken, uniqueSku } from '../../../shared/utils/sku';
 
 /** One editable row in the variant table. */
@@ -50,10 +56,13 @@ interface MatrixAxis {
   raw: string;
 }
 
+/** Query parameter that keeps the chosen branch across a reload (same name as the inventory page). */
+const STORE_PARAM = 'store';
+
 @Component({
   selector: 'app-products',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ...LOCALE_PIPES, MediaSrcPipe, AsyncPipe, DialogDirective, UnsavedHintComponent],
+  imports: [FormsModule, TranslocoDirective, ReportPagerComponent, ...LOCALE_PIPES, MediaSrcPipe, AsyncPipe, DialogDirective, UnsavedHintComponent],
   templateUrl: './products.component.html',
   styleUrl: './products.component.scss'
 })
@@ -61,6 +70,10 @@ export class ProductsComponent implements OnInit {
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
   private format = inject(LocaleFormatService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
+  private storesApi = inject(StoresApi);
 
   /** Tenant currency code shown next to price inputs. */
   get currency(): string { return this.format.currency; }
@@ -72,12 +85,20 @@ export class ProductsComponent implements OnInit {
   categoryFilter: string = ALL_FILTER;
   /** `ALL_FILTER`, `active` or `draft`. */
   statusFilter: string = ALL_FILTER;
+  /** Branch the stock column follows ('' = every branch). */
+  storeFilter = '';
   showModal = false;
   editingProduct: ProductForm | null = null;
   /** Keeps the product dialog open on an outside click / Escape once the form was changed (images save on their own). */
   readonly guard = new DirtyGuard(() => this.editingProduct);
 
+  /** The current page only. Search, filters and the total run on the server over every row. */
   products = signal<ProductListItem[]>([]);
+  page = signal(1);
+  total = signal(0);
+  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.total() / PAGE_SIZES.products)));
+  /** Every branch, inactive included, as on the inventory page. */
+  stores = signal<Store[]>([]);
   productCategories = signal<CategoryDto[]>([]);
   /** Set when the categories couldn't be loaded — shown instead of an empty filter/picker. */
   categoriesError = signal<string | null>(null);
@@ -104,18 +125,66 @@ export class ProductsComponent implements OnInit {
 
   constructor(private productsApi: ProductsApi, private categoriesApi: CategoriesApi) {}
 
+  private list$ = new Subject<number>();
+
   ngOnInit(): void {
+    this.storeFilter = this.route.snapshot.queryParamMap.get(STORE_PARAM) ?? '';
+    this.list$.pipe(
+      debounceTime(UI_TIMINGS.listReloadDebounceMs),
+      switchMap(page => {
+        this.loading.set(true);
+        this.error.set(null);
+        return this.productsApi.list({
+          search: this.searchQuery.trim() || undefined,
+          category: this.categoryFilter === ALL_FILTER ? undefined : this.categoryFilter,
+          status: this.statusFilter === ALL_FILTER ? undefined : this.statusFilter,
+          storeId: this.storeFilter || undefined,
+          page,
+          pageSize: PAGE_SIZES.products,
+        }).pipe(catchError(e => { this.error.set(this.errors.message(e)); return of(null); }));
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(result => {
+      this.loading.set(false);
+      if (!result) { this.products.set([]); this.total.set(0); return; }
+      this.products.set(result.items);
+      this.total.set(result.totalCount);
+      this.page.set(result.page);
+    });
+
     this.loadCategories();
     this.loadProducts();
+    this.storesApi.list(true).subscribe({
+      next: s => {
+        this.stores.set(s);
+        // A branch in the address that isn't one of the tenant's falls back to every branch.
+        if (this.storeFilter && !s.some(x => x.id === this.storeFilter)) this.setStore('');
+      },
+      error: () => this.stores.set([]),
+    });
   }
 
-  loadProducts() {
-    this.loading.set(true);
-    this.error.set(null);
-    this.productsApi.list().subscribe({
-      next: result => { this.products.set(result.items); this.loading.set(false); },
-      error: err => { this.error.set(this.errors.message(err)); this.loading.set(false); },
+  /** Reloads the table; after a save it stays on the same page. */
+  loadProducts(page = this.page()) { this.list$.next(page); }
+
+  /** Search or a filter changed: back to the first page. */
+  reloadList() { this.list$.next(1); }
+
+  goToPage(page: number) {
+    if (page >= 1 && page <= this.pageCount()) this.list$.next(page);
+  }
+
+  setCategory(category: string) {
+    this.categoryFilter = category;
+    this.reloadList();
+  }
+
+  setStore(storeId: string) {
+    this.storeFilter = storeId;
+    this.router.navigate([], {
+      relativeTo: this.route, queryParams: { [STORE_PARAM]: storeId || null }, queryParamsHandling: 'merge', replaceUrl: true,
     });
+    this.reloadList();
   }
 
   loadCategories() {
@@ -134,22 +203,19 @@ export class ProductsComponent implements OnInit {
     return this.productCategories().map(c => c.name);
   }
 
-  get filtered(): ProductListItem[] {
-    const term = this.searchQuery.toLowerCase();
-    return this.products().filter(p => {
-      const matchSearch = !term || p.name.toLowerCase().includes(term) || p.sku.toLowerCase().includes(term);
-      const matchCat = this.categoryFilter === ALL_FILTER || p.category === this.categoryFilter;
-      const matchStatus = this.statusFilter === ALL_FILTER || p.status === this.statusFilter;
-      return matchSearch && matchCat && matchStatus;
-    });
+  /**
+   * The server's status (`inventory.status.*`): each branch against its own reorder point, the
+   * same rule as the inventory page. Never worked out here from the total.
+   */
+  stockStatus(p: ProductListItem): 'unknown' | 'out' | 'low' | 'in-stock' {
+    return p.stockStatus ?? 'unknown';
   }
 
-  /** Matches the `inventory.status.*` keys (shown as the badge's text for screen readers). */
-  stockStatus(p: ProductListItem): 'unknown' | 'out' | 'low' | 'in-stock' {
-    if (p.stock === null || p.stock === undefined) return 'unknown';
-    if (p.stock === 0) return 'out';
-    if (p.stock < PRODUCT_LOW_STOCK_THRESHOLD) return 'low';
-    return 'in-stock';
+  /** Across every branch: how many of them need stock, when that's only some of them. */
+  storesNeedingStock(p: ProductListItem): number {
+    if (this.storeFilter || p.storeCount <= 1) return 0;
+    const needing = p.lowStoreCount + p.outStoreCount;
+    return needing < p.storeCount ? needing : 0;
   }
 
   getCategoryAttributes(categoryName?: string) {

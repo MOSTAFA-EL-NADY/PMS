@@ -36,6 +36,13 @@ public class GetProfitReportQueryHandler : IRequestHandler<GetProfitReportQuery,
         return new ProfitReportDto
         {
             From = from, To = to, Current = current, Previous = previous,
+            Changes = new ProfitChangesDto
+            {
+                NetSales = ReportMath.PercentChange(current.NetSales, previous.NetSales),
+                GrossProfit = ReportMath.PercentChange(current.GrossProfit, previous.GrossProfit),
+                Expenses = ReportMath.PercentChange(current.Expenses, previous.Expenses),
+                NetProfit = ReportMath.PercentChange(current.NetProfit, previous.NetProfit)
+            },
             HasEstimatedCost = estimated,
             StoreExpensesOnly = storeId is not null
         };

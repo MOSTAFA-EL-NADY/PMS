@@ -84,11 +84,20 @@ export interface ProfitTotals {
   netMarginPercent: number | null;
 }
 
+export interface ProfitChanges {
+  netSales: number | null;
+  grossProfit: number | null;
+  expenses: number | null;
+  netProfit: number | null;
+}
+
 export interface ProfitReport {
   from: string;
   to: string;
   current: ProfitTotals;
   previous: ProfitTotals;
+  /** Percent change on the previous period, from the server; null when the previous value was 0. */
+  changes: ProfitChanges;
   hasEstimatedCost: boolean;
   /** A store is selected: only its own expenses count. */
   storeExpensesOnly: boolean;

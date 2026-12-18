@@ -22,8 +22,22 @@ export interface PosItem {
   /** On hand at the selected store. */
   onHand: number;
   stockStatus: StockStatus;
+  /** The store's reorder point for this item (the default when it was never stocked there). */
+  reorderPoint: number;
   attributeValues: Record<string, string>;
   imageUrl?: string | null;
+}
+
+/**
+ * The status the server would give `onHand` — mirrors `StockStatusCodes.For` (out at or below 0,
+ * low at or below the reorder point). Only for the offline catalog, which estimates stock while the
+ * server can't be asked; online, the status always comes from the API. A snapshot saved before
+ * reorder points were sent keeps its own status unless the item ran out.
+ */
+export function estimateStockStatus(onHand: number, reorderPoint: number | undefined, current: StockStatus): StockStatus {
+  if (onHand <= 0) return 'out';
+  if (reorderPoint === undefined || reorderPoint === null) return current;
+  return onHand <= reorderPoint ? 'low' : 'in-stock';
 }
 
 export interface CheckoutPaymentRequest {

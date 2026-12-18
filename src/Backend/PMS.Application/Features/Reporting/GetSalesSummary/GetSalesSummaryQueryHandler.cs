@@ -41,6 +41,14 @@ public class GetSalesSummaryQueryHandler : IRequestHandler<GetSalesSummaryQuery,
             To = to,
             Current = current,
             Previous = previous,
+            Changes = new SalesChangesDto
+            {
+                NetSales = ReportMath.PercentChange(current.NetSales, previous.NetSales),
+                SaleCount = ReportMath.PercentChange(current.SaleCount, previous.SaleCount),
+                AverageSale = ReportMath.PercentChange(current.AverageSale, previous.AverageSale),
+                GrossProfit = ReportMath.PercentChange(current.GrossProfit, previous.GrossProfit),
+                RefundTotal = ReportMath.PercentChange(current.RefundTotal, previous.RefundTotal)
+            },
             PaymentMix = await PaymentMixAsync(from, to, request.StoreId, ct),
             HasEstimatedCost = estimated
         };
@@ -62,6 +70,7 @@ public class GetSalesSummaryQueryHandler : IRequestHandler<GetSalesSummaryQuery,
         refunded[PaymentMethod.Points] = refunded.GetValueOrDefault(PaymentMethod.Points)
             + await _returns.Query().Returned(from, to, storeId).SumAsync(r => r.PointsRefundValue, ct);
 
+        var receivedTotal = received.Values.Sum(v => Math.Max(v, 0));
         return Enum.GetValues<PaymentMethod>().Select(method =>
         {
             var inAmount = received.GetValueOrDefault(method);
@@ -71,7 +80,8 @@ public class GetSalesSummaryQueryHandler : IRequestHandler<GetSalesSummaryQuery,
                 Method = PaymentMethodCodes.ToCode(method),
                 Received = inAmount,
                 Refunded = outAmount,
-                Net = inAmount - outAmount
+                Net = inAmount - outAmount,
+                SharePercent = ReportMath.SharePercent(inAmount, receivedTotal)
             };
         }).ToList();
     }

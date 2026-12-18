@@ -14,7 +14,7 @@ import { InventoryItem, Store } from '../../core/models/inventory.models';
 import { SalesOrderSummary } from '../../core/models/pos.models';
 import { PaymentMix, ProductPerformance, SalesSummary, SalesTrendPoint } from '../../core/models/report.models';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
-import { ReportPeriod, lastDays, percentChange, periodDays, toReportRange } from '../reports/report-period';
+import { ReportPeriod, lastDays, periodDays, toReportRange } from '../reports/report-period';
 import { TrendChartComponent } from '../reports/trend-chart/trend-chart.component';
 
 /** Colours of the payment-mix donut, in `PaymentMix` order (cash, card, wallet, points). */
@@ -28,6 +28,8 @@ const MIX_COLORS: Record<string, string> = {
 interface DashboardData {
   summary: SalesSummary;
   trend: SalesTrendPoint[];
+  /** Net sales over the chart's days, from the server. */
+  trendTotal: number;
   topProducts: ProductPerformance[];
   recentSales: SalesOrderSummary[];
   lowStock: InventoryItem[];
@@ -65,27 +67,16 @@ export class DashboardComponent implements OnInit {
   readonly current = computed(() => this.data()?.summary.current ?? null);
   readonly previous = computed(() => this.data()?.summary.previous ?? null);
 
-  readonly trends = computed(() => {
-    const c = this.current(), p = this.previous();
-    if (!c || !p) return null;
-    return {
-      netSales: percentChange(c.netSales, p.netSales),
-      saleCount: percentChange(c.saleCount, p.saleCount),
-      averageSale: percentChange(c.averageSale, p.averageSale),
-      refundTotal: percentChange(c.refundTotal, p.refundTotal),
-    };
-  });
+  /** Changes on the previous period, worked out by the server. */
+  readonly trends = computed(() => this.data()?.summary.changes ?? null);
 
   readonly trendMax = computed(() => Math.max(0, ...(this.data()?.trend ?? []).map(d => d.netSales)));
   /** Days the chart shows while "Today" is selected. */
   readonly trendDays = REPORTS.dashboardTrendDays;
 
-  /** Payment shares of what was received (refunds are not a share of takings). */
-  readonly mix = computed(() => {
-    const mix = this.data()?.summary.paymentMix ?? [];
-    const total = mix.reduce((sum, m) => sum + Math.max(0, m.received), 0);
-    return mix.map(m => ({ ...m, pct: total > 0 ? (Math.max(0, m.received) / total) * 100 : 0, color: MIX_COLORS[m.method] }));
-  });
+  /** Payment shares of what was received (refunds are not a share of takings), from the server. */
+  readonly mix = computed(() =>
+    (this.data()?.summary.paymentMix ?? []).map(m => ({ ...m, pct: m.sharePercent, color: MIX_COLORS[m.method] })));
 
   readonly donutGradient = computed(() => {
     const parts = this.mix();
@@ -115,7 +106,7 @@ export class DashboardComponent implements OnInit {
         const card = { page: 1, pageSize: PAGE_SIZES.dashboardCard };
         return forkJoin({
           summary: this.reportsApi.summary(range),
-          trend: this.reportsApi.salesTrend(toReportRange(trendDays, storeId)).pipe(map(t => t.days)),
+          trend: this.reportsApi.salesTrend(toReportRange(trendDays, storeId)),
           topProducts: this.reportsApi.products(range, 'netSales', card).pipe(map(p => p.items)),
           recentSales: this.posApi.orders({ storeId, ...card }).pipe(map(p => p.items)),
           // Stock alerts follow the store picker like every other card.
@@ -124,7 +115,8 @@ export class DashboardComponent implements OnInit {
         }).pipe(
           map(r => ({
             summary: r.summary,
-            trend: r.trend,
+            trend: r.trend.days,
+            trendTotal: r.trend.total,
             topProducts: r.topProducts,
             recentSales: r.recentSales,
             lowStock: [...r.out.items, ...r.low.items].slice(0, PAGE_SIZES.dashboardCard),

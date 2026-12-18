@@ -4,7 +4,7 @@ import { PosApi } from '../../../core/api/pos.api';
 import { AuthService } from '../../../core/auth/auth.service';
 import { PAGE_SIZES } from '../../../core/config/app-constants';
 import { Store } from '../../../core/models/inventory.models';
-import { PosItem, TaxRate } from '../../../core/models/pos.models';
+import { PosItem, TaxRate, estimateStockStatus } from '../../../core/models/pos.models';
 import { PosPromotion } from '../../../core/models/pricing.models';
 import { OFFLINE_STORES, offlineDb } from '../../../core/offline/offline-db';
 import { OfflineSalesService } from '../../../core/offline/offline-sales.service';
@@ -91,7 +91,11 @@ export class PosOfflineCatalog {
     const items = this.items.get(storeId);
     if (!items) return;
     const sold = new Map(lines.map(l => [l.variantId, l.quantity]));
-    const updated = items.map(i => (sold.has(i.variantId) ? { ...i, onHand: i.onHand - sold.get(i.variantId)! } : i));
+    const updated = items.map(i => {
+      if (!sold.has(i.variantId)) return i;
+      const onHand = i.onHand - sold.get(i.variantId)!;
+      return { ...i, onHand, stockStatus: estimateStockStatus(onHand, i.reorderPoint, i.stockStatus) };
+    });
     this.items.set(storeId, updated);
     const snapshot: ItemsSnapshot = { key: this.key(`items:${storeId}`), items: updated, savedAt: new Date().toISOString() };
     offlineDb.put(OFFLINE_STORES.snapshots, snapshot).catch(() => undefined);
@@ -111,7 +115,7 @@ export class PosOfflineCatalog {
   private estimate(storeId: string, item: PosItem): PosItem {
     const onHand = item.onHand - this.offlineSales.heldQuantity(storeId, item.variantId);
     if (onHand === item.onHand) return item;
-    return { ...item, onHand, stockStatus: onHand <= 0 ? 'out' : item.stockStatus };
+    return { ...item, onHand, stockStatus: estimateStockStatus(onHand, item.reorderPoint, item.stockStatus) };
   }
 
   private key(what: string): string {
