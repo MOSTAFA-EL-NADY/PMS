@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
@@ -11,7 +12,6 @@ using PMS.Infrastructure.Persistence;
 using PMS.Infrastructure.Services;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Settings;
-using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -32,6 +32,7 @@ builder.Services.AddScoped<IFileStorageService, LocalFileStorageService>();
 // Tenant context resolved from the JWT (replaces the Phase-0 dev tenant context).
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ITenantContext, HttpTenantContext>();
+builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {

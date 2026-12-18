@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using PMS.Domain.Entities;
 using PMS.Domain.Common;
+using PMS.Domain.Entities;
 using PMS.SharedKernel.Common;
 
 namespace PMS.Infrastructure.Persistence.Configurations;
@@ -13,7 +13,26 @@ public class RoleConfiguration : IEntityTypeConfiguration<Role>
         b.ToTable("Roles");
         b.HasKey(x => x.Id);
         b.Property(x => x.Name).IsRequired().HasMaxLength(FieldLengths.RoleName);
+        b.Property(x => x.Code).IsRequired().HasMaxLength(FieldLengths.RoleCode);
         b.HasIndex(x => new { x.TenantID, x.Name }).IsUnique();
+        b.HasIndex(x => new { x.TenantID, x.Code }).IsUnique();
+    }
+}
+
+public class RolePermissionConfiguration : IEntityTypeConfiguration<RolePermission>
+{
+    public void Configure(EntityTypeBuilder<RolePermission> b)
+    {
+        b.ToTable("RolePermissions");
+        // One row per (role, key); TenantID leads so the composite FK below is the key's prefix.
+        b.HasKey(x => new { x.TenantID, x.RoleId, x.PermissionKey });
+        b.Property(x => x.PermissionKey).IsRequired().HasMaxLength(FieldLengths.PermissionKey);
+
+        // Composite FK with TenantID: a role can never be granted from another tenant's row.
+        b.HasOne(x => x.Role).WithMany(r => r.Permissions)
+            .HasForeignKey(x => new { x.TenantID, x.RoleId })
+            .HasPrincipalKey(r => new { r.TenantID, r.Id })
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }
 

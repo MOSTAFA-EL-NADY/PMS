@@ -3,10 +3,12 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Security;
 using PMS.Application.Interfaces;
 using PMS.Domain.Entities;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
+using PMS.SharedKernel.Security;
 
 namespace PMS.Application.Features.Identity.RegisterTenant;
 
@@ -50,11 +52,11 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
         };
         await _tenants.AddAsync(tenant, ct);
 
-        // Seed the standard role set; admin is assigned to the first user.
-        var adminRole = new Role { TenantID = tenant.Id, Name = "Admin" };
-        await _roles.AddAsync(adminRole, ct);
-        await _roles.AddAsync(new Role { TenantID = tenant.Id, Name = "Manager" }, ct);
-        await _roles.AddAsync(new Role { TenantID = tenant.Id, Name = "Cashier" }, ct);
+        // Seed the system roles with their default permissions; admin is assigned to the first user.
+        var roles = DefaultRolePermissions.CreateSystemRoles(tenant.Id);
+        foreach (var role in roles)
+            await _roles.AddAsync(role, ct);
+        var adminRole = roles.Single(x => x.Code == RoleCodes.Admin);
 
         var store = new Store
         {
@@ -82,15 +84,21 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
         // Single SaveChanges = one atomic transaction (Tenant + Roles + Store + User).
         await _uow.SaveChangesAsync(ct);
 
-        var token = _jwt.Generate(user, adminRole.Name);
+        var token = _jwt.Generate(user, adminRole.Code);
         return new AuthResultDto
         {
             Token = token.Token,
             ExpiresAt = token.ExpiresAt,
             User = new UserDto
             {
-                Id = user.Id, Username = user.Username, Email = user.Email, Role = adminRole.Name,
-                TenantId = tenant.Id, TenantName = tenant.Name, StoreId = store.Id,
+                Id = user.Id,
+                Username = user.Username,
+                Email = user.Email,
+                Role = adminRole.Code,
+                Permissions = adminRole.Permissions.Select(p => p.PermissionKey).Order(StringComparer.Ordinal).ToList(),
+                TenantId = tenant.Id,
+                TenantName = tenant.Name,
+                StoreId = store.Id,
                 PreferredLanguage = user.PreferredLanguage,
                 CurrencyCode = tenant.CurrencyCode
             }

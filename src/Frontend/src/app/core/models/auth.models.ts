@@ -5,7 +5,13 @@ export interface AuthUser {
   id: string;
   username: string;
   email: string;
+  /** Role code (Admin / Manager / Cashier), translated under `roles.*`. */
   role: string;
+  /**
+   * What this user may do (permission keys from the API), for showing and hiding screens and
+   * buttons. The API checks every request itself. Missing on sessions cached before it was added.
+   */
+  permissions?: string[];
   tenantId: string;
   tenantName: string;
   storeId?: string | null;

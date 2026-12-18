@@ -30,3 +30,17 @@ public sealed class NotFoundException : AppException
     public NotFoundException(string code, string devMessage, params (string Key, object? Value)[] parameters)
         : base(code, devMessage, parameters) { }
 }
+
+/// <summary>The signed-in user lacks the permission the request needs (HTTP 403).</summary>
+public sealed class ForbiddenException : AppException
+{
+    public ForbiddenException(string code, string devMessage, params (string Key, object? Value)[] parameters)
+        : base(code, devMessage, parameters) { }
+}
+
+/// <summary>The caller is not (or is no longer) a valid signed-in user (HTTP 401).</summary>
+public sealed class UnauthorizedException : AppException
+{
+    public UnauthorizedException(string code, string devMessage, params (string Key, object? Value)[] parameters)
+        : base(code, devMessage, parameters) { }
+}

@@ -14,6 +14,10 @@ public static class FieldLengths
     public const int Email = 256;
     public const int Phone = 40;
     public const int RoleName = 50;
+    /// <summary>Stable role code (<c>RoleCodes</c>).</summary>
+    public const int RoleCode = 50;
+    /// <summary>A permission key (<c>Permissions</c>), e.g. <c>pos.discount.unlimited</c>.</summary>
+    public const int PermissionKey = 64;
     public const int Username = 150;
     public const int PasswordHash = 512;
     public const int LanguageCode = 5;

@@ -1,8 +1,8 @@
-using PMS.Domain.Common;
 using System.Text.Json;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
+using PMS.Domain.Common;
 using PMS.SharedKernel.Common;
 
 namespace PMS.Api.Middleware;
@@ -38,6 +38,16 @@ public class ExceptionHandlingMiddleware
         {
             _logger.LogWarning(ex, "Resource not found: {Code}", ex.Code);
             await WriteAsync(context, StatusCodes.Status404NotFound, ToResponse(ex));
+        }
+        catch (ForbiddenException ex)
+        {
+            _logger.LogWarning(ex, "Forbidden: {Code}", ex.Code);
+            await WriteAsync(context, StatusCodes.Status403Forbidden, ToResponse(ex));
+        }
+        catch (UnauthorizedException ex)
+        {
+            _logger.LogWarning(ex, "Unauthorized: {Code}", ex.Code);
+            await WriteAsync(context, StatusCodes.Status401Unauthorized, ToResponse(ex));
         }
         catch (BusinessRuleException ex)
         {

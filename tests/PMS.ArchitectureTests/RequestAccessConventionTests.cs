@@ -1,0 +1,64 @@
+using MediatR;
+using PMS.Application.Common.Security;
+using PMS.SharedKernel.Security;
+
+namespace PMS.ArchitectureTests;
+
+/// <summary>
+/// RBAC guard (CLAUDE.md "Every request declares who may send it"): every MediatR request says,
+/// with exactly one kind of attribute, who may send it. A new command or query that forgets
+/// fails here instead of shipping open to every signed-in user.
+/// </summary>
+public class RequestAccessConventionTests
+{
+    private static readonly Type[] Requests = Assemblies.Application.GetTypes()
+        .Where(t => t is { IsAbstract: false, IsInterface: false }
+                    && t.GetInterfaces().Any(i => i == typeof(IRequest)
+                        || (i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IRequest<>))))
+        .ToArray();
+
+    [Fact]
+    public void ThereAreRequestsToCheck() => Assert.True(Requests.Length > 50, $"Found only {Requests.Length} requests.");
+
+    [Fact]
+    public void EveryRequest_DeclaresWhoMaySendIt()
+    {
+        var offenders = Requests.Where(t => !RequestAccess.For(t).IsDeclared).Select(t => t.FullName).ToList();
+
+        Assert.True(offenders.Count == 0,
+            "Add exactly one of [RequiresPermission], [AnyAuthenticatedUser] or [AllowAnonymousRequest] to: "
+            + string.Join(", ", offenders));
+    }
+
+    [Fact]
+    public void OnlyLoginAndRegistration_AreAnonymous()
+    {
+        var anonymous = Requests.Where(t => RequestAccess.For(t).Anonymous).Select(t => t.Name).Order().ToList();
+
+        Assert.Equal(["LoginCommand", "RegisterTenantCommand"], anonymous);
+    }
+
+    [Fact]
+    public void EveryRequiredPermission_IsAKnownKey()
+    {
+        var unknown = Requests
+            .SelectMany(t => RequestAccess.For(t).Requirements.SelectMany(r => r).Select(key => (t.Name, key)))
+            .Where(x => !Permissions.IsKnown(x.key))
+            .ToList();
+
+        Assert.True(unknown.Count == 0, "Unknown permission keys: " + string.Join(", ", unknown));
+    }
+
+    [Fact]
+    public void AccessAttributes_AreOnlyOnRequests()
+    {
+        var misplaced = Assemblies.Application.GetTypes()
+            .Where(t => !Requests.Contains(t)
+                        && t.GetCustomAttributes(false).Any(a => a is RequiresPermissionAttribute
+                            or AnyAuthenticatedUserAttribute or AllowAnonymousRequestAttribute))
+            .Select(t => t.FullName)
+            .ToList();
+
+        Assert.True(misplaced.Count == 0, "Access attributes only work on requests: " + string.Join(", ", misplaced));
+    }
+}
