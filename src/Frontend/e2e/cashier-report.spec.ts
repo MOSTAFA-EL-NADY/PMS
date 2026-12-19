@@ -20,6 +20,8 @@ for (const lang of ['ar', 'en'] as Lang[]) {
     const t = (key: string, params?: Record<string, string | number>) => tr(lang, key, params);
     const cashierName = lang === 'ar' ? 'كريم حسن' : 'Karim Hassan';
     const customer = lang === 'ar' ? 'سلمى عادل' : 'Salma Adel';
+    /** Shown in the top bar: user data, which the localization scan skips. */
+    const org = `${lang === 'ar' ? 'متجر الكاشيرية' : 'Cashier Shop'} ${Math.random().toString(36).slice(2, 8)}`;
 
     async function ok<T>(response: Promise<{ ok(): boolean; text(): Promise<string>; json(): Promise<unknown> }>): Promise<T> {
       const r = await response;
@@ -35,12 +37,7 @@ for (const lang of ['ar', 'en'] as Lang[]) {
 
     test.beforeAll(async ({ browser: b }) => {
       browser = b;
-      // The organization's name shows in the top bar, so the Arabic run names it in Arabic (data in the page's language).
-      const run = Math.random().toString(36).slice(2, 8);
-      owner = await registerTenant({
-        lang, fullName: lang === 'ar' ? 'صاحب المحل' : 'Shop Owner',
-        organizationName: lang === 'ar' ? `متجر الكاشيرية ${run}` : `Cashier Shop ${run}`,
-      });
+      owner = await registerTenant({ lang, fullName: lang === 'ar' ? 'صاحب المحل' : 'Shop Owner', organizationName: org });
       await seedCatalog(owner, { category: lang === 'ar' ? 'ملابس' : 'Clothes', product: lang === 'ar' ? 'جاكيت جينز' : 'Denim Jacket', sku: `CR-${lang.toUpperCase()}-1` });
       const admin = await apiContext(owner.token);
       const stock = ((await (await admin.get('inventory')).json()) as { data: { items: { variantId: string; storeId: string; onHand: number }[] } })
@@ -108,7 +105,7 @@ for (const lang of ['ar', 'en'] as Lang[]) {
       await rows.nth(1).getByRole('button').click();
       await expect(page.getByTestId('cashier-details').getByTestId('detail-voids')).toContainText('120.00');
 
-      expect(await findUntranslated(page, lang, { data: [cashierName, customer] })).toEqual([]);
+      expect(await findUntranslated(page, lang, { data: [cashierName, customer, org] })).toEqual([]);
     });
 
     test('a cashier opens Reports to their own figures only', async () => {
