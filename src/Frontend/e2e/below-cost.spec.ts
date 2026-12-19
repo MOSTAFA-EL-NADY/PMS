@@ -24,7 +24,8 @@ for (const lang of ['ar', 'en'] as Lang[]) {
     const losing = { name: 'شنطة جلد طبيعي', sku: `BC-${lang.toUpperCase()}-BAG` };
     const fine = { name: 'محفظة صغيرة', sku: `BC-${lang.toUpperCase()}-WAL` };
     const supplier = 'مورد الجلود';
-    const data = [category, losing.name, losing.sku, fine.name, fine.sku, supplier, 'seed'];
+    const org = `متجر الجلود ${Date.now().toString(36)}-${lang}`;
+    const data = [org, 'صاحب المحل', 'كريم حسن', category, losing.name, losing.sku, fine.name, fine.sku, supplier, 'seed'];
 
     let browser: Browser;
     let owner: Session;
@@ -35,7 +36,7 @@ for (const lang of ['ar', 'en'] as Lang[]) {
 
     test.beforeAll(async ({ browser: b }) => {
       browser = b;
-      owner = await registerTenant({ lang, fullName: 'صاحب المحل' });
+      owner = await registerTenant({ lang, organizationName: org, fullName: 'صاحب المحل' });
       const api = await apiContext(owner.token);
       await ok(api.post('category', { data: { name: category } }));
       // The bag sells for 50 and cost 80; the wallet sells for 120 and cost 50.
