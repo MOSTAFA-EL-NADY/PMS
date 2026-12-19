@@ -86,6 +86,46 @@ export interface StoreSales {
   netSales: number;
 }
 
+/**
+ * What one cashier (or every cashier together) did in a period — mirrors `CashierFiguresDto`. Sales for
+ * whoever rang them up, returns for whoever took them back, money for whoever took it, on the day it was
+ * taken. Voids out of sales. Money is tax-exclusive except the money taken and refunded. No cost.
+ */
+export interface CashierFigures {
+  saleCount: number;
+  grossSales: number;
+  discounts: number;
+  manualDiscounts: number;
+  averageSale: number;
+  returnCount: number;
+  refundTotal: number;
+  refundNet: number;
+  netSales: number;
+  cashReceived: number;
+  cardReceived: number;
+  walletReceived: number;
+  pointsReceived: number;
+  collected: number;
+  collectionCount: number;
+  cashRefunded: number;
+  expectedCash: number;
+  outstandingBalance: number;
+  partiallyPaidCount: number;
+  voidCount: number;
+  voidTotal: number;
+  needsReviewCount: number;
+}
+
+export interface CashierReportRow extends CashierFigures {
+  userId: string;
+  /** The user's name, as typed. */
+  cashier: string;
+}
+
+export interface CashierReportTotals extends CashierFigures {
+  cashierCount: number;
+}
+
 /** Sort codes of the product report — mirror `ProductSortCodes`; labels `reports.sort.*`. */
 export const PRODUCT_SORTS = ['netSales', 'quantity', 'profit', 'margin'] as const;
 export type ProductSort = typeof PRODUCT_SORTS[number];

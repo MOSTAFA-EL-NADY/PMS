@@ -4,9 +4,9 @@ import { meta } from 'write-excel-file/features';
 import { MetaFeature, XlsxWriter, buildSheets, excelValue, workbookProperties, writeWorkbook } from '../src/app/features/reports/export/excel-export';
 import { buildPrintHtml, PrintFormatter } from '../src/app/features/reports/export/pdf-export';
 import {
-  ExportContext, buildProductsExport, buildProfitExport, buildSalesExport, buildStockExport, buildSuppliersExport, sheetName,
+  ExportContext, buildCashiersExport, buildProductsExport, buildProfitExport, buildSalesExport, buildStockExport, buildSuppliersExport, sheetName,
 } from '../src/app/features/reports/export/report-export.builder';
-import { PeriodTotals, SalesSummary } from '../src/app/core/models/report.models';
+import { CashierFigures, PeriodTotals, SalesSummary } from '../src/app/core/models/report.models';
 import { readXlsx } from './support/read-xlsx';
 
 /**
@@ -207,5 +207,38 @@ test.describe('report export builders', () => {
     expect(html).toContain('متجر &lt;النخبة&gt;');
     expect(html).toContain('<td class="num">$12.50</td>');
     expect(html).toContain('<td class="num">60%</td>');
+  });
+});
+
+test.describe('cashier report export', () => {
+  const figures = (n: number): CashierFigures => ({
+    saleCount: 3 * n, grossSales: 390 * n, discounts: 10 * n, manualDiscounts: 10 * n, averageSale: 130, returnCount: n,
+    refundTotal: 100 * n, refundNet: 100 * n, netSales: 290 * n, cashReceived: 140 * n, cardReceived: 250 * n, walletReceived: 0,
+    pointsReceived: 0, collected: 60 * n, collectionCount: n, cashRefunded: 100 * n, expectedCash: 40 * n, outstandingBalance: 0,
+    partiallyPaidCount: 0, voidCount: n, voidTotal: 100 * n, needsReviewCount: 0,
+  });
+
+  test('a summary of every cashier, then one row per cashier with every figure', () => {
+    const doc = buildCashiersExport(ctx('rtl'), period, {
+      totals: { ...figures(1), cashierCount: 2 },
+      rows: [{ ...figures(1), userId: 'u1', cashier: 'كريم حسن' }, { ...figures(0), userId: 'u2', cashier: 'Shop Owner' }],
+    });
+    expect(doc.fileName).toBe('report-cashiers-2026-11-01_2026-11-21');
+    expect(doc.title).toBe('reports.title — reports.tabs.cashiers');
+    expect(doc.sections.map(s => s.title)).toEqual(['reports.export.sheets.summary', 'reports.export.sheets.cashiers']);
+
+    const [summarySheet, rowsSheet] = doc.sections;
+    expect(summarySheet.rows[0]).toEqual(['reports.cashiers.export.cashierCount', { value: 2, kind: 'count' }]);
+    const expected = summarySheet.rows.find(r => r[0] === 'reports.cashiers.figures.expectedCash');
+    expect(expected?.[1]).toEqual({ value: 40, kind: 'money' });
+
+    // Every figure has a column, in the same order as the summary.
+    expect(rowsSheet.columns.length).toBe(summarySheet.rows.length);
+    expect(rowsSheet.columns[0]).toMatchObject({ header: 'reports.cashiers.columns.cashier', kind: 'data' });
+    expect(rowsSheet.rows.map(r => r[0])).toEqual(['كريم حسن', 'Shop Owner']);
+    const expectedCol = rowsSheet.columns.findIndex(c => c.header === 'reports.cashiers.figures.expectedCash');
+    expect(rowsSheet.rows[0][expectedCol]).toBe(40);
+    expect(rowsSheet.columns[expectedCol].kind).toBe('money');
+    expect(rowsSheet.columns.find(c => c.header === 'reports.cashiers.columns.sales')?.kind).toBe('count');
   });
 });

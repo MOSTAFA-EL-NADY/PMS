@@ -128,6 +128,8 @@ public class RequestAccessMatrixTests
         ["GetSalesTrendQuery"] = "AM",
         ["GetCategorySalesQuery"] = "AM",
         ["GetStoreSalesQuery"] = "AM",
+        ["GetCashierReportQuery"] = "AMC",
+        ["GetCashierReportTotalsQuery"] = "AMC",
         ["GetProductPerformanceQuery"] = "AM",
         ["GetSlowMoversQuery"] = "AM",
         ["GetProfitReportQuery"] = "A",

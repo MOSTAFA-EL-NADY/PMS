@@ -793,6 +793,7 @@
     "tabs": {
       "sales": "المبيعات",
       "products": "المنتجات",
+      "cashiers": "الكاشيرية",
       "inventory": "المخزون",
       "profit": "الأرباح",
       "suppliers": "الموردون"
@@ -896,7 +897,8 @@
         "profit": "الأرباح والخسائر",
         "suppliers": "الموردون",
         "aging": "المستحقات حسب العمر",
-        "costChanges": "تغيرات التكلفة"
+        "costChanges": "تغيرات التكلفة",
+        "cashiers": "الكاشيرية"
       },
       "columns": {
         "figure": "البند",
@@ -980,7 +982,61 @@
       "day": "اليوم"
     },
     "outstanding": "متبقٍ على العملاء في {{ count }} فاتورة مدفوعة جزئيًا",
-    "collectedOnDayNote": "تُحتسب المبالغ المحصّلة لاحقًا في يوم تحصيلها."
+    "collectedOnDayNote": "تُحتسب المبالغ المحصّلة لاحقًا في يوم تحصيلها.",
+    "cashiers": {
+      "title": "المبيعات حسب الكاشير",
+      "hint": "البيع يُحسب لمن سجّله، والمرتجع لمن استلمه، والفلوس لمن استلمها في يوم استلامها. افتح الكاشير لترى كل أرقامه.",
+      "ownOnly": "تظهر لك أرقامك أنت فقط.",
+      "empty": "لم يبع أي كاشير أو يحصّل أو يستلم مرتجعًا في هذه الفترة.",
+      "kpi": {
+        "netSales": "صافي المبيعات",
+        "salesBy": "{{ sales }} فاتورة من {{ cashiers }} كاشير",
+        "expectedCash": "النقدية المتوقعة في الأدراج",
+        "expectedCashHint": "النقدية المستلمة ناقص النقدية المردودة",
+        "collected": "المحصّل من المتبقي",
+        "collections": "{{ count }} عملية تحصيل",
+        "outstanding": "المتبقي على العملاء"
+      },
+      "columns": {
+        "cashier": "الكاشير",
+        "sales": "الفواتير",
+        "netSales": "صافي المبيعات",
+        "discounts": "الخصومات",
+        "returns": "المردود",
+        "cash": "نقدي",
+        "cardWallet": "بطاقة + محفظة",
+        "collected": "المحصّل",
+        "expectedCash": "النقدية المتوقعة",
+        "outstanding": "المتبقي"
+      },
+      "figures": {
+        "grossSales": "المبيعات بعد الخصم",
+        "averageSale": "متوسط الفاتورة",
+        "discounts": "الخصومات",
+        "manualDiscounts": "الخصومات اليدوية",
+        "returns": "المرتجعات المستلمة",
+        "returnsValue": "{{ count }} · {{ amount }}",
+        "refundNet": "المرتجعات من المبيعات",
+        "cashReceived": "نقدي مستلم",
+        "cardReceived": "بطاقة مستلمة",
+        "walletReceived": "محفظة مستلمة",
+        "pointsReceived": "مدفوع بالنقاط",
+        "collected": "المحصّل من المتبقي",
+        "collectedValue": "{{ count }} · {{ amount }}",
+        "cashRefunded": "نقدية مردودة",
+        "expectedCash": "النقدية المتوقعة في الدرج",
+        "outstanding": "المتبقي على فواتيره",
+        "outstandingValue": "{{ count }} · {{ amount }}",
+        "voids": "الفواتير الملغاة",
+        "voidsValue": "{{ count }} · {{ amount }}",
+        "needsReview": "مبيعات أوفلاين للمراجعة"
+      },
+      "export": {
+        "cashierCount": "عدد الكاشيرية",
+        "partiallyPaid": "فواتير عليها متبقٍ",
+        "voidTotal": "إجمالي الفواتير الملغاة"
+      }
+    }
   },
   "customers": {
     "add": "إضافة عميل",

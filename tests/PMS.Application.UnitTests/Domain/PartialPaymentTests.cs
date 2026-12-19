@@ -63,15 +63,15 @@ public class PartialPaymentTests
         Assert.Equal(PaymentStatus.PartiallyPaid, order.PaymentStatus);
 
         Assert.Equal(ErrorCodes.Payment.TenderTooLow,
-            Assert.Throws<DomainException>(() => order.CollectBalance(PaymentMethod.Cash, 100m, null, Now)).Code);
+            Assert.Throws<DomainException>(() => order.CollectBalance(PaymentMethod.Cash, 100m, null, Guid.NewGuid(), Now)).Code);
         Assert.Equal(ErrorCodes.Payment.PointsNotCollectMethod,
-            Assert.Throws<DomainException>(() => order.CollectBalance(PaymentMethod.Points, null, null, Now)).Code);
+            Assert.Throws<DomainException>(() => order.CollectBalance(PaymentMethod.Points, null, null, Guid.NewGuid(), Now)).Code);
 
-        var payment = order.CollectBalance(PaymentMethod.Cash, 200m, null, Now);
+        var payment = order.CollectBalance(PaymentMethod.Cash, 200m, null, Guid.NewGuid(), Now);
         Assert.Equal((150m, 200m), (payment.Amount, payment.TenderedAmount));
         Assert.Equal((200m, 0m, PaymentStatus.Paid), (order.PaidTotal, order.BalanceDue, order.PaymentStatus));
         Assert.Equal(ErrorCodes.Sale.AlreadyPaid,
-            Assert.Throws<DomainException>(() => order.CollectBalance(PaymentMethod.Card, null, null, Now)).Code);
+            Assert.Throws<DomainException>(() => order.CollectBalance(PaymentMethod.Card, null, null, Guid.NewGuid(), Now)).Code);
     }
 
     [Fact]
@@ -102,6 +102,6 @@ public class PartialPaymentTests
         order.Void(Guid.NewGuid(), "غلطة", Now.AddMinutes(5));
         Assert.Equal((0m, (PaymentStatus?)null), (order.BalanceDue, order.PaymentStatus));
         Assert.Equal(ErrorCodes.Sale.NotCollectable,
-            Assert.Throws<DomainException>(() => order.CollectBalance(PaymentMethod.Cash, null, null, Now)).Code);
+            Assert.Throws<DomainException>(() => order.CollectBalance(PaymentMethod.Cash, null, null, Guid.NewGuid(), Now)).Code);
     }
 }

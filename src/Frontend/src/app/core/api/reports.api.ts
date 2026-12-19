@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
 import { PagedResult } from '../models/catalog.models';
 import {
-  CategorySales, InventoryValuationRow, InventoryValuationTotals, ProductPerformance, ProductSort, ReportRange,
+  CashierReportRow, CashierReportTotals, CategorySales, InventoryValuationRow, InventoryValuationTotals, ProductPerformance, ProductSort, ReportRange,
   SalesSummary, SalesTrend, SlowMover, StoreSales, SupplierReportRow, SupplierReportTotals, SupplierAgingRow, CostChange,
 } from '../models/report.models';
 import { PAGE_SIZES, REPORTS } from '../config/app-constants';
@@ -37,6 +37,16 @@ export class ReportsApi {
 
   stores(range: ReportRange, paging: Paging = {}): Observable<PagedResult<StoreSales>> {
     return this.api.get<PagedResult<StoreSales>>('report/stores', { ...range, ...this.paging(paging) });
+  }
+
+  /** Per cashier, highest net sales first. A user without `sales.view.all` gets only their own row. */
+  cashiers(range: ReportRange, paging: Paging = {}): Observable<PagedResult<CashierReportRow>> {
+    return this.api.get<PagedResult<CashierReportRow>>('report/cashiers', { ...range, ...this.paging(paging) });
+  }
+
+  /** The cashier report's figures over every cashier of the range (all pages), from the server. */
+  cashierTotals(range: ReportRange): Observable<CashierReportTotals> {
+    return this.api.get<CashierReportTotals>('report/cashiers/totals', { ...range });
   }
 
   products(range: ReportRange, sort: ProductSort, paging: Paging = {}): Observable<PagedResult<ProductPerformance>> {
@@ -96,6 +106,10 @@ export class ReportsApi {
 
   allStores(range: ReportRange): Observable<StoreSales[]> {
     return this.api.getAll<StoreSales>('report/stores', { ...range });
+  }
+
+  allCashiers(range: ReportRange): Observable<CashierReportRow[]> {
+    return this.api.getAll<CashierReportRow>('report/cashiers', { ...range });
   }
 
   allProducts(range: ReportRange, sort: ProductSort): Observable<ProductPerformance[]> {
