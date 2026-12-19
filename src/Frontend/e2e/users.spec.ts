@@ -10,9 +10,9 @@ import { field, modal, rows } from './support/ui';
  * lands on the till; disabling the cashier signs them out with a translated reason.
  */
 
-const TOTAL_PERMISSIONS = 23; // Permissions.All
-const CASHIER_PERMISSIONS = 5;
-const MANAGER_PERMISSIONS = 18;
+const TOTAL_PERMISSIONS = 24; // Permissions.All
+const CASHIER_PERMISSIONS = 6;
+const MANAGER_PERMISSIONS = 19;
 
 for (const lang of ['ar', 'en'] as Lang[]) {
   test.describe.serial(`users in ${lang}`, () => {

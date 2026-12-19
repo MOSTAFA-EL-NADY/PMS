@@ -1177,11 +1177,11 @@ test.describe.serial('POS shortcuts: Enter to pay, typed quantity, N*code, undo 
     await expect(dialog.locator('#cash-tendered')).toBeFocused();
     await expect(dialog.locator('.enter-hint')).toHaveText(en('pos.enterToComplete'));
 
-    // Not enough: Enter does nothing (the entry waits for another tender).
+    // Not enough and no customer: a partial payment that can't complete, so Enter does nothing.
     await dialog.locator('#cash-tendered').fill('20');
     await dialog.locator('#cash-tendered').press('Enter');
     await expect(dialog.locator('.modal-complete')).toBeDisabled();
-    await expect(dialog.locator('.modal-split')).toBeVisible();
+    await expect(dialog.locator('.partial-note')).toContainText(en('pos.partial.needsCustomer'));
     await expect(success(page)).toHaveCount(0);
 
     await dialog.locator('#cash-tendered').fill('200');
