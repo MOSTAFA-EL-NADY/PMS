@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Router, RouterOutlet } from '@angular/router';
+import { AuthService } from '../../../core/auth/auth.service';
 import { TopbarComponent } from '../topbar/topbar.component';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { ParticleCanvasComponent } from '../particle-canvas/particle-canvas.component';
@@ -27,5 +28,14 @@ export class ShellComponent {
   constructor() {
     // Sales rung up offline sync from whichever screen is open once the API is reachable.
     void inject(OfflineSalesService).load();
+
+    // The role or its permissions may have changed since this session signed in: reload them, and
+    // leave a screen the user may no longer open. Offline, the cached permissions stay in use.
+    const auth = inject(AuthService);
+    const router = inject(Router);
+    auth.refresh().subscribe({
+      next: () => { if (!auth.canOpen(router.url)) router.navigateByUrl(auth.landingRoute()); },
+      error: () => undefined,
+    });
   }
 }

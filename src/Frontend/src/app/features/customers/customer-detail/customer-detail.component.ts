@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { AuthService } from '../../../core/auth/auth.service';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -27,6 +28,7 @@ import { NumberStepperComponent } from '../../../shared/components/number-steppe
 })
 export class CustomerDetailComponent implements OnInit {
   private api = inject(CustomersApi);
+  readonly canAdjustPoints = inject(AuthService).can('loyalty.adjust');
   private posApi = inject(PosApi);
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);

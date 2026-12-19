@@ -1,6 +1,8 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import { AuthService } from './core/auth/auth.service';
 import { ShellComponent } from './shared/components/shell/shell.component';
-import { authGuard, temporaryPasswordGuard } from './core/auth/auth.guard';
+import { authGuard, screenGuard, temporaryPasswordGuard } from './core/auth/auth.guard';
 
 export const routes: Routes = [
   {
@@ -21,9 +23,10 @@ export const routes: Routes = [
     path: '',
     component: ShellComponent,
     canActivate: [authGuard],
-    canActivateChild: [temporaryPasswordGuard],
+    canActivateChild: [temporaryPasswordGuard, screenGuard],
     children: [
-      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      // The start page depends on the role (the dashboard needs sales figures, a cashier starts at the till).
+      { path: '', pathMatch: 'full', redirectTo: () => inject(AuthService).landingRoute() },
       {
         path: 'dashboard',
         loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent)
@@ -112,5 +115,5 @@ export const routes: Routes = [
       },
     ]
   },
-  { path: '**', redirectTo: 'dashboard' }
+  { path: '**', redirectTo: () => inject(AuthService).landingRoute() }
 ];

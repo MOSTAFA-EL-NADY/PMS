@@ -7,6 +7,7 @@ import { AuthService } from './auth.service';
 /** 401 codes that end the session for a reason the login page explains (`errors.AUTH.*`). */
 export const SIGN_OUT_REASONS = ['AUTH.USER_DISABLED', 'AUTH.SESSION_CHANGED'] as const;
 const PASSWORD_CHANGE_REQUIRED = 'AUTH.PASSWORD_CHANGE_REQUIRED';
+const FORBIDDEN = 'AUTH.FORBIDDEN';
 
 const errorCode = (error: HttpErrorResponse): string | undefined =>
   (error.error as { errors?: { code?: string }[] } | null)?.errors?.[0]?.code;
@@ -14,7 +15,8 @@ const errorCode = (error: HttpErrorResponse): string | undefined =>
 /**
  * Attaches the bearer token. On 401 (expired/invalid token, disabled user, password changed
  * elsewhere) it signs out and goes to /login, with the reason when there is one; on 403
- * AUTH.PASSWORD_CHANGE_REQUIRED it sends the user to change their temporary password.
+ * AUTH.PASSWORD_CHANGE_REQUIRED it sends the user to change their temporary password; on 403
+ * AUTH.FORBIDDEN it reloads the user's permissions (no sign-out; the screen shows the message).
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
@@ -36,6 +38,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       } else if (error.status === 403 && code === PASSWORD_CHANGE_REQUIRED) {
         auth.markPasswordChangeRequired();
         router.navigate(['/change-password']);
+      } else if (error.status === 403 && code === FORBIDDEN) {
+        // The screen shows the translated refusal itself; bring the menu and buttons up to date.
+        auth.refreshAfterRefusal();
       }
       return throwError(() => error);
     })

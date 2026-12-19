@@ -17,7 +17,7 @@
   </div>
 
   <nav class="nav-groups">
-  @for (group of navGroups; track $index) {
+  @for (group of visibleGroups(); track $index) {
     <div class="nav-group" role="group" [attr.aria-label]="group.label ? t(group.label) : null">
       @if (group.label) {
         <div class="nav-group-label">{{ t(group.label) }}</div>

@@ -5,7 +5,7 @@ status: partial
 
 # Multi-Store & RBAC
 
-**Status: 🟡 partial.** Store management is built (list/create/edit/deactivate). **RBAC phase 1 (2026-12-18, PR #37):** fixed roles with permissions, and the API checks a permission on every command and query. **Phase 2 (2026-12-18):** real user management and temporary passwords. Still to come: hiding screens and buttons by permission (phase 3), cashier limits (phase 4). The plan lives in the project files (`docs/rbac-plan.md`, 6 phases, one PR each).
+**Status: 🟡 partial.** Store management is built (list/create/edit/deactivate). **RBAC phase 1 (2026-12-18, PR #37):** fixed roles with permissions, and the API checks a permission on every command and query. **Phase 2 (2026-12-18, PR #38):** real user management and temporary passwords. **Phase 3 (2026-12-18):** the UI follows the role (sidebar, start page, route guard, buttons). Still to come: cashier limits (phase 4). The plan lives in the project files (`docs/rbac-plan.md`, 6 phases, one PR each).
 
 ## What's implemented
 - `Stores` — created as part of tenant registration (`RegisterTenantCommand`), plus full management on `StoreController`:
@@ -40,9 +40,10 @@ status: partial
 | Manager | everything except `purchasing.pay`, `expenses.manage`, `reports.profit`, `stores.manage`, `settings.manage` (has `users.manage` — adds cashiers only, phase 2) |
 | Cashier | `pos.sell`, `pos.discount.manual`, `returns.create`, `customers.manage`, `inventory.view` |
 
+- **UI by permission (phase 3):** `SCREEN_PERMISSIONS` (frontend) maps each screen to the permissions its main query needs; the sidebar shows only those screens, `screenGuard` sends a typed address elsewhere, and the start page is the first allowed screen (cashier → POS, manager and owner → dashboard). Hidden by permission: void (`sales.void`), return (`returns.create`), stock add/adjust/transfer and reorder point (`inventory.adjust` / `inventory.transfer`), receive (`purchasing.receive`), supplier payments (`purchasing.pay`), the purchase invoice button (needs `purchasing.receive` too), loyalty adjust (`loyalty.adjust`), and the profit, suppliers and stock-value report tabs (`reports.profit`). The shell reloads `/me` on start and after a 403, so a role change shows without signing in again. `e2e/roles.spec.ts` (en + ar) checks cashier, manager and owner.
+
 ## What's missing
 - No email invite or password reset by email (there's no email sending yet): the admin hands over the temporary password.
-- **UI doesn't hide anything by permission yet** (phase 3) — a cashier would see menu items that answer 403.
 - **Cashier limits** (phase 4): costs still visible on inventory/product screens (`catalog.cost.view` not enforced on fields yet), manual discount limit (10%, configurable), one branch per cashier, own sales only, offline sales re-checked on sync and flagged.
 - Manager PIN override — later, by decision.
 - Settings (tenant/store-level config) — mostly a mock screen; Taxes and Loyalty are real.

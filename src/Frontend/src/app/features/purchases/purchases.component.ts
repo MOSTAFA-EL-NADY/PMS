@@ -1,4 +1,5 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { AuthService } from '../../core/auth/auth.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -27,6 +28,8 @@ const NO_TOTALS: PurchaseOrderTotals = { draft: 0, ordered: 0, partiallyReceived
 })
 export class PurchasesComponent implements OnInit {
   private ordersApi = inject(PurchaseOrdersApi);
+  /** A supplier invoice receives the goods at once, so it also needs purchasing.receive. */
+  readonly canRecordInvoice = inject(AuthService).can('purchasing.receive');
   private suppliersApi = inject(SuppliersApi);
   private storesApi = inject(StoresApi);
   private errors = inject(ErrorMessageService);

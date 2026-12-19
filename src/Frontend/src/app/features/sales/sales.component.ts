@@ -1,4 +1,5 @@
 import { Component, DestroyRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { AuthService } from '../../core/auth/auth.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -27,6 +28,10 @@ type Period = 'today' | 'week' | 'month' | 'all';
 })
 export class SalesComponent implements OnInit {
   private posApi = inject(PosApi);
+  private auth = inject(AuthService);
+  /** Voiding and taking returns depend on the role; the API checks too. */
+  readonly canVoid = this.auth.can('sales.void');
+  readonly canReturn = this.auth.can('returns.create');
   private storesApi = inject(StoresApi);
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);

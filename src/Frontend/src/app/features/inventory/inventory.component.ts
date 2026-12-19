@@ -1,4 +1,5 @@
 import { Component, DestroyRef, OnInit, computed, signal, inject } from '@angular/core';
+import { AuthService } from '../../core/auth/auth.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -29,6 +30,10 @@ const STORE_PARAM = 'store';
 })
 export class InventoryComponent implements OnInit {
   private errors = inject(ErrorMessageService);
+  private auth = inject(AuthService);
+  /** Changing stock depends on the role (a cashier only looks); the API checks too. */
+  readonly canAdjust = this.auth.can('inventory.adjust');
+  readonly canTransfer = this.auth.can('inventory.transfer');
   private transloco = inject(TranslocoService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
