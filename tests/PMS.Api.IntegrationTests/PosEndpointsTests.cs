@@ -115,31 +115,97 @@ public class PosEndpointsTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
-    public async Task Search_ListsOnlySellableVariants_WithLowStockStatus()
+    public async Task Search_ListsOnlySellableVariantsInStockAtTheStore_WithLowStockStatus()
     {
         var c = await SeedAsync();
 
-        var all = await SearchAsync(c.Client, c.MainStoreId);
+        var inStock = await SearchAsync(c.Client, c.MainStoreId);
 
-        Assert.Equal(3, all.TotalCount);          // TEE-S, TEE-L, LIN-1 — the draft is excluded
-        Assert.DoesNotContain(all.Items, i => i.Sku == "DRF-1");
-        var linen = all.Items.Single(i => i.Sku == "LIN-1");
+        // TEE-S and LIN-1: the draft is excluded, and so is TEE-L (never stocked here).
+        Assert.Equal(2, inStock.TotalCount);
+        Assert.DoesNotContain(inStock.Items, i => i.Sku is "DRF-1" or "TEE-L");
+        var linen = inStock.Items.Single(i => i.Sku == "LIN-1");
         Assert.Equal(5, linen.OnHand);
         Assert.Equal("low", linen.StockStatus);   // 5 ≤ reorder point 10
-        Assert.Equal(0, all.Items.Single(i => i.Sku == "TEE-L").OnHand);
+    }
+
+    [Fact]
+    public async Task Search_InStockOnlyFalse_ListsEverySellableVariant_ForTheOfflineCopy()
+    {
+        var c = await SeedAsync();
+
+        var all = await SearchAsync(c.Client, c.MainStoreId, "&inStockOnly=false");
+
+        Assert.Equal(3, all.TotalCount);          // TEE-S, TEE-L, LIN-1 — the draft is still excluded
+        Assert.DoesNotContain(all.Items, i => i.Sku == "DRF-1");
+        var large = all.Items.Single(i => i.Sku == "TEE-L");
+        Assert.Equal(0, large.OnHand);
+        Assert.Equal("out", large.StockStatus);
+    }
+
+    [Fact]
+    public async Task Search_JudgesStockAtTheSellingStore_AndDropsAnItemOnceItsStockReachesZero()
+    {
+        var c = await SeedAsync();
+        var variants = await PosTestData.VariantIdsAsync(c.Client);
+
+        // Stock elsewhere doesn't count: the branch has nothing yet.
+        Assert.Equal(0, (await SearchAsync(c.Client, c.BranchId)).TotalCount);
+        await PosTestData.StockAsync(c.Client, variants["TEE-L"], c.BranchId, 2);
+        Assert.Equal("TEE-L", Assert.Single((await SearchAsync(c.Client, c.BranchId)).Items).Sku);
+
+        // LIN-1 adjusted down to zero at the main store: off the grid, still found by a scan.
+        await PosTestData.StockAsync(c.Client, variants["LIN-1"], c.MainStoreId, -5);
+        Assert.Equal("TEE-S", Assert.Single((await SearchAsync(c.Client, c.MainStoreId)).Items).Sku);
+        var scanned = await ScanAsync(c.Client, c.MainStoreId, "LIN-1");
+        Assert.Equal(0, scanned.OnHand);
+        Assert.Equal("out", scanned.StockStatus);
+    }
+
+    [Fact]
+    public async Task Search_InStockFilter_RunsBeforePaging_SoTotalsCoverEveryPage()
+    {
+        var (client, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+        await PosTestData.CreateCategoryAsync(client);
+        const int stocked = 7, empty = 4, pageSize = 3;
+        for (var i = 1; i <= stocked + empty; i++)
+            await PosTestData.CreateProductAsync(client, $"صنف {i:D2}", "active",
+                new SaveVariantRequest { Sku = $"ITM-{i:D2}", SellingPrice = 10, CostPrice = 4, IsPrimary = true });
+        var storeId = await PosTestData.MainStoreIdAsync(client);
+        var variants = await PosTestData.VariantIdsAsync(client);
+        // Every other item gets stock until the stocked count is reached; the rest stay at zero.
+        var stockedSkus = Enumerable.Range(1, stocked + empty).Where(i => i % 2 == 1 || i > 2 * empty)
+            .Take(stocked).Select(i => $"ITM-{i:D2}").ToList();
+        foreach (var sku in stockedSkus)
+            await PosTestData.StockAsync(client, variants[sku], storeId, 1);
+
+        var pages = new List<PosItemDto>();
+        PagedResult<PosItemDto> page;
+        var number = 1;
+        do
+        {
+            page = await SearchAsync(client, storeId, $"&page={number++}&pageSize={pageSize}");
+            Assert.Equal(stockedSkus.Count, page.TotalCount);
+            pages.AddRange(page.Items);
+        } while (page.Items.Count == pageSize);
+
+        Assert.Equal(stockedSkus.OrderBy(s => s), pages.Select(p => p.Sku).OrderBy(s => s));
+        Assert.All(pages, p => Assert.True(p.OnHand > 0));
     }
 
     [Fact]
     public async Task Search_MatchesArabicNames_SkusAndBarcodes_AndPages()
     {
         var c = await SeedAsync();
+        var all = "&inStockOnly=false";
 
-        Assert.Equal(2, (await SearchAsync(c.Client, c.MainStoreId, $"&search={Uri.EscapeDataString("تيشيرت")}")).TotalCount);
+        Assert.Equal(2, (await SearchAsync(c.Client, c.MainStoreId, $"&search={Uri.EscapeDataString("تيشيرت")}{all}")).TotalCount);
+        Assert.Equal(1, (await SearchAsync(c.Client, c.MainStoreId, $"&search={Uri.EscapeDataString("تيشيرت")}")).TotalCount);
         Assert.Equal("LIN-1", Assert.Single((await SearchAsync(c.Client, c.MainStoreId, "&search=lin-")).Items).Sku);
         Assert.Equal("TEE-S", Assert.Single((await SearchAsync(c.Client, c.MainStoreId, "&search=6220000")).Items).Sku);
-        Assert.Equal(3, (await SearchAsync(c.Client, c.MainStoreId, $"&category={Uri.EscapeDataString("ملابس")}")).TotalCount);
+        Assert.Equal(3, (await SearchAsync(c.Client, c.MainStoreId, $"&category={Uri.EscapeDataString("ملابس")}{all}")).TotalCount);
 
-        var page2 = await SearchAsync(c.Client, c.MainStoreId, "&page=2&pageSize=2");
+        var page2 = await SearchAsync(c.Client, c.MainStoreId, $"&page=2&pageSize=2{all}");
         Assert.Equal(3, page2.TotalCount);
         Assert.Single(page2.Items);
     }

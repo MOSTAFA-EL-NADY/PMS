@@ -39,6 +39,9 @@ public class SearchPosItemsQueryHandler : IRequestHandler<SearchPosItemsQuery, P
         if (!string.IsNullOrWhiteSpace(request.Category))
             query = query.Where(v => v.Product!.Category!.Name == request.Category);
 
+        if (request.InStockOnly)
+            query = query.InStockAt(request.StoreId);
+
         var ordered = query
             .OrderBy(v => v.Product!.Name)
             .ThenByDescending(v => v.IsPrimary)

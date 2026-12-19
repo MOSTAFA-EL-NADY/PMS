@@ -27,7 +27,9 @@ export class PosApi {
 
   /** Every sellable item with its stock at the store — the snapshot the till sells from offline. */
   allItems(storeId: string): Observable<PosItem[]> {
-    return this.api.getAll<PosItem>('pos/items', { storeId });
+    // Every sellable item, sold-out ones too: offline, a scan of a sold-out code must still find it
+    // and say it is out of stock, and the grid hides it itself (`PosOfflineCatalog.search`).
+    return this.api.getAll<PosItem>('pos/items', { storeId, inStockOnly: false });
   }
 
   checkout(request: CheckoutRequest): Observable<SalesOrder> {
