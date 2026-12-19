@@ -24,6 +24,13 @@ builder.Services.AddCorsPolicy(FrontendCors);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, jwtSettings);
 
+// Account emails (password reset): SMTP when set up, otherwise files in App_Data/mail.
+var emailSettings = builder.ReadEmailSettings();
+builder.Services.AddAccountEmails(emailSettings, builder.ReadAppLinkSettings());
+
+// Sign-in endpoints are limited per client address (brute force, mail flooding): 429 COMMON.TOO_MANY_REQUESTS.
+builder.Services.AddAuthRateLimiting(builder.Configuration.GetSection("RateLimiting").Get<RateLimitSettings>() ?? new RateLimitSettings());
+
 // Uploaded media lives outside the web root and is served only by the authenticated MediaController.
 var fileStorageSettings = builder.ReadFileStorageSettings();
 builder.Services.AddSingleton(fileStorageSettings);
@@ -59,6 +66,10 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
+if (!emailSettings.SmtpConfigured && !app.Environment.IsDevelopment())
+    app.Logger.LogWarning("Email:Smtp:Host is not set: password-reset emails are written to {Directory} instead of sent.",
+        emailSettings.PickupDirectory);
+
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
@@ -75,6 +86,7 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseCors(FrontendCors);
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

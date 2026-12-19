@@ -61,3 +61,15 @@ public class AuthResultDto
     public DateTime ExpiresAt { get; set; }
     public UserDto User { get; set; } = new();
 }
+
+public class ForgotPasswordRequest
+{
+    public string Email { get; set; } = string.Empty;
+}
+
+/// <summary>A new password with the token from a "forgot password" email.</summary>
+public class ResetPasswordWithTokenRequest
+{
+    public string Token { get; set; } = string.Empty;
+    public string NewPassword { get; set; } = string.Empty;
+}

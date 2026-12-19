@@ -75,7 +75,7 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 |---|---|---|---|
 | 20 | Payment gateway integration (`PaymentGatewayAdapter` not built) | Integrations | Not started. Gateway errors mapped to `ErrorCodes` |
 | 21 | Email / SMS receipts (printing is done, English-only) | POS | Not started. Email/SMS need server-side templates |
-| 22 | Refresh tokens / forgot-password | Security | Not started. An admin or manager can reset a password and users change their own (2026-12-18); self-service reset by email needs email sending. Reset emails in the user's `PreferredLanguage` |
+| 22 | Refresh tokens | Security | Not started. **Forgot password by email is built (2026-12-19):** single-use 30-minute link in the user's language, older sessions end, same answer for unknown emails; SMTP via settings (otherwise files in `App_Data/mail`). Sign-in endpoints are rate-limited (10/min per address). |
 | 23 | Secrets management in production (vault / managed secrets) | Security | Dev done (2026-12-16): DB password and JWT key moved to user-secrets / env vars; no secret left in `appsettings*.json`. Old DB password remains in git history — rotate it. A production secret store comes with CD |
 | 24 | CD (deployment pipeline) | DevOps | Not started — CI is done (`.github/workflows/ci.yml`) |
 | 25 | Frontend unit tests (Karma) | Testing | None written yet |

@@ -1,14 +1,18 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using PMS.Api.Extensions;
 using PMS.Application.Features.Identity.ChangeMyPassword;
+using PMS.Application.Features.Identity.ForgotPassword;
 using PMS.Application.Features.Identity.GetCurrentUser;
 using PMS.Application.Features.Identity.Login;
 using PMS.Application.Features.Identity.RegisterTenant;
+using PMS.Application.Features.Identity.ResetPassword;
 using PMS.Application.Features.Identity.UpdateMyPreferences;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
+using PMS.SharedKernel.Settings;
 
 namespace PMS.Api.Controllers;
 
@@ -21,14 +25,39 @@ public class AuthController : ControllerBase
     public AuthController(ISender sender) => _sender = sender;
 
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitSettings.AuthPolicy)]
     [HttpPost("register")]
     public async Task<ActionResult<ApiResponse<AuthResultDto>>> Register([FromBody] RegisterRequest request, CancellationToken ct)
         => Ok(ApiResponse<AuthResultDto>.Ok(await _sender.Send(new RegisterTenantCommand(request), ct)));
 
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitSettings.AuthPolicy)]
     [HttpPost("login")]
     public async Task<ActionResult<ApiResponse<AuthResultDto>>> Login([FromBody] LoginRequest request, CancellationToken ct)
         => Ok(ApiResponse<AuthResultDto>.Ok(await _sender.Send(new LoginCommand(request), ct)));
+
+    /// <summary>
+    /// Emails a reset link if the email belongs to an active account. Always 200 with no data, so the
+    /// answer never tells whether an account exists.
+    /// </summary>
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitSettings.AuthPolicy)]
+    [HttpPost("forgot-password")]
+    public async Task<ActionResult<ApiResponse<bool>>> ForgotPassword([FromBody] ForgotPasswordRequest request, CancellationToken ct)
+    {
+        await _sender.Send(new ForgotPasswordCommand(request), ct);
+        return Ok(ApiResponse<bool>.Ok(true));
+    }
+
+    /// <summary>Sets a new password with the emailed link's token. 400 <c>AUTH.RESET_TOKEN_INVALID</c>.</summary>
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitSettings.AuthPolicy)]
+    [HttpPost("reset-password")]
+    public async Task<ActionResult<ApiResponse<bool>>> ResetPassword([FromBody] ResetPasswordWithTokenRequest request, CancellationToken ct)
+    {
+        await _sender.Send(new ResetPasswordCommand(request), ct);
+        return Ok(ApiResponse<bool>.Ok(true));
+    }
 
     [Authorize]
     [HttpGet("me")]

@@ -18,6 +18,8 @@ public class RequestAccessMatrixTests
     {
         ["LoginCommand"] = "anonymous",
         ["RegisterTenantCommand"] = "anonymous",
+        ["ForgotPasswordCommand"] = "anonymous",
+        ["ResetPasswordCommand"] = "anonymous",
         ["GetCurrentUserQuery"] = "AMC",
         ["UpdateMyPreferencesCommand"] = "AMC",
         ["ChangeMyPasswordCommand"] = "AMC",
