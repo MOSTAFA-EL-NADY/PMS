@@ -19,7 +19,7 @@ import { MediaSrcPipe } from '../../../shared/pipes/media-src.pipe';
 import { AsyncPipe } from '@angular/common';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { ALL_FILTER, FIELD_LENGTHS, PAGE_SIZES, UI_TIMINGS } from '../../../core/config/app-constants';
-import { buildSku, skuPrefixFromName, skuToken, uniqueSku } from '../../../shared/utils/sku';
+import { buildSku, legacySkuToken, SKU_SEPARATOR, skuPrefixFromName, skuToken, skuWords, uniqueSku } from '../../../shared/utils/sku';
 import { isBelowCost } from '../../../shared/utils/below-cost';
 import { AuthService } from '../../../core/auth/auth.service';
 import { COST_VIEW_PERMISSION } from '../../../core/auth/screen-permissions';
@@ -438,8 +438,8 @@ export class ProductsComponent implements OnInit {
    * Works out the stable part of an existing SKU by removing the tokens that come from the
    * variant's OWN attribute values.
    *
-   * "ERPAPORA-EURAPOSTER-30ML" on a variant whose attributes are Erpapora / Eura Poster / 30 ML
-   * is entirely made of its combination, so the prefix is empty and generated SKUs follow the
+   * "ERPAPORA-EURA-POSTER-30-ML" (or, saved before words were separated, "ERPAPORA-EURAPOSTER-30ML")
+   * on a variant whose attributes are Erpapora / Eura Poster / 30 ML is entirely made of its combination, so the prefix is empty and generated SKUs follow the
    * same pattern. Previously the whole SKU was used as the root, which appended a second
    * combination onto one that was already there.
    */
@@ -449,17 +449,19 @@ export class ProductsComponent implements OnInit {
       return skuPrefixFromName(this.editingProduct?.name ?? '');
     }
 
-    const ownTokens = new Set(
-      Object.values(first.attributeValues ?? {})
-        .map(v => skuToken(v))
-        .filter(Boolean),
-    );
+    // Each word of the variant's own values, and each value as SKUs saved before words were
+    // separated wrote it ("EURAPOSTER"), so both kinds of SKU come apart the same way.
+    const ownValues = Object.values(first.attributeValues ?? {});
+    const ownTokens = new Set([
+      ...ownValues.flatMap(v => skuWords(v)),
+      ...ownValues.map(v => legacySkuToken(v)),
+    ].filter(Boolean));
 
     return first.sku
-      .split('-')
+      .split(SKU_SEPARATOR)
       .map(part => skuToken(part))
       .filter(part => part && !ownTokens.has(part))
-      .join('-');
+      .join(SKU_SEPARATOR);
   }
 
   private axisValues(axis: MatrixAxis): string[] {
@@ -534,7 +536,7 @@ export class ProductsComponent implements OnInit {
     }
   }
 
-  /** "TSH" + {size:M, color:Red} -> "TSH-M-RED". An empty prefix yields the combination alone. */
+  /** "TSH" + {size:M, color:Navy Blue} -> "TSH-M-NAVY-BLUE". An empty prefix yields the combination alone. */
   private suggestSku(prefix: string, combo: Record<string, string>): string {
     return buildSku(prefix, Object.values(combo));
   }

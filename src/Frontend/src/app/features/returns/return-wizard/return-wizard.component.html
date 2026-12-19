@@ -71,7 +71,7 @@
                       <tr [class.muted-row]="!returnable(c.line)">
                         <td>
                           <div class="data strong">{{ c.line.productName }}</div>
-                          <div class="td-muted"><bdi dir="ltr">{{ c.line.sku }}</bdi></div>
+                          <div class="td-muted"><bdi>{{ c.line.sku }}</bdi></div>
                           @if (c.line.returnedQuantity > 0) {
                             <div class="td-muted small">{{ t('returns.wizard.alreadyReturned', { count: (c.line.returnedQuantity | appNumber) }) }}</div>
                           }

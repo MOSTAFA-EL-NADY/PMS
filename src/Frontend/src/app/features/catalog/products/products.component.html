@@ -201,11 +201,11 @@
               </div>
               <div class="matrix-axis">
                 <label class="form-label" for="matrix-sku-prefix">{{ t('products.matrix.skuPrefix') }}</label>
-                <input id="matrix-sku-prefix" class="form-input" [(ngModel)]="skuPrefix" (ngModelChange)="onSkuPrefixInput()" [maxlength]="lengths.sku" [placeholder]="t('products.matrix.skuPrefixPlaceholder')">
+                <input id="matrix-sku-prefix" class="form-input" dir="auto" [(ngModel)]="skuPrefix" (ngModelChange)="onSkuPrefixInput()" [maxlength]="lengths.sku" [placeholder]="t('products.matrix.skuPrefixPlaceholder')">
               </div>
               @if (skuPreview) {
                 <div class="td-muted field-hint sku-preview">
-                  {{ t('products.matrix.exampleSku') }} <strong>{{skuPreview}}</strong>
+                  {{ t('products.matrix.exampleSku') }} <strong><bdi>{{skuPreview}}</bdi></strong>
                 </div>
               }
               @for (axis of axes; track axis.key; let i = $index) {
@@ -253,7 +253,7 @@
                                (change)="setPrimaryVariant($index)"
                                [title]="t('products.variant.makeDefault', { sku: variant.sku || t('products.variant.thisVariant') })">
                       </td>
-                      <td><input class="form-input variant-input" [(ngModel)]="variant.sku" (ngModelChange)="onSkuInput(variant, $event)" [ngModelOptions]="{standalone:true}" [maxlength]="lengths.sku" [placeholder]="t('fields.sku')" [attr.aria-label]="t('fields.sku')"></td>
+                      <td><input class="form-input variant-input" dir="auto" [(ngModel)]="variant.sku" (ngModelChange)="onSkuInput(variant, $event)" [ngModelOptions]="{standalone:true}" [maxlength]="lengths.sku" [placeholder]="t('fields.sku')" [attr.aria-label]="t('fields.sku')"></td>
                       <td>
                         <div class="barcode-cell">
                           <input class="form-input variant-input" [(ngModel)]="variant.barcode" [ngModelOptions]="{standalone:true}" [maxlength]="lengths.barcode" placeholder="—" [attr.aria-label]="t('fields.barcode')" dir="ltr">
