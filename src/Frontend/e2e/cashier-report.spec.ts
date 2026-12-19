@@ -35,7 +35,12 @@ for (const lang of ['ar', 'en'] as Lang[]) {
 
     test.beforeAll(async ({ browser: b }) => {
       browser = b;
-      owner = await registerTenant({ lang, fullName: lang === 'ar' ? 'صاحب المحل' : 'Shop Owner' });
+      // The organization's name shows in the top bar, so the Arabic run names it in Arabic (data in the page's language).
+      const run = Math.random().toString(36).slice(2, 8);
+      owner = await registerTenant({
+        lang, fullName: lang === 'ar' ? 'صاحب المحل' : 'Shop Owner',
+        organizationName: lang === 'ar' ? `متجر الكاشيرية ${run}` : `Cashier Shop ${run}`,
+      });
       await seedCatalog(owner, { category: lang === 'ar' ? 'ملابس' : 'Clothes', product: lang === 'ar' ? 'جاكيت جينز' : 'Denim Jacket', sku: `CR-${lang.toUpperCase()}-1` });
       const admin = await apiContext(owner.token);
       const stock = ((await (await admin.get('inventory')).json()) as { data: { items: { variantId: string; storeId: string; onHand: number }[] } })
