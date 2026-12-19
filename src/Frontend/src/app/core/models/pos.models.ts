@@ -19,6 +19,8 @@ export interface PosItem {
   /** What category-scoped promotions match. */
   categoryId: string;
   price: number;
+  /** Cost, only for a user with `catalog.cost.view` (owner, manager): the cashier never gets it. */
+  cost?: number | null;
   /** On hand at the selected store. */
   onHand: number;
   stockStatus: StockStatus;

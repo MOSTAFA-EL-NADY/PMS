@@ -3,6 +3,8 @@ using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Features.SalesAndPos.Common;
 using PMS.Domain.Entities;
+using PMS.Application.Common.Security;
+using PMS.SharedKernel.Security;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 
@@ -12,11 +14,14 @@ public class ScanPosItemQueryHandler : IRequestHandler<ScanPosItemQuery, PosItem
 {
     private readonly IGenericRepository<ProductVariant> _variants;
     private readonly IGenericRepository<Store> _stores;
+    private readonly ICurrentUserPermissions _permissions;
 
-    public ScanPosItemQueryHandler(IGenericRepository<ProductVariant> variants, IGenericRepository<Store> stores)
+    public ScanPosItemQueryHandler(
+        IGenericRepository<ProductVariant> variants, IGenericRepository<Store> stores, ICurrentUserPermissions permissions)
     {
         _variants = variants;
         _stores = stores;
+        _permissions = permissions;
     }
 
     public async Task<PosItemDto> Handle(ScanPosItemQuery request, CancellationToken ct)
@@ -28,11 +33,12 @@ public class ScanPosItemQueryHandler : IRequestHandler<ScanPosItemQuery, PosItem
 
         // Barcode matches exactly (scanners emit it verbatim); SKU case-insensitively, since
         // cashiers type it. A barcode match wins if a code happens to be both.
+        var costVisible = await _permissions.HasAsync(Permissions.Catalog.CostView, ct);
         var items = await _variants.Query().Sellable()
             .Where(v => v.Barcode == code || v.Sku.ToLower() == skuKey)
             .OrderByDescending(v => v.Barcode == code)
             .Take(1)
-            .ToPosItemsAsync(request.StoreId, ct);
+            .ToPosItemsAsync(request.StoreId, costVisible, ct);
 
         return items.FirstOrDefault()
             ?? throw new NotFoundException(ErrorCodes.Pos.ItemNotFound,

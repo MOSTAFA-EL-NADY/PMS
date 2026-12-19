@@ -39,6 +39,14 @@
         <option [value]="s.id">{{ s.isActive ? s.name : t('inventory.overview.inactiveStore', { name: s.name }) }}</option>
       }
     </select>
+    @if (canSeeCost && (belowCostCount() || belowCostOnly)) {
+      <!-- The server's count over the whole catalog; pressing it shows only those items. -->
+      <button type="button" class="below-cost-toggle" data-testid="below-cost-toggle" [class.active]="belowCostOnly"
+              [attr.aria-pressed]="belowCostOnly" (click)="toggleBelowCost()">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        {{ t('products.belowCost.count', { count: ((belowCostCount() ?? 0) | appNumber) }) }}
+      </button>
+    }
   </div>
   @if (categoriesError()) {
     <div class="error-msg categories-error" role="alert">{{ categoriesError() }}
@@ -53,7 +61,9 @@
       <thead>
         <tr>
           <th>{{ t('inventory.columns.product') }}</th><th>{{ t('fields.sku') }}</th><th>{{ t('fields.category') }}</th>
-          <th class="num">{{ t('fields.price') }}</th><th>{{ t('products.stock') }}</th><th>{{ t('common.status') }}</th><th>{{ t('common.actions') }}</th>
+          <th class="num">{{ t('fields.price') }}</th>
+          @if (canSeeCost) { <th class="num">{{ t('fields.cost') }}</th><th class="num">{{ t('products.margin') }}</th> }
+          <th>{{ t('products.stock') }}</th><th>{{ t('common.status') }}</th><th>{{ t('common.actions') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -91,7 +101,18 @@
                 </div>
               }
             </td>
-            <td class="num">{{ p.price | money }}</td>
+            <td class="num">
+              {{ p.price | money }}
+              @if (p.belowCost) {
+                <div><span class="badge badge-error below-cost-badge" data-testid="below-cost-badge">{{ t('products.belowCost.badge') }}</span></div>
+              }
+            </td>
+            @if (canSeeCost) {
+              <td class="num td-muted" data-testid="product-cost">{{ p.cost === null ? '—' : (p.cost | money) }}</td>
+              <td class="num" data-testid="product-margin" [class.margin-negative]="(p.marginPercent ?? 0) < 0">
+                @if (p.marginPercent === null) { <span class="td-muted" [title]="t('products.noMargin')">—</span> } @else { {{ p.marginPercent | appPercent }} }
+              </td>
+            }
             <td>
               @if (p.stock === null || p.stock === undefined) {
                 <span class="td-muted" [title]="t('products.stockUnavailable')">—</span>
@@ -152,6 +173,9 @@
           <div class="form-group"><label class="form-label" for="product-price">{{ t('products.defaultPrice', { currency: currency }) }}</label><input id="product-price" class="form-input" type="number" min="0" [(ngModel)]="editingProduct.price" placeholder="0.00"></div>
           <div class="form-group"><label class="form-label" for="product-cost">{{ t('products.defaultCost', { currency: currency }) }}</label><input id="product-cost" class="form-input" type="number" min="0" [(ngModel)]="editingProduct.cost" placeholder="0.00"></div>
         </div>
+@if (isBelowCost(editingProduct.price, editingProduct.cost)) {
+          <div class="below-cost-warning" role="status" data-testid="default-below-cost"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>{{ t('products.belowCost.formWarning') }}</div>
+        }
         <div class="td-muted field-hint defaults-hint">
           {{ t('products.defaultsHint') }}
         </div>
@@ -246,7 +270,9 @@
                         </td>
                       }
                       <td><input class="form-input variant-input" type="number" min="0" [(ngModel)]="variant.costPrice" [ngModelOptions]="{standalone:true}" [attr.aria-label]="t('fields.cost')"></td>
-                      <td><input class="form-input variant-input" type="number" min="0" [(ngModel)]="variant.sellingPrice" [ngModelOptions]="{standalone:true}" [attr.aria-label]="t('fields.price')"></td>
+                      <td><input class="form-input variant-input" type="number" min="0" [(ngModel)]="variant.sellingPrice" [ngModelOptions]="{standalone:true}" [attr.aria-label]="t('fields.price')"
+                                 [class.input-below-cost]="isBelowCost(variant.sellingPrice, variant.costPrice)"
+                                 [attr.aria-describedby]="isBelowCost(variant.sellingPrice, variant.costPrice) ? 'variants-below-cost' : null"></td>
                       <td class="cell-center">
                         <input type="checkbox" [(ngModel)]="variant.isActive" [ngModelOptions]="{standalone:true}"
                                [title]="t('products.variant.sellableToggleHint')" [attr.aria-label]="t('products.variant.sellable')">
@@ -258,6 +284,9 @@
                   }
                 </tbody>
               </table>
+              @if (belowCostVariants().length; as count) {
+                <div id="variants-below-cost" class="below-cost-warning" role="status" data-testid="variants-below-cost"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>{{ t('products.belowCost.variantWarning', { count: (count | appNumber), skus: belowCostVariants().join(', ') }) }}</div>
+              }
             </div>
             <div class="td-muted field-hint hint-below">
               {{ t('products.variant.footnote') }}

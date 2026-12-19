@@ -155,3 +155,8 @@ See [[Database Schema]] §7 — `Suppliers`, `PurchaseOrders`, `PurchaseOrderLin
 
 ## Reports
 Supplier reports (2026-11-21) read this data: the **Suppliers** tab on `/reports` shows per supplier what was received and paid in a period, what is owed now and its age since delivery, delivery time and on-time share, and cost changes between deliveries — see [[Reports & Analytics]].
+
+## Buying above the selling price (2026-12-19)
+- PO editor: a line whose unit cost is above the price the item will sell for shows "The selling price will be below this unit cost." under the cost box (`buysAbovePrice`). An invoice that changes the cost already warns in its price choice (`sellsBelowCost`); the two never show together.
+- New item dialog: the same warning when the selling price typed is below this purchase's cost. Both warn only. See [[Product Catalog]] for the products-page side.
+

@@ -18,7 +18,12 @@ public class ProductListItemDto
     public string Category { get; set; } = string.Empty;
     /// <summary>This variant's selling price. NOT Product.BasePrice, which only seeds new variants.</summary>
     public decimal Price { get; set; }
-    public decimal Cost { get; set; }
+    /// <summary>This variant's cost (weighted average); null for a caller without <c>catalog.cost.view</c>.</summary>
+    public decimal? Cost { get; set; }
+    /// <summary>(price − cost) ÷ price × 100; null without cost view, when no cost was entered, or at price 0.</summary>
+    public decimal? MarginPercent { get; set; }
+    /// <summary>The price is below the cost (a cost of 0 never is); null without cost view.</summary>
+    public bool? BelowCost { get; set; }
     /// <summary>True for the product's default variant.</summary>
     public bool IsPrimary { get; set; }
     /// <summary>How many active variants the parent product has — context for repeated names.</summary>
@@ -107,6 +112,12 @@ public class SaveVariantRequest
     public bool IsActive { get; set; } = true;
     /// <summary>Attribute key → value, e.g. {"size":"M","color":"Red"}. Keys not defined on the category are ignored.</summary>
     public Dictionary<string, string> AttributeValues { get; set; } = new();
+}
+
+/// <summary>How many active items sell below their cost, over the whole catalog.</summary>
+public class BelowCostCountDto
+{
+    public int Count { get; set; }
 }
 
 /// <summary>An internal barcode issued for a new item (EAN-13, a technical code — never translated).</summary>

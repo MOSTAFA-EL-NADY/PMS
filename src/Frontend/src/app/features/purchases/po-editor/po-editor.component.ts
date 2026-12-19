@@ -19,6 +19,7 @@ import { NumberStepperComponent } from '../../../shared/components/number-steppe
 import { QuickProductDialogComponent } from '../quick-product/quick-product-dialog.component';
 import { InvoiceImport, InvoiceImportDialogComponent } from '../invoice-import/invoice-import-dialog.component';
 import { ExistingLine } from '../invoice-import/import-rows';
+import { isBelowCost } from '../../../shared/utils/below-cost';
 
 /** What happens to an item's selling price when this invoice changes its cost. */
 export type PriceChoice = 'keep' | 'suggested' | 'custom';
@@ -374,6 +375,14 @@ export class PoEditorComponent implements OnInit {
   /** The selling price the item will have after this invoice (new or unchanged). */
   priceAfter(l: EditorLine): number {
     return this.newPrice(l) ?? l.currentPrice ?? 0;
+  }
+
+  /**
+   * Bought at more than the item sells for, where the price choice doesn't already say so (it only
+   * shows when an invoice changes the cost): the price that stays is below this unit cost.
+   */
+  buysAbovePrice(l: EditorLine): boolean {
+    return !this.sellsBelowCost(l) && l.currentPrice !== undefined && isBelowCost(this.priceAfter(l), l.unitCost);
   }
 
   /** The item would sell for less than it now costs. */

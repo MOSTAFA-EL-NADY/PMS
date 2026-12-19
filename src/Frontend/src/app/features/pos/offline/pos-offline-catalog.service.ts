@@ -5,6 +5,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { PAGE_SIZES } from '../../../core/config/app-constants';
 import { Store } from '../../../core/models/inventory.models';
 import { PosItem, TaxRate, estimateStockStatus } from '../../../core/models/pos.models';
+import { COST_VIEW_PERMISSION } from '../../../core/auth/screen-permissions';
 import { PosPromotion } from '../../../core/models/pricing.models';
 import { OFFLINE_STORES, offlineDb } from '../../../core/offline/offline-db';
 import { OfflineSalesService } from '../../../core/offline/offline-sales.service';
@@ -28,6 +29,14 @@ interface MetaSnapshot extends PosOfflineMeta { key: string }
 const ITEM_NOT_FOUND = 'POS.ITEM_NOT_FOUND';
 
 /**
+ * The device's saved copy never holds cost: the till may be shared, and a cashier must not find it
+ * there. Offline, a till therefore shows no below-cost warning.
+ */
+function withoutCost(items: PosItem[]): PosItem[] {
+  return items.map(i => (i.cost == null ? i : { ...i, cost: null }));
+}
+
+/**
  * The till's offline copy of the catalog: every sellable item with its stock per store,
  * downloaded while online. Offline, search and scan run against it, and stock is an ESTIMATE —
  * the snapshot minus what queued offline sales took. The server stays the authority: synced
@@ -47,7 +56,7 @@ export class PosOfflineCatalog {
     this.posApi.allItems(storeId).subscribe({
       next: items => {
         this.items.set(storeId, items);
-        const snapshot: ItemsSnapshot = { key: this.key(`items:${storeId}`), items, savedAt: new Date().toISOString() };
+        const snapshot: ItemsSnapshot = { key: this.key(`items:${storeId}`), items: withoutCost(items), savedAt: new Date().toISOString() };
         offlineDb.put(OFFLINE_STORES.snapshots, snapshot).catch(() => undefined);
       },
       error: () => undefined,
@@ -99,7 +108,7 @@ export class PosOfflineCatalog {
       return { ...i, onHand, stockStatus: estimateStockStatus(onHand, i.reorderPoint, i.stockStatus) };
     });
     this.items.set(storeId, updated);
-    const snapshot: ItemsSnapshot = { key: this.key(`items:${storeId}`), items: updated, savedAt: new Date().toISOString() };
+    const snapshot: ItemsSnapshot = { key: this.key(`items:${storeId}`), items: withoutCost(updated), savedAt: new Date().toISOString() };
     offlineDb.put(OFFLINE_STORES.snapshots, snapshot).catch(() => undefined);
   }
 
@@ -115,6 +124,8 @@ export class PosOfflineCatalog {
 
   /** Snapshot stock minus what queued offline sales took (they aren't on the server yet). */
   private estimate(storeId: string, item: PosItem): PosItem {
+    // The in-memory copy outlives a sign-out on this device, so another user's cost never reaches a cashier.
+    if (item.cost != null && !this.auth.can(COST_VIEW_PERMISSION)) item = { ...item, cost: null };
     const onHand = item.onHand - this.offlineSales.heldQuantity(storeId, item.variantId);
     if (onHand === item.onHand) return item;
     return { ...item, onHand, stockStatus: estimateStockStatus(onHand, item.reorderPoint, item.stockStatus) };

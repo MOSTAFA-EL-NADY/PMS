@@ -16,7 +16,8 @@ const LOCALES: Record<Lang, string> = { en: 'en-US', ar: 'ar-EG-u-nu-latn' }; //
 const MAIN = 'الفرع الرئيسي';
 const BRANCH = 'فرع المعادى';
 const PRODUCTS = 55;
-const STOCK_COL = 4;
+// Product, SKU, category, price, cost, margin (the owner sees cost), then stock.
+const STOCK_COL = 6;
 
 type Ok = <T>(p: ReturnType<APIRequestContext['get']>) => Promise<T>;
 const okFor = (): Ok => async <T>(p: ReturnType<APIRequestContext['get']>): Promise<T> => {

@@ -16,8 +16,12 @@ internal static class PosItemProjection
     public static IQueryable<ProductVariant> Sellable(this IQueryable<ProductVariant> variants)
         => variants.Where(v => v.IsActive && v.Product!.IsActive && v.Product.Status == ProductStatus.Active);
 
+    /// <param name="costVisible">
+    /// The caller holds <c>catalog.cost.view</c>: only then does each item carry its cost, so the till
+    /// can warn an owner or manager when a line sells below it. A cashier never gets the cost.
+    /// </param>
     public static async Task<List<PosItemDto>> ToPosItemsAsync(
-        this IQueryable<ProductVariant> variants, Guid storeId, CancellationToken ct)
+        this IQueryable<ProductVariant> variants, Guid storeId, bool costVisible, CancellationToken ct)
     {
         var rows = await variants
             .Select(v => new
@@ -30,6 +34,7 @@ internal static class PosItemProjection
                 v.Barcode,
                 Category = v.Product.Category!.Name,
                 v.SellingPrice,
+                v.CostPrice,
                 Stock = v.Stocks.Where(s => s.StoreId == storeId)
                     .Select(s => new { s.QuantityOnHand, s.ReorderPoint })
                     .FirstOrDefault(),
@@ -56,6 +61,7 @@ internal static class PosItemProjection
                 Barcode = r.Barcode,
                 Category = r.Category,
                 Price = r.SellingPrice,
+                Cost = costVisible ? r.CostPrice : null,
                 OnHand = onHand,
                 ReorderPoint = reorderPoint,
                 // Same thresholds as the inventory screen.

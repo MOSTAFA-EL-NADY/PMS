@@ -9,6 +9,7 @@ import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { AttributeDto, CategoryDto } from '../../../core/models/catalog.models';
 import { PurchasableVariant } from '../../../core/models/purchasing.models';
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
+import { isBelowCost } from '../../../shared/utils/below-cost';
 import { buildSku, skuPrefixFromName } from '../../../shared/utils/sku';
 
 /** What the dialog hands back: the new item, with the cost the user typed for this purchase. */
@@ -67,6 +68,9 @@ export class QuickProductDialogComponent implements OnInit {
   newCategory = '';
   price: number | null = null;
   cost: number | null = null;
+
+  /** The selling price typed is below this purchase's cost (warns; saving stays allowed). */
+  get belowCost(): boolean { return isBelowCost(this.price, this.cost); }
   barcode = '';
   sku = '';
   /** The user typed their own SKU (or the import gave one), so it is no longer built automatically. */

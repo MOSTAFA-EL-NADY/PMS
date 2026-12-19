@@ -54,6 +54,18 @@ The user decided: **one definition of low / out everywhere**. Before, the grid c
 - **The grid is paged by the server** (50 a page, `PAGE_SIZES.products`; pager under the table). Before, the page loaded the first 200 variants and searched / filtered those in the browser, so item 201+ could never be found. Search (debounced), category and status now go to the API; the branch picker keeps `?store=` in the address like the inventory page.
 - Tests: `ProductStockStatusTests` (all-stores vs one store, matches the inventory list position by position, a raised reorder point turns it low, 260 variants over 6 pages with search and category over all of them, 404/400), `ReportChangeTests.ForStores_*` (unit), `e2e/products-stock.spec.ts` (en + ar, 55 products over 2 pages).
 
+## Cost, margin and selling below cost (2026-12-19)
+
+The user asked for the products page to show selling price **and** cost, and for a warning when an item sells below what it cost (some items do, on purpose).
+
+- **One rule** — `Domain/Pricing/BelowCost`: below cost = selling price **<** cost, and a cost of 0 (none entered) is never below; equal is at cost. `BelowCost.Variant` is the same rule as an EF expression, so lists and counts are judged by the database. The frontend mirror is `shared/utils/below-cost.ts` (only for warnings while typing / ringing up).
+- **Products list** (`GET /api/product`): `Cost`, `MarginPercent` ((price − cost) ÷ price × 100 via `ReportMath.MarginPercent`, null when no cost is entered) and `BelowCost` — all **null without `catalog.cost.view`** (fixed: the list used to send cost to anyone who could open it). `?priceCheck=below-cost` keeps only items below cost (server-side, paged); without cost view → 403 `AUTH.FORBIDDEN`; another value → 400 `VALIDATION.INVALID` (`ProductManagement/Common/PriceChecks`).
+- **Count** — `GET /api/product/below-cost-count` (`GetBelowCostCountQuery`, `[RequiresPermission(catalog.cost.view)]`): active variants below cost over the whole catalog. The page shows it as a red "N sell below cost" toggle beside the filters; pressing it applies the filter.
+- **Grid**: Cost and Margin columns (cost viewers only), a red "Below cost" badge under the price, negative margin in red.
+- **Form**: a live warning under the default price/cost, and under the variant table listing the SKUs priced below their cost (their price box turns red). It warns only — saving is allowed (decided with the user).
+- POS and purchases warnings: see [[POS & Checkout]] and [[Purchasing & Suppliers]].
+- Tests: `BelowCostTests` (integration: flags/margins, filter + count with 61 rows over pages, deactivated items, no cost view, POS cost per role), `Pricing/BelowCostTests` (unit), `e2e/below-cost.spec.ts` (en + ar, Arabic data).
+
 ## Gaps vs. the full spec
 - No multi-store initial stock assignment when creating a product.
 - Images can only be added to a **saved** product — the create modal has no upload step (needs a product id first).
@@ -87,6 +99,7 @@ Attrs = v.AttributeMap
 - Attribute keys keep Unicode letters/marks/digits (`AttributeKey.Normalize` — `\p{L}\p{M}\p{N}_-`), so `مقاس`, `Größe`, `颜色` are valid keys. Covered by `AttributeKeyTests` and `MultilingualDataTests`.
 - The variant generator splits values on `,` `،` `，` and keeps non-Latin values in generated SKU parts.
 - Product status is a code (`active`/`draft` → `products.status.*`); prices use `money` and the price labels name the tenant currency.
+- Cost / below cost: `products.margin`, `products.noMargin`, `products.belowCost.{badge,count,formWarning,variantWarning}`, `pos.belowCost`, `purchases.belowCostWarning`. No new error codes.
 - Stock status is a code from the API (`inventory.status.*`); the branch picker and the "low or out in N of M branches" note are `products.stockAt`, `products.stockAllStores`, `products.storesNeedingStock`.
 - Errors: `PRODUCT.*`, `CATEGORY.*`, `MEDIA.*` codes (e.g. `SKU_TAKEN` with the SKU as a param).
 - Barcode generator (not built yet): output is a technical code — no translation, but its UI and errors follow the checklist in [[Localization]].

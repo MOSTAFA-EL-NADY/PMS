@@ -651,6 +651,14 @@
     "barcode": {
       "generate": "Generate barcode",
       "generateHint": "Make a new internal barcode (starts with 200) for an item that has none. You can still type or scan one."
+    },
+    "margin": "Margin",
+    "noMargin": "No cost entered, so no margin",
+    "belowCost": {
+      "badge": "Below cost",
+      "count": "{{ count }} sell below cost",
+      "formWarning": "The default price is below the default cost. You can still save it.",
+      "variantWarning": "{{ count }} variant(s) priced below cost: {{ skus }}. You can still save."
     }
   },
   "roles": {
@@ -1422,7 +1430,8 @@
         "columnTwice": "A column can hold one field only.",
         "noDataRows": "There are no rows under the column names."
       }
-    }
+    },
+    "belowCostWarning": "The selling price will be below this unit cost."
   },
   "suppliers": {
     "add": "Add Supplier",
@@ -1850,7 +1859,8 @@
       "needsCustomer": "A partial payment needs a registered customer on the sale.",
       "pickCustomer": "Choose customer",
       "complete": "Complete with balance due"
-    }
+    },
+    "belowCost": "Sells below its cost of {{ cost }}"
   },
   "expenses": {
     "add": "Add expense",

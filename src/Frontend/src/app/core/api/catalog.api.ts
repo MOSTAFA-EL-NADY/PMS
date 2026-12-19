@@ -16,16 +16,22 @@ export class ProductsApi {
   private api = inject(ApiService);
 
   /** One page of variants; `storeId` judges stock and its status at that branch only. */
-  list(opts: { search?: string; category?: string; status?: string; storeId?: string; page?: number; pageSize?: number } = {})
+  list(opts: { search?: string; category?: string; status?: string; storeId?: string; priceCheck?: string; page?: number; pageSize?: number } = {})
     : Observable<PagedResult<ProductListItem>> {
     return this.api.get<PagedResult<ProductListItem>>('product', {
       search: opts.search,
       category: opts.category,
       status: opts.status,
       storeId: opts.storeId,
+      priceCheck: opts.priceCheck,
       page: opts.page ?? 1,
       pageSize: opts.pageSize ?? PAGE_SIZES.products,
     });
+  }
+
+  /** How many active items sell below their cost, over the whole catalog (needs `catalog.cost.view`). */
+  belowCostCount(): Observable<number> {
+    return this.api.get<{ count: number }>('product/below-cost-count').pipe(map(r => r.count));
   }
 
   get(id: string): Observable<ProductDetail> {

@@ -10,6 +10,8 @@ namespace PMS.Application.Features.ProductManagement.GetProducts;
 /// <summary>
 /// The catalog, one row per active variant. <paramref name="StoreId"/> null = stock and status over
 /// every store; set, it must be one of the tenant's stores or the query answers 404 <c>STORE.NOT_FOUND</c>.
+/// <paramref name="PriceCheck"/> <c>below-cost</c> keeps only items selling below their cost; it needs
+/// <c>catalog.cost.view</c> (else 403 <c>AUTH.FORBIDDEN</c>), since the filter itself says what an item cost.
 /// </summary>
 [RequiresPermission(Permissions.Catalog.Manage, Permissions.Catalog.PricingManage, Permissions.Purchasing.Manage)]
 public record GetProductsQuery(
@@ -18,4 +20,5 @@ public record GetProductsQuery(
     string? Status = null,
     int Page = Paging.FirstPage,
     int PageSize = Paging.DefaultPageSize,
-    Guid? StoreId = null) : IRequest<PagedResult<ProductListItemDto>>, IPagedQuery;
+    Guid? StoreId = null,
+    string? PriceCheck = null) : IRequest<PagedResult<ProductListItemDto>>, IPagedQuery;

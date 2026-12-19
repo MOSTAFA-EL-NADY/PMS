@@ -136,6 +136,10 @@
                   <td class="num">
                     <input class="form-input cost" type="number" [name]="'cost' + i" min="0" [step]="costStep"
                            [(ngModel)]="l.unitCost" (ngModelChange)="touch()" [attr.aria-label]="t('purchases.editor.costOf', { sku: l.sku })">
+                    @if (buysAbovePrice(l)) {
+                      <!-- The price choice below has its own warning when the cost changed; this covers the rest. -->
+                      <div class="cost-warning" role="status" [attr.data-testid]="'cost-warning-' + l.sku">{{ t('purchases.belowCostWarning') }}</div>
+                    }
                   </td>
                   <td class="num strong">{{ lineTotal(l) | money }}</td>
                   <td>

@@ -105,6 +105,11 @@ Offline: if connectivity drops mid-transaction, POS stays functional, sale is fl
 - **Void** of a sale paid in part clears the balance. **Returns** come off the balance first (see [[Returns & Refunds]]). **Loyalty**: points on the money paid at checkout, the rest when collected. **Offline**: allowed with a customer on the sale; if the customer is unknown at sync, the sale is recorded owing and flagged `partial-without-customer`.
 - Tests: `PartialPaymentTests` (10 integration), `Domain/PartialPaymentTests` (7 unit), `e2e/partial-payment.spec.ts` (en + ar: till → Sales collect → report), and the `pos.spec.ts` / `features.spec.ts` / localization audit flows updated for the new dialog.
 
+## Selling below cost warning (2026-12-19)
+- `PosItemDto.Cost` is sent **only** to a user with `catalog.cost.view` (owner, manager) by scan and search; a cashier gets null (decision 3 of the RBAC plan).
+- The cart keeps the line's cost and `cart.belowCost()` flags a line whose net (after promotion, manual and share of the sale discount) is under cost × quantity; the line shows "Sells below its cost of X". It **warns only**, the sale goes through (user's decision). The cashier sees no warning at all (user's decision: the warning alone would tell them the item loses money).
+- The offline snapshot saved on the device never holds cost (a till can be shared), and the in-memory copy drops it for a user without cost view, so offline there is no below-cost warning.
+
 ## Next steps
 - POS stage complete. [[Returns & Refunds]] is built (2026-10-31): a sale with a return shows `PartiallyReturned`/`Returned`, can't be voided any more, and its detail in sales history has a "Return items" button (30-day window, `returnableUntil`). Other follow-ups: [[Pricing, Discounts & Promotions]], [[Offline Sync]].
 

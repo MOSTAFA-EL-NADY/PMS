@@ -28,3 +28,6 @@ export const START_SCREENS = ['dashboard', 'pos', 'sales', 'inventory', 'custome
 
 /** The screen (route segment) a path like `/customers/123` belongs to. */
 export const screenOf = (path: string): string => path.replace(/^\//, '').split(/[/?#]/)[0];
+
+/** Sees cost and margin, and the warnings when an item sells below its cost (`Permissions.Catalog.CostView`). */
+export const COST_VIEW_PERMISSION = 'catalog.cost.view';

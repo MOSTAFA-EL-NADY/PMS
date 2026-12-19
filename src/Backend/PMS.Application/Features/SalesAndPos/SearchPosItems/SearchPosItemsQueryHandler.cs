@@ -5,6 +5,8 @@ using PMS.Application.Common.Pagination;
 using PMS.Application.Features.SalesAndPos.Common;
 using PMS.Application.Common;
 using PMS.Domain.Entities;
+using PMS.Application.Common.Security;
+using PMS.SharedKernel.Security;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 
@@ -15,13 +17,16 @@ public class SearchPosItemsQueryHandler : IRequestHandler<SearchPosItemsQuery, P
     private readonly IGenericRepository<ProductVariant> _variants;
     private readonly IGenericRepository<Store> _stores;
     private readonly IPaginator _paginator;
+    private readonly ICurrentUserPermissions _permissions;
 
     public SearchPosItemsQueryHandler(
-        IGenericRepository<ProductVariant> variants, IGenericRepository<Store> stores, IPaginator paginator)
+        IGenericRepository<ProductVariant> variants, IGenericRepository<Store> stores, IPaginator paginator,
+        ICurrentUserPermissions permissions)
     {
         _variants = variants;
         _stores = stores;
         _paginator = paginator;
+        _permissions = permissions;
     }
 
     public async Task<PagedResult<PosItemDto>> Handle(SearchPosItemsQuery request, CancellationToken ct)
@@ -39,7 +44,8 @@ public class SearchPosItemsQueryHandler : IRequestHandler<SearchPosItemsQuery, P
             .ThenByDescending(v => v.IsPrimary)
             .ThenBy(v => v.Sku);
 
+        var costVisible = await _permissions.HasAsync(Permissions.Catalog.CostView, ct);
         return await _paginator.PaginateAsync(ordered, request,
-            (page, token) => page.ToPosItemsAsync(request.StoreId, token), ct);
+            (page, token) => page.ToPosItemsAsync(request.StoreId, costVisible, token), ct);
     }
 }

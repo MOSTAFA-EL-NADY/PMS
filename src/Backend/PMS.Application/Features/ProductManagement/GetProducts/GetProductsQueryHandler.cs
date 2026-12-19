@@ -9,6 +9,11 @@ using PMS.SharedKernel.Dtos;
 using PMS.Application.Common;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Features.InventoryControl.Common;
+using PMS.Application.Common.Security;
+using PMS.Application.Features.ProductManagement.Common;
+using PMS.Application.Features.Reporting.Common;
+using PMS.Domain.Pricing;
+using PMS.SharedKernel.Security;
 
 namespace PMS.Application.Features.ProductManagement.GetProducts;
 
@@ -23,6 +28,9 @@ namespace PMS.Application.Features.ProductManagement.GetProducts;
 /// Stock and its status come from <see cref="StockPositions"/> — every store judged on its own
 /// against its reorder point, an item never stocked at a store at zero there — the same positions
 /// the inventory page counts, so a "low" here is a "low" there.
+///
+/// Cost, margin and the below-cost flag go out only with <c>catalog.cost.view</c>; without it they are
+/// null and the below-cost filter is refused (RBAC phase 4: the role shapes the answer).
 /// </summary>
 public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedResult<ProductListItemDto>>
 {
@@ -30,15 +38,17 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
     private readonly IGenericRepository<InventoryStock> _stock;
     private readonly IGenericRepository<Store> _stores;
     private readonly IPaginator _paginator;
+    private readonly ICurrentUserPermissions _permissions;
 
     public GetProductsQueryHandler(
         IGenericRepository<ProductVariant> variants, IGenericRepository<InventoryStock> stock,
-        IGenericRepository<Store> stores, IPaginator paginator)
+        IGenericRepository<Store> stores, IPaginator paginator, ICurrentUserPermissions permissions)
     {
         _variants = variants;
         _stock = stock;
         _stores = stores;
         _paginator = paginator;
+        _permissions = permissions;
     }
 
     public async Task<PagedResult<ProductListItemDto>> Handle(GetProductsQuery request, CancellationToken ct)
@@ -47,12 +57,20 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
         if (request.StoreId is { } storeId && !await _stores.Query().AnyAsync(s => s.Id == storeId, ct))
             throw new NotFoundException(ErrorCodes.Store.NotFound, "Store not found.");
 
+        var costVisible = await _permissions.HasAsync(Permissions.Catalog.CostView, ct);
+        var belowCostOnly = ListFilters.IsSet(request.PriceCheck);
+        if (belowCostOnly && !costVisible)
+            throw new ForbiddenException(ErrorCodes.Auth.Forbidden, "The below-cost filter needs catalog.cost.view.");
+
         // Deactivated variants are the "deleted" state and never appear in the catalog.
         var query = _variants.Query().Where(v => v.IsActive)
             .MatchingSearch(_variants.Query(), request.Search, includeBarcode: false);
 
         if (ListFilters.IsSet(request.Category))
             query = query.Where(v => v.Product!.Category!.Name == request.Category);
+
+        if (belowCostOnly)
+            query = query.Where(BelowCost.Variant);
 
         if (ListFilters.IsSet(request.Status))
         {
@@ -103,7 +121,11 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
             Barcode = r.Barcode,
             Category = r.Category,
             Price = r.SellingPrice,
-            Cost = r.CostPrice,
+            Cost = costVisible ? r.CostPrice : null,
+            // Unknown cost (0) has no margin to show; the percent is the API's, never the screen's.
+            MarginPercent = costVisible && r.CostPrice > 0
+                ? ReportMath.MarginPercent(r.SellingPrice - r.CostPrice, r.SellingPrice) : null,
+            BelowCost = costVisible ? BelowCost.IsBelowCost(r.SellingPrice, r.CostPrice) : null,
             IsPrimary = r.IsPrimary,
             VariantCount = r.VariantCount,
             Status = r.Status == ProductStatus.Active ? "active" : "draft",

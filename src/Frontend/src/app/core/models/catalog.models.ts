@@ -33,7 +33,12 @@ export interface ProductListItem {
   category: string;
   /** This variant's selling price. */
   price: number;
-  cost: number;
+  /** Weighted-average cost; null for a user without `catalog.cost.view`. */
+  cost: number | null;
+  /** (price − cost) ÷ price × 100, from the server; null without cost view or with no cost entered. */
+  marginPercent: number | null;
+  /** The server's verdict: the price is below the cost. Null without cost view. */
+  belowCost: boolean | null;
   isPrimary: boolean;
   /** Active variants on the parent product — context for a repeated name. */
   variantCount: number;
@@ -112,3 +117,6 @@ export interface PagedResult<T> {
   totalCount: number;
   totalPages: number;
 }
+
+/** The products list's price-check filter (mirrors `ProductManagement/Common/PriceChecks`). */
+export const PRICE_CHECK_BELOW_COST = 'below-cost';
