@@ -105,6 +105,51 @@ public class MultilingualDataTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Single(bySku.Items);
     }
 
+    /// <summary>
+    /// SKUs the product form and the purchase "New item" dialog build from an Arabic name keep a
+    /// "-" between words ("بنطلون-ميلتون-L-كحلي"). They save and read back as built, are found by
+    /// search, sit next to a SKU saved before words were separated (left as it was), and stay
+    /// unique per tenant: taken in the same shop, free in another.
+    /// </summary>
+    [Fact]
+    public async Task GeneratedArabicSkus_WithWordSeparators_RoundTripAndStayUniquePerTenant()
+    {
+        var (client, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+        var unique = Guid.NewGuid().ToString("N")[..4];
+        (await client.PostAsJsonAsync("/api/category", new { name = "بناطيل" })).EnsureSuccessStatusCode();
+
+        var built = $"بنطلون-ميلتون-L-كحلي-{unique}";
+        var older = $"بنطلونميلتون-XL-{unique}";
+        SaveProductRequest Product(params string[] skus)
+        {
+            var request = new SaveProductRequest { Name = "بنطلون ميلتون", Category = "بناطيل", Price = 250, Cost = 180, Status = "active" };
+            for (var i = 0; i < skus.Length; i++)
+                request.Variants.Add(new SaveVariantRequest { Sku = skus[i], SellingPrice = 250, CostPrice = 180, IsPrimary = i == 0 });
+            return request;
+        }
+
+        (await client.PostAsJsonAsync("/api/product", Product(built, older))).EnsureSuccessStatusCode();
+
+        var all = (await client.GetFromJsonAsync<ApiResponse<PagedResult<ProductListItemDto>>>(
+            $"/api/product?search={Uri.EscapeDataString(unique)}&pageSize=50"))!.Data!.Items;
+        Assert.Equal(new[] { built, older }.OrderBy(s => s, StringComparer.Ordinal), all.Select(r => r.Sku).OrderBy(s => s, StringComparer.Ordinal));
+        var byWords = (await client.GetFromJsonAsync<ApiResponse<PagedResult<ProductListItemDto>>>(
+            $"/api/product?search={Uri.EscapeDataString("ميلتون-L-كحلي")}"))!.Data!.Items;
+        Assert.Equal(built, Assert.Single(byWords).Sku);
+
+        // Same SKU again in the same shop: refused, the SKU echoed back as typed.
+        var duplicate = await client.PostAsJsonAsync("/api/product", Product(built));
+        Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
+        var error = Assert.Single((await duplicate.Content.ReadFromJsonAsync<ApiResponse<object>>())!.Errors!);
+        Assert.Equal(ErrorCodes.Product.SkuTaken, error.Code);
+        Assert.Equal(built, error.Params!["sku"]!.ToString());
+
+        // Another shop may use it.
+        var (other, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+        (await other.PostAsJsonAsync("/api/category", new { name = "بناطيل" })).EnsureSuccessStatusCode();
+        (await other.PostAsJsonAsync("/api/product", Product(built))).EnsureSuccessStatusCode();
+    }
+
     [Fact]
     public async Task StoreNames_InArabic_AreUniqueAndEchoedInErrorParams()
     {

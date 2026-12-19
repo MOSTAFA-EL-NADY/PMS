@@ -98,7 +98,7 @@
                   @for (v of results(); track v.variantId) {
                     <li>
                       <button type="button" class="picker-item" (click)="add(v)">
-                        <span class="name-sku"><span class="data strong">{{ v.productName }}</span><span class="td-muted"><bdi dir="ltr">{{ v.sku }}</bdi></span></span>
+                        <span class="name-sku"><span class="data strong">{{ v.productName }}</span><span class="td-muted"><bdi>{{ v.sku }}</bdi></span></span>
                         <span class="td-muted">{{ v.costPrice | unitMoney }}</span>
                       </button>
                     </li>
@@ -128,7 +128,7 @@
             <tbody>
               @for (l of lines(); track l.variantId; let i = $index) {
                 <tr>
-                  <td><div class="data strong">{{ l.productName }}</div><div class="td-muted"><bdi dir="ltr">{{ l.sku }}</bdi></div></td>
+                  <td><div class="data strong">{{ l.productName }}</div><div class="td-muted"><bdi>{{ l.sku }}</bdi></div></td>
                   <td class="num">
                     <app-number-stepper class="qty" compact [name]="'qty' + i" [min]="1" [max]="limits.maxLineQuantity"
                                         [(ngModel)]="l.quantity" (ngModelChange)="touch()" [label]="t('purchases.editor.quantityOf', { sku: l.sku })" />

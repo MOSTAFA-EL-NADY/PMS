@@ -253,8 +253,11 @@ export const REGISTRATION_CURRENCIES = ['EGP', 'SAR', 'AED', 'KWD', 'QAR', 'BHD'
 export type RegistrationCurrency = typeof REGISTRATION_CURRENCIES[number];
 export const DEFAULT_REGISTRATION_CURRENCY: RegistrationCurrency = REGISTRATION_CURRENCIES[0];
 
-/** Longest SKU prefix the variant generator derives from a product name. */
-export const SKU_PREFIX_MAX_LENGTH = 12;
+/**
+ * Longest SKU prefix derived from a product name (whole words, "-" between them): room for a
+ * two-word name such as "بنطلون-ميلتون". Well inside the backend's SKU limit (FieldLengths.Sku = 64).
+ */
+export const SKU_PREFIX_MAX_LENGTH = 20;
 
 /** Shelf / price labels printed after a purchase is received. */
 export const LABEL_PRINTING = {

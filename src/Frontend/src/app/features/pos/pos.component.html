@@ -71,7 +71,7 @@
               <span class="tile-incart" [attr.aria-label]="t('pos.inCart', { count: inCart(p.variantId) })">×{{ inCart(p.variantId) | appNumber }}</span>
             }
           </span>
-          <span class="tile-attrs">{{ attributeText(p.attributeValues) || p.sku }}</span>
+          <span class="tile-attrs"><bdi>{{ attributeText(p.attributeValues) || p.sku }}</bdi></span>
           <span class="tile-foot">
             <span class="tile-price">{{ p.price | money }}</span>
             <span class="tile-stock" [class]="p.stockStatus" [title]="t('inventory.status.' + p.stockStatus)"
@@ -115,7 +115,7 @@
             }
             {{ (priced.gross - own) | money }}
           </span>
-          <span class="cart-item-sku">{{ item.sku }}@if (attributeText(item.attributeValues)) { / {{ attributeText(item.attributeValues) }} }</span>
+          <span class="cart-item-sku"><bdi>{{ item.sku }}</bdi>@if (attributeText(item.attributeValues)) { / {{ attributeText(item.attributeValues) }} }</span>
           <span class="qty-controls">
             <!-- Same look as <app-number-stepper>; the till keeps its own logic (− at 1 removes the line). -->
             <span class="stepper stepper-compact">

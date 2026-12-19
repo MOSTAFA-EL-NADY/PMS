@@ -140,7 +140,7 @@
             <tbody>
               @for (l of r.lines; track l.orderLineId) {
                 <tr>
-                  <td><div class="data strong">{{ l.productName }}</div><div class="td-muted"><bdi dir="ltr">{{ l.sku }}</bdi></div></td>
+                  <td><div class="data strong">{{ l.productName }}</div><div class="td-muted"><bdi>{{ l.sku }}</bdi></div></td>
                   <td class="num">{{ l.quantity | appNumber }}</td>
                   <td>{{ t('returns.conditions.' + l.condition) }}</td>
                   <td>{{ l.restock ? t('returns.restocked') : t('returns.notRestocked') }}</td>

@@ -27,7 +27,7 @@
                     <td>
                       <div class="data strong">{{ r.line.productName }}</div>
                       <div class="td-muted">
-                        <bdi dir="ltr">{{ r.line.barcode || r.line.sku }}</bdi>
+                        <bdi>{{ r.line.barcode || r.line.sku }}</bdi>
                         @if (!r.line.barcode) { <span class="no-barcode">{{ t('purchases.labels.skuInstead') }}</span> }
                       </div>
                     </td>
