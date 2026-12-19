@@ -88,3 +88,5 @@ A feature isn't done until all of these hold:
 
 ## Related
 [[Backend Architecture]] · [[Frontend Architecture]] · [[Coding Rules & Conventions]] · [[Dark Theme Design System]] · [[Implementation Status]]
+
+- **Emails are the one place the server writes user text** (2026-12-19): `AccountEmails` holds the password-reset email in English and Arabic (RTL HTML), picked by `Users.PreferredLanguage`. New codes: `AUTH.RESET_TOKEN_INVALID`, `COMMON.TOO_MANY_REQUESTS` (param `seconds`); keys `auth.forgot.*`, `auth.reset.*`, `auth.login.forgotPassword`.

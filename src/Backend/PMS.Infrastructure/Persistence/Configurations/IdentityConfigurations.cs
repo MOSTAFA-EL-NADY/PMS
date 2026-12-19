@@ -69,3 +69,25 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         b.HasIndex(x => x.Email);
     }
 }
+
+public class PasswordResetTokenConfiguration : IEntityTypeConfiguration<PasswordResetToken>
+{
+    public void Configure(EntityTypeBuilder<PasswordResetToken> b)
+    {
+        b.ToTable("PasswordResetTokens");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.TokenHash).IsRequired().HasMaxLength(FieldLengths.TokenHash);
+        // xmin: two resets with the same link at once — one wins, the other gets 409.
+        b.Property<uint>("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+
+        b.HasOne(x => x.User).WithMany()
+            .HasForeignKey(x => new { x.TenantID, x.UserId })
+            .HasPrincipalKey(u => new { u.TenantID, u.Id })
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // A link is found by its hash alone (no tenant yet), so the hash is unique everywhere.
+        b.HasIndex(x => x.TokenHash).IsUnique();
+        // "How many links did this user ask for in the last hour" (also serves the User FK).
+        b.HasIndex(x => new { x.TenantID, x.UserId, x.CreatedAt });
+    }
+}

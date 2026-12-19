@@ -31,11 +31,12 @@ public class RequestAccessConventionTests
     }
 
     [Fact]
-    public void OnlyLoginAndRegistration_AreAnonymous()
+    public void OnlySignInRegistrationAndPasswordReset_AreAnonymous()
     {
         var anonymous = Requests.Where(t => RequestAccess.For(t).Anonymous).Select(t => t.Name).Order().ToList();
 
-        Assert.Equal(["LoginCommand", "RegisterTenantCommand"], anonymous);
+        // Sign-in, registration and the "forgot password" pair (no account to sign in with yet).
+        Assert.Equal(["ForgotPasswordCommand", "LoginCommand", "RegisterTenantCommand", "ResetPasswordCommand"], anonymous);
     }
 
     [Fact]

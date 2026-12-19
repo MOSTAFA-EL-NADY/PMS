@@ -32,6 +32,15 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
     /// <summary>Connection string of this factory's database (for tests that need raw SQL).</summary>
     public string ConnectionString => _connectionString;
 
+    /// <summary>Where this factory's emails land (no SMTP in tests): one JSON file per email.</summary>
+    public string MailDirectory { get; } = Path.Combine(Path.GetTempPath(), $"pms-mail-{Guid.NewGuid():N}");
+
+    /// <summary>The web app address the tests' email links point to.</summary>
+    public const string PublicUrl = "http://pms.test";
+
+    /// <summary>Sign-in requests allowed per minute; high, so tests that sign in a lot aren't limited.</summary>
+    protected virtual int AuthPermitLimit => 100_000;
+
     public async Task InitializeAsync()
     {
         var server = await Server.Value;
@@ -49,12 +58,16 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
         builder.UseSetting("ConnectionStrings:Postgres", _connectionString);
         // Jwt:Key is a secret and no longer in appsettings — each test run signs with its own throwaway key.
         builder.UseSetting("Jwt:Key", TestJwtKey);
+        builder.UseSetting("App:PublicUrl", PublicUrl);
+        builder.UseSetting("Email:PickupDirectory", MailDirectory);
+        builder.UseSetting("RateLimiting:AuthPermitLimit", AuthPermitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
     async Task IAsyncLifetime.DisposeAsync()
     {
         using (var scope = Services.CreateScope())
             await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.EnsureDeletedAsync();
+        if (Directory.Exists(MailDirectory)) Directory.Delete(MailDirectory, recursive: true);
         await base.DisposeAsync();
     }
 

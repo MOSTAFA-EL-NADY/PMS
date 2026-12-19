@@ -7,6 +7,7 @@ import { ParticleCanvasComponent } from '../../../shared/components/particle-can
 import { AuthService } from '../../../core/auth/auth.service';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { SIGN_OUT_REASONS } from '../../../core/auth/auth.interceptor';
+import { PASSWORD_RESET_DONE } from '../reset-password/reset-password.component';
 
 @Component({
   selector: 'app-login',
@@ -30,6 +31,8 @@ export class LoginComponent implements OnInit {
 
   /** Why the last session ended (disabled, or the password changed), as a translation key. */
   signedOutReason = signal<string | null>(null);
+  /** Arrived from a password reset: say the new password is ready. */
+  passwordReset = signal(false);
 
   constructor(private auth: AuthService, private router: Router) {}
 
@@ -37,6 +40,7 @@ export class LoginComponent implements OnInit {
     const reason = this.route.snapshot.queryParamMap.get('reason');
     // Only codes the app itself sends here; anything else in the address is ignored.
     if (reason && (SIGN_OUT_REASONS as readonly string[]).includes(reason)) this.signedOutReason.set('errors.' + reason);
+    this.passwordReset.set(this.route.snapshot.queryParamMap.has(PASSWORD_RESET_DONE));
   }
 
   login() {
@@ -47,6 +51,7 @@ export class LoginComponent implements OnInit {
     this.loading.set(true);
     this.error.set(null);
     this.signedOutReason.set(null);
+    this.passwordReset.set(false);
     this.auth.login({ email: this.email, password: this.password }).subscribe({
       next: () => { this.loading.set(false); this.router.navigateByUrl(this.auth.landingRoute()); },
       error: e => { this.loading.set(false); this.error.set(this.errors.message(e)); },

@@ -20,6 +20,9 @@
     @if (signedOutReason(); as reason) {
       <div class="signed-out-note" role="status">{{ t(reason) }}</div>
     }
+    @if (passwordReset()) {
+      <div class="reset-done-note" role="status">{{ t('auth.reset.done') }}</div>
+    }
 
     <!-- novalidate: the browser's own "required" bubbles are in the browser's language, not the app's. -->
     <form (ngSubmit)="login()" novalidate>
@@ -51,6 +54,8 @@
           </button>
         </div>
       </div>
+
+      <div class="forgot-row"><a routerLink="/forgot-password" class="auth-link">{{ t('auth.login.forgotPassword') }}</a></div>
 
       @if (error()) {
         <div class="error-msg auth-error" role="alert">{{ error() }}</div>
