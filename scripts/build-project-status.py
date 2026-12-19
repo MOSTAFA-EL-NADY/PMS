@@ -119,7 +119,7 @@ ROWS = [
  ("Inventory", "Unit conversion (cases/packs to pieces)", N, N, "", "P3", "", ""),
  ("Inventory", "Reserved quantity (stock committed to a sale)", N, NA, "", "P2", "", "Sales now decrement stock directly at checkout; Reserved (held/parked carts) is still always 0; the column is hidden in the inventory UI."),
 
- ("POS & Checkout", "Barcode / SKU scan to cart", D, D, "Yes", "P0", "", "GET /api/pos/items/scan (exact barcode, case-insensitive SKU) + paged item grid with per-store stock; any-language search. QR = hardware scanner in wedge mode (no camera scan). Scan bar clears on Enter so back-to-back scans never merge."),
+ ("POS & Checkout", "Barcode / SKU scan to cart", D, D, "Yes", "P0", "", "GET /api/pos/items/scan (exact barcode, case-insensitive SKU) + paged item grid with per-store stock; any-language search. The grid lists only items in stock at the selling store (server-side, before paging; 2026-12-19); a sold-out scan says it is out of stock; the offline copy keeps every item. QR = hardware scanner in wedge mode (no camera scan). Scan bar clears on Enter so back-to-back scans never merge."),
  ("POS & Checkout", "Cart management (quantities, line edits)", NA, D, "Yes", "P0", "", "NgRx SignalStore (CartStore); quantity capped at store stock. Sale column always visible; drawer + sticky sale bar below 1100px."),
  ("POS & Checkout", "Payment capture (cash / card / wallet)", D, D, "Yes", "P0", "", "Fixed method codes (no PaymentMethods table, by decision); cash change."),
  ("POS & Checkout", "Split tender (e.g. part cash, part card)", NA, NA, "", "P3", "", "Removed 2026-12-19 on request: one money tender per sale (points still go first); an amount below the total is a partial payment."),

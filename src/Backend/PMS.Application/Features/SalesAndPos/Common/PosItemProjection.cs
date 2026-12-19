@@ -16,6 +16,13 @@ internal static class PosItemProjection
     public static IQueryable<ProductVariant> Sellable(this IQueryable<ProductVariant> variants)
         => variants.Where(v => v.IsActive && v.Product!.IsActive && v.Product.Status == ProductStatus.Active);
 
+    /// <summary>
+    /// Variants with stock on hand at the store (more than zero). A variant never stocked there has no
+    /// stock row, so it is left out too.
+    /// </summary>
+    public static IQueryable<ProductVariant> InStockAt(this IQueryable<ProductVariant> variants, Guid storeId)
+        => variants.Where(v => v.Stocks.Any(s => s.StoreId == storeId && s.QuantityOnHand > 0));
+
     /// <param name="costVisible">
     /// The caller holds <c>catalog.cost.view</c>: only then does each item carry its cost, so the till
     /// can warn an owner or manager when a line sells below it. A cashier never gets the cost.

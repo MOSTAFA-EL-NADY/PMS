@@ -186,11 +186,10 @@ test.describe.serial('POS full cycle: catalog → stock → scan → checkout �
     await expect(page.locator('.store-select option:checked')).toHaveText(mainStore);
 
     await expect(page.locator('.cat-pill')).toHaveText([en('common.all'), apparel, drinks]);
-    // Sellable variants only: the retired one is not on the grid; the never-stocked one is, disabled.
-    await expect(page.locator('.product-tile')).toHaveCount(4);
+    // Sellable variants in stock here only: the retired one and the never-stocked one are not on the grid.
+    await expect(page.locator('.product-tile')).toHaveCount(3);
     await expect(tile(page, code.retired.sku)).toHaveCount(0);
-    await expect(tile(page, code.red.sku)).toBeDisabled();
-    await expect(tile(page, code.red.sku)).toHaveClass(/\bout\b/);
+    await expect(tile(page, code.red.sku)).toHaveCount(0);
     await expect(tile(page, code.black.sku).locator('.tile-stock')).toHaveText('10');
     await expect(tile(page, code.white.sku).locator('.tile-stock')).toHaveText('3');
     await expect(tile(page, code.coldBrew.sku).locator('.tile-price')).toContainText('4.50');
@@ -202,7 +201,7 @@ test.describe.serial('POS full cycle: catalog → stock → scan → checkout �
     await expect(page.locator('.product-tile')).toHaveCount(1);
     await expect(tile(page, code.coldBrew.sku)).toBeVisible();
     await page.locator('.cat-pill', { hasText: en('common.all') }).click();
-    await expect(page.locator('.product-tile')).toHaveCount(4);
+    await expect(page.locator('.product-tile')).toHaveCount(3);
 
     await scanBar(page).fill('brew');
     await expect(page.locator('.product-tile')).toHaveCount(1);
@@ -212,7 +211,7 @@ test.describe.serial('POS full cycle: catalog → stock → scan → checkout �
     await scanBar(page).fill('nothing-like-this');
     await expect(page.locator('.grid-state')).toHaveText(en('pos.noItems'));
     await scanBar(page).fill('');
-    await expect(page.locator('.product-tile')).toHaveCount(4);
+    await expect(page.locator('.product-tile')).toHaveCount(3);
   });
 
   test('scan an EAN-13 barcode', async () => {
@@ -473,7 +472,7 @@ test.describe.serial('POS full cycle: catalog → stock → scan → checkout �
     await page.locator('.store-select').selectOption({ label: uptown });
     await expect(page.locator('.cart-item')).toHaveCount(0);
     await expect(tile(page, code.black.sku).locator('.tile-stock')).toHaveText('5');
-    await expect(tile(page, code.coldBrew.sku)).toBeDisabled(); // not stocked at Uptown
+    await expect(tile(page, code.coldBrew.sku)).toHaveCount(0); // not stocked at Uptown
     await scan(page, code.coldBrew.barcode);
     await expect(notice(page)).toHaveText(en('pos.notEnoughStock', { sku: code.coldBrew.sku, onHand: 0 }));
     await scanBar(page).fill('');
@@ -518,8 +517,11 @@ test.describe.serial('POS full cycle: catalog → stock → scan → checkout �
     await payment(page).getByRole('button', { name: en('pos.completeSale') }).click();
     await expect(success(page).locator('.success-order')).toHaveText(en('pos.orderNumber', { id: 5 }));
     await page.getByRole('button', { name: en('pos.newTransaction') }).click();
-    await expect(tile(page, code.white.sku)).toBeDisabled();
-    await expect(tile(page, code.white.sku).locator('.tile-stock')).toHaveText('0');
+    // Its last unit is gone: off the grid, and a scan says it is out of stock.
+    await expect(tile(page, code.white.sku)).toHaveCount(0);
+    await scan(page, code.white.barcode);
+    await expect(notice(page)).toHaveText(en('pos.notEnoughStock', { sku: code.white.sku, onHand: 0 }));
+    await scanBar(page).fill('');
   });
 
   test('sales history lists every sale; voiding returns the stock', async () => {
@@ -706,7 +708,8 @@ test.describe.serial('POS full cycle: catalog → stock → scan → checkout �
     // Offline sales are never refused for stock: the server records it and reports the shortfall.
     await page.context().setOffline(false);
     await expect(notice(page)).toHaveText(en('pos.offline.syncedShortfall', { count: 1, skus: code.black.sku }));
-    await expect(tile(page, code.black.sku).locator('.tile-stock')).toHaveText('-2');
+    // Sold below zero: no stock left here, so it is off the grid.
+    await expect(tile(page, code.black.sku)).toHaveCount(0);
     await page.locator('.queue-chip').click();
     await expect(page.locator('.synced-list li').first()).toContainText(en('pos.offline.shortfall', { skus: code.black.sku }));
     await page.keyboard.press('Escape');

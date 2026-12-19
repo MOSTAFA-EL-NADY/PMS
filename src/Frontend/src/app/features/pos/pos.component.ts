@@ -164,7 +164,7 @@ export class PosComponent implements OnInit, AfterViewInit {
 
   get currencySymbol(): string { return this.format.currencySymbol; }
 
-  /** A search or a category narrows the grid (else an empty grid means the store has nothing to sell). */
+  /** A search or a category narrows the grid (else an empty grid means the store has nothing in stock). */
   get hasFilter(): boolean {
     return !!this.query.trim() || this.activeCategory() !== ALL;
   }

@@ -134,7 +134,6 @@
   &:active { transform: scale(0.98); }
   &:focus-visible { outline: none; box-shadow: var(--shadow-focus); border-color: var(--color-primary); }
   &.in-cart { border-color: rgba(139, 92, 246, 0.55); }
-  &.out { opacity: 0.45; cursor: not-allowed; &:active { transform: none; } }
 }
 
 .tile-thumb {

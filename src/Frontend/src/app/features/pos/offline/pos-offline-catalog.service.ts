@@ -77,15 +77,20 @@ export class PosOfflineCatalog {
     await offlineDb.put(OFFLINE_STORES.snapshots, meta).catch(() => undefined);
   }
 
-  /** Same matching as the API's grid search: name, SKU or barcode contains the text; optional category. */
+  /**
+   * Same matching as the API's grid search: name, SKU or barcode contains the text; optional category;
+   * only items with stock left. Stock here is the estimate (snapshot minus queued offline sales), so an
+   * item the till sold out of while offline leaves the grid.
+   */
   async search(storeId: string, query?: string, category?: string): Promise<PosItem[]> {
     const text = query?.trim().toLocaleLowerCase();
     return (await this.load(storeId))
       .filter(i => !category || i.category === category)
       .filter(i => !text || [i.name, i.sku, i.barcode ?? ''].some(v => v.toLocaleLowerCase().includes(text)))
+      .map(i => this.estimate(storeId, i))
+      .filter(i => i.onHand > 0)
       .sort((a, b) => a.name.localeCompare(b.name) || a.sku.localeCompare(b.sku))
-      .slice(0, PAGE_SIZES.posGrid)
-      .map(i => this.estimate(storeId, i));
+      .slice(0, PAGE_SIZES.posGrid);
   }
 
   /** Same rule as `GET /api/pos/items/scan`: exact barcode, else case-insensitive SKU; barcode wins. */

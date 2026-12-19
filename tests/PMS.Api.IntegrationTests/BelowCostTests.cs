@@ -175,14 +175,17 @@ public class BelowCostTests : IClassFixture<CustomWebApplicationFactory>
 
         async Task<PosItemDto> ScanAsync(HttpClient client)
             => await OkAsync<PosItemDto>(await client.GetAsync($"/api/pos/items/scan?storeId={shop.MainStore}&code=BAG"));
+        // Every item, in stock or not (the till's offline copy): the seeded items have no stock.
         async Task<IReadOnlyList<PosItemDto>> SearchAsync(HttpClient client)
-            => (await OkAsync<PagedResult<PosItemDto>>(await client.GetAsync($"/api/pos/items?storeId={shop.MainStore}"))).Items;
+            => (await OkAsync<PagedResult<PosItemDto>>(await client.GetAsync($"/api/pos/items?storeId={shop.MainStore}&inStockOnly=false"))).Items;
 
         Assert.Equal(80m, (await ScanAsync(shop.Owner)).Cost);
         Assert.Equal(80m, (await ScanAsync(manager)).Cost);
         Assert.Contains(await SearchAsync(manager), i => i.Sku == "BAG" && i.Cost == 80m);
 
         Assert.Null((await ScanAsync(cashier)).Cost);
-        Assert.All(await SearchAsync(cashier), i => Assert.Null(i.Cost));
+        var cashierItems = await SearchAsync(cashier);
+        Assert.NotEmpty(cashierItems);
+        Assert.All(cashierItems, i => Assert.Null(i.Cost));
     }
 }

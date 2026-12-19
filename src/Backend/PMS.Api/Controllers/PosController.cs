@@ -34,13 +34,17 @@ public class PosController : ControllerBase
         [FromQuery] Guid storeId, [FromQuery] string code, CancellationToken ct)
         => Ok(ApiResponse<PosItemDto>.Ok(await _sender.Send(new ScanPosItemQuery(storeId, code), ct)));
 
-    /// <summary>Paged product grid with stock at the given store; search by name, SKU or barcode.</summary>
+    /// <summary>
+    /// Paged product grid with stock at the given store; search by name, SKU or barcode. Only items in
+    /// stock at that store by default; <c>inStockOnly=false</c> lists every sellable item (the till's offline copy).
+    /// </summary>
     [HttpGet("items")]
     public async Task<ActionResult<ApiResponse<PagedResult<PosItemDto>>>> Items(
         [FromQuery] Guid storeId, [FromQuery] string? search, [FromQuery] string? category,
-        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.PosGridPageSize, CancellationToken ct = default)
+        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.PosGridPageSize,
+        [FromQuery] bool inStockOnly = true, CancellationToken ct = default)
         => Ok(ApiResponse<PagedResult<PosItemDto>>.Ok(
-            await _sender.Send(new SearchPosItemsQuery(storeId, search, category, page, pageSize), ct)));
+            await _sender.Send(new SearchPosItemsQuery(storeId, search, category, page, pageSize, inStockOnly), ct)));
 
     /// <summary>
     /// Completes a sale for the signed-in cashier (one transaction: order, payments, stock, audit).

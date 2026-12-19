@@ -58,13 +58,12 @@
     } @else if (itemsError()) {
       <div class="grid-state error">{{ itemsError() }}</div>
     } @else if (!items().length && !loadingItems()) {
-      <div class="grid-state">{{ t(hasFilter ? 'pos.noItems' : 'pos.noProducts') }}</div>
+      <div class="grid-state">{{ t(hasFilter ? 'pos.noItems' : 'pos.noItemsInStock') }}</div>
     }
 
     <div class="product-grid" [class.loading]="loadingItems()">
       @for (p of items(); track p.variantId) {
-        <button type="button" class="product-tile" [class.out]="p.stockStatus==='out'" [class.in-cart]="inCart(p.variantId) > 0"
-                [disabled]="p.stockStatus==='out'" (click)="addToCart(p)">
+        <button type="button" class="product-tile" [class.in-cart]="inCart(p.variantId) > 0" (click)="addToCart(p)">
           @if (p.imageUrl | mediaSrc | async; as src) { <img class="tile-thumb" [src]="src" alt=""> }
           <span class="tile-head">
             <span class="tile-name">{{ p.name }}</span>

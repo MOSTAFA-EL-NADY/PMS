@@ -298,6 +298,8 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await scanBar.fill('تيشيرت');
     const tile = page.locator('.product-tile:not(.out)', { hasText: product }).first();
     await expect(tile.locator('.tile-stock')).toHaveText('35');
+    // Only the stocked variant is on the grid: the unstocked one isn't shown.
+    await expect(page.locator('.product-tile', { hasText: product })).toHaveCount(1);
     await tile.click();
     await expect(page.locator('.qty-value')).toHaveText('2');
 

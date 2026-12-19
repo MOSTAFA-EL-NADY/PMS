@@ -1845,7 +1845,7 @@
       "tooMany": "That is more than is left to pay: at most {{ max }} points.",
       "count": "{{ points }} pts"
     },
-    "noProducts": "This store has no products to sell yet.",
+    "noItemsInStock": "No products are in stock at this store.",
     "enterToComplete": "Press Enter to complete the sale",
     "qtyFor": "Quantity for {{ name }}",
     "scanHint": "Scan or type a barcode · 12*code adds 12",
