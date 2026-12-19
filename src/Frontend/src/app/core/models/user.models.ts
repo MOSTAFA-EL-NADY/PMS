@@ -13,7 +13,7 @@ export const roleNeedsStore = (role: string): boolean => role === 'Cashier';
  * groups: `users.permissionGroups.<group>`.
  */
 export const PERMISSION_GROUPS: readonly { group: string; keys: readonly string[] }[] = [
-  { group: 'selling', keys: ['pos.sell', 'pos.discount.manual', 'pos.discount.unlimited', 'sales.view.all', 'sales.void', 'returns.create'] },
+  { group: 'selling', keys: ['pos.sell', 'pos.discount.manual', 'pos.discount.unlimited', 'sales.view.all', 'sales.void', 'sales.collect', 'returns.create'] },
   { group: 'customers', keys: ['customers.manage', 'loyalty.adjust'] },
   { group: 'catalog', keys: ['catalog.manage', 'catalog.cost.view', 'pricing.manage'] },
   { group: 'inventory', keys: ['inventory.view', 'inventory.adjust', 'inventory.transfer'] },

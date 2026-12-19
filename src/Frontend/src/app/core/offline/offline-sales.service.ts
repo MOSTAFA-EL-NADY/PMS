@@ -47,6 +47,8 @@ export interface OfflineSale {
   orderDiscount?: ManualDiscountRequest | null;
   orderDiscountAmount?: number;
   payments: CheckoutPaymentRequest[];
+  /** Paid in part, the rest owed by the customer (always with `customerId`). */
+  payLater?: boolean;
   state: 'pending' | 'rejected';
   /** Why the server rejected it — a code, translated at display time. */
   error?: ApiError | null;
@@ -220,5 +222,6 @@ function toRequest(sale: OfflineSale): OfflineSaleRequest {
     })),
     orderDiscount: sale.orderDiscount ?? null,
     payments: sale.payments,
+    payLater: sale.payLater ?? false,
   };
 }

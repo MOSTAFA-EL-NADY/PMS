@@ -50,21 +50,26 @@ public class GetSalesSummaryQueryHandler : IRequestHandler<GetSalesSummaryQuery,
                 RefundTotal = ReportMath.PercentChange(current.RefundTotal, previous.RefundTotal)
             },
             PaymentMix = await PaymentMixAsync(from, to, request.StoreId, ct),
+            OutstandingBalance = await _orders.Query().Sold(from, to, request.StoreId).SumAsync(o => o.BalanceDue, ct),
+            PartiallyPaidCount = await _orders.Query().Sold(from, to, request.StoreId).CountAsync(o => o.BalanceDue > 0, ct),
             HasEstimatedCost = estimated
         };
     }
 
     private async Task<List<PaymentMixDto>> PaymentMixAsync(DateTime from, DateTime to, Guid? storeId, CancellationToken ct)
     {
-        var soldOrders = _orders.Query().Sold(from, to, storeId).Select(o => o.Id);
+        // Money counts on the day it was taken: the rest of a sale paid in part on the day it was
+        // collected, not the day of the sale. Voided sales' payments went back, so they don't count.
         var received = await _payments.Query()
-            .Where(p => soldOrders.Contains(p.OrderId))
+            .Where(p => p.PaidAt >= from && p.PaidAt < to && p.Order!.Status != OrderStatus.Voided)
+            .Where(p => storeId == null || storeId == Guid.Empty || p.Order!.StoreId == storeId)
             .GroupBy(p => p.Method)
             .Select(g => new { Method = g.Key, Amount = g.Sum(p => p.Amount) })
             .ToDictionaryAsync(x => x.Method, x => x.Amount, ct);
         var refunded = await _returns.Query().Returned(from, to, storeId)
             .GroupBy(r => r.RefundMethod)
-            .Select(g => new { Method = g.Key, Amount = g.Sum(r => r.RefundTotal - r.PointsRefundValue) })
+            // What came off a customer's debt was never paid back.
+            .Select(g => new { Method = g.Key, Amount = g.Sum(r => r.RefundTotal - r.PointsRefundValue - r.CreditedToBalance) })
             .ToDictionaryAsync(x => x.Method, x => x.Amount, ct);
         // What was paid in points went back as points.
         refunded[PaymentMethod.Points] = refunded.GetValueOrDefault(PaymentMethod.Points)

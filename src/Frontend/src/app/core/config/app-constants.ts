@@ -182,12 +182,6 @@ export const OFFLINE_POS = {
   recentCustomers: 50,
 } as const;
 
-/** POS quick-cash buttons round the amount due up to these steps (e.g. 10 / 50 / 100). */
-export const POS_QUICK_CASH_STEPS = [10, 50, 100] as const;
-
-/** Most quick-cash buttons the payment dialog shows. */
-export const POS_QUICK_CASH_MAX_BUTTONS = 3;
-
 /** POS cashier shortcuts. */
 export const POS = {
   /** Largest N a `N*code` scan accepts (adds N units of the code in one lookup). */

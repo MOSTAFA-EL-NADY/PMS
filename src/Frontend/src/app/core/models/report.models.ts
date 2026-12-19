@@ -47,6 +47,10 @@ export interface SalesSummary {
   current: PeriodTotals;
   previous: PeriodTotals;
   paymentMix: PaymentMix[];
+  /** What customers still owe on the period's sales paid in part (tax included). */
+  outstandingBalance: number;
+  /** How many of the period's sales are still paid in part. */
+  partiallyPaidCount: number;
   changes: SalesChanges;
   hasEstimatedCost: boolean;
 }

@@ -36,6 +36,8 @@ status: done
 
 Errors: `REPORT.INVALID_RANGE`, `REPORT.RANGE_TOO_LONG` (param `maxDays`), `REPORT.INVALID_TIMEZONE` (`timeZone`), `REPORT.INVALID_SORT` (`sort`); paging → the usual `VALIDATION.*`.
 
+- **Partial payments (2026-12-19):** the payment mix counts each payment on the day it was **taken** (`Payment.PaidAt`), so the rest of a sale collected later shows on the collection day; refunds subtract `CreditedToBalance` (never paid back). `SalesSummaryDto.OutstandingBalance` / `PartiallyPaidCount` sum what customers still owe on the period's sales, in SQL; the sales report shows it under the payment mix.
+
 ## Frontend
 - **Dashboard** (`features/dashboard`): Today / 7 days / 30 days, store picker; KPI cards with % change vs previous period (refunds: up is bad); daily trend (today → last 7 days); low stock (out + low from the inventory API, **filtered by the picked store** since 2026-12-16 — before that it ignored the picker; `e2e/ui-review.spec.ts`); recent sales (sales history API); payment-mix donut; top 5 products → `/reports`.
 - **Reports** (`features/reports`): tabs **Sales** (KPIs, stat strip, trend, categories, payment methods, stores), **Products** (sortable, paged, `*` = estimated cost), **Stock** (valuation totals + table, slow movers 30/60/90/180 days). Periods: today, 7 / 30 days, this month, custom (two date inputs; an invalid or too-long range is caught client-side). Stock tab ignores the period.

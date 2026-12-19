@@ -27,7 +27,8 @@ namespace PMS.Application.Features.SalesAndPos.SyncOfflineSales;
 /// A sale for a customer earns their points under today's rules; a customer who is unknown here
 /// is dropped from the sale (with a warning) rather than losing the sale. A sale its cashier wasn't
 /// allowed to make (no right to sell or to discount, a discount above the limit, another branch) is
-/// recorded too, and flagged for a manager's review (<see cref="SaleReviewReasons"/>).
+/// recorded too, and flagged for a manager's review (<see cref="SaleReviewReasons"/>). A sale paid in part
+/// (<c>PayLater</c>) leaves the rest owed; without a known customer it is flagged as well.
 /// </summary>
 public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCommand, SyncOfflineSalesResultDto>
 {
@@ -189,7 +190,13 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
             PaymentMethodCodes.TryParse(p.Method, out var method); // validated already
             order.AddPayment(method, p.Amount, p.TenderedAmount, p.Reference, order.TransactionDateTime);
         }
-        order.EnsureFullyPaid();
+        // Paid in part with nobody to owe the rest (the customer is gone): the money was taken, so
+        // the sale is recorded anyway and a manager looks at it.
+        var debtWithoutCustomer = sale.PayLater && customerId is null
+            && sale.Payments.Sum(p => MoneyMath.Round(p.Amount)) < order.TotalAmount;
+        order.ApplyPayments(sale.PayLater, customerRequired: false);
+        if (debtWithoutCustomer)
+            order.FlagForReview(order.ReviewReasons.Append(SaleReviewReasons.PartialWithoutCustomer));
 
         order.ReceiptNumber = await _receiptNumbers.NextAsync(order.StoreId, tx);
         await _orders.AddAsync(order, tx);

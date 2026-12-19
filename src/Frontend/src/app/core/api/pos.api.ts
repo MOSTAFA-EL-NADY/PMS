@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ApiService } from './api.service';
 import { PagedResult } from '../models/catalog.models';
-import { CheckoutRequest, OfflineSaleRequest, OfflineSaleResult, PosItem, PosSettings, SalesOrder, SalesOrderFilter, SalesOrderSummary, TaxRate } from '../models/pos.models';
+import { CheckoutRequest, CollectBalanceRequest, OfflineSaleRequest, OfflineSaleResult, PosItem, PosSettings, SalesOrder, SalesOrderFilter, SalesOrderSummary, TaxRate } from '../models/pos.models';
 import { PAGE_SIZES } from '../config/app-constants';
 
 @Injectable({ providedIn: 'root' })
@@ -55,6 +55,11 @@ export class PosApi {
   /** Voids a completed sale: stock goes back, the order stays as Voided. */
   voidOrder(id: string, reason: string): Observable<SalesOrder> {
     return this.api.post<SalesOrder>(`pos/orders/${id}/void`, { reason });
+  }
+
+  /** Takes the rest of a sale paid in part: it is then paid in full. */
+  collectBalance(id: string, request: CollectBalanceRequest): Observable<SalesOrder> {
+    return this.api.post<SalesOrder>(`pos/orders/${id}/collect`, request);
   }
 
   /** A manager has looked at an offline sale flagged for review. */

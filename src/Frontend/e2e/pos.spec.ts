@@ -10,7 +10,7 @@ import { cell, field, modal, rows } from './support/ui';
  * and a non-sellable variant), a second store, stock and the tax rate, all through the UI. Then
  * every POS feature: store context, category filter, search, barcode / QR / SKU scans (typed the
  * way a keyboard-wedge scanner sends them), scan errors, stock caps, quantity controls, clearing a
- * sale, cash with quick amounts and change, card with a reference, a three-way split tender, the
+ * sale, cash with Exact and change, card with a reference, one tender per sale (a partial payment needs a customer), the
  * printed receipt, a sale that loses stock to another till, sales history, void, the narrow-screen
  * sale drawer — and that stock moves at the right store every time. Finally offline mode: selling
  * with no connection, syncing on reconnect, a stock shortfall, a checkout whose answer is lost
@@ -302,7 +302,7 @@ test.describe.serial('POS full cycle: catalog → stock → scan → checkout �
     await expect(page.locator('.cart-totals .grand')).toContainText('48.95');
   });
 
-  test('payment dialog: F4 / Escape / Cancel, quick cash, Exact, partial cash', async () => {
+  test('payment dialog: F4 / Escape / Cancel, Exact only, partial cash needs a customer', async () => {
     await page.keyboard.press('F4');
     await expect(payment(page)).toBeVisible();
     await expect(payment(page)).toContainText('48.95');
@@ -317,23 +317,29 @@ test.describe.serial('POS full cycle: catalog → stock → scan → checkout �
     await page.keyboard.press('F4');
     const dialog = payment(page);
     await expect(dialog.getByRole('radio', { name: en('sales.payment.cash') })).toHaveAttribute('aria-checked', 'true');
-    // Quick cash rounds the 48.95 due up to the next 10 / 50 / 100.
-    await expect(dialog.locator('.quick-amt')).toHaveText([/50\.00/, /100\.00/, en('pos.exact')]);
+    // No preset amounts: "Exact amount" is the only shortcut.
+    await expect(dialog.locator('.quick-amt')).toHaveText([en('pos.exact')]);
     await dialog.getByRole('button', { name: en('pos.exact') }).click();
     await expect(dialog.locator('.cash-input')).toHaveValue('48.95');
     await expect(dialog.locator('.change-value')).toContainText('0.00');
     await expect(dialog.locator('.modal-complete')).toBeEnabled();
+    await expect(dialog.locator('.partial-note')).toHaveCount(0);
 
-    // Less than due: completion waits for another tender, and the dialog says how much is left.
+    // Less than due is a partial payment: it says what is paid and owed, and needs a customer on the sale.
     await dialog.locator('.cash-input').fill('30');
+    const note = dialog.locator('.partial-note');
+    await expect(note).toContainText('30.00');
+    await expect(note.locator('.partial-owed')).toContainText('18.95');
+    await expect(note).toContainText(en('pos.partial.needsCustomer'));
+    await expect(note.getByRole('button', { name: en('pos.partial.pickCustomer') })).toBeVisible();
     await expect(dialog.locator('.modal-complete')).toBeDisabled();
-    await expect(dialog.locator('.split-hint')).toContainText('18.95');
-    await expect(dialog.locator('.modal-split')).toContainText('30.00');
-
-    await dialog.locator('.quick-amt').first().click();
-    await expect(dialog.locator('.cash-input')).toHaveValue('50');
-    await expect(dialog.locator('.change-value')).toContainText('1.05');
+    await expect(dialog.locator('.modal-complete')).toContainText(en('pos.partial.complete'));
     await expect(dialog.locator('.modal-split')).toHaveCount(0);
+
+    await dialog.locator('.cash-input').fill('50');
+    await expect(dialog.locator('.change-value')).toContainText('1.05');
+    await expect(dialog.locator('.partial-note')).toHaveCount(0);
+    await expect(dialog.locator('.modal-complete')).toBeEnabled();
   });
 
   test('cash sale: change, success screen, English receipt, print', async () => {
@@ -395,7 +401,7 @@ test.describe.serial('POS full cycle: catalog → stock → scan → checkout �
     await page.getByRole('button', { name: en('pos.newTransaction') }).click();
   });
 
-  test('split tender: cash + wallet + card, removing a payment on the way', async () => {
+  test('one tender pays the sale: no split, a wallet pays the rest when no amount is typed', async () => {
     await scan(page, code.black.barcode);
     await scan(page, code.white.barcode);
     // 20 + 20 = 40.00 + 4.00 tax = 44.00
@@ -403,34 +409,19 @@ test.describe.serial('POS full cycle: catalog → stock → scan → checkout �
     await page.keyboard.press('F4');
     const dialog = payment(page);
 
+    // 10 in cash is a partial payment (no "add payment" any more), refused without a customer.
     await dialog.locator('.cash-input').fill('10');
-    await dialog.locator('.modal-split').click();
-    await expect(dialog.locator('.applied-payment')).toHaveCount(1);
-    await expect(dialog.locator('.remaining-due')).toContainText('34.00');
-
-    await dialog.getByRole('radio', { name: en('sales.payment.wallet') }).click();
-    await dialog.getByLabel(en('pos.split.amount'), { exact: true }).fill('20');
-    await dialog.locator('.modal-split').click();
-    await expect(dialog.locator('.applied-payment')).toHaveCount(2);
-    await expect(dialog.locator('.remaining-due')).toContainText('14.00');
-
-    // Changed mind: take the wallet payment off and redo it for more.
-    await dialog.locator('.applied-payment', { hasText: en('sales.payment.wallet') }).locator('.applied-remove').click();
-    await expect(dialog.locator('.applied-payment')).toHaveCount(1);
-    await expect(dialog.locator('.remaining-due')).toContainText('34.00');
-    await dialog.getByRole('radio', { name: en('sales.payment.wallet') }).click();
-    await dialog.getByLabel(en('pos.split.amount'), { exact: true }).fill('24');
-    await dialog.locator('.modal-split').click();
-    await expect(dialog.locator('.remaining-due')).toContainText('10.00');
-
-    // The last tender pays whatever is left when no amount is typed.
-    await dialog.getByRole('radio', { name: en('sales.payment.card') }).click();
-    await dialog.getByLabel(en('pos.reference')).fill('AUTH-9');
+    await expect(dialog.locator('.partial-note .partial-owed')).toContainText('34.00');
     await expect(dialog.locator('.modal-split')).toHaveCount(0);
+    await expect(dialog.locator('.modal-complete')).toBeDisabled();
+
+    await dialog.getByRole('radio', { name: en('sales.payment.wallet') }).click();
+    await expect(dialog.locator('.partial-note')).toHaveCount(0);
     await dialog.getByRole('button', { name: en('pos.completeSale') }).click();
 
     await expect(success(page).locator('.success-order')).toHaveText(en('pos.orderNumber', { id: 3 }));
-    await expectTexts(receipt(page), ['#3', 'TOTAL', '44.00', 'Cash', '10.00', 'Wallet', '24.00', 'Card (AUTH-9)']);
+    await expectTexts(receipt(page), ['#3', 'TOTAL', '44.00', 'Wallet']);
+    await expect(receipt(page)).not.toContainText('Balance due');
     await page.getByRole('button', { name: en('pos.newTransaction') }).click();
     await expect(tile(page, code.white.sku).locator('.tile-stock')).toHaveText('2');
     await expect(tile(page, code.black.sku).locator('.tile-stock')).toHaveText('7');
@@ -537,7 +528,7 @@ test.describe.serial('POS full cycle: catalog → stock → scan → checkout �
     await expect(rows(page)).toHaveCount(5);
     await expect(rows(page).first()).toContainText('#5');
     const split = rows(page).filter({ hasText: '#3' });
-    await expectTexts(split, ['44.00', en('sales.payment.cash'), en('sales.payment.wallet'), en('sales.payment.card')]);
+    await expectTexts(split, ['44.00', en('sales.payment.wallet')]);
 
     const search = page.getByPlaceholder(en('sales.history.searchPlaceholder'));
     await search.fill('#2');
@@ -794,7 +785,7 @@ test.describe.serial('POS full cycle: catalog → stock → scan → checkout �
   // ---------------------------------------------------------------- returns
 
   test('return a whole sale by receipt number at another store; damaged goods stay out of stock', async () => {
-    // Sale #3: TEE-BLK + TEE-WHT at Main Street, 22.00 each with tax, paid cash 10 + wallet 24 + card 10.
+    // Sale #3: TEE-BLK + TEE-WHT at Main Street, 22.00 each with tax, paid by wallet.
     const onHand = (sku: string, store: string) =>
       cell(rows(page).filter({ hasText: sku }).filter({ hasText: store }), 3);
     await page.getByRole('link', { name: en('nav.inventory') }).click();

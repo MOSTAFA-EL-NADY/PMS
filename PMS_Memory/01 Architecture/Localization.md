@@ -79,6 +79,8 @@ A feature isn't done until all of these hold:
 - [[Offline Sync]] — translation JSON must be cached by the service worker; errors from queued syncs keep their codes.
 - Emails/SMS (receipts, password reset) — no UI to translate codes; decide per message (likely user/customer language templates on the server).
 
+- **Partial payments (2026-12-19):** codes `PAYMENT.PARTIAL_NEEDS_CUSTOMER`, `PAYMENT.POINTS_NOT_COLLECT_METHOD`, `SALE.ALREADY_PAID`, `SALE.NOT_COLLECTABLE`; payment status goes out as a code (`sales.paymentStatus.Paid|PartiallyPaid`); review reason `partial-without-customer`; namespaces `pos.partial.*`, `sales.collect.*`, `returns.wizard.owedFirst|doneCredited`, `reports.outstanding`. The receipt and slip stay English (`Paid`, `Balance due`, `Off balance due`).
+
 ## Testing
 - `npm run i18n:check` — en/ar key parity and backend code coverage.
 - `npm run e2e` (Playwright, `src/Frontend/e2e/`):

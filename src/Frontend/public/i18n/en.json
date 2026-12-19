@@ -146,7 +146,9 @@
       "UNKNOWN_ITEM": "An offline sale contains an item that does not exist.",
       "UNKNOWN_CASHIER": "An offline sale was recorded by a cashier who is not a user of this account.",
       "SYNC_BATCH_TOO_LARGE": "Too many offline sales at once. Send at most {{ max }} per sync.",
-      "SYNC_DUPLICATE_ID": "The same offline sale was sent twice in one sync."
+      "SYNC_DUPLICATE_ID": "The same offline sale was sent twice in one sync.",
+      "ALREADY_PAID": "This sale is already paid in full.",
+      "NOT_COLLECTABLE": "Only a completed sale can take the rest of its payment."
     },
     "RETURN": {
       "NOT_FOUND": "Return not found.",
@@ -168,7 +170,9 @@
       "POINTS_OFFLINE": "Points can't be spent offline. Take another payment, or wait for the connection.",
       "POINTS_NEED_CUSTOMER": "Choose the sale's customer to pay with their points.",
       "POINTS_INVALID": "Points are spent as a whole number above zero, once per sale.",
-      "POINTS_NOT_REFUND_METHOD": "Refund money as cash, card or wallet; spent points go back by themselves."
+      "POINTS_NOT_REFUND_METHOD": "Refund money as cash, card or wallet; spent points go back by themselves.",
+      "PARTIAL_NEEDS_CUSTOMER": "A partial payment needs a registered customer on the sale. Choose the customer, then complete the sale.",
+      "POINTS_NOT_COLLECT_METHOD": "Collect the rest in cash, card or wallet."
     },
     "SUPPLIER": {
       "NOT_FOUND": "Supplier not found.",
@@ -736,8 +740,23 @@
         "cannot-sell": "The cashier can no longer sell, or their account is turned off.",
         "discount-not-allowed": "The cashier gave a discount by hand without permission to.",
         "discount-above-limit": "The cashier's discount was above the limit in Settings.",
-        "store-not-allowed": "The sale was at a branch other than the cashier's own."
+        "store-not-allowed": "The sale was at a branch other than the cashier's own.",
+        "partial-without-customer": "It was paid in part, but reached the server without a known customer to owe the rest."
       }
+    },
+    "paymentStatus": {
+      "label": "Payment",
+      "all": "All payments",
+      "Paid": "Paid",
+      "PartiallyPaid": "Partially paid",
+      "owes": "owes {{ amount }}",
+      "paid": "Paid so far",
+      "balanceDue": "Balance due"
+    },
+    "collect": {
+      "action": "Collect the rest",
+      "due": "{{ customer }} still owes",
+      "confirm": "Collect {{ amount }}"
     }
   },
   "reports": {
@@ -930,7 +949,9 @@
       "keys": "Use the arrow keys to read each day",
       "sales": "Sales: {{ count }}",
       "day": "Day"
-    }
+    },
+    "outstanding": "Still owed on {{ count }} sales paid in part",
+    "collectedOnDayNote": "Money collected later counts on the day it was collected."
   },
   "customers": {
     "add": "Add Customer",
@@ -1547,11 +1568,14 @@
       "doneRefund": "Refund method: {{ method }}",
       "done": "Done",
       "discountedSale": "This sale had discounts: refunds are what the customer actually paid.",
-      "donePoints": "{{ points }} points ({{ amount }}) went back to the customer's balance; {{ money }} by the chosen refund method."
+      "donePoints": "{{ points }} points ({{ amount }}) went back to the customer's balance; {{ money }} by the chosen refund method.",
+      "owedFirst": "This sale still owes {{ amount }}. Items handed back come off that first; only what goes beyond it is paid back.",
+      "doneCredited": "{{ credited }} came off what the customer owed; {{ money }} paid back."
     },
     "pointsReversed": "Points taken back",
     "pointsRefunded": "Points back ({{ points }})",
-    "moneyRefunded": "Refunded in money"
+    "moneyRefunded": "Refunded in money",
+    "creditedToBalance": "Off the balance due"
   },
   "users": {
     "title": "Users & Roles",
@@ -1711,7 +1735,7 @@
       "applied": "Payments added",
       "remove": "Remove {{ method }} payment of {{ amount }}",
       "amount": "Amount",
-      "hint": "Add this payment, then take the remaining {{ rest }} with another method.",
+      "hint": "Add these points, then pay the rest ({{ rest }}).",
       "add": "Add {{ amount }}"
     },
     "offline": {
@@ -1797,7 +1821,15 @@
     "scanHint": "Scan or type a barcode · 12*code adds 12",
     "scanQuantityInvalid": "The quantity before * must be from 1 to {{ max }}.",
     "cleared": "Sale cleared",
-    "undo": "Undo"
+    "undo": "Undo",
+    "partial": {
+      "paidNow": "Paid now",
+      "owed": "Still owed",
+      "owedBy": "{{ customer }} will owe the rest. You can collect it later from Sales.",
+      "needsCustomer": "A partial payment needs a registered customer on the sale.",
+      "pickCustomer": "Choose customer",
+      "complete": "Complete with balance due"
+    }
   },
   "expenses": {
     "add": "Add expense",
@@ -1885,7 +1917,8 @@
       "view": {
         "all": "See every cashier's sales"
       },
-      "void": "Void a sale"
+      "void": "Void a sale",
+      "collect": "Collect what customers still owe"
     },
     "returns": {
       "create": "Take a return"

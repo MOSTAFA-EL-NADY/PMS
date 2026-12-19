@@ -26,6 +26,10 @@
       <option value="">{{ t('sales.history.allStatuses') }}</option>
       @for (s of statuses; track s) { <option [value]="s">{{ t('sales.status.' + s) }}</option> }
     </select>
+    <select class="form-select payment-status-filter" [(ngModel)]="paymentStatus" (ngModelChange)="reload()" [attr.aria-label]="t('sales.paymentStatus.label')">
+      <option value="">{{ t('sales.paymentStatus.all') }}</option>
+      @for (s of paymentStatuses; track s) { <option [value]="s">{{ t('sales.paymentStatus.' + s) }}</option> }
+    </select>
     @if (seesAllSales) {
       <button type="button" class="period-pill review-filter" [class.active]="needsReviewOnly()" [attr.aria-pressed]="needsReviewOnly()"
               (click)="toggleNeedsReview()">{{ t('sales.review.filter') }}</button>
@@ -68,6 +72,9 @@
                   <span class="badge-dot"></span>{{ t('sales.status.' + o.status) }}
                 </span>
                 @if (o.needsReview) { <span class="badge badge-warning review-badge" data-testid="needs-review">{{ t('sales.review.badge') }}</span> }
+                @if (o.paymentStatus === 'PartiallyPaid') {
+                  <div class="owed-tag" data-testid="partially-paid">{{ t('sales.paymentStatus.PartiallyPaid') }} <span class="owed-amount">{{ t('sales.paymentStatus.owes', { amount: (o.balanceDue | money) }) }}</span></div>
+                }
               </td>
               <td>
                 <button type="button" class="btn-ghost btn-sm" (click)="$event.stopPropagation(); open(o)">{{ t('sales.history.view') }}</button>
@@ -105,7 +112,7 @@
 
 <!-- Sale detail -->
 @if (detailOpen) {
-  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&!voidSaving() ? closeDetail() : null">
+  <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&!voidSaving()&&!collectSaving() ? closeDetail() : null">
     <div class="modal-panel sale-detail" appDialog (dialogClose)="onDetailEscape()" [attr.aria-label]="t('sales.history.detailTitle')">
       <div class="modal-header">
         <div>
@@ -191,6 +198,12 @@
               </div>
             }
             @if (o.changeDue > 0) { <div class="td-muted"><span>{{ t('pos.changeDue') }}</span><span>{{ o.changeDue | money }}</span></div> }
+            @if (o.paymentStatus === 'PartiallyPaid') {
+              <div class="paid-row"><span>{{ t('sales.paymentStatus.paid') }}</span><span>{{ o.paidTotal | money }}</span></div>
+              <div class="owed-row" data-testid="balance-due"><span>{{ t('sales.paymentStatus.balanceDue') }}</span><span>{{ o.balanceDue | money }}</span></div>
+            } @else if (o.paymentStatus === 'Paid' && o.paidTotal > 0 && o.payments.length > 1) {
+              <div class="paid-row" data-testid="paid-in-full"><span>{{ t('sales.paymentStatus.Paid') }}</span><span>{{ o.paidTotal | money }}</span></div>
+            }
             @if (o.refundedTotal > 0) { <div class="refunded"><span>{{ t('sales.history.refunded') }}</span><span>{{ o.refundedTotal | money }}</span></div> }
             @if (o.customerId && o.pointsEarned > 0) { <div class="td-muted points-earned"><span>{{ t('sales.history.pointsEarned') }}</span><span>{{ o.pointsEarned | appNumber }}</span></div> }
           </div>
@@ -205,6 +218,32 @@
             </form>
           }
 
+          @if (collecting()) {
+            <form class="collect-form" novalidate (ngSubmit)="confirmCollect()" data-testid="collect-form">
+              <div class="collect-due">
+                <span>{{ t('sales.collect.due', { customer: o.customer ?? '' }) }}</span>
+                <strong>{{ o.balanceDue | money }}</strong>
+              </div>
+              <div class="collect-methods" role="radiogroup" [attr.aria-label]="t('sales.paymentMethod')">
+                @for (m of collectMethods; track m) {
+                  <button type="button" class="period-pill" role="radio" [class.active]="collectMethod()===m" [attr.aria-checked]="collectMethod()===m"
+                          (click)="collectMethod.set(m); collectError.set(null)">{{ t('sales.payment.' + m) }}</button>
+                }
+              </div>
+              @if (collectMethod() === 'cash') {
+                <label class="form-label" for="collect-tendered">{{ t('pos.amountTendered') }}</label>
+                <input id="collect-tendered" name="collectTendered" type="number" class="form-input" min="0" step="0.01" dir="ltr"
+                       [(ngModel)]="collectTendered" [placeholder]="(o.balanceDue | appNumber:2)">
+                @if (collectChange(o) > 0) { <div class="td-muted collect-change"><span>{{ t('pos.changeDue') }}</span> <strong>{{ collectChange(o) | money }}</strong></div> }
+              } @else {
+                <label class="form-label" for="collect-reference">{{ t('pos.reference') }}</label>
+                <input id="collect-reference" name="collectReference" class="form-input" dir="ltr" [maxlength]="fieldLengths.paymentReference"
+                       [(ngModel)]="collectReference" [placeholder]="t('pos.referencePlaceholder')">
+              }
+              @if (collectError()) { <div class="error-msg" role="alert">{{ collectError() }}</div> }
+            </form>
+          }
+
           <app-receipt [order]="o" />
         }
       </div>
@@ -216,7 +255,15 @@
             <button type="button" class="btn-danger" (click)="confirmVoid()" [disabled]="voidSaving()">
               {{ voidSaving() ? t('sales.void.voiding') : t('sales.void.confirm') }}
             </button>
+          } @else if (collecting()) {
+            <button type="button" class="btn-secondary" (click)="closeCollect()" [disabled]="collectSaving()">{{ t('common.cancel') }}</button>
+            <button type="button" class="btn-primary collect-confirm" (click)="confirmCollect()" [disabled]="collectSaving()">
+              {{ collectSaving() ? t('common.saving') : t('sales.collect.confirm', { amount: (o.balanceDue | money) }) }}
+            </button>
           } @else {
+            @if (o.paymentStatus === 'PartiallyPaid' && canCollect) {
+              <button type="button" class="btn-secondary collect-start" (click)="startCollect()">{{ t('sales.collect.action') }}</button>
+            }
             @if (o.needsReview && canVoid) {
               <button type="button" class="btn-secondary review-done" (click)="markReviewed()" [disabled]="reviewSaving()">
                 {{ reviewSaving() ? t('common.saving') : t('sales.review.markReviewed') }}

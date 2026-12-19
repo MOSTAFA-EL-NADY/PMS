@@ -211,14 +211,14 @@ for (const lang of LANGS) {
       findings['/pos › success'] = await capture('/pos › success');
       await page.getByRole('button', { name: tr(lang, 'pos.newTransaction') }).click();
 
-      // POS: split tender (part cash, rest by card).
+      // POS: a partial payment (part cash, the rest owed) asks for a customer; then by card in full.
       await page.locator('.product-tile:not(.out)').first().click();
       await page.locator('.pay-btn').click();
       await page.locator('.cash-input').fill('1');
-      findings['/pos › split entry'] = await capture('/pos › split entry');
-      await page.locator('.modal-split').click();
+      await expect(page.locator('.partial-note')).toBeVisible();
+      findings['/pos › partial payment'] = await capture('/pos › partial payment');
       await page.locator('.pm-btn').nth(1).click();
-      findings['/pos › split card'] = await capture('/pos › split card');
+      findings['/pos › card'] = await capture('/pos › card');
       await page.getByRole('button', { name: tr(lang, 'pos.completeSale') }).click();
       await expect(page.locator('.success-screen')).toBeVisible();
 

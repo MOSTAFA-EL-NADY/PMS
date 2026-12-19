@@ -174,6 +174,10 @@ public static class ErrorCodes
         public const string SyncBatchTooLarge = "SALE.SYNC_BATCH_TOO_LARGE";
         /// <summary>The same sale id appears twice in one sync request.</summary>
         public const string SyncDuplicateId = "SALE.SYNC_DUPLICATE_ID";
+        /// <summary>Collecting the rest of a sale that owes nothing.</summary>
+        public const string AlreadyPaid = "SALE.ALREADY_PAID";
+        /// <summary>Only a completed (or partly returned) sale takes the rest of its payment. Param: status.</summary>
+        public const string NotCollectable = "SALE.NOT_COLLECTABLE";
     }
 
     public static class Return
@@ -317,6 +321,10 @@ public static class ErrorCodes
         public const string PointsInvalid = "PAYMENT.POINTS_INVALID";
         /// <summary>Money is refunded as cash, card or wallet; points go back by themselves.</summary>
         public const string PointsNotRefundMethod = "PAYMENT.POINTS_NOT_REFUND_METHOD";
+        /// <summary>A sale paid in part (the rest owed) needs a registered customer on it.</summary>
+        public const string PartialNeedsCustomer = "PAYMENT.PARTIAL_NEEDS_CUSTOMER";
+        /// <summary>The rest of a sale is collected in cash, card or wallet, not points.</summary>
+        public const string PointsNotCollectMethod = "PAYMENT.POINTS_NOT_COLLECT_METHOD";
     }
 
     public static class Store

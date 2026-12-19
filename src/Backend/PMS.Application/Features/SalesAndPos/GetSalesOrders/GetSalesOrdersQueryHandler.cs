@@ -48,6 +48,11 @@ public class GetSalesOrdersQueryHandler
             query = query.Where(o => o.TransactionDateTime < to);
         if (request.NeedsReview is { } needsReview)
             query = query.Where(o => o.NeedsReview == needsReview);
+        // Same rule as SalesOrder.PaymentStatusOf, in SQL. Unknown codes are ignored like the status filter.
+        if (Enum.TryParse<PaymentStatus>(request.PaymentStatus, ignoreCase: true, out var paymentStatus))
+            query = paymentStatus == PaymentStatus.PartiallyPaid
+                ? query.Where(o => o.Status != OrderStatus.Voided && o.BalanceDue > 0)
+                : query.Where(o => o.Status != OrderStatus.Voided && o.BalanceDue == 0);
 
         var term = request.Search?.Trim().ToLower() ?? string.Empty;
         // "#42" is receipt 42 and nothing else. A bare whole number may be a receipt number
@@ -86,6 +91,7 @@ public class GetSalesOrdersQueryHandler
                 o.Status,
                 ItemCount = o.Lines.Sum(l => l.Quantity),
                 o.TotalAmount,
+                o.BalanceDue,
                 o.NeedsReview,
                 Methods = o.Payments.Select(p => p.Method).Distinct().ToList()
             });
@@ -105,6 +111,8 @@ public class GetSalesOrdersQueryHandler
             Status = o.Status.ToString(),
             ItemCount = o.ItemCount,
             TotalAmount = o.TotalAmount,
+            BalanceDue = o.BalanceDue,
+            PaymentStatus = SalesOrder.PaymentStatusOf(o.Status, o.BalanceDue)?.ToString(),
             PaymentMethods = o.Methods.OrderBy(m => m).Select(PaymentMethodCodes.ToCode).ToList(),
             VoidableUntil = SalesOrder.VoidableUntil(o.Status, o.TransactionDateTime, now),
             NeedsReview = o.NeedsReview

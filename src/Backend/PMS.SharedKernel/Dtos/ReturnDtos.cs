@@ -57,8 +57,12 @@ public class ReturnDto
     public int PointsReversed { get; set; }
     /// <summary>Spent points given back, because part of the sale was paid in points.</summary>
     public int PointsRefunded { get; set; }
-    /// <summary>What those points are worth: the money handed back is RefundTotal − PointsRefundValue.</summary>
+    /// <summary>What those points are worth.</summary>
     public decimal PointsRefundValue { get; set; }
+    /// <summary>Taken off what the customer still owed on a sale paid in part, instead of paid back.</summary>
+    public decimal CreditedToBalance { get; set; }
+    /// <summary>Money handed back: RefundTotal − PointsRefundValue − CreditedToBalance.</summary>
+    public decimal CashRefund { get; set; }
     public List<ReturnLineDto> Lines { get; set; } = new();
 }
 

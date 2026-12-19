@@ -39,6 +39,9 @@ export function offlineOrder(sale: OfflineSale): SalesOrder {
     paidAt: sale.transactionDateTime,
   }));
 
+  const totalAmount = round2(subTotal - discountTotal + taxTotal);
+  const paidTotal = round2(payments.reduce((sum, p) => sum + p.amount, 0));
+  const balanceDue = round2(Math.max(0, totalAmount - paidTotal));
   return {
     id: sale.id,
     number: OfflineSalesService.reference(sale.id),
@@ -50,7 +53,10 @@ export function offlineOrder(sale: OfflineSale): SalesOrder {
     subTotal,
     discountTotal,
     taxTotal,
-    totalAmount: round2(subTotal - discountTotal + taxTotal),
+    totalAmount,
+    paidTotal,
+    balanceDue,
+    paymentStatus: balanceDue > 0 ? 'PartiallyPaid' : 'Paid',
     changeDue: round2(payments.reduce((sum, p) => sum + p.change, 0)),
     voidableUntil: null,
     returnableUntil: null,

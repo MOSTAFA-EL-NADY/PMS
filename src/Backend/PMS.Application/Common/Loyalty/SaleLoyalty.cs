@@ -82,7 +82,30 @@ public class SaleLoyalty
     {
         if (order.CustomerId is not { } customerId) return 0;
         var rules = await _settings.Query().GetRulesAsync(ct);
-        var points = rules.PointsFor(order.TotalAmount - order.PaidInPoints);
+        // On the money paid now: a sale paid in part earns the rest when it is collected (EarnCollectedAsync).
+        var points = rules.PointsFor(order.PaidTotal - order.PaidInPoints);
+        if (points == 0) return 0;
+
+        await _ledger.PostAsync(new LoyaltyTransaction
+        {
+            CustomerId = customerId,
+            Type = LoyaltyTransactionType.Earn,
+            Points = points,
+            SalesOrderId = order.Id,
+            UserId = userId
+        }, ct);
+        return points;
+    }
+
+    /// <summary>
+    /// The rest of a sale paid in part was collected: the customer earns that money's points, as an
+    /// <c>Earn</c> entry of the same sale (so voids and returns take them back like the others).
+    /// </summary>
+    public async Task<int> EarnCollectedAsync(SalesOrder order, Payment collected, Guid userId, CancellationToken ct)
+    {
+        if (order.CustomerId is not { } customerId) return 0;
+        var rules = await _settings.Query().GetRulesAsync(ct);
+        var points = rules.PointsFor(collected.Amount);
         if (points == 0) return 0;
 
         await _ledger.PostAsync(new LoyaltyTransaction
@@ -186,8 +209,15 @@ public class SaleLoyalty
             .Select(p => p.PointValue)
             .FirstOrDefaultAsync(ct) ?? 0m;
 
+        // What came off a debt (sale paid in part) was not paid back, so it gives back no points either.
+        var refundable = salesReturn.RefundTotal - salesReturn.CreditedToBalance;
+        if (refundable <= 0) return;
+        if (pointValue > 0 && MoneyMath.Round(points * pointValue) > refundable)
+            points = (int)Math.Floor(refundable / pointValue);
+        if (points == 0) return;
+
         salesReturn.PointsRefunded = points;
-        salesReturn.PointsRefundValue = Math.Min(MoneyMath.Round(points * pointValue), salesReturn.RefundTotal);
+        salesReturn.PointsRefundValue = Math.Min(MoneyMath.Round(points * pointValue), refundable);
         await _ledger.PostAsync(new LoyaltyTransaction
         {
             CustomerId = customerId,

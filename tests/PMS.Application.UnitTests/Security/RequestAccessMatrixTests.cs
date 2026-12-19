@@ -59,6 +59,8 @@ public class RequestAccessMatrixTests
         ["GetPosSettingsQuery"] = "AMC",
         ["UpdatePosSettingsCommand"] = "A",
         ["MarkSaleReviewedCommand"] = "AM",
+        // Taking what a customer still owes is taking money, like selling: cashiers too (own branch, checked in the handler).
+        ["CollectSaleBalanceCommand"] = "AMC",
         ["CreateReturnCommand"] = "AMC",
         ["GetReturnsQuery"] = "AMC",
         ["GetReturnQuery"] = "AMC",

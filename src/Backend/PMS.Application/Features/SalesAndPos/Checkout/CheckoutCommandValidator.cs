@@ -32,6 +32,10 @@ public class CheckoutCommandValidator : AbstractValidator<CheckoutCommand>
             .When(x => x.Request.Payments.Any(PaymentRequestValidator.IsPoints))
             .WithMessage("Paying with points needs the sale's customer.")
             .WithErrorCode(ErrorCodes.Payment.PointsNeedCustomer);
+        RuleFor(x => x.Request.CustomerId).NotNull()
+            .When(x => x.Request.PayLater)
+            .WithMessage("A sale paid in part needs its customer.")
+            .WithErrorCode(ErrorCodes.Payment.PartialNeedsCustomer);
         RuleFor(x => x.Request.Payments)
             .Must(p => p.Count(PaymentRequestValidator.IsPoints) <= 1)
             .WithMessage("Points are spent once per sale.")

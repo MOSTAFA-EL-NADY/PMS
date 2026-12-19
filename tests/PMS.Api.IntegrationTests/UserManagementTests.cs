@@ -132,7 +132,7 @@ public class UserManagementTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     private static readonly IOrderedEnumerable<string> DefaultCashierPermissions =
-        new[] { Permissions.Pos.Sell, Permissions.Pos.DiscountManual, Permissions.Returns.Create, Permissions.Customers.Manage, Permissions.Inventory.View }
+        new[] { Permissions.Pos.Sell, Permissions.Pos.DiscountManual, Permissions.Sales.Collect, Permissions.Returns.Create, Permissions.Customers.Manage, Permissions.Inventory.View }
             .Order(StringComparer.Ordinal);
 
     [Fact]
