@@ -700,7 +700,7 @@ test.describe.serial('@heavy reports and dashboard under a heavy data set', () =
     const from = new Date(ds.now - (MAX_RANGE_DAYS - 1) * DAY).toISOString();
     const q = `from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
     const urls = [
-      `report/summary?${q}`, `report/sales-trend?${q}&timeZone=${encodeURIComponent(TIME_ZONE)}`,
+      `report/summary?${q}`, `report/sales-trend?${q}`,
       `report/categories?${q}`, `report/stores?${q}`,
       ...SORTS.map(s => `report/products?${q}&sort=${s}`),
       'report/inventory-valuation', 'report/inventory-valuation/totals', 'report/slow-movers?days=30',

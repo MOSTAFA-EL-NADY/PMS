@@ -16,13 +16,15 @@ import {
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 import { PagedTable } from './paged-table';
 import {
-  REPORT_PERIODS, ReportPeriod, barHeight, dayCount, periodDays, toDateInput, toReportRange,
+  REPORT_PERIODS, ReportPeriod, barHeight, dayCount, periodDays, toReportRange,
 } from './report-period';
 import { TrendChartComponent } from './trend-chart/trend-chart.component';
 import { ReportPagerComponent } from './report-pager.component';
 import { focusTab, tabKeyTarget } from './tab-keys';
 import { ProfitReport } from '../../core/models/expense.models';
 import { ExportFormat, ReportExportService } from './export/report-export.service';
+import { TimeZoneService } from '../../core/time/time-zone.service';
+import { todayIn } from '../../core/time/zoned-date';
 
 /** Tab codes → `reports.tabs.*`. */
 export const REPORT_TABS = ['sales', 'products', 'cashiers', 'profit', 'suppliers', 'inventory'] as const;
@@ -57,6 +59,7 @@ export class ReportsComponent implements OnInit {
   private host = inject(ElementRef<HTMLElement>);
 
   private auth = inject(AuthService);
+  private zones = inject(TimeZoneService);
   /** Only the tabs this user's role may open. */
   readonly tabs = REPORT_TABS.filter(tab => this.auth.canAny(REPORT_TAB_PERMISSIONS[tab]));
   /** Without `sales.view.all` the cashier report holds only the user's own figures. */
@@ -65,13 +68,14 @@ export class ReportsComponent implements OnInit {
   readonly sorts = PRODUCT_SORTS;
   readonly slowMoverDayChoices = REPORTS.slowMoverDayChoices;
   readonly maxRangeDays = REPORTS.maxRangeDays;
-  readonly today = toDateInput(new Date());
+  /** Today in the report's zone: the chosen branch's, or the main zone for all branches. */
+  get today(): string { return todayIn(this.zone()); }
 
   /** The first tab the role may open (a cashier has only their own report). */
   tab = signal<ReportTab>(this.tabs[0] ?? 'sales');
   period = signal<ReportPeriod>('thisMonth');
-  customFrom = toDateInput(new Date());
-  customTo = toDateInput(new Date());
+  customFrom = todayIn(this.zones.main());
+  customTo = todayIn(this.zones.main());
   storeId = '';
   sort: ProductSort = 'netSales';
   slowMoverDays: number = REPORTS.defaultSlowMoverDays;
@@ -227,7 +231,7 @@ export class ReportsComponent implements OnInit {
     try {
       await this.exporter.export({
         tab, format, range,
-        days: tab === 'inventory' ? null : periodDays(this.period(), { from: this.customFrom, to: this.customTo }),
+        days: tab === 'inventory' ? null : periodDays(this.period(), this.today, { from: this.customFrom, to: this.customTo }),
         storeId: this.storeId || undefined,
         storeName: this.stores().find(s => s.id === this.storeId)?.name ?? null,
         sort: this.sort,
@@ -243,7 +247,7 @@ export class ReportsComponent implements OnInit {
   }
 
   range(): ReportRange | null {
-    const days = periodDays(this.period(), { from: this.customFrom, to: this.customTo });
+    const days = periodDays(this.period(), this.today, { from: this.customFrom, to: this.customTo });
     if (!days) {
       this.rangeProblem.set('reports.invalidRange');
       return null;
@@ -253,7 +257,12 @@ export class ReportsComponent implements OnInit {
       return null;
     }
     this.rangeProblem.set(null);
-    return toReportRange(days, this.storeId);
+    return toReportRange(days, this.zone(), this.storeId);
+  }
+
+  /** The zone the report's days are counted in — the same one the API uses for this branch or for all branches. */
+  private zone(): string {
+    return this.zones.forStore(this.storeId);
   }
 
   private loadTab(tab: ReportTab): void {

@@ -13,7 +13,7 @@ export interface PrintFormatter {
   unitMoney(value: number): string;
   count(value: number): string;
   percent(value: number): string;
-  date(value: Date): string;
+  date(value: string): string;
   dateTime(value: string): string;
 }
 
@@ -23,10 +23,8 @@ const escapeHtml = (text: string) =>
 export function formatCell(value: CellValue, kind: CellKind, fmt: PrintFormatter): string {
   if (value === null || value === '') return '';
   if (typeof value === 'string') {
-    if (kind === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-      const [y, m, d] = value.split('-').map(Number);
-      return fmt.date(new Date(y, m - 1, d));
-    }
+    // A calendar date (an API DateOnly) is formatted as that day in every zone.
+    if (kind === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return fmt.date(value);
     if (kind === 'dateTime' && !isNaN(Date.parse(value))) return fmt.dateTime(value);
     return value;
   }

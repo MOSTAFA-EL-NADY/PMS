@@ -7,6 +7,7 @@ import { OfflineSalesService } from '../../../core/offline/offline-sales.service
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
 import { offlineOrder } from './offline-order';
+import { TimeZoneService } from '../../../core/time/time-zone.service';
 
 /**
  * Sales waiting on this device: pending ones, rejected ones with the server's reason (translated
@@ -23,6 +24,7 @@ export class OfflineQueueDialogComponent {
   readonly offlineSales = inject(OfflineSalesService);
   readonly connectivity = inject(ConnectivityService);
   private errors = inject(ErrorMessageService);
+  readonly zones = inject(TimeZoneService);
 
   readonly closed = output<void>();
 

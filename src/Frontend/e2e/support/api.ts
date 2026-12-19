@@ -5,7 +5,7 @@ export const API_URL = 'https://localhost:5002/api';
 
 export interface Session {
   token: string;
-  user: { id: string; username: string; email: string; role: string; tenantId: string; tenantName: string; preferredLanguage: Lang; currencyCode: string; permissions?: string[] };
+  user: { id: string; username: string; email: string; role: string; tenantId: string; tenantName: string; preferredLanguage: Lang; currencyCode: string; timeZone?: string; permissions?: string[] };
   email: string;
   password: string;
 }
@@ -23,9 +23,13 @@ export async function apiContext(token?: string): Promise<APIRequestContext> {
   });
 }
 
-/** Registers a fresh tenant through the API (each test gets isolated data). */
+/**
+ * Registers a fresh tenant through the API (each test gets isolated data). Its main time zone —
+ * and its first branch's — is `timeZone`, UTC unless a test names another: the app counts days
+ * and shows times in the business's zone, not the browser's.
+ */
 export async function registerTenant(opts: {
-  lang: Lang; organizationName?: string; fullName?: string; storeName?: string; currencyCode?: string;
+  lang: Lang; organizationName?: string; fullName?: string; storeName?: string; currencyCode?: string; timeZone?: string;
 }): Promise<Session> {
   const id = unique();
   const email = `e2e-${id}@example.test`;
@@ -39,6 +43,7 @@ export async function registerTenant(opts: {
       email, password,
       currencyCode: opts.currencyCode ?? 'USD',
       preferredLanguage: opts.lang,
+      timeZone: opts.timeZone ?? 'UTC',
     },
   });
   if (!response.ok()) throw new Error(`register failed: ${response.status()} ${await response.text()}`);

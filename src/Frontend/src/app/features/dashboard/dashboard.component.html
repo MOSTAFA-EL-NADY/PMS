@@ -128,7 +128,7 @@
                 <tbody>
                   @for (sale of d.recentSales; track sale.id) {
                     <tr data-testid="recent-sale">
-                      <td class="td-muted">{{ sale.transactionDateTime | appDate:'dateTime' }}</td>
+                      <td class="td-muted">{{ sale.transactionDateTime | appDate:'dateTime':zones.forStore(sale.storeId) }}</td>
                       <td>#{{ sale.number }}</td>
                       <td>{{ t('sales.itemsCount', { count: sale.itemCount }) }}</td>
                       <td><span class="badge" [class]="sale.status==='Completed'?'badge-success':sale.status==='Voided'||sale.status==='Returned'?'badge-error':'badge-warning'"><span class="badge-dot"></span>{{ t('sales.status.' + sale.status) }}</span></td>

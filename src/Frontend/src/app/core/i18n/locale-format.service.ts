@@ -1,6 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
 import { AppLanguage } from '../models/auth.models';
+import { TimeZoneService } from '../time/time-zone.service';
+import { isCalendarDate } from '../time/zoned-date';
 import { LanguageService } from './language.service';
 
 /**
@@ -27,6 +29,9 @@ const DATE_OPTIONS: Record<DateStyle, Intl.DateTimeFormatOptions> = {
 
 /**
  * Formats dates, numbers and money in the active UI language and the tenant's currency.
+ * Instants are shown in a business time zone — the branch's when the caller passes it, the main
+ * zone otherwise — never in the zone of the computer the browser runs on. A plain `yyyy-MM-dd`
+ * date (an API DateOnly) is a calendar day and is shown as that day in every zone.
  * Formatters are cached per (locale, options) — Intl constructors are expensive and the pipes
  * that call this run on every change detection.
  */
@@ -34,7 +39,9 @@ const DATE_OPTIONS: Record<DateStyle, Intl.DateTimeFormatOptions> = {
 export class LocaleFormatService {
   private language = inject(LanguageService);
   private auth = inject(AuthService);
+  private zones = inject(TimeZoneService);
   private cache = new Map<string, Intl.DateTimeFormat | Intl.NumberFormat>();
+  private labels = new Map<string, string>();
 
   get locale(): string {
     return INTL_LOCALES[this.language.current()];
@@ -45,11 +52,35 @@ export class LocaleFormatService {
     return this.auth.user()?.currencyCode || 'USD';
   }
 
-  date(value: string | number | Date | null | undefined, style: DateStyle = 'date'): string {
+  /** `timeZone`: the branch's zone for a branch's sale, return or receipt; the main zone when left out. */
+  date(value: string | number | Date | null | undefined, style: DateStyle = 'date', timeZone?: string | null): string {
     if (value === null || value === undefined || value === '') return '';
+    if (isCalendarDate(value)) return this.dateFormatter(style, this.locale, 'UTC').format(new Date(`${value}T00:00:00Z`));
     const date = value instanceof Date ? value : new Date(value);
     if (isNaN(date.getTime())) return '';
-    return this.dateFormatter(style).format(date);
+    return this.dateFormatter(style, this.locale, timeZone || this.zones.main()).format(date);
+  }
+
+  /**
+   * A zone for the pickers: its localized name, the IANA id and its offset now, e.g.
+   * "Eastern European Standard Time — Africa/Cairo (GMT+02:00)".
+   */
+  timeZoneLabel(zone: string): string {
+    const key = `tz|${this.locale}|${zone}`;
+    let label = this.labels.get(key);
+    if (label === undefined) {
+      const part = (timeZoneName: Intl.DateTimeFormatOptions['timeZoneName']) => {
+        try {
+          return new Intl.DateTimeFormat(this.locale, { timeZone: zone, timeZoneName })
+            .formatToParts(new Date()).find(p => p.type === 'timeZoneName')?.value ?? '';
+        } catch { return ''; }
+      };
+      const name = part('long');
+      const offset = part('longOffset');
+      label = [name && name !== offset ? name : '', `${zone}${offset ? ` (${offset})` : ''}`].filter(Boolean).join(' — ');
+      this.labels.set(key, label);
+    }
+    return label;
   }
 
   number(value: number | null | undefined, fractionDigits?: number): string {
@@ -114,15 +145,21 @@ export class LocaleFormatService {
     return this.numberFormatter({ style: 'currency', currency: this.currency }, INTL_LOCALES.en).format(value);
   }
 
-  receiptDate(value: string): string {
-    return this.dateFormatter('dateTime', INTL_LOCALES.en).format(new Date(value));
+  /** A receipt's time, in its branch's zone. */
+  receiptDate(value: string, timeZone?: string | null): string {
+    return this.dateFormatter('dateTime', INTL_LOCALES.en, timeZone || this.zones.main()).format(new Date(value));
   }
 
-  private dateFormatter(style: DateStyle, locale = this.locale): Intl.DateTimeFormat {
-    const key = `d|${locale}|${style}`;
+  private dateFormatter(style: DateStyle, locale: string, timeZone: string): Intl.DateTimeFormat {
+    const key = `d|${locale}|${style}|${timeZone}`;
     let formatter = this.cache.get(key) as Intl.DateTimeFormat | undefined;
     if (!formatter) {
-      formatter = new Intl.DateTimeFormat(locale, DATE_OPTIONS[style]);
+      try {
+        formatter = new Intl.DateTimeFormat(locale, { ...DATE_OPTIONS[style], timeZone });
+      } catch {
+        // A zone this browser doesn't know: its own zone beats showing nothing.
+        formatter = new Intl.DateTimeFormat(locale, DATE_OPTIONS[style]);
+      }
       this.cache.set(key, formatter);
     }
     return formatter;

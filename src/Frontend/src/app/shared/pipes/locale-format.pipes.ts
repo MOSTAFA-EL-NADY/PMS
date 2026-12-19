@@ -6,12 +6,16 @@ import { PRICE_SCALE } from '../../core/config/app-constants';
 // caches Intl formatters, so each call is a cheap lookup + format.
 // Use them instead of Angular's date/number/currency pipes, whose locale is fixed at startup.
 
-/** `{{ value | appDate }}` or `{{ value | appDate:'dateTime' }}` */
+/**
+ * `{{ value | appDate }}`, `{{ value | appDate:'dateTime' }}`, or with a branch's zone:
+ * `{{ sale.transactionDateTime | appDate:'dateTime':zones.forStore(sale.storeId) }}`.
+ * Without a zone an instant shows in the business's main zone.
+ */
 @Pipe({ name: 'appDate', standalone: true, pure: false })
 export class AppDatePipe implements PipeTransform {
   private format = inject(LocaleFormatService);
-  transform(value: string | number | Date | null | undefined, style: DateStyle = 'date'): string {
-    return this.format.date(value, style);
+  transform(value: string | number | Date | null | undefined, style: DateStyle = 'date', timeZone?: string | null): string {
+    return this.format.date(value, style, timeZone);
   }
 }
 

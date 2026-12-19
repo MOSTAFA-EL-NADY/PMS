@@ -6,8 +6,10 @@ import { ReportsApi } from '../../../core/api/reports.api';
 import { PRICE_SCALE } from '../../../core/config/app-constants';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
+import { TimeZoneService } from '../../../core/time/time-zone.service';
+import { todayIn } from '../../../core/time/zoned-date';
 import { ProductSort, ReportRange } from '../../../core/models/report.models';
-import { DayRange, toDateInput } from '../report-period';
+import { DayRange, lastDay } from '../report-period';
 import { downloadExcel } from './excel-export';
 import { PrintFormatter, printReport } from './pdf-export';
 import {
@@ -39,18 +41,19 @@ export class ReportExportService {
   private format = inject(LocaleFormatService);
   private language = inject(LanguageService);
   private auth = inject(AuthService);
+  private zones = inject(TimeZoneService);
 
   async export(request: ExportRequest): Promise<void> {
     const doc = await this.build(request);
     if (request.format === 'excel') {
       await downloadExcel(doc);
     } else {
-      printReport(doc, this.printFormatter());
+      printReport(doc, this.printFormatter(doc.timeZone));
     }
   }
 
   private async build(r: ExportRequest): Promise<ExportDocument> {
-    const ctx = this.context(r.storeName);
+    const ctx = this.context(r.storeName, r.storeId);
     const storeId = r.storeId || undefined;
 
     if (r.tab === 'inventory') {
@@ -59,7 +62,7 @@ export class ReportExportService {
         valuation: this.api.allInventoryValuation(storeId),
         slowMovers: this.api.allSlowMovers(storeId, r.slowMoverDays),
       }));
-      return buildStockExport(ctx, { ...data, slowMoverDays: r.slowMoverDays, today: toDateInput(new Date()) });
+      return buildStockExport(ctx, { ...data, slowMoverDays: r.slowMoverDays, today: todayIn(this.zones.forStore(r.storeId)) });
     }
 
     const period = this.period(r.days!);
@@ -95,7 +98,7 @@ export class ReportExportService {
     return buildSalesExport(ctx, period, data);
   }
 
-  private context(storeName: string | null): ExportContext {
+  private context(storeName: string | null, storeId?: string): ExportContext {
     const lang = this.language.current();
     return {
       t: (key, params) => this.transloco.translate(key, params),
@@ -104,27 +107,27 @@ export class ReportExportService {
       currency: this.format.currency,
       organization: this.auth.user()?.tenantName ?? '',
       store: storeName ?? this.transloco.translate('sales.history.allStores'),
-      createdAt: this.format.date(new Date(), 'dateTime'),
+      createdAt: this.format.date(new Date(), 'dateTime', this.zones.forStore(storeId)),
+      timeZone: this.zones.forStore(storeId),
     };
   }
 
   /** "1 Nov 2026 – 21 Nov 2026" (one date for a single day) plus ISO dates for the file name. */
   private period(days: DayRange): ExportPeriod {
-    const last = new Date(days.afterLast);
-    last.setDate(last.getDate() - 1);
+    const last = lastDay(days);
     const first = this.format.date(days.first);
     const end = this.format.date(last);
-    return { label: first === end ? first : `${first} – ${end}`, firstDay: toDateInput(days.first), lastDay: toDateInput(last) };
+    return { label: first === end ? first : `${first} – ${end}`, firstDay: days.first, lastDay: last };
   }
 
-  private printFormatter(): PrintFormatter {
+  private printFormatter(timeZone?: string): PrintFormatter {
     return {
       money: v => this.format.money(v),
       unitMoney: v => this.format.unitMoney(v, PRICE_SCALE),
       count: v => this.format.number(v),
       percent: v => this.format.percent(v, false, 1),
       date: v => this.format.date(v),
-      dateTime: v => this.format.date(v, 'dateTime'),
+      dateTime: v => this.format.date(v, 'dateTime', timeZone),
     };
   }
 }

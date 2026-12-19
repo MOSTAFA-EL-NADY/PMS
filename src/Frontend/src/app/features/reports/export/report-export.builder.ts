@@ -25,6 +25,8 @@ export interface ExportContext {
   store: string;
   /** Formatted creation time. */
   createdAt: string;
+  /** Zone the export's times are written in: the branch's, or the business's main zone. */
+  timeZone?: string;
 }
 
 /** A sales period: formatted for people, ISO dates (`yyyy-MM-dd`, last day included) for the file name. */
@@ -40,7 +42,7 @@ const count = (value: number | null): TypedCell => ({ value, kind: 'count' });
 const percent = (value: number | null): TypedCell => ({ value, kind: 'percent' });
 
 function header(ctx: ExportContext, tabKey: string, fileName: string, period?: ExportPeriod): Pick<ExportDocument,
-  'fileName' | 'title' | 'meta' | 'lang' | 'dir' | 'currency' | 'emptyText'> {
+  'fileName' | 'title' | 'meta' | 'lang' | 'dir' | 'currency' | 'emptyText' | 'timeZone'> {
   const { t } = ctx;
   const meta = [
     { label: t('reports.export.organization'), value: ctx.organization },
@@ -51,7 +53,7 @@ function header(ctx: ExportContext, tabKey: string, fileName: string, period?: E
   return {
     fileName, meta,
     title: `${t('reports.title')} — ${t(`reports.tabs.${tabKey}`)}`,
-    lang: ctx.lang, dir: ctx.dir, currency: ctx.currency,
+    lang: ctx.lang, dir: ctx.dir, currency: ctx.currency, timeZone: ctx.timeZone,
     emptyText: t('reports.export.noData'),
   };
 }

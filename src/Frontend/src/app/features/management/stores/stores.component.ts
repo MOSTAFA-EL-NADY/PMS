@@ -7,6 +7,9 @@ import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { AppNumberPipe } from '../../../shared/pipes/locale-format.pipes';
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { FIELD_LENGTHS } from '../../../core/config/app-constants';
+import { TimeZoneService } from '../../../core/time/time-zone.service';
+import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
+import { TimeZoneSelectComponent } from '../../../shared/components/time-zone-select/time-zone-select.component';
 
 interface StoreForm {
   id?: string;
@@ -14,18 +17,21 @@ interface StoreForm {
   address: string;
   isWarehouse: boolean;
   isActive: boolean;
+  timeZone: string;
 }
 
 @Component({
   selector: 'app-stores',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, AppNumberPipe, DialogDirective],
+  imports: [FormsModule, TranslocoDirective, AppNumberPipe, DialogDirective, TimeZoneSelectComponent],
   templateUrl: './stores.component.html',
   styleUrl: './stores.component.scss'
 })
 export class StoresComponent implements OnInit {
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
+  private zones = inject(TimeZoneService);
+  private format = inject(LocaleFormatService);
 
   readonly lengths = FIELD_LENGTHS;
 
@@ -58,7 +64,8 @@ export class StoresComponent implements OnInit {
   }
 
   openAdd() {
-    this.editing = { name: '', address: '', isWarehouse: false, isActive: true };
+    // A new branch starts in the business's main zone.
+    this.editing = { name: '', address: '', isWarehouse: false, isActive: true, timeZone: this.zones.main() };
     this.modalError.set(null);
     this.showModal = true;
   }
@@ -70,9 +77,15 @@ export class StoresComponent implements OnInit {
       address: store.address ?? '',
       isWarehouse: store.isWarehouse,
       isActive: store.isActive,
+      timeZone: store.timeZone,
     };
     this.modalError.set(null);
     this.showModal = true;
+  }
+
+  /** A zone's label for the table (localized name, id and offset). */
+  zoneLabel(zone: string): string {
+    return this.format.timeZoneLabel(zone);
   }
 
   closeModal() { this.showModal = false; this.editing = null; }
@@ -87,6 +100,7 @@ export class StoresComponent implements OnInit {
       address: form.address.trim() || undefined,
       isWarehouse: form.isWarehouse,
       isActive: form.isActive,
+      timeZone: form.timeZone,
     };
 
     this.saving.set(true);

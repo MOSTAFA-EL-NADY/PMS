@@ -20,6 +20,7 @@ import { round2 } from '../../pos/state/sale-math';
 import { refundPreview, returnable } from '../return-math';
 import { ReturnSlipComponent } from '../return-slip/return-slip.component';
 import { NumberStepperComponent } from '../../../shared/components/number-stepper/number-stepper.component';
+import { TimeZoneService } from '../../../core/time/time-zone.service';
 
 type Step = 'find' | 'items' | 'refund' | 'done';
 
@@ -53,6 +54,7 @@ export class ReturnWizardComponent implements OnInit {
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
   readonly connectivity = inject(ConnectivityService);
+  readonly zones = inject(TimeZoneService);
 
   @ViewChild(ReturnSlipComponent) private slip?: ReturnSlipComponent;
 

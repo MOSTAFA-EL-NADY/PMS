@@ -23,12 +23,12 @@ export class ReportsApi {
 
   /** Net sales per day, days counted in the browser's own time zone. */
   salesTrend(range: ReportRange): Observable<SalesTrend> {
-    return this.api.get<SalesTrend>('report/sales-trend', { ...range, timeZone: browserTimeZone() });
+    return this.api.get<SalesTrend>('report/sales-trend', { ...range });
   }
 
   /** Profit and loss: gross profit − expenses = net profit, expense days in the browser's time zone. */
   profit(range: ReportRange): Observable<ProfitReport> {
-    return this.api.get<ProfitReport>('report/profit', { ...range, timeZone: browserTimeZone() });
+    return this.api.get<ProfitReport>('report/profit', { ...range });
   }
 
   categories(range: ReportRange, paging: Paging = {}): Observable<PagedResult<CategorySales>> {
@@ -70,16 +70,16 @@ export class ReportsApi {
 
   /** Per supplier over the range; payment days in the browser's time zone. */
   suppliers(range: ReportRange, paging: Paging = {}): Observable<PagedResult<SupplierReportRow>> {
-    return this.api.get<PagedResult<SupplierReportRow>>('report/suppliers', { ...range, timeZone: browserTimeZone(), ...this.paging(paging) });
+    return this.api.get<PagedResult<SupplierReportRow>>('report/suppliers', { ...range, ...this.paging(paging) });
   }
 
   supplierTotals(range: ReportRange): Observable<SupplierReportTotals> {
-    return this.api.get<SupplierReportTotals>('report/suppliers/totals', { ...range, timeZone: browserTimeZone() });
+    return this.api.get<SupplierReportTotals>('report/suppliers/totals', { ...range });
   }
 
   /** Owed now per supplier, by days since the goods arrived (ignores the period). */
   supplierAging(storeId: string | undefined, paging: Paging = {}): Observable<PagedResult<SupplierAgingRow>> {
-    return this.api.get<PagedResult<SupplierAgingRow>>('report/suppliers/aging', { storeId, timeZone: browserTimeZone(), ...this.paging(paging) });
+    return this.api.get<PagedResult<SupplierAgingRow>>('report/suppliers/aging', { storeId, ...this.paging(paging) });
   }
 
   costChanges(range: ReportRange, paging: Paging = {}): Observable<PagedResult<CostChange>> {
@@ -89,11 +89,11 @@ export class ReportsApi {
   // ---- every row, for exports (walks the pages; see ApiService.getAll) ----
 
   allSuppliers(range: ReportRange): Observable<SupplierReportRow[]> {
-    return this.api.getAll<SupplierReportRow>('report/suppliers', { ...range, timeZone: browserTimeZone() });
+    return this.api.getAll<SupplierReportRow>('report/suppliers', { ...range });
   }
 
   allSupplierAging(storeId: string | undefined): Observable<SupplierAgingRow[]> {
-    return this.api.getAll<SupplierAgingRow>('report/suppliers/aging', { storeId, timeZone: browserTimeZone() });
+    return this.api.getAll<SupplierAgingRow>('report/suppliers/aging', { storeId });
   }
 
   allCostChanges(range: ReportRange): Observable<CostChange[]> {
@@ -127,9 +127,4 @@ export class ReportsApi {
   private paging(paging: Paging) {
     return { page: paging.page ?? 1, pageSize: paging.pageSize ?? PAGE_SIZES.reports };
   }
-}
-
-/** The IANA zone the browser runs in ("Africa/Cairo"), so days match the user's calendar. */
-export function browserTimeZone(): string {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 }

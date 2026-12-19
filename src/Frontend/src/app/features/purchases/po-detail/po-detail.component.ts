@@ -8,12 +8,14 @@ import { FIELD_LENGTHS, PRICE_SCALE } from '../../../core/config/app-constants';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import {
   PAYMENT_STATUS_BADGE, PURCHASE_STATUS_BADGE, PurchaseOrder, PurchaseOrderLine, PurchasePayment,
-  ReceivePurchaseOrderRequest, localDate, todayIso,
+  ReceivePurchaseOrderRequest, localDate,
 } from '../../../core/models/purchasing.models';
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
 import { DirtyGuard, UnsavedHintComponent } from '../../../shared/utils/dirty-guard';
 import { uuidv7 } from '../../../shared/utils/uuid';
+import { TimeZoneService } from '../../../core/time/time-zone.service';
+import { todayIn } from '../../../core/time/zoned-date';
 import { round2 } from '../../pos/state/sale-math';
 import { NumberStepperComponent } from '../../../shared/components/number-stepper/number-stepper.component';
 import { LabelPrintDialogComponent } from '../label-print/label-print-dialog.component';
@@ -39,6 +41,7 @@ export class PoDetailComponent implements OnInit {
   private auth = inject(AuthService);
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
+  private zones = inject(TimeZoneService);
   private route = inject(ActivatedRoute);
 
   readonly badge = PURCHASE_STATUS_BADGE;
@@ -112,13 +115,18 @@ export class PoDetailComponent implements OnInit {
     return round2((r.quantity || 0) * (r.unitCost || 0));
   }
 
+  /** Today at the order's branch: the API refuses a payment dated after it. */
+  private branchToday(storeId: string): string {
+    return todayIn(this.zones.forStore(storeId));
+  }
+
   /** Opens the payment dialog; `full` fills in everything still to pay. */
   openPayment(full: boolean): void {
     const po = this.order();
     if (!po) return;
     this.paymentId = uuidv7();
     this.payAmount = full ? po.remaining : null;
-    this.payDate = todayIso();
+    this.payDate = this.branchToday(po.storeId);
     this.payNote = '';
     this.dialogError.set(null);
     this.error.set(null);
@@ -133,7 +141,7 @@ export class PoDetailComponent implements OnInit {
       amount === null || typeof amount !== 'number' || Number.isNaN(amount) || amount <= 0 ? 'purchases.payment.errors.amount'
       : round2(amount) !== amount ? 'purchases.payment.errors.decimals'
       : amount > po.remaining ? 'purchases.payment.errors.tooMuch'
-      : !this.payDate || this.payDate > todayIso() ? 'purchases.payment.errors.date'
+      : !this.payDate || this.payDate > this.branchToday(po.storeId) ? 'purchases.payment.errors.date'
       : null;
     if (problem) {
       this.dialogError.set(this.transloco.translate(problem, { remaining: po.remaining }));

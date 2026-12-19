@@ -11,6 +11,8 @@ import { Store } from '../../core/models/inventory.models';
 import { ReturnSummary, ReturnTotals, SalesReturn } from '../../core/models/return.models';
 import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
+import { TimeZoneService } from '../../core/time/time-zone.service';
+import { addDays, startOfDayIn, todayIn } from '../../core/time/zoned-date';
 import { ReturnSlipComponent } from './return-slip/return-slip.component';
 import { ReturnWizardComponent } from './return-wizard/return-wizard.component';
 
@@ -29,6 +31,8 @@ export class ReturnsComponent implements OnInit {
   private storesApi = inject(StoresApi);
   private errors = inject(ErrorMessageService);
   private destroyRef = inject(DestroyRef);
+  /** Public: each row shows its time in its own branch's zone. */
+  readonly zones = inject(TimeZoneService);
 
   @ViewChild(ReturnSlipComponent) private slip?: ReturnSlipComponent;
 
@@ -153,13 +157,14 @@ export class ReturnsComponent implements OnInit {
     this.slip?.print();
   }
 
-  /** Start of the selected period in the user's local time, sent as a UTC instant. */
+  /**
+   * Start of the selected period: midnight in the chosen branch's zone (the main zone for all
+   * branches), sent as a UTC instant.
+   */
   private periodStart(): string | undefined {
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
     const period = this.period();
     if (period === 'all') return undefined;
-    start.setDate(start.getDate() - (SALES_PERIOD_DAYS[period] - 1));
-    return start.toISOString();
+    const zone = this.zones.forStore(this.storeId);
+    return startOfDayIn(addDays(todayIn(zone), -(SALES_PERIOD_DAYS[period] - 1)), zone).toISOString();
   }
 }

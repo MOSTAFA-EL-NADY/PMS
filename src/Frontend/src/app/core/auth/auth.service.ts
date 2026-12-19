@@ -4,6 +4,7 @@ import { ApiService } from '../api/api.service';
 import { MediaService } from '../media/media.service';
 import { SCREEN_PERMISSIONS, START_SCREENS, screenOf } from './screen-permissions';
 import { AppLanguage, AuthResult, AuthUser, ChangePasswordPayload, LoginPayload, RegisterPayload } from '../models/auth.models';
+import { browserTimeZone } from '../time/zoned-date';
 
 const TOKEN_KEY = 'pms_token';
 const USER_KEY = 'pms_user';
@@ -82,7 +83,9 @@ export class AuthService {
   }
 
   register(payload: RegisterPayload): Observable<AuthResult> {
-    return this.api.post<AuthResult>('auth/register', payload).pipe(tap(r => this.persist(r)));
+    // The browser's zone becomes the business's main zone (changeable later in Settings → General).
+    return this.api.post<AuthResult>('auth/register', { ...payload, timeZone: payload.timeZone ?? browserTimeZone() })
+      .pipe(tap(r => this.persist(r)));
   }
 
   /** Saves the signed-in user's UI language on the server and in the cached user. */
@@ -93,6 +96,12 @@ export class AuthService {
         if (user) this.storeUser({ ...user, preferredLanguage: language });
       })
     );
+  }
+
+  /** Keeps the business's new main time zone in the cached user (after Settings → General saved it). */
+  setMainTimeZone(timeZone: string): void {
+    const user = this._user();
+    if (user) this.storeUser({ ...user, timeZone });
   }
 
   /** Changes the user's own password. Their other sessions end; this one gets a fresh token. */

@@ -45,6 +45,8 @@ export interface ExportDocument {
   lang: string;
   dir: 'ltr' | 'rtl';
   currency: string;
+  /** Zone times are written in (Excel keeps wall-clock times); the computer's own when left out. */
+  timeZone?: string;
 }
 
 export function isTyped(cell: Cell): cell is TypedCell {

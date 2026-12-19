@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using PMS.Domain.Entities;
 using PMS.Domain.Common;
+using PMS.Domain.Entities;
 
 namespace PMS.Infrastructure.Persistence.Configurations;
 

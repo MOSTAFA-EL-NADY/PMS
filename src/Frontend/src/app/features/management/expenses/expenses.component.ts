@@ -16,7 +16,8 @@ import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { DirtyGuard, UnsavedHintComponent } from '../../../shared/utils/dirty-guard';
 import { ReportPagerComponent } from '../../reports/report-pager.component';
 import { focusTab, tabKeyTarget } from '../../reports/tab-keys';
-import { parseLocalDate, toDateInput } from '../../reports/report-period';
+import { TimeZoneService } from '../../../core/time/time-zone.service';
+import { addDays, firstOfMonth, firstOfYear, todayIn } from '../../../core/time/zoned-date';
 
 type Tab = 'expenses' | 'recurring';
 /** Period codes → `expenses.periods.*`. */
@@ -59,6 +60,7 @@ export class ExpensesComponent implements OnInit {
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
   private destroyRef = inject(DestroyRef);
+  private zones = inject(TimeZoneService);
 
   readonly lengths = FIELD_LENGTHS;
   readonly frequencies = EXPENSE_FREQUENCIES;
@@ -175,28 +177,26 @@ export class ExpensesComponent implements OnInit {
     this.api.categories().subscribe({ next: c => this.categories.set(c) });
   }
 
-  /** The period as calendar days (both ends included). */
+  /** The period as calendar days (both ends included), counted from today in the business's main zone. */
   private periodRange(): { from?: string; to?: string } {
-    const today = new Date();
+    const today = todayIn(this.zones.main());
     switch (this.period()) {
-      case 'thisMonth': return { from: toDateInput(new Date(today.getFullYear(), today.getMonth(), 1)), to: toDateInput(today) };
-      case 'lastMonth': return {
-        from: toDateInput(new Date(today.getFullYear(), today.getMonth() - 1, 1)),
-        to: toDateInput(new Date(today.getFullYear(), today.getMonth(), 0)),
-      };
-      case 'thisYear': return { from: toDateInput(new Date(today.getFullYear(), 0, 1)), to: toDateInput(today) };
+      case 'thisMonth': return { from: firstOfMonth(today), to: today };
+      case 'lastMonth': return { from: firstOfMonth(today, 1), to: addDays(firstOfMonth(today), -1) };
+      case 'thisYear': return { from: firstOfYear(today), to: today };
       default: return {};
     }
   }
 
-  day(value: string): Date {
-    return parseLocalDate(value);
+  /** An expense date (`yyyy-MM-dd`), shown as that calendar day in every zone. */
+  day(value: string): string {
+    return value;
   }
 
   // ---- one-off form ----
 
   openAddExpense(): void {
-    this.expenseForm = { date: toDateInput(new Date()), amount: null, category: '', storeId: '', note: '' };
+    this.expenseForm = { date: todayIn(this.zones.main()), amount: null, category: '', storeId: '', note: '' };
     this.formError.set(null);
     this.guard.mark();
   }
@@ -228,7 +228,7 @@ export class ExpensesComponent implements OnInit {
 
   openAddRecurring(): void {
     this.recurringForm = {
-      category: '', amount: null, frequency: 'monthly', startDate: toDateInput(new Date()), endDate: '', storeId: '', note: '',
+      category: '', amount: null, frequency: 'monthly', startDate: todayIn(this.zones.main()), endDate: '', storeId: '', note: '',
     };
     this.formError.set(null);
     this.guard.mark();

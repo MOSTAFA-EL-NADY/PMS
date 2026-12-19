@@ -11,21 +11,13 @@ import { CategoryDto } from '../../../core/models/catalog.models';
 import {
   PROMOTION_SCOPES, PROMOTION_TYPES, Promotion, PromotionScopeCode, PromotionTarget, PromotionTypeCode, SavePromotionRequest,
 } from '../../../core/models/pricing.models';
-import { localDate, todayIso } from '../../../core/models/purchasing.models';
+import { TimeZoneService } from '../../../core/time/time-zone.service';
+import { addDays, dateIn, startOfDayIn, todayIn } from '../../../core/time/zoned-date';
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { DirtyGuard, UnsavedHintComponent } from '../../../shared/utils/dirty-guard';
 import { NumberStepperComponent } from '../../../shared/components/number-stepper/number-stepper.component';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** `yyyy-MM-dd` of an instant, in the user's time zone. */
-function dateInput(iso: string): string {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-
-/** The last day a promotion runs: its (exclusive) end is the next local midnight. */
+/** The last day a promotion runs: its (exclusive) end is the next midnight in the business's main zone. */
 export function lastDay(endsAt: string): string {
   return new Date(new Date(endsAt).getTime() - 1).toISOString();
 }
@@ -48,6 +40,8 @@ export class PromotionFormComponent implements OnInit {
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
   private destroyRef = inject(DestroyRef);
+  /** A promotion runs business-wide, so its days are the main zone's. */
+  private zones = inject(TimeZoneService);
 
   /** The promotion to edit; `null` adds a new one. */
   promotion = input<Promotion | null>(null);
@@ -65,7 +59,7 @@ export class PromotionFormComponent implements OnInit {
   buyQuantity: number | null = 2;
   getQuantity: number | null = 1;
   scope: PromotionScopeCode = 'all';
-  startDate = todayIso();
+  startDate = todayIn(this.zones.main());
   endDate = '';
   isActive = true;
 
@@ -97,8 +91,8 @@ export class PromotionFormComponent implements OnInit {
       this.buyQuantity = p.type === 'buyXGetY' ? p.buyQuantity : 2;
       this.getQuantity = p.type === 'buyXGetY' ? p.getQuantity : 1;
       this.scope = p.scope;
-      this.startDate = dateInput(p.startsAt);
-      this.endDate = p.endsAt ? dateInput(lastDay(p.endsAt)) : '';
+      this.startDate = dateIn(new Date(p.startsAt), this.zones.main());
+      this.endDate = p.endsAt ? dateIn(new Date(lastDay(p.endsAt)), this.zones.main()) : '';
       this.isActive = p.isActive;
       p.categories.forEach(c => this.selectedCategories.add(c.id));
       this.selectedProducts.set([...p.products]);
@@ -179,8 +173,9 @@ export class PromotionFormComponent implements OnInit {
     const problem = this.check();
     if (problem) { this.error.set(problem); return; }
 
-    const start = localDate(this.startDate)!;
-    const end = this.endDate ? new Date(localDate(this.endDate)!.getTime() + DAY_MS) : null;
+    const zone = this.zones.main();
+    const start = startOfDayIn(this.startDate, zone);
+    const end = this.endDate ? startOfDayIn(addDays(this.endDate, 1), zone) : null;
     const bxgy = this.type === 'buyXGetY';
     const request: SavePromotionRequest = {
       name: this.name.trim(),

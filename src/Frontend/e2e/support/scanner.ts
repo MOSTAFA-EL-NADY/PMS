@@ -30,7 +30,7 @@ const TECHNICAL: RegExp[] = [
   /\bhttps?:\/\/\S+/g,                            // urls
   /#?\b[A-Z]{2,}(-[\w؀-ۿ]+)+/g,         // ids / SKUs: #POS-0421, PO-2024001, TSH-CLS-001
   /#\d+\b/g,                                      // receipt numbers: #1, #42 (sequential per store)
-  /\b[A-Z][a-z]+\/[A-Za-z_]+\b/g,                 // IANA time zones: America/New_York
+  /\b[A-Z][a-z]+(?:\/[A-Za-z0-9_+-]+)+/g,         // IANA time zones: America/New_York, America/Argentina/Buenos_Aires, Etc/GMT+3
   /\b[A-Z]{3}\b/g,                                // ISO currency codes: USD, EGP
   /\b(SKU|PMS|SMS|F4|JPG|PNG|WebP|GIF|MB|Excel|CSV|Microsoft 365|English|Enter)\b/g,
   /\bUS\$/g,                                      // CLDR's USD symbol in Arabic ("\b" can't follow "$")

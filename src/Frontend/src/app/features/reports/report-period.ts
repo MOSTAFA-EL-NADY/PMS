@@ -1,78 +1,65 @@
 import { SALES_PERIOD_DAYS } from '../../core/config/app-constants';
 import { ReportRange } from '../../core/models/report.models';
+import { addDays, daysBetween, firstOfMonth, startOfDayIn } from '../../core/time/zoned-date';
 
-/** Period codes → `reports.periods.*`. Ranges are whole local days, ending today. */
+/** Period codes → `reports.periods.*`. Ranges are whole days in the report's zone, ending today. */
 export const REPORT_PERIODS = ['today', 'week', 'month', 'thisMonth', 'custom'] as const;
 export type ReportPeriod = typeof REPORT_PERIODS[number];
 
-/** Local calendar days [first, afterLast): both are local midnights. */
+/**
+ * Calendar days [first, afterLast), as `yyyy-MM-dd` dates. Which instants they cover depends on
+ * the zone they're read in — the branch's, or the business's main zone for all branches
+ * (`TimeZoneService.forStore`) — so a range is turned into instants only in `toReportRange`.
+ */
 export interface DayRange {
-  first: Date;
-  afterLast: Date;
+  first: string;
+  afterLast: string;
 }
 
-function startOfDay(date: Date): Date {
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
-
-function addDays(date: Date, days: number): Date {
-  const d = new Date(date);
-  d.setDate(d.getDate() + days);
-  return d;
-}
-
-/** `yyyy-MM-dd` (an API DateOnly or a date input) as local midnight — `new Date(iso)` would read it as UTC. */
-export function parseLocalDate(iso: string): Date {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d);
-}
-
-/** Local `yyyy-MM-dd`, for `<input type="date">`. */
-export function toDateInput(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-/** The last `count` days, today included. */
-export function lastDays(count: number, today = new Date()): DayRange {
-  const afterLast = addDays(startOfDay(today), 1);
+/** The last `count` days, `today` (a date in the report's zone) included. */
+export function lastDays(count: number, today: string): DayRange {
+  const afterLast = addDays(today, 1);
   return { first: addDays(afterLast, -count), afterLast };
 }
 
 /**
- * The days a period covers. `custom` uses the two date inputs (both included); null while they
- * are empty or the end is before the start.
+ * The days a period covers, ending at `today` in the report's zone. `custom` uses the two date
+ * inputs (both included); null while they are empty or the end is before the start.
  */
-export function periodDays(period: ReportPeriod, custom?: { from: string; to: string }, today = new Date()): DayRange | null {
+export function periodDays(period: ReportPeriod, today: string, custom?: { from: string; to: string }): DayRange | null {
   switch (period) {
     case 'today': return lastDays(SALES_PERIOD_DAYS.today, today);
     case 'week': return lastDays(SALES_PERIOD_DAYS.week, today);
     case 'month': return lastDays(SALES_PERIOD_DAYS.month, today);
-    case 'thisMonth': {
-      const first = new Date(today.getFullYear(), today.getMonth(), 1);
-      return { first, afterLast: addDays(startOfDay(today), 1) };
-    }
+    case 'thisMonth': return { first: firstOfMonth(today), afterLast: addDays(today, 1) };
     case 'custom': {
       if (!custom?.from || !custom.to) return null;
-      const first = parseLocalDate(custom.from);
-      const afterLast = addDays(parseLocalDate(custom.to), 1);
-      return afterLast > first ? { first, afterLast } : null;
+      const range = { first: custom.from, afterLast: addDays(custom.to, 1) };
+      return daysBetween(range.first, range.afterLast) > 0 ? range : null;
     }
   }
 }
 
-/** The API range for a set of local days: UTC instants of the two local midnights. */
-export function toReportRange(days: DayRange, storeId?: string): ReportRange {
-  return { from: days.first.toISOString(), to: days.afterLast.toISOString(), storeId: storeId || undefined };
+/**
+ * The API range for a set of days: the instants their first and last midnights fall at in `zone`
+ * — the same zone the API groups the days in for that branch (or for all branches).
+ */
+export function toReportRange(days: DayRange, zone: string, storeId?: string): ReportRange {
+  return {
+    from: startOfDayIn(days.first, zone).toISOString(),
+    to: startOfDayIn(days.afterLast, zone).toISOString(),
+    storeId: storeId || undefined,
+  };
 }
 
-/** Number of calendar days in a range (DST-safe: counts dates, not 24-hour blocks). */
+/** Number of calendar days in a range. */
 export function dayCount(days: DayRange): number {
-  let count = 0;
-  for (let d = new Date(days.first); d < days.afterLast; d = addDays(d, 1)) count++;
-  return count;
+  return daysBetween(days.first, days.afterLast);
+}
+
+/** The last day of a range (it ends the day before `afterLast`). */
+export function lastDay(days: DayRange): string {
+  return addDays(days.afterLast, -1);
 }
 
 /** Bar height for a chart, as a CSS percentage of the largest value (0 → a sliver, never negative). */

@@ -7,7 +7,7 @@
         <div class="modal-title">{{ t('returns.wizard.title') }}</div>
         @if (sale(); as s) {
           <div class="td-muted wizard-meta">
-            {{ t('pos.orderNumber', { id: s.number }) }} · {{ s.transactionDateTime | appDate:'dateTime' }} · <span class="data">{{ s.store }}</span>
+            {{ t('pos.orderNumber', { id: s.number }) }} · {{ s.transactionDateTime | appDate:'dateTime':zones.forStore(s.storeId) }} · <span class="data">{{ s.store }}</span>
           </div>
         }
       </div>
