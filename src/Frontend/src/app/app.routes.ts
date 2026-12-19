@@ -14,6 +14,15 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/register/register.component').then(m => m.RegisterComponent)
   },
   {
+    // "Forgot password" and the page its emailed link opens: before sign-in, so no guard.
+    path: 'forgot-password',
+    loadComponent: () => import('./features/auth/forgot-password/forgot-password.component').then(m => m.ForgotPasswordComponent)
+  },
+  {
+    path: 'reset-password',
+    loadComponent: () => import('./features/auth/reset-password/reset-password.component').then(m => m.ResetPasswordComponent)
+  },
+  {
     // Outside the shell: a user with a temporary password sees nothing else until it's changed.
     path: 'change-password',
     canActivate: [authGuard],

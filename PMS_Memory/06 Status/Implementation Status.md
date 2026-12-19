@@ -71,7 +71,7 @@ tags:
 ## Cross-cutting / operational gaps
 - Payment gateway integration — `PaymentGatewayAdapter` is a placeholder
 - Receipt email/SMS (printing is done, English-only)
-- Refresh tokens, forgot-password by email (an admin or manager can reset a password since 2026-12-18; users change their own)
+- Refresh tokens. (Forgot password by email was built 2026-12-19: a 30-minute, single-use link; it sends real mail once SMTP is set up, otherwise writes it to `App_Data/mail`. Login, registration and the reset endpoints are rate-limited per address.)
 - Secrets — **done for dev (2026-12-16, branch `fix/security-quick-wins`)**: `ConnectionStrings:Postgres` and `Jwt:Key` are no longer in `appsettings*.json`; user-secrets locally (`UserSecretsId` on PMS.Api), env vars in CI; the API fails fast naming the fix. The old DB password and JWT key are still in git history — rotate them (the JWT key already was, on the dev machine). Production secret store: with CD
 - File storage is **local disk** (`LocalFileStorageService` → `App_Data/media/uploads/`, gitignored, outside the web root) — deliberate offline-first choice; blob storage means a new `IFileStorageService` implementation and nothing else. **Served only through the authenticated `MediaController`** (owning tenant only) since 2026-12-16 — see [[Product Catalog]]
 - Quality gates (2026-12-15, branch `ci/free-quality-gates`): architecture tests, analyzers + `.editorconfig`, coverage report + gate, a `security` CI job (gitleaks, Semgrep CE with PMS rules, NuGet advisories), npm audit and format check (report-only), Dependabot, `/pms-review` with three Claude Code subagents, optional comments-only `@claude` workflow — see CLAUDE.md → Quality gates & review

@@ -64,3 +64,10 @@
   border: 1px solid var(--color-warning); border-radius: var(--radius-sm);
   background: var(--color-warning-subtle); color: var(--text-primary);
 }
+
+.forgot-row { margin-block: -6px 16px; text-align: end; }
+.reset-done-note {
+  margin-block-end: 16px; padding: 10px 14px; font-size: 13px; line-height: 1.5;
+  border: 1px solid var(--color-success); border-radius: var(--radius-sm);
+  background: var(--color-success-subtle); color: var(--text-primary);
+}

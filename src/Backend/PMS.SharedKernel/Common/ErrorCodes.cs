@@ -12,6 +12,8 @@ public static class ErrorCodes
         public const string Unexpected = "COMMON.UNEXPECTED";
         public const string ConcurrencyConflict = "COMMON.CONCURRENCY_CONFLICT";
         public const string MalformedRequest = "COMMON.MALFORMED_REQUEST";
+        /// <summary>Too many sign-in requests from this address; try again later (429). Param: seconds.</summary>
+        public const string TooManyRequests = "COMMON.TOO_MANY_REQUESTS";
     }
 
     /// <summary>Generic field rules produced by FluentValidation's built-in validators.</summary>
@@ -53,6 +55,8 @@ public static class ErrorCodes
         public const string PasswordChangeRequired = "AUTH.PASSWORD_CHANGE_REQUIRED";
         /// <summary>A cashier tied to one branch tried to sell at another (403). Param: storeId.</summary>
         public const string StoreNotAllowed = "AUTH.STORE_NOT_ALLOWED";
+        /// <summary>A password-reset link that is wrong, expired, already used or replaced by a newer one.</summary>
+        public const string ResetTokenInvalid = "AUTH.RESET_TOKEN_INVALID";
         /// <summary>The current password given to change it is wrong.</summary>
         public const string WrongPassword = "AUTH.WRONG_PASSWORD";
         /// <summary>The new password is the same as the current one.</summary>

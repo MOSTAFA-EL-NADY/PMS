@@ -1,3 +1,4 @@
+using PMS.Infrastructure.Email;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,4 +44,19 @@ public static class DependencyInjection
         return services;
     }
 
+    /// <summary>
+    /// Account emails: SMTP when <see cref="EmailSettings.SmtpConfigured"/>, otherwise files in the
+    /// pickup directory (already resolved to an absolute path by the API).
+    /// </summary>
+    public static IServiceCollection AddAccountEmails(this IServiceCollection services, EmailSettings email, AppLinkSettings links)
+    {
+        services.AddSingleton(email);
+        services.AddSingleton(links);
+        if (email.SmtpConfigured)
+            services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        else
+            services.AddSingleton<IEmailSender>(new PickupDirectoryEmailSender(email.PickupDirectory));
+        services.AddScoped<IAccountEmails, AccountEmails>();
+        return services;
+    }
 }
