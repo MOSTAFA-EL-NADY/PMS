@@ -199,7 +199,7 @@ PMS is bilingual. **No feature is done until it is fully localized.** Full refer
 
 ## Quality gates & review
 
-All free; nothing here needs an API key. GitHub Free can't make checks required on a private repo, so a red check doesn't block the merge button — treat any red job as "don't merge".
+All free; nothing here needs an API key. The repository is **public** (since 2026-12-19), so Actions minutes, rulesets, required checks and secret scanning cost nothing. Until the `master` ruleset requires the CI checks (see *Repository protection* below), a red check doesn't block the merge button — treat any red job as "don't merge".
 
 **CI (`.github/workflows/ci.yml`), on every push/PR to `master`:**
 - `backend` — build, all tests (unit, integration, `tests/PMS.ArchitectureTests`), coverage report (ReportGenerator, artifact `coverage-report`) and a line-coverage gate (`COVERAGE_MIN`, `scripts/ci/check-coverage.sh`); `dotnet format --verify-no-changes` is report-only.
@@ -215,7 +215,13 @@ All free; nothing here needs an API key. GitHub Free can't make checks required 
 
 **Local review with Claude Code:** `/pms-review [base]` runs three subagents in parallel — `pms-code-reviewer`, `pms-security-reviewer` (both read-only) and `pms-test-writer` (proposes tests; writes them only after a yes) — and merges their findings into one table. Agents live in `.claude/agents/`.
 
-**`@claude` on GitHub (optional, `.github/workflows/claude.yml`):** comments only (no pushes), only the repo owner can trigger it, and it runs on the owner's Claude subscription through the `CLAUDE_CODE_OAUTH_TOKEN` secret (from `claude setup-token`) plus the Claude GitHub App. Without that secret the workflow just fails when triggered; nothing else depends on it.
+**`@claude` on GitHub (optional, `.github/workflows/claude.yml`):** comments only (no pushes, and no `dotnet build`/`dotnet test`, which would run a fork PR's code next to the secret), only the repo owner can trigger it, and it runs on the owner's Claude subscription through the `CLAUDE_CODE_OAUTH_TOKEN` secret (from `claude setup-token`) plus the Claude GitHub App. Without that secret the workflow just fails when triggered; nothing else depends on it.
+
+**Repository protection (public repo).** Only the owner can push; everyone else can only fork and open a pull request, which only the owner merges. The settings below are clicked in GitHub's UI (the cloud agent's API access can't change repository settings), and `SECURITY.md` describes them for outsiders:
+- **Ruleset `master-protection`** (Settings → Rules → Rulesets) on the default branch: pull request required (0 approvals, solo maintainer), no force push, no deletion; bypass: Repository admin, *for pull requests only*. Required status checks — the four CI job names (`Backend build + tests (PostgreSQL)`, `Frontend i18n check + build`, `Security (secrets, SAST, NuGet advisories)`, `E2E (Playwright, en + ar)`) — are added once CI runs green on a PR. Renaming a CI job means updating the ruleset in the same change, or every PR waits for a check that never reports.
+- **Actions** (Settings → Actions → General): workflows from fork PRs need approval for *all external contributors*; default `GITHUB_TOKEN` permission is *read*; Actions can't approve pull requests. No workflow uses `pull_request_target`; a new one that does needs the owner's review first. Every workflow keeps a `permissions:` block (`ci.yml` is `contents: read` at the top).
+- **Security** (Settings → Advanced Security): Dependabot alerts and security updates, secret scanning with push protection, private vulnerability reporting, CodeQL default setup.
+- `.github/CODEOWNERS` names the owner for every file.
 
 ---
 
