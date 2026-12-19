@@ -232,7 +232,9 @@ for (const lang of ['ar', 'en'] as const) {
     expect(await skuBox.evaluate(el => el.matches(':dir(rtl)'))).toBe(true);
 
     expect(await findUntranslated(page, lang, {
-      data: [shop.org, 'الفرع الرئيسي', 'قميص كتان مصري', 'قمصان', 'مشروبات', 'المقاس', 'كبير جدا', 'قميص-كتان-مصري-كبير-جدا', 'بنطلون ميلتون', 'بنطلونميلتون-L'],
+      data: [shop.org, 'الفرع الرئيسي', 'قميص كتان مصري', 'قمصان', 'مشروبات', 'المقاس', 'كبير جدا', 'قميص-كتان-مصري-كبير-جدا', 'بنطلون ميلتون', 'بنطلونميلتون-L',
+        // The seeded product's attribute badge in the list behind the form: key "size" as the API stored it.
+        'size: L'],
     })).toEqual([]);
     await form.getByRole('button', { name: t('products.save'), exact: true }).click();
     await expect(form).toHaveCount(0);
