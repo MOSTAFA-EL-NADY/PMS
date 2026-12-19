@@ -563,6 +563,9 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Property<int?>("Points")
                         .HasColumnType("integer");
 
+                    b.Property<Guid>("ReceivedByUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Reference")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
@@ -580,6 +583,8 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("TenantID", "OrderId");
+
+                    b.HasIndex("TenantID", "ReceivedByUserId", "PaidAt");
 
                     b.ToTable("Payments", null, t =>
                         {
@@ -2240,7 +2245,16 @@ namespace PMS.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("PMS.Domain.Entities.User", "ReceivedBy")
+                        .WithMany()
+                        .HasForeignKey("TenantID", "ReceivedByUserId")
+                        .HasPrincipalKey("TenantID", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Order");
+
+                    b.Navigation("ReceivedBy");
                 });
 
             modelBuilder.Entity("PMS.Domain.Entities.PosSettings", b =>

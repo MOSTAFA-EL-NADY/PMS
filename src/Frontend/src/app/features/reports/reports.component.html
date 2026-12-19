@@ -234,6 +234,122 @@
   }
 
   <!-- ================= PROFIT ================= -->
+  <!-- ================= CASHIERS ================= -->
+  @if (tab() === 'cashiers' && !rangeProblem()) {
+    @if (ownCashierOnly) {
+      <div class="card report-message" data-testid="cashiers-own-only">{{ t('reports.cashiers.ownOnly') }}</div>
+    }
+    @if (cashierTotals(); as ct) {
+      <div class="kpi-grid">
+        <div class="kpi-card accent-teal">
+          <div class="kpi-label">{{ t('reports.cashiers.kpi.netSales') }}</div>
+          <div class="kpi-value" data-testid="cashiers-net-sales">{{ ct.netSales | money }}</div>
+          <div class="kpi-compare">{{ t('reports.cashiers.kpi.salesBy', { sales: (ct.saleCount | appNumber), cashiers: (ct.cashierCount | appNumber) }) }}</div>
+        </div>
+        <div class="kpi-card accent-blue">
+          <div class="kpi-label">{{ t('reports.cashiers.kpi.expectedCash') }}</div>
+          <div class="kpi-value" data-testid="cashiers-expected-cash">{{ ct.expectedCash | money }}</div>
+          <div class="kpi-compare">{{ t('reports.cashiers.kpi.expectedCashHint') }}</div>
+        </div>
+        <div class="kpi-card accent-orange">
+          <div class="kpi-label">{{ t('reports.cashiers.kpi.collected') }}</div>
+          <div class="kpi-value" data-testid="cashiers-collected">{{ ct.collected | money }}</div>
+          <div class="kpi-compare">{{ t('reports.cashiers.kpi.collections', { count: (ct.collectionCount | appNumber) }) }}</div>
+        </div>
+        <div class="kpi-card accent-pink">
+          <div class="kpi-label">{{ t('reports.cashiers.kpi.outstanding') }}</div>
+          <div class="kpi-value" data-testid="cashiers-outstanding">{{ ct.outstandingBalance | money }}</div>
+          <div class="kpi-compare">{{ t('reports.outstanding', { count: (ct.partiallyPaidCount | appNumber) }) }}</div>
+        </div>
+      </div>
+      <div class="card stat-strip">
+        <div class="stat"><div class="stat-label">{{ t('reports.cashiers.figures.cashReceived') }}</div><div class="stat-value" data-testid="cashiers-cash">{{ ct.cashReceived | money }}</div></div>
+        <div class="stat"><div class="stat-label">{{ t('reports.cashiers.figures.cardReceived') }}</div><div class="stat-value" data-testid="cashiers-card">{{ ct.cardReceived | money }}</div></div>
+        <div class="stat"><div class="stat-label">{{ t('reports.cashiers.figures.walletReceived') }}</div><div class="stat-value">{{ ct.walletReceived | money }}</div></div>
+        <div class="stat"><div class="stat-label">{{ t('reports.cashiers.figures.pointsReceived') }}</div><div class="stat-value">{{ ct.pointsReceived | money }}</div></div>
+        <div class="stat"><div class="stat-label">{{ t('reports.cashiers.figures.cashRefunded') }}</div><div class="stat-value" data-testid="cashiers-cash-refunded">{{ ct.cashRefunded | money }}</div></div>
+        <div class="stat"><div class="stat-label">{{ t('reports.cashiers.figures.discounts') }}</div><div class="stat-value" data-testid="cashiers-discounts">{{ ct.discounts | money }}</div></div>
+        <div class="stat"><div class="stat-label">{{ t('reports.cashiers.figures.voids') }}</div><div class="stat-value" data-testid="cashiers-voids">{{ ct.voidCount | appNumber }}</div></div>
+        <div class="stat"><div class="stat-label">{{ t('reports.cashiers.figures.needsReview') }}</div><div class="stat-value">{{ ct.needsReviewCount | appNumber }}</div></div>
+      </div>
+    }
+
+    <div class="card section" data-testid="cashier-rows">
+      <div class="card-header"><div><div class="card-title">{{ t('reports.cashiers.title') }}</div><div class="card-subtitle">{{ t('reports.cashiers.hint') }}</div></div></div>
+      @if (cashierRows.error()) {
+        <div class="empty-state error" role="alert">{{ cashierRows.error() }}</div>
+      } @else if (cashierRows.items().length) {
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr>
+              <th>{{ t('reports.cashiers.columns.cashier') }}</th>
+              <th class="num">{{ t('reports.cashiers.columns.sales') }}</th>
+              <th class="num">{{ t('reports.cashiers.columns.netSales') }}</th>
+              <th class="num">{{ t('reports.cashiers.columns.discounts') }}</th>
+              <th class="num">{{ t('reports.cashiers.columns.returns') }}</th>
+              <th class="num">{{ t('reports.cashiers.columns.cash') }}</th>
+              <th class="num">{{ t('reports.cashiers.columns.cardWallet') }}</th>
+              <th class="num">{{ t('reports.cashiers.columns.collected') }}</th>
+              <th class="num">{{ t('reports.cashiers.columns.expectedCash') }}</th>
+              <th class="num">{{ t('reports.cashiers.columns.outstanding') }}</th>
+            </tr></thead>
+            <tbody>
+              @for (c of cashierRows.items(); track c.userId) {
+                <tr [attr.data-cashier]="c.cashier">
+                  <td>
+                    <button type="button" class="cashier-toggle" [attr.aria-expanded]="openCashier() === c.userId"
+                            [attr.aria-controls]="'cashier-details-' + c.userId" (click)="toggleCashier(c.userId)">
+                      <svg class="chevron" [class.open]="openCashier() === c.userId" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path class="flip-rtl" d="M9 18l6-6-6-6"/></svg>
+                      <span class="data">{{ c.cashier }}</span>
+                    </button>
+                  </td>
+                  <td class="num">{{ c.saleCount | appNumber }}</td>
+                  <td class="num strong" [class.negative]="c.netSales < 0">{{ c.netSales | money }}</td>
+                  <td class="num">{{ c.discounts | money }}</td>
+                  <td class="num">{{ c.refundTotal | money }}</td>
+                  <td class="num">{{ c.cashReceived | money }}</td>
+                  <td class="num">{{ (c.cardReceived + c.walletReceived) | money }}</td>
+                  <td class="num">{{ c.collected | money }}</td>
+                  <td class="num strong" [class.negative]="c.expectedCash < 0">{{ c.expectedCash | money }}</td>
+                  <td class="num">{{ c.outstandingBalance | money }}</td>
+                </tr>
+                @if (openCashier() === c.userId) {
+                  <tr class="cashier-details-row">
+                    <td colspan="10">
+                      <dl class="cashier-details" [id]="'cashier-details-' + c.userId" data-testid="cashier-details">
+                        <div><dt>{{ t('reports.cashiers.figures.grossSales') }}</dt><dd>{{ c.grossSales | money }}</dd></div>
+                        <div><dt>{{ t('reports.cashiers.figures.averageSale') }}</dt><dd>{{ c.averageSale | money }}</dd></div>
+                        <div><dt>{{ t('reports.cashiers.figures.discounts') }}</dt><dd>{{ c.discounts | money }}</dd></div>
+                        <div><dt>{{ t('reports.cashiers.figures.manualDiscounts') }}</dt><dd data-testid="detail-manual-discounts">{{ c.manualDiscounts | money }}</dd></div>
+                        <div><dt>{{ t('reports.cashiers.figures.returns') }}</dt><dd>{{ t('reports.cashiers.figures.returnsValue', { count: (c.returnCount | appNumber), amount: (c.refundTotal | money) }) }}</dd></div>
+                        <div><dt>{{ t('reports.cashiers.figures.refundNet') }}</dt><dd>{{ c.refundNet | money }}</dd></div>
+                        <div><dt>{{ t('reports.cashiers.figures.cashReceived') }}</dt><dd>{{ c.cashReceived | money }}</dd></div>
+                        <div><dt>{{ t('reports.cashiers.figures.cardReceived') }}</dt><dd>{{ c.cardReceived | money }}</dd></div>
+                        <div><dt>{{ t('reports.cashiers.figures.walletReceived') }}</dt><dd>{{ c.walletReceived | money }}</dd></div>
+                        <div><dt>{{ t('reports.cashiers.figures.pointsReceived') }}</dt><dd>{{ c.pointsReceived | money }}</dd></div>
+                        <div><dt>{{ t('reports.cashiers.figures.collected') }}</dt><dd>{{ t('reports.cashiers.figures.collectedValue', { count: (c.collectionCount | appNumber), amount: (c.collected | money) }) }}</dd></div>
+                        <div><dt>{{ t('reports.cashiers.figures.cashRefunded') }}</dt><dd>{{ c.cashRefunded | money }}</dd></div>
+                        <div><dt>{{ t('reports.cashiers.figures.expectedCash') }}</dt><dd data-testid="detail-expected-cash">{{ c.expectedCash | money }}</dd></div>
+                        <div><dt>{{ t('reports.cashiers.figures.outstanding') }}</dt><dd>{{ t('reports.cashiers.figures.outstandingValue', { count: (c.partiallyPaidCount | appNumber), amount: (c.outstandingBalance | money) }) }}</dd></div>
+                        <div><dt>{{ t('reports.cashiers.figures.voids') }}</dt><dd data-testid="detail-voids">{{ t('reports.cashiers.figures.voidsValue', { count: (c.voidCount | appNumber), amount: (c.voidTotal | money) }) }}</dd></div>
+                        <div><dt>{{ t('reports.cashiers.figures.needsReview') }}</dt><dd>{{ c.needsReviewCount | appNumber }}</dd></div>
+                      </dl>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (cashierRows.loaded()) {
+        <div class="empty-state">{{ t('reports.cashiers.empty') }}</div>
+      } @else {
+        <div class="empty-state">{{ t('common.loading') }}</div>
+      }
+      <app-report-pager [page]="cashierRows.page()" [pageCount]="cashierRows.pageCount()" [total]="cashierRows.total()" (pageChange)="cashierRows.goTo($event)" />
+    </div>
+  }
+
   @if (tab() === 'profit' && !rangeProblem()) {
     @if (profitError()) {
       <div class="card report-message error" role="alert">{{ profitError() }}</div>

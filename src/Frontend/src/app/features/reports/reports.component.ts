@@ -10,7 +10,7 @@ import { REPORTS } from '../../core/config/app-constants';
 import { ErrorMessageService } from '../../core/i18n/error-message.service';
 import { Store } from '../../core/models/inventory.models';
 import {
-  AGING_BUCKETS, CategorySales, CostChange, InventoryValuationRow, SupplierAgingRow, SupplierReportRow, SupplierReportTotals, InventoryValuationTotals, PRODUCT_SORTS, ProductPerformance, ProductSort,
+  AGING_BUCKETS, CashierReportRow, CashierReportTotals, CategorySales, CostChange, InventoryValuationRow, SupplierAgingRow, SupplierReportRow, SupplierReportTotals, InventoryValuationTotals, PRODUCT_SORTS, ProductPerformance, ProductSort,
   ReportRange, SalesSummary, SalesTrendPoint, SlowMover, StoreSales,
 } from '../../core/models/report.models';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
@@ -25,15 +25,19 @@ import { ProfitReport } from '../../core/models/expense.models';
 import { ExportFormat, ReportExportService } from './export/report-export.service';
 
 /** Tab codes → `reports.tabs.*`. */
-export const REPORT_TABS = ['sales', 'products', 'profit', 'suppliers', 'inventory'] as const;
+export const REPORT_TABS = ['sales', 'products', 'cashiers', 'profit', 'suppliers', 'inventory'] as const;
 export type ReportTab = typeof REPORT_TABS[number];
 
 /**
- * The permission each tab's data needs: sales and products are sales figures; profit, suppliers
- * and stock value show costs, which only the owner sees (`reports.profit`). Mirrors the API.
+ * The permissions each tab's data needs (any one of them): sales and products are sales figures;
+ * profit, suppliers and stock value show costs, which only the owner sees (`reports.profit`); the
+ * cashier report is open to anyone who sells — without `sales.view.all` it holds only their own row.
+ * Mirrors the API's `[RequiresPermission]`.
  */
-export const REPORT_TAB_PERMISSIONS: Readonly<Record<ReportTab, string>> = {
-  sales: 'reports.sales', products: 'reports.sales', profit: 'reports.profit', suppliers: 'reports.profit', inventory: 'reports.profit',
+export const REPORT_TAB_PERMISSIONS: Readonly<Record<ReportTab, readonly string[]>> = {
+  sales: ['reports.sales'], products: ['reports.sales'],
+  cashiers: ['pos.sell', 'sales.view.all', 'reports.sales'],
+  profit: ['reports.profit'], suppliers: ['reports.profit'], inventory: ['reports.profit'],
 };
 
 /** Sales, product and stock reports over a period, for one store or all. */
@@ -52,15 +56,19 @@ export class ReportsComponent implements OnInit {
   private exporter = inject(ReportExportService);
   private host = inject(ElementRef<HTMLElement>);
 
+  private auth = inject(AuthService);
   /** Only the tabs this user's role may open. */
-  readonly tabs = REPORT_TABS.filter(tab => inject(AuthService).can(REPORT_TAB_PERMISSIONS[tab]));
+  readonly tabs = REPORT_TABS.filter(tab => this.auth.canAny(REPORT_TAB_PERMISSIONS[tab]));
+  /** Without `sales.view.all` the cashier report holds only the user's own figures. */
+  readonly ownCashierOnly = !this.auth.can('sales.view.all');
   readonly periods = REPORT_PERIODS;
   readonly sorts = PRODUCT_SORTS;
   readonly slowMoverDayChoices = REPORTS.slowMoverDayChoices;
   readonly maxRangeDays = REPORTS.maxRangeDays;
   readonly today = toDateInput(new Date());
 
-  tab = signal<ReportTab>('sales');
+  /** The first tab the role may open (a cashier has only their own report). */
+  tab = signal<ReportTab>(this.tabs[0] ?? 'sales');
   period = signal<ReportPeriod>('thisMonth');
   customFrom = toDateInput(new Date());
   customTo = toDateInput(new Date());
@@ -101,6 +109,12 @@ export class ReportsComponent implements OnInit {
   salesError = signal<string | null>(null);
   readonly categories = new PagedTable<CategorySales>(page => this.reportsApi.categories(this.range()!, { page }), this.errors, this.destroyRef);
   readonly storeSales = new PagedTable<StoreSales>(page => this.reportsApi.stores(this.range()!, { page }), this.errors, this.destroyRef);
+
+  // ---- cashiers tab ----
+  cashierTotals = signal<CashierReportTotals | null>(null);
+  readonly cashierRows = new PagedTable<CashierReportRow>(page => this.reportsApi.cashiers(this.range()!, { page }), this.errors, this.destroyRef);
+  /** The cashier whose every figure is open under their row. */
+  openCashier = signal<string | null>(null);
 
   // ---- products tab ----
   readonly products = new PagedTable<ProductPerformance>(
@@ -263,6 +277,8 @@ export class ReportsComponent implements OnInit {
       this.categories.clear();
       this.storeSales.clear();
       this.products.clear();
+      this.cashierTotals.set(null);
+      this.cashierRows.clear();
       this.profit.set(null);
       this.supplierTotals.set(null);
       this.supplierRows.clear();
@@ -273,6 +289,14 @@ export class ReportsComponent implements OnInit {
       this.sales$.next(range);
       this.categories.load();
       this.storeSales.load();
+    } else if (tab === 'cashiers') {
+      this.openCashier.set(null);
+      this.cashierTotals.set(null);
+      this.reportsApi.cashierTotals(range).subscribe({
+        next: totals => this.cashierTotals.set(totals),
+        error: e => this.cashierRows.error.set(this.errors.message(e)),
+      });
+      this.cashierRows.load();
     } else if (tab === 'profit') {
       this.loadProfit(range);
     } else if (tab === 'suppliers') {
@@ -296,6 +320,11 @@ export class ReportsComponent implements OnInit {
       next: p => { this.profit.set(p); this.profitLoading.set(false); },
       error: e => { this.profitError.set(this.errors.message(e)); this.profitLoading.set(false); },
     });
+  }
+
+  /** Opens or closes every figure of one cashier. */
+  toggleCashier(userId: string): void {
+    this.openCashier.set(this.openCashier() === userId ? null : userId);
   }
 
   categoryWidth(value: number): string {

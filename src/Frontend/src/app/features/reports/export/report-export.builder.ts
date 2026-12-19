@@ -1,6 +1,6 @@
 import { EXPORT } from '../../../core/config/app-constants';
 import {
-  AGING_BUCKETS, CategorySales, CostChange, InventoryValuationRow, OwedAging, SupplierAgingRow, SupplierReportRow, SupplierReportTotals, InventoryValuationTotals, PeriodTotals, ProductPerformance, ProductSort,
+  AGING_BUCKETS, CashierFigures, CashierReportRow, CashierReportTotals, CategorySales, CostChange, InventoryValuationRow, OwedAging, SupplierAgingRow, SupplierReportRow, SupplierReportTotals, InventoryValuationTotals, PeriodTotals, ProductPerformance, ProductSort,
   SalesSummary, SalesTrendPoint, SlowMover, StoreSales,
 } from '../../../core/models/report.models';
 import { ProfitReport, ProfitTotals } from '../../../core/models/expense.models';
@@ -348,6 +348,67 @@ export function buildSuppliersExport(ctx: ExportContext, period: ExportPeriod, d
           col(t('reports.suppliers.costChanges.change'), 'percent'),
         ],
         rows: data.costChanges.map(c => [c.productName, c.sku, c.supplier, c.receivedAt, c.previousCost, c.newCost, c.changePercent]),
+      },
+    ],
+  };
+}
+
+// ------------------------------------------------------------------ cashiers
+
+export interface CashiersExportData {
+  totals: CashierReportTotals;
+  rows: CashierReportRow[];
+}
+
+/** Every cashier figure, in screen order: translation key and its column kind. */
+const CASHIER_FIGURES: readonly [string, keyof CashierFigures, 'money' | 'count'][] = [
+  ['reports.cashiers.columns.sales', 'saleCount', 'count'],
+  ['reports.cashiers.figures.grossSales', 'grossSales', 'money'],
+  ['reports.cashiers.figures.averageSale', 'averageSale', 'money'],
+  ['reports.cashiers.figures.discounts', 'discounts', 'money'],
+  ['reports.cashiers.figures.manualDiscounts', 'manualDiscounts', 'money'],
+  ['reports.export.returnCount', 'returnCount', 'count'],
+  ['reports.cashiers.columns.returns', 'refundTotal', 'money'],
+  ['reports.cashiers.figures.refundNet', 'refundNet', 'money'],
+  ['reports.cashiers.columns.netSales', 'netSales', 'money'],
+  ['reports.cashiers.figures.cashReceived', 'cashReceived', 'money'],
+  ['reports.cashiers.figures.cardReceived', 'cardReceived', 'money'],
+  ['reports.cashiers.figures.walletReceived', 'walletReceived', 'money'],
+  ['reports.cashiers.figures.pointsReceived', 'pointsReceived', 'money'],
+  ['reports.cashiers.figures.collected', 'collected', 'money'],
+  ['reports.cashiers.kpi.collected', 'collectionCount', 'count'],
+  ['reports.cashiers.figures.cashRefunded', 'cashRefunded', 'money'],
+  ['reports.cashiers.figures.expectedCash', 'expectedCash', 'money'],
+  ['reports.cashiers.figures.outstanding', 'outstandingBalance', 'money'],
+  ['reports.cashiers.export.partiallyPaid', 'partiallyPaidCount', 'count'],
+  ['reports.cashiers.figures.voids', 'voidCount', 'count'],
+  ['reports.cashiers.export.voidTotal', 'voidTotal', 'money'],
+  ['reports.cashiers.figures.needsReview', 'needsReviewCount', 'count'],
+];
+
+export function buildCashiersExport(ctx: ExportContext, period: ExportPeriod, data: CashiersExportData): ExportDocument {
+  const { t } = ctx;
+  const { totals } = data;
+  const typed = (kind: 'money' | 'count', value: number): TypedCell => (kind === 'money' ? money(value) : count(value));
+  return {
+    ...header(ctx, 'cashiers', `report-cashiers-${period.firstDay}_${period.lastDay}`, period),
+    notes: [t('reports.cashiers.hint')],
+    sections: [
+      {
+        title: t('reports.export.sheets.summary'),
+        columns: [col(t('reports.export.columns.figure'), 'label', EXPORT.columnWidth.label), col(t('reports.export.columns.value'), 'money')],
+        rows: [
+          [t('reports.cashiers.export.cashierCount'), count(totals.cashierCount)],
+          ...CASHIER_FIGURES.map(([key, field, kind]) => [t(key), typed(kind, totals[field])]),
+        ],
+      },
+      {
+        title: t('reports.export.sheets.cashiers'),
+        columns: [
+          col(t('reports.cashiers.columns.cashier'), 'data', EXPORT.columnWidth.name),
+          ...CASHIER_FIGURES.map(([key, , kind]) => col(t(key), kind)),
+        ],
+        rows: data.rows.map(r => [r.cashier, ...CASHIER_FIGURES.map(([, field]) => r[field])]),
       },
     ],
   };

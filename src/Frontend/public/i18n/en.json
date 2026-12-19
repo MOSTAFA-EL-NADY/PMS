@@ -793,6 +793,7 @@
     "tabs": {
       "sales": "Sales",
       "products": "Products",
+      "cashiers": "Cashiers",
       "inventory": "Stock",
       "profit": "Profit",
       "suppliers": "Suppliers"
@@ -896,7 +897,8 @@
         "profit": "Profit and loss",
         "suppliers": "Suppliers",
         "aging": "Owed by age",
-        "costChanges": "Cost changes"
+        "costChanges": "Cost changes",
+        "cashiers": "Cashiers"
       },
       "columns": {
         "figure": "Figure",
@@ -980,7 +982,61 @@
       "day": "Day"
     },
     "outstanding": "Still owed on {{ count }} sales paid in part",
-    "collectedOnDayNote": "Money collected later counts on the day it was collected."
+    "collectedOnDayNote": "Money collected later counts on the day it was collected.",
+    "cashiers": {
+      "title": "Sales by cashier",
+      "hint": "A sale counts for who rang it up, a return for who took it back, money for who took it, on the day it was taken. Open a cashier to see every figure.",
+      "ownOnly": "You see only your own figures.",
+      "empty": "No cashier sold, collected or took a return in this period.",
+      "kpi": {
+        "netSales": "Net sales",
+        "salesBy": "{{ sales }} sales by {{ cashiers }} cashiers",
+        "expectedCash": "Cash expected in drawers",
+        "expectedCashHint": "Cash taken minus cash refunded",
+        "collected": "Balances collected",
+        "collections": "{{ count }} collections",
+        "outstanding": "Still owed"
+      },
+      "columns": {
+        "cashier": "Cashier",
+        "sales": "Sales",
+        "netSales": "Net sales",
+        "discounts": "Discounts",
+        "returns": "Refunds",
+        "cash": "Cash",
+        "cardWallet": "Card + wallet",
+        "collected": "Collected",
+        "expectedCash": "Expected cash",
+        "outstanding": "Still owed"
+      },
+      "figures": {
+        "grossSales": "Sales after discounts",
+        "averageSale": "Average sale",
+        "discounts": "Discounts",
+        "manualDiscounts": "Manual discounts",
+        "returns": "Returns taken",
+        "returnsValue": "{{ count }} · {{ amount }}",
+        "refundNet": "Returns off sales",
+        "cashReceived": "Cash received",
+        "cardReceived": "Card received",
+        "walletReceived": "Wallet received",
+        "pointsReceived": "Paid in points",
+        "collected": "Balances collected",
+        "collectedValue": "{{ count }} · {{ amount }}",
+        "cashRefunded": "Cash refunded",
+        "expectedCash": "Expected cash in drawer",
+        "outstanding": "Still owed on their sales",
+        "outstandingValue": "{{ count }} · {{ amount }}",
+        "voids": "Voided sales",
+        "voidsValue": "{{ count }} · {{ amount }}",
+        "needsReview": "Offline sales to review"
+      },
+      "export": {
+        "cashierCount": "Cashiers",
+        "partiallyPaid": "Sales still owed on",
+        "voidTotal": "Voided sales total"
+      }
+    }
   },
   "customers": {
     "add": "Add Customer",

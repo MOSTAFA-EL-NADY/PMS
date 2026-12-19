@@ -50,7 +50,7 @@ for (const lang of ['ar', 'en'] as Lang[]) {
       await page.close();
     });
 
-    test('a cashier sees the till, sales, stock, customers and returns only', async () => {
+    test('a cashier sees the till, sales, stock, customers, their own report and returns only', async () => {
       const cashier = await createStaff(owner, { role: 'Cashier', name: 'كريم حسن', lang, storeId: stock.storeId });
       // The cashier's own sale: the sales screen lists only theirs.
       const api = await apiContext(cashier.token);
@@ -64,11 +64,15 @@ for (const lang of ['ar', 'en'] as Lang[]) {
       // The start page is the till, and a typed address of another screen lands there too.
       await page.goto('/');
       await expect(page).toHaveURL(/\/pos$/);
-      expect(await navLabels(page)).toEqual(labels(['pos', 'sales', 'inventory', 'customers', 'returns']));
-      for (const screen of ['/dashboard', '/reports', '/users', '/expenses', '/settings']) {
+      expect(await navLabels(page)).toEqual(labels(['pos', 'sales', 'inventory', 'customers', 'reports', 'returns']));
+      for (const screen of ['/dashboard', '/users', '/expenses', '/settings']) {
         await page.goto(screen);
         await expect(page, screen).toHaveURL(/\/pos$/);
       }
+
+      // Reports: their own cashier report only.
+      await page.goto('/reports');
+      await expect(page.getByRole('tab')).toHaveText([tr(lang, 'reports.tabs.cashiers')]);
 
       // Stock: look only.
       await page.goto('/inventory');
@@ -104,7 +108,7 @@ for (const lang of ['ar', 'en'] as Lang[]) {
 
       // Reports: sales figures only.
       await page.goto('/reports');
-      await expect(page.getByRole('tab')).toHaveText([tr(lang, 'reports.tabs.sales'), tr(lang, 'reports.tabs.products')]);
+      await expect(page.getByRole('tab')).toHaveText([tr(lang, 'reports.tabs.sales'), tr(lang, 'reports.tabs.products'), tr(lang, 'reports.tabs.cashiers')]);
 
       // The manager may void a sale.
       await page.goto('/sales');
@@ -126,7 +130,7 @@ for (const lang of ['ar', 'en'] as Lang[]) {
       await expect(page).toHaveURL(/\/dashboard$/);
       await expect(nav(page)).toHaveCount(16);
       await page.goto('/reports');
-      await expect(page.getByRole('tab')).toHaveCount(5);
+      await expect(page.getByRole('tab')).toHaveCount(6);
     });
   });
 }

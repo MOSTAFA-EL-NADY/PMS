@@ -47,7 +47,7 @@ public class CollectSaleBalanceCommandHandler : IRequestHandler<CollectSaleBalan
                 ?? throw new NotFoundException(ErrorCodes.Sale.NotFound, "Sale not found.");
             rights.EnsureStore(order.StoreId);
 
-            var payment = order.CollectBalance(method, r.TenderedAmount, r.Reference, DateTime.UtcNow);
+            var payment = order.CollectBalance(method, r.TenderedAmount, r.Reference, command.UserId, DateTime.UtcNow);
             // Added explicitly: its id is already set, so EF would otherwise take it for an existing row.
             await _payments.AddAsync(payment, tx);
             await _loyalty.EarnCollectedAsync(order, payment, command.UserId, tx);

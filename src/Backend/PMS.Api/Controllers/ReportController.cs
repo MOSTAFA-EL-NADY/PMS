@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PMS.Application.Common.Pagination;
 using PMS.Application.Features.Reporting.Common;
+using PMS.Application.Features.Reporting.GetCashierReport;
+using PMS.Application.Features.Reporting.GetCashierReportTotals;
 using PMS.Application.Features.Reporting.GetCategorySales;
 using PMS.Application.Features.Reporting.GetInventoryValuation;
 using PMS.Application.Features.Expenses.GenerateDueExpenses;
@@ -78,6 +80,23 @@ public class ReportController : ControllerBase
         [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.ReportPageSize, CancellationToken ct = default)
         => Ok(ApiResponse<PagedResult<StoreSalesDto>>.Ok(
             await _sender.Send(new GetStoreSalesQuery(from, to, storeId, page, pageSize), ct)));
+
+    /// <summary>
+    /// Per cashier: sales, discounts, returns, money taken by tender, collections, cash expected in the
+    /// drawer, still owed, voids — highest net sales first. Without <c>sales.view.all</c>, the caller only.
+    /// </summary>
+    [HttpGet("cashiers")]
+    public async Task<ActionResult<ApiResponse<PagedResult<CashierReportRowDto>>>> Cashiers(
+        [FromQuery] DateTime from, [FromQuery] DateTime to, [FromQuery] Guid? storeId,
+        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.ReportPageSize, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<CashierReportRowDto>>.Ok(
+            await _sender.Send(new GetCashierReportQuery(from, to, storeId, page, pageSize), ct)));
+
+    /// <summary>The cashier report's figures over every cashier of the period.</summary>
+    [HttpGet("cashiers/totals")]
+    public async Task<ActionResult<ApiResponse<CashierReportTotalsDto>>> CashierTotals(
+        [FromQuery] DateTime from, [FromQuery] DateTime to, [FromQuery] Guid? storeId, CancellationToken ct)
+        => Ok(ApiResponse<CashierReportTotalsDto>.Ok(await _sender.Send(new GetCashierReportTotalsQuery(from, to, storeId), ct)));
 
     /// <summary>Per item: units, net sales, cost, margin. <c>sort</c>: netSales (default) / quantity / profit / margin.</summary>
     [HttpGet("products")]

@@ -11,7 +11,8 @@ export const SCREEN_PERMISSIONS: Readonly<Record<string, readonly string[]>> = {
   products: ['catalog.manage', 'pricing.manage', 'purchasing.manage'],
   inventory: ['inventory.view'],
   customers: ['customers.manage'],
-  reports: ['reports.sales'],
+  // A cashier opens Reports for the cashier report only (their own figures).
+  reports: ['reports.sales', 'sales.view.all', 'pos.sell'],
   purchases: ['purchasing.manage'],
   suppliers: ['purchasing.manage'],
   pricing: ['pricing.manage'],

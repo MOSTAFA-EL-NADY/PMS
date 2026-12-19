@@ -174,7 +174,9 @@ public class SalesOrder : AuditableEntity, ITenantScoped
             Amount = rounded,
             TenderedAmount = method == PaymentMethod.Cash ? MoneyMath.Round(tenderedAmount ?? rounded) : null,
             Reference = string.IsNullOrWhiteSpace(reference) ? null : reference.Trim(),
-            PaidAt = paidAt
+            PaidAt = paidAt,
+            // Paid at the till: the sale's cashier took it (a collection overrides this).
+            ReceivedByUserId = CashierUserId
         };
         Payments.Add(payment);
         return payment;
@@ -232,7 +234,7 @@ public class SalesOrder : AuditableEntity, ITenantScoped
     /// (<c>SALE.NOT_COLLECTABLE</c>), in points (<c>PAYMENT.POINTS_NOT_COLLECT_METHOD</c>) or with
     /// too little cash (<c>PAYMENT.TENDER_TOO_LOW</c>).
     /// </summary>
-    public Payment CollectBalance(PaymentMethod method, decimal? tenderedAmount, string? reference, DateTime utcNow)
+    public Payment CollectBalance(PaymentMethod method, decimal? tenderedAmount, string? reference, Guid receivedByUserId, DateTime utcNow)
     {
         if (Status is not (OrderStatus.Completed or OrderStatus.PartiallyReturned))
             throw new DomainException(ErrorCodes.Sale.NotCollectable,
@@ -249,6 +251,7 @@ public class SalesOrder : AuditableEntity, ITenantScoped
                 ("amount", BalanceDue), ("tendered", MoneyMath.Round(tendered)));
 
         var payment = AddPayment(method, BalanceDue, tenderedAmount, reference, utcNow);
+        payment.ReceivedByUserId = receivedByUserId;
         PaidTotal += payment.Amount;
         BalanceDue = 0;
         return payment;

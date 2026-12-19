@@ -136,8 +136,14 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
             .HasForeignKey(x => new { x.TenantID, x.OrderId })
             .HasPrincipalKey(o => new { o.TenantID, o.Id })
             .OnDelete(DeleteBehavior.Cascade);
+        b.HasOne(x => x.ReceivedBy).WithMany()
+            .HasForeignKey(x => new { x.TenantID, x.ReceivedByUserId })
+            .HasPrincipalKey(u => new { u.TenantID, u.Id })
+            .OnDelete(DeleteBehavior.Restrict);
 
         b.HasIndex(x => new { x.TenantID, x.OrderId });
+        // Cashier report: money taken per user in a period.
+        b.HasIndex(x => new { x.TenantID, x.ReceivedByUserId, x.PaidAt });
     }
 }
 

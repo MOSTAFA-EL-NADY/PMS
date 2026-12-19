@@ -428,6 +428,12 @@ for (const lang of LANGS) {
       await settle(page);
       await expect(page.locator('.data-table tbody tr').first()).toBeVisible();
       findings['/reports › products'] = await capture('/reports › products');
+      await page.getByRole('tab', { name: tr(lang, 'reports.tabs.cashiers') }).click();
+      await settle(page);
+      await expect(page.locator('[data-testid="cashier-rows"] tbody tr').first()).toBeVisible();
+      await page.locator('.cashier-toggle').first().click();
+      await expect(page.getByTestId('cashier-details')).toBeVisible();
+      findings['/reports › cashiers'] = await capture('/reports › cashiers');
       await page.getByRole('tab', { name: tr(lang, 'reports.tabs.inventory') }).click();
       await settle(page);
       await expect(page.locator('.kpi-card').first()).toBeVisible();
