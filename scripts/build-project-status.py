@@ -199,6 +199,7 @@ ROWS = [
  ("Localization (EN/AR)", "Coded API error contract (ErrorCodes)", D, NA, "Yes", "P0", "", "API returns codes + params, never user-facing text."),
  ("Localization (EN/AR)", "Transloco EN/AR translations, every screen", NA, D, "Yes", "P0", "", "Mock screens are translated too - keep keys when wiring to the real API."),
  ("Localization (EN/AR)", "RTL layout (logical CSS properties)", NA, D, "Yes", "P0", "", ""),
+ ("Localization (EN/AR)", "Mixed-script data alignment (English names on Arabic pages and back)", NA, D, "Yes", "P1", "", "2026-12-19: global .data rule in styles.scss (own direction per string, aligned with the page), <bdi> inline, isolate() in translations; e2e bidi-alignment.spec.ts."),
  ("Localization (EN/AR)", "Per-user language (PreferredLanguage + preferences endpoint)", D, D, "Yes", "P0", "", "Language is per user, not per tenant."),
  ("Localization (EN/AR)", "Locale-aware date / number / money / percent", NA, D, "Yes", "P0", "", "LOCALE_PIPES; Arabic uses Western digits."),
  ("Localization (EN/AR)", "Any-language user data (Unicode-safe)", D, D, "Yes", "P0", "", "No a-z regexes; multilingual round-trip tests."),

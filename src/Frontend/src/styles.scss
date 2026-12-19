@@ -398,6 +398,15 @@ app-number-stepper.stepper-compact { inline-size: auto; }
 
 /* ── Shared states & helpers (used by every feature; don't redefine per component) ── */
 .td-muted { color: var(--text-muted); font-size: 13px; }
+/* User data in any script. Names, categories, SKUs and notes are shown as typed, in English or Arabic
+   whatever the UI language. `.data` lets each string take its own direction, so "T-Shirt (Blue)" keeps
+   its brackets on an Arabic page and an Arabic name keeps its order on an English one, while the text
+   stays aligned with the page and its column header: `unicode-bidi: plaintext` alone would make `start`
+   follow the string's script (an English name drifting to the left of an Arabic table), so alignment
+   is pinned to the page direction. Data inline with translated words goes in a <bdi> instead.
+   Checked by e2e/bidi-alignment.spec.ts. */
+.data { unicode-bidi: plaintext; text-align: left; }
+[dir='rtl'] .data { text-align: right; }
 .empty-state {
   padding: 40px 24px; text-align: center; color: var(--text-muted); font-size: 14px;
   &.error { color: var(--color-error); }

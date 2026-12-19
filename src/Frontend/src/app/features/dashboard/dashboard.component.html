@@ -98,8 +98,8 @@
               @for (item of d.lowStock; track item.id) {
                 <li class="alert-item" [attr.data-sku]="item.sku">
                   <div>
-                    <div class="alert-name">{{ item.productName }}</div>
-                    <div class="alert-sku">{{ t('fields.sku') }}: {{ item.sku }} · {{ item.store }}</div>
+                    <div class="alert-name data">{{ item.productName }}</div>
+                    <div class="alert-sku">{{ t('fields.sku') }}: <bdi>{{ item.sku }}</bdi> · <bdi>{{ item.store }}</bdi></div>
                   </div>
                   <div class="alert-stock">
                     <span class="badge" [class.badge-error]="item.status === 'out'" [class.badge-warning]="item.status !== 'out'">{{ t('inventory.status.' + item.status) }}</span>
@@ -176,8 +176,8 @@
               <tbody>
                 @for (row of d.topProducts; track row.variantId) {
                   <tr data-testid="top-product" [attr.data-sku]="row.sku">
-                    <td>{{ row.productName }}</td>
-                    <td class="td-muted">{{ row.sku }}</td>
+                    <td class="data">{{ row.productName }}</td>
+                    <td class="td-muted data">{{ row.sku }}</td>
                     <td>{{ row.quantity | appNumber }}</td>
                     <td>{{ row.netSales | money }}</td>
                     <td>

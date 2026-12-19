@@ -73,7 +73,7 @@ Offline: if connectivity drops mid-transaction, POS stays functional, sale is fl
 - **Below 1100px** the sale becomes a drawer (inline-end) and a sticky bottom bar shows item count, total, "View current sale" and Pay — the sale is never out of reach.
 - Category pills scroll inside their own track (faded edge). Compact tiles: name (2 lines), attributes or SKU, price, stock dot + count (status as tooltip/aria-label), thumbnail only when an image exists, `×N` marker for items already in the sale.
 - Sale lines: big ± (− at 1 removes), line total, a one-off highlight on the line that just received an item (motion only in response to the cashier; respects reduced motion). Large tabular total, Pay button with the F4 key shown, "Clear sale".
-- Data text uses `unicode-bidi: plaintext` + page-direction alignment so English names read correctly inside Arabic tiles (and vice versa).
+- Data text uses `unicode-bidi: plaintext` + page-direction alignment so English names read correctly inside Arabic tiles (and vice versa). The same rule is global as `.data` in `styles.scss` for every other screen (see [[Localization]]).
 - Root cause of the old "cart not visible" bug: the flex catalog column had no `min-width: 0`, so the non-wrapping row of 13 category pills widened it past the viewport.
 
 ## Step 4 — ✅ done (2026-10-30): sales history, receipt, void, split tender

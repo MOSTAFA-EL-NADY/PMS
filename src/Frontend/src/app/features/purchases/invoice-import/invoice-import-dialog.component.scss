@@ -4,7 +4,6 @@
 
 // The few purchasing helpers this dialog uses (purchasing-shared would pull in every list style).
 .strong { font-weight: 600; }
-.data { unicode-bidi: plaintext; }
 .name-sku > * + * { margin-inline-start: 6px; }
 
 .import-panel { max-width: 1040px; }
@@ -87,7 +86,7 @@
   td { vertical-align: middle; }
   .code-cell bdi { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .item-cell { min-inline-size: 200px; }
-  .from-file { color: var(--text-muted); font-size: 13px; unicode-bidi: plaintext; }
+  .from-file { color: var(--text-muted); font-size: 13px; }
   .actions-cell { inline-size: 1%; }
 }
 .row-actions { display: flex; justify-content: flex-end; gap: 2px; white-space: nowrap; }
@@ -140,7 +139,7 @@
   display: flex; flex-direction: column; gap: 10px;
   padding: 12px; border-radius: var(--radius-sm); background: var(--color-primary-subtle);
 }
-.conflict-title { color: var(--text-primary); font-weight: 500; unicode-bidi: plaintext; }
+.conflict-title { color: var(--text-primary); font-weight: 500; }
 .choice-group { display: flex; flex-wrap: wrap; gap: 6px; }
 .choice {
   display: inline-flex; align-items: center; gap: 6px; min-block-size: 34px; padding: 4px 12px;
