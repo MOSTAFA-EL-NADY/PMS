@@ -34,6 +34,7 @@ PMS is **bilingual: English and Arabic (RTL)**. Every screen, message, status an
 - `core/i18n/locale-format.service.ts` + `shared/pipes/locale-format.pipes.ts` — `appDate` (`date`/`dateTime`/`time`/`dayMonth` for chart axes), `appNumber`, `money` (tenant currency), `appPercent` (`signed` for trends); `LOCALE_PIPES` imports all four.
 - `shared/components/language-switcher` — topbar + login/register.
 - **RTL:** CSS logical properties only (`margin-inline-start`, `inset-inline-end`, `border-inline-start`, `text-align: start`…). Direction-specific icons get `class="flip-rtl"`. Emails/passwords/URLs/phones type LTR. Font: Inter + IBM Plex Sans Arabic.
+- **Data in any script (2026-12-19):** User data (names, categories, SKUs, notes) gets `class="data"` (global in `styles.scss`: each string takes its own direction, alignment pinned to the page) or, inline next to translated words, `<bdi>`; a name passed into a translation goes through `isolate()` (`shared/utils/bidi.ts`). Checked by `e2e/bidi-alignment.spec.ts`. Never `unicode-bidi: plaintext` alone: it makes `text-align: start` follow the string, so an English name drifts to the left of an Arabic table.
 - Templates: `<ng-container *transloco="let t">` + `t('key')`. **Never name a loop variable `t`.**
 - Details: [[Frontend Architecture]] → *Localization*.
 
@@ -53,6 +54,7 @@ A feature isn't done until all of these hold:
 - [ ] Codes from the API are translated (`t('feature.status.' + code)`); data is shown as-is.
 - [ ] Dates/numbers/money/percents use the **locale pipes** — never `toFixed`, `toLocaleString`, `$`, or Angular's `date`/`currency`.
 - [ ] Layout uses **logical CSS properties**; arrows/chevrons get `flip-rtl`; checked in Arabic (RTL).
+- [ ] User data shown as typed carries `class="data"` (or `<bdi>` inline, `isolate()` inside a translation), so an English name reads and lines up correctly on an Arabic page and vice versa.
 - [ ] Forms that validate themselves use `novalidate` (browser bubbles ignore the app language).
 - [ ] Filters keep **stable option values** separate from translated labels.
 

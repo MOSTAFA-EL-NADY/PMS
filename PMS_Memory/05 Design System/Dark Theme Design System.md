@@ -73,6 +73,7 @@ The whole UI mirrors in Arabic (`<html dir="rtl">`). Rules for every new screen:
 - Directional icons (chevrons, arrows, sign-out) get `class="flip-rtl"`; non-directional icons don't.
 - Things logical properties can't express: `background-position` (select arrow) and `translateX` (toggles) need an explicit `[dir='rtl']` / `:host-context([dir='rtl'])` override.
 - Emails, passwords, URLs and phone numbers are typed/shown LTR; phone cells use `dir="ltr"`.
+- User data (names, categories, SKUs, notes) can be in either script: give its element `class="data"` (global rule: own direction per string, aligned with the page and its column header), wrap it in `<bdi>` when it sits inline among translated words, and pass it through `isolate()` when it is a translation param.
 - Arabic uses Western digits so totals/SKUs look identical in both languages; numbers, dates and money always go through the locale pipes.
 - Labels can be ~30% longer in either language — don't size buttons/pills to English text.
 See [[Localization]].

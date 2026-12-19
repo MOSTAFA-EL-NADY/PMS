@@ -80,6 +80,7 @@ PMS is bilingual (English + Arabic RTL). A feature is **not done** until it is f
 - **UI text:** every label, button, placeholder, tooltip, aria-label and message is a translation key present in both `en.json` and `ar.json`.
 - **Formatting:** dates/numbers/money/percents only through the locale pipes (`appDate`, `appNumber`, `money`, `appPercent`) — tenant currency, Western digits in Arabic.
 - **RTL:** CSS logical properties only (`*-inline-start/end`), directional icons flip (`flip-rtl`), emails/phones stay LTR.
+- **Data in any script:** names and other user data carry `class="data"` (or `<bdi>` inline, `isolate()` inside a translation), so an English name reads in its own order and lines up with its column on an Arabic page, and vice versa.
 - **Language:** per user (`Users.PreferredLanguage`), not per tenant. Printed receipts are English-only; reports follow the user's language.
 - **Tests:** `npm run i18n:check`, plus the Playwright suite — add new screens/dialogs to the localization audit and the feature flow (with Arabic data) to the feature tests.
 - Full checklist: `PMS_Memory/01 Architecture/Localization.md`.

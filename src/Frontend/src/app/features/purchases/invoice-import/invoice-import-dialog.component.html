@@ -137,7 +137,7 @@
                         <div class="data strong">{{ r.item.productName }}</div>
                         <div class="td-muted"><bdi dir="ltr">{{ r.item.sku }}</bdi></div>
                       } @else {
-                        <div class="from-file">{{ r.name ? t('purchases.import.fromFile', { name: r.name }) : t('purchases.import.noName') }}</div>
+                        <div class="from-file">{{ r.name ? t('purchases.import.fromFile', { name: isolate(r.name) }) : t('purchases.import.noName') }}</div>
                       }
                     </td>
                     <td class="num qty-cell">
@@ -197,7 +197,7 @@
                   @if (conflictAt().get(r.index); as c) {
                     <tr class="sub-row st-duplicate" [attr.data-testid]="'import-conflict-' + r.rowNumber"><td colspan="7">
                       <div class="sub conflict">
-                        <p class="conflict-title" [id]="'conflict-' + c.variantId">{{ t('purchases.import.conflict.title', { name: c.productName }) }}</p>
+                        <p class="conflict-title" [id]="'conflict-' + c.variantId">{{ t('purchases.import.conflict.title', { name: isolate(c.productName) }) }}</p>
                         <div class="choice-group" role="radiogroup" [attr.aria-labelledby]="'conflict-' + c.variantId">
                           @for (o of costOptions(c); track o.id) {
                             <label class="choice" [class.selected]="chosenOption().get(c.variantId) === o.id">

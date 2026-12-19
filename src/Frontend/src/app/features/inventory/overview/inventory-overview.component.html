@@ -82,7 +82,7 @@
             @for (r of o.value!.topByValue; track r.variantId) {
               <li class="row">
                 <div class="row-main">
-                  <span class="row-name">{{ r.productName }}</span>
+                  <span class="row-name data">{{ r.productName }}</span>
                   <span class="row-sub"><bdi>{{ r.sku }}</bdi><span class="row-store">{{ t('unitsShort', { count: (r.onHand | appNumber) }) }}</span></span>
                 </div>
                 <div class="row-end"><span class="row-money">{{ r.costValue | money }}</span></div>
@@ -102,7 +102,7 @@
             @for (c of o.categories; track c.id) {
               <li class="bd-row">
                 <div class="bd-line">
-                  <span class="row-name">{{ c.name }}</span>
+                  <span class="row-name data">{{ c.name }}</span>
                   <span class="row-money">{{ c.retailValue | money }}</span>
                 </div>
                 <div class="bd-bar" aria-hidden="true"><span [style.inline-size.%]="share(c, o.categories)"></span></div>
@@ -125,7 +125,7 @@
             @for (s of o.stores; track s.id) {
               <li class="bd-row">
                 <div class="bd-line">
-                  <span class="row-name">{{ s.name }}</span>
+                  <span class="row-name data">{{ s.name }}</span>
                   <span class="row-money">{{ s.retailValue | money }}</span>
                 </div>
                 <div class="bd-bar" aria-hidden="true"><span [style.inline-size.%]="share(s, o.stores)"></span></div>
