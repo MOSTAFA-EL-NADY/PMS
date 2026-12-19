@@ -135,7 +135,7 @@
                     <td class="item-cell">
                       @if (r.item && st !== 'inactive') {
                         <div class="data strong">{{ r.item.productName }}</div>
-                        <div class="td-muted"><bdi dir="ltr">{{ r.item.sku }}</bdi></div>
+                        <div class="td-muted"><bdi>{{ r.item.sku }}</bdi></div>
                       } @else {
                         <div class="from-file">{{ r.name ? t('purchases.import.fromFile', { name: isolate(r.name) }) : t('purchases.import.noName') }}</div>
                       }
@@ -182,7 +182,7 @@
                         <ul class="search-results">
                           @for (v of results(); track v.variantId) {
                             <li><button type="button" class="picker-item" (click)="pick(r, v)">
-                              <span class="name-sku"><span class="data strong">{{ v.productName }}</span><span class="td-muted"><bdi dir="ltr">{{ v.sku }}</bdi></span></span>
+                              <span class="name-sku"><span class="data strong">{{ v.productName }}</span><span class="td-muted"><bdi>{{ v.sku }}</bdi></span></span>
                               <span class="td-muted">{{ v.costPrice | unitMoney }}</span>
                             </button></li>
                           } @empty {

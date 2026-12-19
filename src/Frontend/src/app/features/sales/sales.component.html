@@ -164,7 +164,7 @@
               @for (l of o.lines; track l.id) {
                 <tr>
                   <td>
-                    <div class="data strong">{{ l.productName }}</div><div class="td-muted"><bdi dir="ltr">{{ l.sku }}</bdi></div>
+                    <div class="data strong">{{ l.productName }}</div><div class="td-muted"><bdi>{{ l.sku }}</bdi></div>
                     @for (d of lineDiscounts(o, l.id); track $index) {
                       <div class="line-discount">{{ d.source === 'promotion' ? d.name : t('sales.discount.line') }}@if (d.reason) { · <span class="data">{{ d.reason }}</span> } −{{ d.amount | money }}</div>
                     }

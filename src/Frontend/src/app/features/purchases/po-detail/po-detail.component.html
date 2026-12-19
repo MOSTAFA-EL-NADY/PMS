@@ -143,7 +143,7 @@
           <tbody>
             @for (l of po.lines; track l.id) {
               <tr>
-                <td><div class="data strong">{{ l.productName }}</div><div class="td-muted"><bdi dir="ltr">{{ l.sku }}</bdi></div></td>
+                <td><div class="data strong">{{ l.productName }}</div><div class="td-muted"><bdi>{{ l.sku }}</bdi></div></td>
                 <td class="num">{{ l.quantityOrdered | appNumber }}</td>
                 <td class="num">{{ l.quantityReceived | appNumber }}</td>
                 <td class="num" [class.done]="remaining(l) === 0">{{ remaining(l) | appNumber }}</td>
@@ -169,7 +169,7 @@
           <ul class="receipt-lines">
             @for (l of r.lines; track l.lineId) {
               <li>
-                <span class="name-sku"><span class="data">{{ l.productName }}</span><span class="td-muted"><bdi dir="ltr">{{ l.sku }}</bdi></span></span>
+                <span class="name-sku"><span class="data">{{ l.productName }}</span><span class="td-muted"><bdi>{{ l.sku }}</bdi></span></span>
                 <span class="td-muted">{{ t('purchases.detail.receiptLine', { quantity: (l.quantity | appNumber), cost: (l.unitCost | unitMoney) }) }}</span>
               </li>
             }
@@ -212,7 +212,7 @@
             <tbody>
               @for (r of receiveRows(); track r.line.id; let i = $index) {
                 <tr>
-                  <td><div class="data strong">{{ r.line.productName }}</div><div class="td-muted"><bdi dir="ltr">{{ r.line.sku }}</bdi></div></td>
+                  <td><div class="data strong">{{ r.line.productName }}</div><div class="td-muted"><bdi>{{ r.line.sku }}</bdi></div></td>
                   <td class="num">{{ remaining(r.line) | appNumber }}</td>
                   <td class="num">
                     <app-number-stepper class="qty" compact [name]="'rqty' + i" [min]="0" [max]="remaining(r.line)"

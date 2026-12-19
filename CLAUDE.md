@@ -183,7 +183,7 @@ PMS is bilingual. **No feature is done until it is fully localized.** Full refer
 **Frontend:**
 - Standalone components only (no NgModules)
 - **Screens and buttons follow the user's permissions (RBAC phase 3).** Every shell route's first segment has an entry in `core/auth/screen-permissions.ts` (`SCREEN_PERMISSIONS` — the permissions its main API call needs); `screenGuard` sends a user elsewhere and the sidebar hides it. A button whose request needs a permission is shown only with `auth.can('…')` (e.g. void → `sales.void`). The start page is `AuthService.landingRoute()`, never a hard-coded `/dashboard`. This only shapes the UI — the API checks every request.
-- SKUs built from a name and attribute values go through `shared/utils/sku.ts` (`buildSku`, `skuPrefixFromName`, `uniqueSku`) — product form, variant generator and the purchase New item dialog share it.
+- SKUs built from a name and attribute values go through `shared/utils/sku.ts` (`buildSku`, `skuPrefixFromName`, `uniqueSku`) — product form, variant generator and the purchase New item dialog share it. Every word keeps its place, in any script, with `-` between words and parts (`بنطلون ميلتون` + L + كحلي → `بنطلون-ميلتون-L-كحلي`); Arabic stays Arabic (the scanner reads the barcode, not the SKU). Saved SKUs are never rewritten. Show a SKU in `<bdi>` (direction auto) or `.data`, and its input with `dir="auto"` — never `dir="ltr"`, which puts an Arabic SKU's words in reverse order.
 - NgRx for cart, session, and store context state
 - POS module must load and be interactive first — prioritize its performance
 - Offline mode: IndexedDB via Angular service → batch sync to API on reconnect

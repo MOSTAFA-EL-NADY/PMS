@@ -10,7 +10,8 @@ import { field, rows } from './support/ui';
  * - the "New item" dialog scrolls: with category attributes added, the prices below them and the
  *   footer's Save button can still be reached, on a short desktop window and on a phone;
  * - an item added with attributes gets a SKU built from its name and their values, in the dialog
- *   and on the product form, until the user types a SKU of their own;
+ *   and on the product form, until the user types a SKU of their own — every word in its own place,
+ *   in Arabic as in English ("بنطلون-ميلتون-L-كحلي"), and an older SKU keeps its root;
  * - receiving at another cost moves the item's cost to the weighted average of the stock on hand
  *   and the units received, while a sale made before keeps the cost it was sold at.
  */
@@ -111,25 +112,25 @@ for (const lang of ['ar', 'en'] as const) {
       // SKU: the name, then each value, in the rows' order.
       const sku = field(dialog, t('fields.sku'));
       await sku.scrollIntoViewIfNeeded();
-      await expect(sku).toHaveValue('بنطلونميلتون-L-كحلي');
+      await expect(sku).toHaveValue('بنطلون-ميلتون-L-كحلي');
       await expect(field(dialog, t('fields.barcode'))).toHaveValue(code);
       // A SKU of one's own is kept when a value changes; clearing it brings the built one back.
       await sku.fill('PNT-NAVY');
       await dialog.getByLabel(t('purchases.quickCreate.attributeValueN', { n: 1 })).fill('XL');
       await expect(sku).toHaveValue('PNT-NAVY');
       await sku.fill('');
-      await expect(sku).toHaveValue('بنطلونميلتون-XL-كحلي');
+      await expect(sku).toHaveValue('بنطلون-ميلتون-XL-كحلي');
       await dialog.getByRole('button', { name: t('purchases.quickCreate.removeAttribute', { n: 2 }) }).click();
-      await expect(sku).toHaveValue('بنطلونميلتون-XL');
+      await expect(sku).toHaveValue('بنطلون-ميلتون-XL');
 
       expect(await findUntranslated(page, lang, {
-        data: [shop.org, 'الفرع الرئيسي', shop.supplier, 'مشروبات', 'بنطلون ميلتون', 'بناطيل', 'المقاس', 'اللون', 'كحلي', 'XL', 'بنطلونميلتون-XL', code],
+        data: [shop.org, 'الفرع الرئيسي', shop.supplier, 'مشروبات', 'بنطلون ميلتون', 'بناطيل', 'المقاس', 'اللون', 'كحلي', 'XL', 'بنطلون-ميلتون-XL', code],
       })).toEqual([]);
       await save.scrollIntoViewIfNeeded();
       await save.click();
       await expect(dialog).toHaveCount(0);
       await expect(rows(page)).toHaveCount(1);
-      await expect(page.getByLabel(t('purchases.editor.costOf', { sku: 'بنطلونميلتون-XL' }))).toHaveValue('180');
+      await expect(page.getByLabel(t('purchases.editor.costOf', { sku: 'بنطلون-ميلتون-XL' }))).toHaveValue('180');
 
       // The next item in that category: one value field, and the SKU follows it.
       const code2 = `63${Date.now()}`.slice(0, 13);
@@ -138,7 +139,7 @@ for (const lang of ['ar', 'en'] as const) {
       await dialog.locator('#qp-category').selectOption({ label: 'بناطيل' });
       await field(dialog, t('purchases.quickCreate.name')).fill('بنطلون جينز');
       await field(dialog, 'المقاس').fill('32');
-      await expect(field(dialog, t('fields.sku'))).toHaveValue('بنطلونجينز-32');
+      await expect(field(dialog, t('fields.sku'))).toHaveValue('بنطلون-جينز-32');
       await field(dialog, t('purchases.quickCreate.price')).fill('300');
       await save.scrollIntoViewIfNeeded();
       await save.click();
@@ -170,14 +171,14 @@ for (const lang of ['ar', 'en'] as const) {
     const sizeBox = form.getByRole('textbox', { name: 'المقاس', exact: true }).first();
     await expect(skuBox).toHaveValue('');
     await sizeBox.fill('XL');
-    await expect(skuBox).toHaveValue('قميصكتان-XL');
+    await expect(skuBox).toHaveValue('قميص-كتان-XL');
 
     // A second row with the same value doesn't collide.
     await form.getByRole('button', { name: `+ ${t('products.addVariant')}` }).click();
     await form.getByRole('textbox', { name: 'المقاس', exact: true }).nth(1).fill('XL');
-    await expect(form.getByRole('textbox', { name: t('fields.sku'), exact: true }).nth(1)).toHaveValue('قميصكتان-XL-2');
+    await expect(form.getByRole('textbox', { name: t('fields.sku'), exact: true }).nth(1)).toHaveValue('قميص-كتان-XL-2');
     await form.getByRole('textbox', { name: 'المقاس', exact: true }).nth(1).fill('M');
-    await expect(form.getByRole('textbox', { name: t('fields.sku'), exact: true }).nth(1)).toHaveValue('قميصكتان-M');
+    await expect(form.getByRole('textbox', { name: t('fields.sku'), exact: true }).nth(1)).toHaveValue('قميص-كتان-M');
 
     // Typed by hand, the SKU stays.
     await skuBox.fill('SHIRT-XL');
@@ -185,12 +186,73 @@ for (const lang of ['ar', 'en'] as const) {
     await expect(skuBox).toHaveValue('SHIRT-XL');
 
     expect(await findUntranslated(page, lang, {
-      data: [shop.org, 'الفرع الرئيسي', 'قميص كتان', 'قمصان', 'مشروبات', 'المقاس', 'SHIRT-XL', 'قميصكتان-M'],
+      data: [shop.org, 'الفرع الرئيسي', 'قميص كتان', 'قمصان', 'مشروبات', 'المقاس', 'SHIRT-XL', 'قميص-كتان-M'],
     })).toEqual([]);
     await form.getByRole('button', { name: t('products.save'), exact: true }).click();
     await expect(form).toHaveCount(0);
     const list = await ok<{ items: { sku: string }[] }>(shop.api.get('product?pageSize=200'));
-    expect(list.items.map(i => i.sku).sort()).toEqual(['SHIRT-XL', 'قميصكتان-M'].sort());
+    expect(list.items.map(i => i.sku).sort()).toEqual(['SHIRT-XL', 'قميص-كتان-M'].sort());
+
+    expect(problems).toEqual([]);
+    await context.close();
+    await shop.api.dispose();
+  });
+
+  test(`product form: every word of the name and the values keeps its place, and an older SKU keeps its family (${lang})`, async ({ browser }) => {
+    test.setTimeout(120_000);
+    const shop = await seed(lang, 'words');
+    await categoryWithSize(shop, 'قمصان');
+    // Saved before words were separated: its next variants keep the same root.
+    await ok(shop.api.post('product', { data: {
+      name: 'بنطلون ميلتون', category: 'قمصان', price: 200, cost: 90, status: 'active',
+      variants: [{ sku: 'بنطلونميلتون-L', sellingPrice: 200, costPrice: 90, isPrimary: true, isActive: true, attributeValues: { size: 'L' } }],
+    } }));
+    const t = (key: string, params: Record<string, string | number> = {}) => tr(lang, key, params);
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    const problems = watchConsole(page);
+    await signInWithStorage(page, shop.session);
+    await page.goto('/products');
+
+    await page.getByRole('button', { name: t('products.add') }).click();
+    const form = page.locator('.product-modal');
+    const skuBox = form.getByRole('textbox', { name: t('fields.sku'), exact: true }).first();
+    const sizeBox = form.getByRole('textbox', { name: 'المقاس', exact: true }).first();
+    await field(form, t('products.name')).fill('Cotton Shirt');
+    await form.locator('#product-category').selectOption({ label: 'قمصان' });
+    await form.locator('#product-price').fill('120');
+    await sizeBox.fill('Extra Large');
+    await expect(skuBox).toHaveValue('COTTON-SHIRT-EXTRA-LARGE');
+    expect(await skuBox.evaluate(el => el.matches(':dir(ltr)'))).toBe(true);
+    // The report's case: an Arabic name of several words, and a value of two words.
+    await field(form, t('products.name')).fill('قميص كتان مصري');
+    await sizeBox.fill('كبير جدا');
+    await expect(skuBox).toHaveValue('قميص-كتان-مصري-كبير-جدا');
+    // An Arabic SKU reads right to left, so its words stay in the order they were typed.
+    expect(await skuBox.evaluate(el => el.matches(':dir(rtl)'))).toBe(true);
+
+    expect(await findUntranslated(page, lang, {
+      data: [shop.org, 'الفرع الرئيسي', 'قميص كتان مصري', 'قمصان', 'مشروبات', 'المقاس', 'كبير جدا', 'قميص-كتان-مصري-كبير-جدا', 'بنطلون ميلتون', 'بنطلونميلتون-L'],
+    })).toEqual([]);
+    await form.getByRole('button', { name: t('products.save'), exact: true }).click();
+    await expect(form).toHaveCount(0);
+
+    // Editing the older product: the generator takes its root from the SKU it already has.
+    await rows(page).filter({ hasText: 'بنطلون ميلتون' }).getByRole('button', { name: t('common.edit') }).click();
+    await expect(form).toBeVisible();
+    await form.getByRole('button', { name: t('products.matrix.show') }).click();
+    await expect(form.locator('#matrix-sku-prefix')).toHaveValue('بنطلونميلتون');
+    await form.locator('.matrix-axis', { hasText: 'المقاس' }).locator('input').fill('M');
+    await form.getByRole('button', { name: t('products.matrix.generate'), exact: true }).click();
+    const skus = form.locator(`.variant-table input[placeholder="${t('fields.sku')}"]`);
+    await expect(skus).toHaveCount(2);
+    await expect(skus.nth(0)).toHaveValue('بنطلونميلتون-L');
+    await expect(skus.nth(1)).toHaveValue('بنطلونميلتون-M');
+    await form.getByRole('button', { name: t('products.save'), exact: true }).click();
+    await expect(form).toHaveCount(0);
+
+    const list = await ok<{ items: { sku: string }[] }>(shop.api.get('product?pageSize=200'));
+    expect(list.items.map(i => i.sku).sort()).toEqual(['بنطلونميلتون-L', 'بنطلونميلتون-M', 'قميص-كتان-مصري-كبير-جدا'].sort());
 
     expect(problems).toEqual([]);
     await context.close();

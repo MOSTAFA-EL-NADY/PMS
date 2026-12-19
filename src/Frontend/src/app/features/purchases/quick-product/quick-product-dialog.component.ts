@@ -154,7 +154,7 @@ export class QuickProductDialogComponent implements OnInit {
 
   /**
    * Builds the SKU from the item's name and the attribute values filled in (the new category's
-   * rows, or the chosen category's fields, in their order): "بنطلون ميلتون" + L → "بنطلونميلتون-L".
+   * rows, or the chosen category's fields, in their order): "بنطلون ميلتون" + L → "بنطلون-ميلتون-L".
    * With no value it falls back to the scanned code. Leaves a SKU the user typed alone.
    */
   refreshSku(): void {
