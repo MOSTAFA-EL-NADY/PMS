@@ -44,7 +44,10 @@ for (const lang of LANGS) {
     const problems = watchConsole(page);
     const mainName = other === 'ar' ? 'الفرع الرئيسي' : 'Main Branch';
     const session = await registerTenant({ lang, storeName: mainName, timeZone: 'UTC' });
-    await seedCatalog(session, { category: other === 'ar' ? 'ملابس' : 'Clothes', product: other === 'ar' ? 'قميص' : 'Shirt', sku: `TZ-${run}-${lang}` });
+    const catalog = { category: other === 'ar' ? 'ملابس' : 'Clothes', product: other === 'ar' ? 'قميص' : 'Shirt', sku: `TZ-${run}-${lang}` };
+    await seedCatalog(session, catalog);
+    // Test data, in the other language on purpose: it shows as typed.
+    const data = [session.user.tenantName, session.user.username, mainName, catalog.category, `${catalog.category} 2`, catalog.product, catalog.sku, branchName];
     await signInWithStorage(page, session);
     const api = await apiContext(session.token);
 
@@ -57,7 +60,7 @@ for (const lang of LANGS) {
     await mainSelect.selectOption(MAIN_ZONE);
     await page.locator('#save-time-zone').click();
     await expect(page.getByText(tr(lang, 'settings.general.timeZoneSaved'))).toBeVisible();
-    expect(await findUntranslated(page, lang)).toEqual([]);
+    expect(await findUntranslated(page, lang, { data })).toEqual([]);
     await page.reload();
     await expect(page.locator('#tenant-time-zone')).toHaveValue(MAIN_ZONE);
     expect((await ok<{ timeZone: string }>(api.get('settings/general'))).timeZone).toBe(MAIN_ZONE);
@@ -68,7 +71,7 @@ for (const lang of LANGS) {
     const branchSelect = page.locator('#store-time-zone');
     await expect(branchSelect).toHaveValue(MAIN_ZONE);
     await expect(page.getByText(tr(lang, 'stores.timeZoneHint'))).toBeVisible();
-    expect(await findUntranslated(page, lang, { data: [branchName] })).toEqual([]);
+    expect(await findUntranslated(page, lang, { data })).toEqual([]);
     await page.locator('#store-name').fill(branchName);
     await branchSelect.selectOption(BRANCH_ZONE);
     await page.getByRole('button', { name: tr(lang, 'stores.save'), exact: true }).click();
