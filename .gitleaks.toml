@@ -1,0 +1,18 @@
+# gitleaks config: default rules plus an allowlist for known false positives.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated graphify AST cache (content hashes) and third-party Obsidian plugin bundles (minified code)"
+paths = ['''^graphify-out/cache/''', '''^PMS_Memory/\.obsidian/plugins/[^/]+/main\.js$''']
+
+# The default rules miss passwords inside connection strings (Npgsql / ADO.NET).
+[[rules]]
+id = "connection-string-password"
+description = "Password inside a database connection string"
+regex = '''(?i)(?:password|pwd)\s*=\s*([^;"'\s<>{}$]{4,})'''
+secretGroup = 1
+keywords = ["password=", "pwd="]
+  [rules.allowlist]
+  description = "Throwaway dev/test/CI values"
+  regexes = ['''^(?i)(postgres|test|yours|changeme|password)$''']
