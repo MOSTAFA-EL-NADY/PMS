@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [master]
 
+# Least privilege: every job gets a read-only GITHUB_TOKEN unless it asks for more.
+# (Pull requests from forks always get a read-only token and no secrets.)
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true

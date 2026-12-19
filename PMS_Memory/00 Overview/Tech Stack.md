@@ -35,6 +35,7 @@ Source: `docs/product_management_tech_stack.md`, `CLAUDE.md`.
 ## Testing
 - Backend: xUnit — unit tests + integration tests via `CustomWebApplicationFactory` on **real PostgreSQL** (Testcontainers, or the server in `PMS_TEST_POSTGRES`); a fresh migrated DB per test class
 - CI: `.github/workflows/ci.yml` — backend build + tests, frontend `i18n:check` + production build, then Playwright e2e against a Postgres service
+- Repository: public on GitHub since 2026-12-19; only the owner pushes, `master` changes only through pull requests (ruleset), fork PR workflows wait for approval — see `SECURITY.md` and CLAUDE.md *Repository protection*
 - Frontend: **Playwright** e2e (`npm run e2e`) against the real API + PostgreSQL — localization audit of every screen in en/ar and feature walkthroughs; `npm run i18n:check` for translation-key parity
 
 ## Offline strategy (POS)
