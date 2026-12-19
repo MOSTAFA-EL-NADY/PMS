@@ -3,6 +3,7 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Time;
 using PMS.Domain.Common;
 using PMS.Domain.Entities;
 using PMS.Domain.Enums;
@@ -28,8 +29,11 @@ public static class ExpenseFrequencyCodes
 
 public static partial class ExpenseRules
 {
-    /// <summary>"Today" for due dates. Tenants have no time zone yet, so the server's UTC date.</summary>
-    public static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+    /// <summary>
+    /// "Today" for an expense's due dates: the date in its branch's time zone, or in the tenant's
+    /// main zone when it has no branch.
+    /// </summary>
+    public static DateOnly Today(string? storeZone, string tenantZone) => TimeZones.Today(storeZone ?? tenantZone);
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();
@@ -121,11 +125,11 @@ public static partial class ExpenseRules
         e.Note = NormalizeNote(request.Note);
     }
 
-    public static async Task<RecurringExpenseDto> LoadDtoAsync(this IGenericRepository<RecurringExpense> recurring, Guid id, CancellationToken ct)
+    public static async Task<RecurringExpenseDto> LoadDtoAsync(this IGenericRepository<RecurringExpense> recurring, Guid id, IBusinessTimeZones zones, CancellationToken ct)
     {
         var row = await recurring.Query().Where(r => r.Id == id)
-            .Select(r => new { Entity = r, Store = r.Store != null ? r.Store.Name : null })
+            .Select(r => new { Entity = r, Store = r.Store != null ? r.Store.Name : null, Zone = r.Store != null ? r.Store.TimeZone : null })
             .FirstAsync(ct);
-        return row.Entity.ToDto(row.Store, Today);
+        return row.Entity.ToDto(row.Store, Today(row.Zone, await zones.TenantAsync(ct)));
     }
 }

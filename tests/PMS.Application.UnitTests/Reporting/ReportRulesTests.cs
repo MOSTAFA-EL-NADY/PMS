@@ -1,8 +1,11 @@
+using PMS.Application.Features.Organization.CreateStore;
 using PMS.Application.Features.Reporting.Common;
 using PMS.Application.Features.Reporting.GetProductPerformance;
 using PMS.Application.Features.Reporting.GetSalesSummary;
 using PMS.Application.Features.Reporting.GetSalesTrend;
+using PMS.Domain.Common;
 using PMS.SharedKernel.Common;
+using PMS.SharedKernel.Dtos;
 
 namespace PMS.Application.UnitTests.Reporting;
 
@@ -47,16 +50,19 @@ public class ReportRulesTests
     }
 
     [Theory]
-    [InlineData(null, true)]
+    [InlineData(null, false)]
     [InlineData("Africa/Cairo", true)]
-    [InlineData("Asia/Riyadh", true)]
+    [InlineData(" Asia/Riyadh ", true)]
     [InlineData("UTC", true)]
     [InlineData("Mars/Base", false)]
-    public void TimeZone_MustBeKnown(string? timeZone, bool valid)
+    [InlineData("Egypt Standard Time", false)]   // a Windows id: PostgreSQL wouldn't know it
+    public void TimeZone_MustBeAKnownIanaId(string? timeZone, bool valid)
     {
-        var result = new GetSalesTrendQueryValidator().Validate(new GetSalesTrendQuery(Start, Start.AddDays(1), null, timeZone));
-        Assert.Equal(valid, result.IsValid);
-        if (!valid) Assert.Equal(ErrorCodes.Report.InvalidTimeZone, Assert.Single(result.Errors).ErrorCode);
+        Assert.Equal(valid, TimeZones.IsKnown(timeZone));
+        var result = new CreateStoreCommandValidator().Validate(new CreateStoreCommand(new SaveStoreRequest { Name = "X", TimeZone = timeZone }));
+        // No zone on a new branch is fine: it takes the business's main zone.
+        Assert.Equal(valid || timeZone is null, result.IsValid);
+        if (!valid && timeZone is not null) Assert.Equal(ErrorCodes.Common.InvalidTimeZone, Assert.Single(result.Errors).ErrorCode);
     }
 
     [Theory]

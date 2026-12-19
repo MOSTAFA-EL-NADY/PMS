@@ -43,6 +43,7 @@ public class UpdateStoreCommandHandler : IRequestHandler<UpdateStoreCommand, boo
         store.Address = string.IsNullOrWhiteSpace(r.Address) ? null : r.Address.Trim();
         store.IsWarehouse = r.IsWarehouse;
         store.IsActive = r.IsActive;
+        if (r.TimeZone is not null) store.TimeZone = r.TimeZone.Trim();
 
         _stores.Update(store);
         await _uow.SaveChangesAsync(ct);

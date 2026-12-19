@@ -14,6 +14,8 @@ public static class ErrorCodes
         public const string MalformedRequest = "COMMON.MALFORMED_REQUEST";
         /// <summary>Too many sign-in requests from this address; try again later (429). Param: seconds.</summary>
         public const string TooManyRequests = "COMMON.TOO_MANY_REQUESTS";
+        /// <summary>Not an IANA time zone id this server knows (e.g. "Africa/Cairo"). Param: timeZone.</summary>
+        public const string InvalidTimeZone = "COMMON.INVALID_TIMEZONE";
     }
 
     /// <summary>Generic field rules produced by FluentValidation's built-in validators.</summary>
@@ -344,8 +346,6 @@ public static class ErrorCodes
         public const string InvalidRange = "REPORT.INVALID_RANGE";
         /// <summary>The range is longer than a report covers. Param: maxDays.</summary>
         public const string RangeTooLong = "REPORT.RANGE_TOO_LONG";
-        /// <summary>Unknown time zone id. Param: timeZone.</summary>
-        public const string InvalidTimeZone = "REPORT.INVALID_TIMEZONE";
         /// <summary>Unknown sort code. Param: sort.</summary>
         public const string InvalidSort = "REPORT.INVALID_SORT";
     }

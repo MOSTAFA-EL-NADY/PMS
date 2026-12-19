@@ -18,7 +18,4 @@ public static class ReportLimits
     public const int AgingBucket1Days = 30;
     public const int AgingBucket2Days = 60;
     public const int AgingBucket3Days = 90;
-
-    /// <summary>Time zone the trend groups days in when the request names none.</summary>
-    public const string DefaultTimeZone = "UTC";
 }

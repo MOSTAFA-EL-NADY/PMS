@@ -55,6 +55,7 @@ public class ChangeMyPasswordCommandHandler : IRequestHandler<ChangeMyPasswordCo
                 StoreId = user.StoreId,
                 PreferredLanguage = user.PreferredLanguage,
                 CurrencyCode = user.Tenant.CurrencyCode,
+                TimeZone = user.Tenant.TimeZone,
             },
         };
     }

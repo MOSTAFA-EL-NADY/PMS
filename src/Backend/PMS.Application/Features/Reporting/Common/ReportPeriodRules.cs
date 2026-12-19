@@ -3,7 +3,7 @@ using PMS.SharedKernel.Common;
 
 namespace PMS.Application.Features.Reporting.Common;
 
-/// <summary>Validation shared by every report that takes a period or a time zone.</summary>
+/// <summary>Validation shared by every report that takes a period.</summary>
 public static class ReportPeriodRules
 {
     /// <summary>The range must end after it starts and cover at most <see cref="ReportLimits.MaxRangeDays"/>.</summary>
@@ -20,8 +20,4 @@ public static class ReportPeriodRules
             .WithErrorCode(ErrorCodes.Report.RangeTooLong)
             .WithState(_ => new Dictionary<string, object?> { ["maxDays"] = ReportLimits.MaxRangeDays });
     }
-
-    /// <summary>True for an IANA id (e.g. "Africa/Cairo") this server knows.</summary>
-    public static bool IsKnownTimeZone(string? id)
-        => !string.IsNullOrWhiteSpace(id) && TimeZoneInfo.TryFindSystemTimeZoneById(id, out _);
 }

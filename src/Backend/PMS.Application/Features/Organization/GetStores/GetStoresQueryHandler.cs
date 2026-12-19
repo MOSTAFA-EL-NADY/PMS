@@ -32,7 +32,8 @@ public class GetStoresQueryHandler : IRequestHandler<GetStoresQuery, PagedResult
                 Name = s.Name,
                 Address = s.Address,
                 IsWarehouse = s.IsWarehouse,
-                IsActive = s.IsActive
+                IsActive = s.IsActive,
+                TimeZone = s.TimeZone
             });
 
         return _paginator.PaginateAsync(stores, request, ct);

@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Time;
 using PMS.Application.Features.Expenses.Common;
 using PMS.Application.Interfaces;
 using PMS.Domain.Entities;
@@ -19,10 +20,12 @@ public class UpdateRecurringExpenseCommandHandler : IRequestHandler<UpdateRecurr
     private readonly IGenericRepository<RecurringExpense> _recurring;
     private readonly IGenericRepository<Store> _stores;
     private readonly IUnitOfWork _uow;
+    private readonly IBusinessTimeZones _zones;
 
-    public UpdateRecurringExpenseCommandHandler(IGenericRepository<RecurringExpense> recurring, IGenericRepository<Store> stores, IUnitOfWork uow)
+    public UpdateRecurringExpenseCommandHandler(
+        IGenericRepository<RecurringExpense> recurring, IGenericRepository<Store> stores, IUnitOfWork uow, IBusinessTimeZones zones)
     {
-        _recurring = recurring; _stores = stores; _uow = uow;
+        _recurring = recurring; _stores = stores; _uow = uow; _zones = zones;
     }
 
     public async Task<RecurringExpenseDto> Handle(UpdateRecurringExpenseCommand command, CancellationToken ct)
@@ -32,6 +35,6 @@ public class UpdateRecurringExpenseCommandHandler : IRequestHandler<UpdateRecurr
         await _stores.EnsureStoreAsync(command.Request.StoreId, ct);
         recurring.Apply(command.Request);
         await _uow.SaveChangesAsync(ct);
-        return await _recurring.LoadDtoAsync(recurring.Id, ct);
+        return await _recurring.LoadDtoAsync(recurring.Id, _zones, ct);
     }
 }

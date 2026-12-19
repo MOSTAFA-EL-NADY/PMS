@@ -442,7 +442,7 @@ public class PurchasingTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal((300m, 404m, "PartiallyPaid"), (partly.PaidTotal, partly.Remaining, partly.PaymentStatus));
         var paid = Assert.Single(partly.Payments);
         Assert.Equal((300m, "دفعة مقدمة", shop.Auth.User.Username, (DateTime?)null), (paid.Amount, paid.Note, paid.User, paid.RemovedAt));
-        Assert.Equal(DateOnly.FromDateTime(DateTime.UtcNow), paid.PaidOn);
+        Assert.Equal(TimeZones.Today(TimeZones.Default), paid.PaidOn);             // today at the order's branch
 
         var supplier = await OkAsync<SupplierDto>(shop.Client.GetAsync($"/api/suppliers/{order.SupplierId}"));
         Assert.Equal(404m, supplier.Owed);
@@ -463,6 +463,27 @@ public class PurchasingTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task PaymentDates_AreTheOrderBranchsCalendarDay()
+    {
+        var shop = await SeedAsync();
+        // Kiritimati (UTC+14): its "today" is often tomorrow in UTC, and may never be refused as the future.
+        await PosTestData.SetStoreTimeZoneAsync(shop.Client, shop.StoreId, "Pacific/Kiritimati");
+        var branchToday = TimeZones.Today("Pacific/Kiritimati");
+        var order = await OrderedAsync(shop);
+
+        var defaulted = await OkAsync<PurchaseOrderDto>(PayAsync(shop.Client, order.Id, Payment(10m)));
+        Assert.Equal(branchToday, Assert.Single(defaulted.Payments).PaidOn);
+        var dated = Payment(5m);
+        dated.PaidOn = branchToday;
+        await OkAsync<PurchaseOrderDto>(PayAsync(shop.Client, order.Id, dated));
+
+        var tomorrow = Payment(5m);
+        tomorrow.PaidOn = branchToday.AddDays(1);
+        Assert.Equal(ErrorCodes.Purchase.PaymentDateInFuture,
+            (await ErrorAsync(PayAsync(shop.Client, order.Id, tomorrow), HttpStatusCode.BadRequest)).Code);
+    }
+
+    [Fact]
     public async Task Payments_AreRefusedWithCodes()
     {
         var shop = await SeedAsync();
@@ -477,7 +498,7 @@ public class PurchasingTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(ErrorCodes.Validation.GreaterThan, (await ErrorAsync(PayAsync(shop.Client, order.Id, Payment(0m)), HttpStatusCode.BadRequest)).Code);
         Assert.Equal(ErrorCodes.Validation.Precision, (await ErrorAsync(PayAsync(shop.Client, order.Id, Payment(1.005m)), HttpStatusCode.BadRequest)).Code);
         var future = Payment(1m);
-        future.PaidOn = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(5);
+        future.PaidOn = TimeZones.Today(TimeZones.Default).AddDays(1);          // tomorrow at the branch is already the future
         Assert.Equal(ErrorCodes.Purchase.PaymentDateInFuture, (await ErrorAsync(PayAsync(shop.Client, order.Id, future), HttpStatusCode.BadRequest)).Code);
         Assert.Equal(ErrorCodes.Purchase.NotFound, (await ErrorAsync(PayAsync(shop.Client, Guid.NewGuid(), Payment(1m)), HttpStatusCode.NotFound)).Code);
 

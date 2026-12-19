@@ -15,6 +15,11 @@ public class Tenant : AuditableEntity
     public string? ContactPhone { get; set; }
     public bool IsActive { get; set; } = true;
     /// <summary>
+    /// The business's main IANA time zone (<see cref="TimeZones"/>): new branches start with it, and
+    /// it decides the calendar day of "all branches" reports and of anything with no branch.
+    /// </summary>
+    public string TimeZone { get; set; } = TimeZones.Default;
+    /// <summary>
     /// Last purchase order number issued. Incremented atomically (UPDATE … RETURNING) inside the
     /// order's transaction, so PO numbers are sequential per tenant and never repeat.
     /// </summary>

@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Time;
 using PMS.Application.Features.Expenses.Common;
 using PMS.Application.Features.Reporting.Common;
 using PMS.Domain.Entities;
@@ -14,18 +15,20 @@ public class GetSupplierReportTotalsQueryHandler : IRequestHandler<GetSupplierRe
     private readonly IGenericRepository<PurchaseOrder> _orders;
     private readonly IGenericRepository<GoodsReceipt> _receipts;
     private readonly IGenericRepository<PurchaseOrderPayment> _payments;
+    private readonly IBusinessTimeZones _zones;
 
     public GetSupplierReportTotalsQueryHandler(
-        IGenericRepository<PurchaseOrder> orders, IGenericRepository<GoodsReceipt> receipts, IGenericRepository<PurchaseOrderPayment> payments)
+        IGenericRepository<PurchaseOrder> orders, IGenericRepository<GoodsReceipt> receipts, IGenericRepository<PurchaseOrderPayment> payments,
+        IBusinessTimeZones zones)
     {
-        _orders = orders; _receipts = receipts; _payments = payments;
+        _orders = orders; _receipts = receipts; _payments = payments; _zones = zones;
     }
 
     public async Task<SupplierReportTotalsDto> Handle(GetSupplierReportTotalsQuery q, CancellationToken ct)
     {
         var from = ReportMath.AsUtc(q.From);
         var to = ReportMath.AsUtc(q.To);
-        var zone = ReportMath.Zone(q.TimeZone);
+        var zone = ReportMath.Zone(await _zones.ForStoreAsync(q.StoreId, ct));
         var (firstDay, afterLast) = ReportMath.LocalDays(from, to, zone);
         var storeId = ExpenseRules.StoreOrNull(q.StoreId);
 

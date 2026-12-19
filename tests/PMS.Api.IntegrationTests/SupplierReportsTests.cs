@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using PMS.Domain.Common;
 using PMS.Infrastructure.Persistence;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
@@ -100,14 +101,14 @@ public class SupplierReportsTests : IClassFixture<CustomWebApplicationFactory>
             var receivedAt = (await db.GoodsReceipts.IgnoreQueryFilters().SingleAsync(r => r.PurchaseOrderId == po2.Id)).ReceivedAt;
             var order = await db.PurchaseOrders.IgnoreQueryFilters().SingleAsync(o => o.Id == po2.Id);
             order.OrderedAt = receivedAt.AddDays(-3);
-            order.ExpectedDate = DateOnly.FromDateTime(receivedAt);
+            order.ExpectedDate = TimeZones.LocalDay(receivedAt, TimeZones.Default);   // on time at the branch: due the day it arrived there
         });
         var po3 = await OrderAsync(c, s2, store, (v["B"], 10, 20m));
         return new Shop(c, store, s1, s2, po1.Id, po2.Id, po3.Id);
     }
 
     private static string Range(int daysBack) =>
-        $"from={Instant(DateTime.UtcNow.Date.AddDays(-daysBack))}&to={Instant(DateTime.UtcNow.Date.AddDays(1))}";
+        $"from={Instant(DateTime.UtcNow.Date.AddDays(-daysBack))}&to={Instant(DateTime.UtcNow.Date.AddDays(2))}";   // the branch's today can be tomorrow in UTC
 
     [Fact]
     public async Task PerSupplier_ReceivedPaidOwed_DeliveryTimeAndOnTime()
@@ -175,9 +176,5 @@ public class SupplierReportsTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Empty((await OkAsync<PagedResult<SupplierReportRowDto>>(await other.GetAsync($"/api/report/suppliers?{Range(60)}"))).Items);
         Assert.Equal(0m, (await OkAsync<SupplierReportTotalsDto>(await other.GetAsync($"/api/report/suppliers/totals?{Range(60)}"))).OwedNow);
         Assert.Empty((await OkAsync<PagedResult<CostChangeDto>>(await other.GetAsync($"/api/report/cost-changes?{Range(60)}"))).Items);
-
-        var bad = await shop.Client.GetAsync($"/api/report/suppliers?{Range(60)}&timeZone=Mars/Base");
-        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
-        Assert.Equal(ErrorCodes.Report.InvalidTimeZone, (await bad.Content.ReadFromJsonAsync<ApiResponse<object>>())!.Errors!.First().Code);
     }
 }
