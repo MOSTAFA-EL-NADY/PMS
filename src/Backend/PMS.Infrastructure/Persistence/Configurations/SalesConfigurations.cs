@@ -36,6 +36,11 @@ public class SalesOrderConfiguration : IEntityTypeConfiguration<SalesOrder>
         b.Property(x => x.TotalAmount).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
         b.Property(x => x.VoidReason).HasMaxLength(FieldLengths.VoidReason);
         b.Property(x => x.RefundedTotal).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
+        b.Property(x => x.PaidTotal).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
+        b.Property(x => x.BalanceDue).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
+        b.Ignore(x => x.PaymentStatus);
+        b.ToTable(t => t.HasCheckConstraint("CK_SalesOrders_Balance",
+            "\"PaidTotal\" >= 0 AND \"BalanceDue\" >= 0 AND \"BalanceDue\" <= \"TotalAmount\""));
         // xmin: two tills voiding (or returning against) the same sale at once — one wins, the
         // other gets 409, so stock is never restored twice and a line is never over-returned.
         b.Property<uint>("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
@@ -72,6 +77,10 @@ public class SalesOrderConfiguration : IEntityTypeConfiguration<SalesOrder>
         b.HasIndex(x => new { x.TenantID, x.StoreId, x.TransactionDateTime }).IsDescending(false, false, true);
         // A customer's purchase history, newest first (also serves the Customer FK).
         b.HasIndex(x => new { x.TenantID, x.CustomerId, x.TransactionDateTime }).IsDescending(false, false, true);
+        // Sales still owing (the Sales page's "partially paid" filter): few rows, so a partial index.
+        b.HasIndex(x => new { x.TenantID, x.TransactionDateTime }, "IX_SalesOrders_TenantID_BalanceDue_Open")
+            .IsDescending(false, true)
+            .HasFilter("\"BalanceDue\" > 0");
     }
 }
 
@@ -143,10 +152,12 @@ public class SalesReturnConfiguration : IEntityTypeConfiguration<SalesReturn>
         b.Property(x => x.Note).HasMaxLength(FieldLengths.ReturnNote);
         b.Property(x => x.RefundTotal).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
         b.Property(x => x.PointsRefundValue).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
+        b.Property(x => x.CreditedToBalance).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
+        b.Ignore(x => x.CashRefund);
         b.ToTable(t =>
         {
             t.HasCheckConstraint("CK_Returns_RefundTotal", "\"RefundTotal\" >= 0");
-            t.HasCheckConstraint("CK_Returns_PointsRefund", "\"PointsRefunded\" >= 0 AND \"PointsRefundValue\" >= 0 AND \"PointsRefundValue\" <= \"RefundTotal\"");
+            t.HasCheckConstraint("CK_Returns_PointsRefund", "\"PointsRefunded\" >= 0 AND \"PointsRefundValue\" >= 0 AND \"CreditedToBalance\" >= 0 AND \"PointsRefundValue\" + \"CreditedToBalance\" <= \"RefundTotal\"");
         });
 
         // Restrict: returns are financial records, like the sales they belong to.

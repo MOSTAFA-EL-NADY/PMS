@@ -55,6 +55,10 @@ status: done
 - Integration: `ReturnsTests` (8) — partial then full return with tax, damaged not restocked, return at another store (stock row opened, numbering per store), every refusal as a code, idempotent retry, concurrent tills, list/search/totals/detail, tenant isolation, paging validation.
 - E2E: localization audit covers the wizard (items, refund, done), the partly returned sale, `/returns` list, detail, new-return search and "sale not found" in en + ar; `features.spec.ts` returns the Arabic split sale; `pos.spec.ts` returns a whole sale by receipt number at another store.
 
+## Sales paid in part (2026-12-19)
+
+- A return against a sale that still owes money comes off the debt first: `SalesReturn.CreditedToBalance = min(BalanceDue, RefundTotal)` and `SalesOrder.BalanceDue` drops by it; only the rest is paid back (`CashRefund = RefundTotal − PointsRefundValue − CreditedToBalance`, in the DTO). Points given back are capped at what is really paid back. The wizard warns when the sale still owes; the detail, done screen and slip (`Off balance due`) show the split. The payment-mix report subtracts only the money paid back.
+
 ## Not built / later
 - Exchanges, no-receipt returns, offline returns, gateway refunds, manager approval / permissions ([[Multi-Store & RBAC]]).
 

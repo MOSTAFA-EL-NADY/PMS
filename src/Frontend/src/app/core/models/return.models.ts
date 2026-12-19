@@ -62,8 +62,12 @@ export interface SalesReturn {
   pointsReversed: number;
   /** Spent points given back (part of the sale was paid in points). */
   pointsRefunded: number;
-  /** What they are worth: the money handed back is refundTotal − pointsRefundValue. */
+  /** What they are worth. */
   pointsRefundValue: number;
+  /** Taken off what the customer still owed on a sale paid in part, instead of paid back. */
+  creditedToBalance: number;
+  /** Money handed back: refundTotal − pointsRefundValue − creditedToBalance. */
+  cashRefund: number;
   lines: ReturnLine[];
 }
 

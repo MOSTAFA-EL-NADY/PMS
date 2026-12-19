@@ -58,6 +58,8 @@ export interface CheckoutRequest {
   lines: { variantId: string; quantity: number; discount?: ManualDiscountRequest }[];
   orderDiscount?: ManualDiscountRequest;
   payments: CheckoutPaymentRequest[];
+  /** The customer pays part now and owes the rest: payments may add up to less than the total; needs `customerId`. */
+  payLater?: boolean;
 }
 
 export interface SalesOrderLine {
@@ -92,6 +94,17 @@ export interface Payment {
 /** Order status code from the API, translated as `sales.status.<code>`. */
 export type OrderStatusCode = 'Completed' | 'PendingSync' | 'Returned' | 'PartiallyReturned' | 'Voided';
 
+/** Payment status code from the API (`sales.paymentStatus.<code>`); none for a voided sale. */
+export type PaymentStatusCode = 'Paid' | 'PartiallyPaid';
+
+/** Takes the rest of a sale paid in part (`POST /api/pos/orders/{id}/collect`). */
+export interface CollectBalanceRequest {
+  method: Exclude<PaymentMethodCode, 'points'>;
+  /** Cash handed over (cash only); change = tendered − amount due. */
+  tenderedAmount?: number;
+  reference?: string;
+}
+
 export interface SalesOrder {
   id: string;
   number: string;
@@ -104,6 +117,11 @@ export interface SalesOrder {
   discountTotal: number;
   taxTotal: number;
   totalAmount: number;
+  /** Paid so far (every tender). */
+  paidTotal: number;
+  /** What the customer still owes (0 when paid). */
+  balanceDue: number;
+  paymentStatus?: PaymentStatusCode | null;
   changeDue: number;
   /** Last moment it can still be voided; null once it can't. */
   voidableUntil?: string | null;
@@ -143,6 +161,8 @@ export interface SalesOrderSummary {
   status: OrderStatusCode;
   itemCount: number;
   totalAmount: number;
+  balanceDue: number;
+  paymentStatus?: PaymentStatusCode | null;
   paymentMethods: PaymentMethodCode[];
   voidableUntil?: string | null;
   customerId?: string | null;
@@ -151,7 +171,7 @@ export interface SalesOrderSummary {
 }
 
 /** Mirrors `SaleReviewReasons` (SharedKernel/Dtos/SalesDtos.cs); translated under `sales.review.reasons.*`. */
-export const SALE_REVIEW_REASONS = ['cannot-sell', 'discount-not-allowed', 'discount-above-limit', 'store-not-allowed'] as const;
+export const SALE_REVIEW_REASONS = ['cannot-sell', 'discount-not-allowed', 'discount-above-limit', 'store-not-allowed', 'partial-without-customer'] as const;
 export type SaleReviewReason = typeof SALE_REVIEW_REASONS[number];
 
 /** The tenant's till rules (Settings → Discounts). */
@@ -166,6 +186,7 @@ export interface SalesOrderFilter {
   status?: OrderStatusCode;
   /** true: only offline sales still waiting for a manager. */
   needsReview?: boolean;
+  paymentStatus?: PaymentStatusCode;
   /** UTC ISO instants. */
   from?: string;
   to?: string;
@@ -206,6 +227,8 @@ export interface OfflineSaleRequest {
   /** The cashier's discount on the whole sale; the server re-splits it over the lines. */
   orderDiscount?: ManualDiscountRequest | null;
   payments: CheckoutPaymentRequest[];
+  /** Paid in part, the rest owed (as `CheckoutRequest.payLater`). */
+  payLater?: boolean;
 }
 
 /** `synced` / `duplicate` (already recorded — drop it) / `rejected` (keep it, show `error`). */

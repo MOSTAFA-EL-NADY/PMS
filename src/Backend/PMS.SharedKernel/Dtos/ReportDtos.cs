@@ -32,7 +32,10 @@ public class PeriodTotalsDto
     public decimal? MarginPercent { get; set; }
 }
 
-/// <summary>Takings per payment method: payments received and refunds paid out (both tax included).</summary>
+/// <summary>
+/// Takings per payment method: payments received and refunds paid out (both tax included), on the
+/// day the money moved — the rest of a sale paid in part counts on the day it was collected.
+/// </summary>
 public class PaymentMixDto
 {
     /// <summary>`cash` / `card` / `wallet`.</summary>
@@ -65,6 +68,10 @@ public class SalesSummaryDto
     public SalesChangesDto Changes { get; set; } = new();
     /// <summary>Every payment method, in a fixed order, zeros included.</summary>
     public List<PaymentMixDto> PaymentMix { get; set; } = new();
+    /// <summary>What customers still owe on the period's sales paid in part (tax included).</summary>
+    public decimal OutstandingBalance { get; set; }
+    /// <summary>How many of the period's sales are still paid in part.</summary>
+    public int PartiallyPaidCount { get; set; }
     /// <summary>Some sold lines predate cost tracking, so the cost and margin are estimates.</summary>
     public bool HasEstimatedCost { get; set; }
 }

@@ -1268,6 +1268,10 @@ namespace PMS.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<decimal>("BalanceDue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<Guid>("CashierUserId")
                         .HasColumnType("uuid");
 
@@ -1283,6 +1287,10 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("NeedsReview")
                         .HasColumnType("boolean");
+
+                    b.Property<decimal>("PaidTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<long>("ReceiptNumber")
                         .HasColumnType("bigint");
@@ -1369,7 +1377,14 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantID", "StoreId", "TransactionDateTime")
                         .IsDescending(false, false, true);
 
-                    b.ToTable("SalesOrders", (string)null);
+                    b.HasIndex(new[] { "TenantID", "TransactionDateTime" }, "IX_SalesOrders_TenantID_BalanceDue_Open")
+                        .IsDescending(false, true)
+                        .HasFilter("\"BalanceDue\" > 0");
+
+                    b.ToTable("SalesOrders", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SalesOrders_Balance", "\"PaidTotal\" >= 0 AND \"BalanceDue\" >= 0 AND \"BalanceDue\" <= \"TotalAmount\"");
+                        });
                 });
 
             modelBuilder.Entity("PMS.Domain.Entities.SalesOrderDiscount", b =>
@@ -1516,6 +1531,10 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<decimal>("CreditedToBalance")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<string>("Note")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -1572,7 +1591,7 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Returns", null, t =>
                         {
-                            t.HasCheckConstraint("CK_Returns_PointsRefund", "\"PointsRefunded\" >= 0 AND \"PointsRefundValue\" >= 0 AND \"PointsRefundValue\" <= \"RefundTotal\"");
+                            t.HasCheckConstraint("CK_Returns_PointsRefund", "\"PointsRefunded\" >= 0 AND \"PointsRefundValue\" >= 0 AND \"CreditedToBalance\" >= 0 AND \"PointsRefundValue\" + \"CreditedToBalance\" <= \"RefundTotal\"");
 
                             t.HasCheckConstraint("CK_Returns_RefundTotal", "\"RefundTotal\" >= 0");
                         });

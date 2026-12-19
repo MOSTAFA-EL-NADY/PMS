@@ -22,7 +22,8 @@ namespace PMS.Application.Features.SalesAndPos.Checkout;
 /// once) and a `Sale` audit row per line. Prices and tax come from the server, never the client:
 /// each line is priced at the variant's selling price, discounted by the promotions running now and
 /// the cashier's manual discounts (<see cref="PricingEngine"/>), and taxed at the tenant's default rate
-/// on what's left (tax-exclusive). The cashier's rights are checked first (<see cref="SaleRights"/>): their own
+/// on what's left (tax-exclusive). With <c>PayLater</c> the customer may pay part and owe the rest
+/// (<see cref="SalesOrder.BalanceDue"/>). The cashier's rights are checked first (<see cref="SaleRights"/>): their own
 /// branch, permission to type a discount, and the tenant's discount limit. A sale for a customer gives them their loyalty points in the same transaction.
 /// Sales rung up offline go through SyncOfflineSales instead.
 /// </summary>
@@ -149,7 +150,7 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
                 }
                 order.AddPayment(method, p.Amount, p.TenderedAmount, p.Reference, now);
             }
-            order.EnsureFullyPaid();
+            order.ApplyPayments(r.PayLater);
 
             order.ReceiptNumber = await _receiptNumbers.NextAsync(order.StoreId, tx);
             await _orders.AddAsync(order, tx);

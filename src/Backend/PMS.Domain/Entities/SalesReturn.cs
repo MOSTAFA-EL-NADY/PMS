@@ -28,8 +28,19 @@ public class SalesReturn : AuditableEntity, ITenantScoped
     public decimal RefundTotal { get; set; }
     /// <summary>Points given back to the customer because part of the sale was paid in points.</summary>
     public int PointsRefunded { get; set; }
-    /// <summary>What <see cref="PointsRefunded"/> are worth; the money handed back is <c>RefundTotal − PointsRefundValue</c>.</summary>
+    /// <summary>
+    /// What <see cref="PointsRefunded"/> are worth; the money handed back is
+    /// <c>RefundTotal − PointsRefundValue − CreditedToBalance</c> (<see cref="CashRefund"/>).
+    /// </summary>
     public decimal PointsRefundValue { get; set; }
+    /// <summary>
+    /// Part of <see cref="RefundTotal"/> taken off what the customer still owed on a partly paid sale
+    /// (<c>SalesOrder.BalanceDue</c>) instead of being paid back — the debt goes first.
+    /// </summary>
+    public decimal CreditedToBalance { get; set; }
+
+    /// <summary>Money actually handed back: what wasn't given back as points or taken off the debt.</summary>
+    public decimal CashRefund => RefundTotal - PointsRefundValue - CreditedToBalance;
 
     public SalesOrder? OriginalOrder { get; set; }
     public Store? Store { get; set; }

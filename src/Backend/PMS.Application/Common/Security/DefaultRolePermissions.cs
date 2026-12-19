@@ -18,7 +18,7 @@ public static class DefaultRolePermissions
     public static readonly IReadOnlyList<string> Manager =
     [
         P.Pos.Sell, P.Pos.DiscountManual, P.Pos.DiscountUnlimited,
-        P.Sales.ViewAll, P.Sales.Void,
+        P.Sales.ViewAll, P.Sales.Void, P.Sales.Collect,
         P.Returns.Create,
         P.Customers.Manage, P.Customers.LoyaltyAdjust,
         P.Catalog.Manage, P.Catalog.CostView, P.Catalog.PricingManage,
@@ -29,10 +29,12 @@ public static class DefaultRolePermissions
         P.Admin.UsersManage,
     ];
 
-    /// <summary>Sells, returns, adds customers at the till and looks at stock. No cost, no voids.</summary>
+    /// <summary>Sells, collects what customers owe, returns, adds customers at the till and looks at stock. No cost, no voids.</summary>
     public static readonly IReadOnlyList<string> Cashier =
     [
         P.Pos.Sell, P.Pos.DiscountManual,
+        // Taking the rest of a sale paid in part is taking money, like selling (at their own branch only).
+        P.Sales.Collect,
         P.Returns.Create,
         P.Customers.Manage,
         P.Inventory.View,

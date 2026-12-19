@@ -109,6 +109,7 @@
                 <span>{{ t('returns.wizard.estimatedRefund') }} <strong>{{ refundTotal() | money }}</strong></span>
               </div>
               @if ((sale()?.discountTotal ?? 0) > 0) { <div class="td-muted discount-hint">{{ t('returns.wizard.discountedSale') }}</div> }
+              @if ((sale()?.balanceDue ?? 0) > 0) { <div class="wizard-banner owed-hint" role="note" data-testid="return-owed-hint">{{ t('returns.wizard.owedFirst', { amount: (sale()!.balanceDue | money) }) }}</div> }
             }
           }
         }
@@ -159,7 +160,10 @@
               <div class="done-amount">{{ r.refundTotal | money }}</div>
               <div class="td-muted">{{ t('returns.wizard.doneRefund', { method: t('sales.payment.' + r.refundMethod) }) }}</div>
               @if (r.pointsRefunded > 0) {
-                <div class="td-muted" data-testid="done-points-back">{{ t('returns.wizard.donePoints', { points: (r.pointsRefunded | appNumber), amount: (r.pointsRefundValue | money), money: ((r.refundTotal - r.pointsRefundValue) | money) }) }}</div>
+                <div class="td-muted" data-testid="done-points-back">{{ t('returns.wizard.donePoints', { points: (r.pointsRefunded | appNumber), amount: (r.pointsRefundValue | money), money: (r.cashRefund | money) }) }}</div>
+              }
+              @if (r.creditedToBalance > 0) {
+                <div class="td-muted" data-testid="done-credited">{{ t('returns.wizard.doneCredited', { credited: (r.creditedToBalance | money), money: (r.cashRefund | money) }) }}</div>
               }
             </div>
             <app-return-slip [salesReturn]="r" />

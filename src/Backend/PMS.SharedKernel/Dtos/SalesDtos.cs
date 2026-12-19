@@ -21,6 +21,12 @@ public class CheckoutRequest
     /// <summary>Optional cashier discount on the whole sale (after line discounts, before tax).</summary>
     public ManualDiscountRequest? OrderDiscount { get; set; }
     public List<CheckoutPaymentRequest> Payments { get; set; } = new();
+    /// <summary>
+    /// The customer pays part now and owes the rest: the payments may add up to less than the total
+    /// (never more), and <see cref="CustomerId"/> is required. Without it they must add up exactly —
+    /// so a till bug never records a debt by accident.
+    /// </summary>
+    public bool PayLater { get; set; }
 }
 
 public class CheckoutLineRequest
@@ -72,6 +78,12 @@ public class SalesOrderDto
     public decimal DiscountTotal { get; set; }
     public decimal TaxTotal { get; set; }
     public decimal TotalAmount { get; set; }
+    /// <summary>Paid so far, every tender.</summary>
+    public decimal PaidTotal { get; set; }
+    /// <summary>What the customer still owes (0 when paid).</summary>
+    public decimal BalanceDue { get; set; }
+    /// <summary>`Paid` / `PartiallyPaid` (<c>sales.paymentStatus.*</c>); null for a voided sale.</summary>
+    public string? PaymentStatus { get; set; }
     /// <summary>Total cash change handed back.</summary>
     public decimal ChangeDue { get; set; }
     /// <summary>Last moment the sale can still be voided; null once it can't (voided, returned…).</summary>
@@ -143,6 +155,10 @@ public class SalesOrderSummaryDto
     public string Status { get; set; } = string.Empty;
     public int ItemCount { get; set; }
     public decimal TotalAmount { get; set; }
+    /// <summary>What the customer still owes (0 when paid).</summary>
+    public decimal BalanceDue { get; set; }
+    /// <summary>`Paid` / `PartiallyPaid`; null for a voided sale.</summary>
+    public string? PaymentStatus { get; set; }
     /// <summary>Distinct method codes used (`cash`, `card`, `wallet`).</summary>
     public List<string> PaymentMethods { get; set; } = new();
     public DateTime? VoidableUntil { get; set; }
@@ -177,6 +193,8 @@ public class OfflineSaleRequest
     /// <summary>The cashier's discount on the whole sale, as typed; its split across lines is recomputed.</summary>
     public ManualDiscountRequest? OrderDiscount { get; set; }
     public List<CheckoutPaymentRequest> Payments { get; set; } = new();
+    /// <summary>Paid in part, the rest owed — as <see cref="CheckoutRequest.PayLater"/>.</summary>
+    public bool PayLater { get; set; }
 }
 
 /// <summary>One line as charged at the till. Name and SKU are snapshotted from the catalog at sync.</summary>
@@ -208,8 +226,10 @@ public static class SaleReviewReasons
     public const string DiscountAboveLimit = "discount-above-limit";
     /// <summary>Sold at a branch other than the cashier's own.</summary>
     public const string StoreNotAllowed = "store-not-allowed";
+    /// <summary>Paid in part, but the sale reached the server without a known customer to owe the rest.</summary>
+    public const string PartialWithoutCustomer = "partial-without-customer";
 
-    public static readonly IReadOnlyList<string> All = [CannotSell, DiscountNotAllowed, DiscountAboveLimit, StoreNotAllowed];
+    public static readonly IReadOnlyList<string> All = [CannotSell, DiscountNotAllowed, DiscountAboveLimit, StoreNotAllowed, PartialWithoutCustomer];
 }
 
 /// <summary>Outcome codes of one offline sale (<see cref="OfflineSaleResultDto.Status"/>).</summary>
@@ -247,6 +267,20 @@ public class OfflineSaleResultDto
     public List<string> ReviewReasons { get; set; } = new();
     /// <summary>Why it was rejected (a translatable code with params).</summary>
     public ApiError? Error { get; set; }
+}
+
+/// <summary>
+/// Takes the rest of a sale paid in part (all of <see cref="SalesOrderDto.BalanceDue"/>), which then
+/// counts as paid in full.
+/// </summary>
+public class CollectBalanceRequest
+{
+    /// <summary>`cash`, `card` or `wallet`.</summary>
+    public string Method { get; set; } = string.Empty;
+    /// <summary>Cash handed over (cash only; defaults to the amount due). Change = Tendered − due.</summary>
+    public decimal? TenderedAmount { get; set; }
+    /// <summary>Terminal / gateway reference (card and wallet only).</summary>
+    public string? Reference { get; set; }
 }
 
 /// <summary>Voids a completed sale: stock goes back, the order is kept with status Voided.</summary>
