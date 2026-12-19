@@ -38,3 +38,5 @@ src/Backend/PMS.Api/App_Data/
 /PMS_Memory/.obsidian/community-plugins.json
 /PMS_Memory/.obsidian/graph.json
 /PMS_Memory/.obsidian/workspace.json
+# Obsidian plugin settings can hold tokens (MCP Tools bearer token, BRAT GitHub token) — keep them local
+/PMS_Memory/.obsidian/plugins/*/data.json

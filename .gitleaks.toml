@@ -1,0 +1,7 @@
+# gitleaks config: default rules plus an allowlist for known false positives.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated graphify AST cache: file names and keys are content hashes, not secrets"
+paths = ['''^graphify-out/cache/''']
