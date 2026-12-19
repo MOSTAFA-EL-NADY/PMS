@@ -69,8 +69,8 @@
         @for (item of items(); track key(item)) {
           <tr>
             <td>
-              <div class="cell-strong">{{item.productName}}</div>
-              <div class="cell-sub">{{item.category}}</div>
+              <div class="cell-strong data">{{item.productName}}</div>
+              <div class="cell-sub data">{{item.category}}</div>
               @if (attributePairs(item).length) {
                 <div class="attr-badges">
                   @for (entry of attributePairs(item); track entry[0]) {
@@ -79,8 +79,8 @@
                 </div>
               }
             </td>
-            <td class="td-muted">{{item.sku}}</td>
-            <td>{{item.store}}</td>
+            <td class="td-muted data">{{item.sku}}</td>
+            <td class="data">{{item.store}}</td>
             <td class="cell-qty">{{ item.onHand | appNumber }}</td>
             <td>
               @if (item.stocked && canAdjust) {
@@ -276,7 +276,7 @@
       <div class="modal-body">
         @if (reorderItem; as item) {
           <div class="td-muted reorder-item">
-            <strong>{{item.productName}}</strong> — {{item.sku}} {{ t('inventory.atStore', { store: item.store }) }}<br>
+            <strong><bdi>{{item.productName}}</bdi></strong> — <bdi>{{item.sku}}</bdi> {{ t('inventory.atStore', { store: item.store }) }}<br>
             {{ t('inventory.reorder.currently', { count: (item.onHand | appNumber) }) }}
           </div>
         }
@@ -345,11 +345,11 @@
                   <tr>
                     <td colspan="6" class="transfer-lines">
                       @if (tr.notes) {
-                        <div class="td-muted transfer-notes">{{ t('inventory.notes') }}: {{tr.notes}}</div>
+                        <div class="td-muted transfer-notes">{{ t('inventory.notes') }}: <bdi>{{tr.notes}}</bdi></div>
                       }
                       @for (line of tr.lines; track line.variantId) {
                         <div class="transfer-line">
-                          <span>{{line.productName}} <span class="td-muted">— {{line.sku}}</span></span>
+                          <span><bdi>{{line.productName}}</bdi> <span class="td-muted">— <bdi>{{line.sku}}</bdi></span></span>
                           <span class="cell-qty">{{ line.quantityReceived | appNumber }}</span>
                         </div>
                       }

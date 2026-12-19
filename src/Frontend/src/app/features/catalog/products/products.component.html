@@ -80,7 +80,7 @@
                   }
                 </div>
                 <div>
-                  <div>{{p.name}}</div>
+                  <div class="data">{{p.name}}</div>
                   @if (p.variantCount > 1) {
                     <div class="variant-note">
                       {{ t(p.isPrimary ? 'products.defaultOfVariants' : 'products.oneOfVariants', { count: p.variantCount }) }}
@@ -89,14 +89,14 @@
                 </div>
               </div>
             </td>
-            <td class="td-muted">{{p.sku}}</td>
+            <td class="td-muted data">{{p.sku}}</td>
             <td>
-              <div>{{p.category}}</div>
+              <div class="data">{{p.category}}</div>
               @if (attributePairs(p).length) {
                 <!-- Each row is one variant, so these describe exactly this row. -->
                 <div class="attr-badges">
                   @for (entry of attributePairs(p); track entry[0]) {
-                    <span class="badge badge-primary attr-badge">{{entry[0]}}: {{entry[1]}}</span>
+                    <span class="badge badge-primary attr-badge"><bdi>{{entry[0]}}: {{entry[1]}}</bdi></span>
                   }
                 </div>
               }

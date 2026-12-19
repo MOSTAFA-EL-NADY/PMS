@@ -158,7 +158,7 @@
             } @else if (categories.items().length) {
               @for (cat of categories.items(); track cat.categoryId) {
                 <div class="cat-row" data-testid="category-row">
-                  <div class="cat-name">{{ cat.category }}</div>
+                  <div class="cat-name data">{{ cat.category }}</div>
                   <div class="cat-bar-wrap"><div class="cat-bar" [style.width]="categoryWidth(cat.netSales)"></div></div>
                   <div class="cat-amount">{{ cat.netSales | money }}</div>
                 </div>
@@ -212,7 +212,7 @@
                 <tbody>
                   @for (s of storeSales.items(); track s.storeId) {
                     <tr [attr.data-store]="s.store">
-                      <td>{{ s.store }}</td>
+                      <td class="data">{{ s.store }}</td>
                       <td class="num">{{ s.saleCount | appNumber }}</td>
                       <td class="num">{{ s.grossSales | money }}</td>
                       <td class="num">{{ s.refundNet | money }}</td>
@@ -416,7 +416,7 @@
               @for (c of costChanges.items(); track $index) {
                 <tr [attr.data-sku]="c.sku">
                   <td class="data">{{ c.productName }}</td>
-                  <td class="td-muted">{{ c.sku }}</td>
+                  <td class="td-muted data">{{ c.sku }}</td>
                   <td class="data">{{ c.supplier }}</td>
                   <td class="td-muted">{{ c.receivedAt | appDate }}</td>
                   <td class="num">{{ c.previousCost | unitMoney }}</td>
@@ -462,8 +462,8 @@
             <tbody>
               @for (p of products.items(); track p.variantId) {
                 <tr [attr.data-sku]="p.sku">
-                  <td>{{ p.productName }}</td>
-                  <td class="td-muted">{{ p.sku }}</td>
+                  <td class="data">{{ p.productName }}</td>
+                  <td class="td-muted data">{{ p.sku }}</td>
                   <td class="num">{{ p.quantity | appNumber }}</td>
                   <td class="num">{{ p.netSales | money }}</td>
                   <td class="num">{{ p.cost | money }}@if (p.costEstimated) {<span class="estimate-mark" [title]="t('reports.estimatedCost')">*</span>}</td>
@@ -523,8 +523,8 @@
             <tbody>
               @for (r of valuation.items(); track r.variantId) {
                 <tr [attr.data-sku]="r.sku">
-                  <td>{{ r.productName }}</td>
-                  <td class="td-muted">{{ r.sku }}</td>
+                  <td class="data">{{ r.productName }}</td>
+                  <td class="td-muted data">{{ r.sku }}</td>
                   <td class="num">{{ r.onHand | appNumber }}</td>
                   <td class="num">{{ r.unitCost | unitMoney }}</td>
                   <td class="num strong">{{ r.costValue | money }}</td>
@@ -564,8 +564,8 @@
             <tbody>
               @for (s of slowMovers.items(); track s.variantId) {
                 <tr [attr.data-sku]="s.sku">
-                  <td>{{ s.productName }}</td>
-                  <td class="td-muted">{{ s.sku }}</td>
+                  <td class="data">{{ s.productName }}</td>
+                  <td class="td-muted data">{{ s.sku }}</td>
                   <td class="num">{{ s.onHand | appNumber }}</td>
                   <td class="num">{{ s.costValue | money }}</td>
                   <td class="td-muted">@if (s.lastSoldAt) { {{ s.lastSoldAt | appDate }} } @else { {{ t('reports.stock.neverSold') }} }</td>

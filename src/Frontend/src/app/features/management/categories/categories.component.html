@@ -33,7 +33,7 @@
       <div class="cats-list">
         @for (c of categories(); track c.id) {
           <button type="button" class="cats-item" [class.active]="selectedCategoryName===c.name" [attr.aria-pressed]="selectedCategoryName===c.name" (click)="selectCategory(c.name)">
-            <div class="cats-item-name">{{c.name}}</div>
+            <div class="cats-item-name data">{{c.name}}</div>
             <div class="cats-item-sub">{{ t('categories.attributeCount', { count: c.attributes.length }) }}</div>
           </button>
         }
@@ -53,7 +53,7 @@
       @if (selectedCategory) {
         <div class="cats-right-header">
           <div>
-            <div class="cats-right-title">{{selectedCategory.name}}</div>
+            <div class="cats-right-title data">{{selectedCategory.name}}</div>
             <div class="cats-right-sub">{{ t('categories.attributesHint') }}</div>
           </div>
         </div>

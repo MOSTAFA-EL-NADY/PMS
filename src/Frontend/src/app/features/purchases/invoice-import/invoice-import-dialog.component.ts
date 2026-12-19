@@ -10,6 +10,7 @@ import { LanguageService } from '../../../core/i18n/language.service';
 import { PurchasableVariant } from '../../../core/models/purchasing.models';
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
+import { isolate } from '../../../shared/utils/bidi';
 import { round2 } from '../../pos/state/sale-math';
 import { QuickProductDialogComponent, QuickProductPrefill } from '../quick-product/quick-product-dialog.component';
 import { decodeCsv, parseCsv } from './csv-reader';
@@ -61,6 +62,8 @@ export class InvoiceImportDialogComponent implements OnInit {
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
   private language = inject(LanguageService);
+  /** User data inside a translated sentence keeps its own direction (see shared/utils/bidi.ts). */
+  protected readonly isolate = isolate;
   private destroyRef = inject(DestroyRef);
 
   readonly supplierId = input.required<string>();

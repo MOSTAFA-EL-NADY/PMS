@@ -42,10 +42,7 @@
 .strong { font-weight: 600; }
 .refund { color: var(--color-error); }
 
-/* Data (names, notes) may be in either script: each string takes its own direction, while alignment
-   stays with the page's (plaintext makes `start` follow the string's script, so pin it per direction). */
-.data { unicode-bidi: plaintext; text-align: left; }
-:host-context([dir='rtl']) .data { text-align: right; }
+/* .data (user data in any script) is global, in styles.scss. */
 
 .retry-btn { margin-block-start: 8px; }
 

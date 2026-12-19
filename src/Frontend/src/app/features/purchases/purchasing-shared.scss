@@ -10,8 +10,7 @@
    spans, so the gap is a margin (logical, so it sits on the correct side in RTL). */
 .name-sku > * + * { margin-inline-start: 6px; }
 
-/* Data (names, notes) may be in either script: let each string pick its own direction. */
-.data { unicode-bidi: plaintext; }
+/* .data (user data in any script) is global, in styles.scss. */
 
 .filters {
   display: flex;

@@ -152,6 +152,7 @@ PMS is bilingual. **No feature is done until it is fully localized.** Full refer
 - Translate codes from the API (`t('feature.status.' + code)`); show data as-is.
 - Format with the locale pipes (`appDate`, `appNumber`, `money`, `appPercent` — `LOCALE_PIPES`), never `toFixed`/`toLocaleString`/`$`/Angular `date`.
 - RTL-safe CSS: logical properties only (`*-inline-start/end`), `flip-rtl` on directional icons; check the screen in Arabic. Forms that validate themselves use `novalidate`.
+- User data (names, categories, SKUs, notes) gets `class="data"` (global in `styles.scss`: each string takes its own direction, alignment pinned to the page) or, inline next to translated words, `<bdi>`; a name passed into a translation goes through `isolate()` (`shared/utils/bidi.ts`). Checked by `e2e/bidi-alignment.spec.ts`.
 
 **Verify:** `npm run i18n:check`, add new routes/dialogs to `e2e/localization.spec.ts` and the feature's flow (with Arabic data) to `e2e/features.spec.ts`, then `npm run e2e` + `dotnet test`.
 

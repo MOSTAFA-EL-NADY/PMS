@@ -37,7 +37,7 @@
       <tbody>
         @for (store of stores(); track store.id) {
           <tr>
-            <td class="cell-strong">{{store.name}}</td>
+            <td class="cell-strong data">{{store.name}}</td>
             <td class="td-muted">{{store.address || '—'}}</td>
             <td>
               <span class="badge" [class]="store.isWarehouse ? 'badge-primary' : 'badge-info'">
