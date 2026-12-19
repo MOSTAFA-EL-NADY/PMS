@@ -52,7 +52,7 @@ status: partial
   - Tests: `CashierLimitsTests` (7), `ManualDiscountLimitTests`, `e2e/cashier-limits.spec.ts` (en + ar).
 
 ## What's missing
-- No email invite or password reset by email (there's no email sending yet): the admin hands over the temporary password.
+- No email invite: the admin hands over the temporary password. (Forgot password by email exists since 2026-12-19 — users reset their own; it sends real mail once SMTP is set up.)
 - Returns and the customer page aren't narrowed to a cashier's own sales (a cashier may take a return on any sale, by decision 5).
 - Product and purchase screens don't null their cost fields per field; they rely on the role rule above (matters only with a future role editor, phase 6).
 - Manager PIN override — later, by decision.

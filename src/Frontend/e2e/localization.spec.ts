@@ -81,7 +81,8 @@ for (const lang of LANGS) {
       await page.addInitScript(l => localStorage.setItem('pms_lang', l), lang);
       const findings: Record<string, Finding[]> = {};
 
-      for (const route of ['/login', '/register']) {
+      // The reset page without a token shows its "link doesn't work" message.
+      for (const route of ['/login', '/register', '/forgot-password', '/reset-password']) {
         await page.goto(route);
         await settle(page);
         await expect(page.locator('html')).toHaveAttribute('dir', dir);
@@ -94,6 +95,9 @@ for (const lang of LANGS) {
       await page.goto('/login');
       await page.getByRole('button', { name: tr(lang, 'auth.login.submit'), exact: true }).click();
       await expect(page.getByText(tr(lang, 'auth.login.missingFields'))).toBeVisible();
+      await page.goto('/forgot-password');
+      await page.getByRole('button', { name: tr(lang, 'auth.forgot.submit'), exact: true }).click();
+      await expect(page.getByText(tr(lang, 'auth.forgot.emailRequired'))).toBeVisible();
 
       expect(report(findings)).toEqual([]);
       expect(problems).toEqual([]);

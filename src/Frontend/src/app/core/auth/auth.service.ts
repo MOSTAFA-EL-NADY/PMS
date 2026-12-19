@@ -100,6 +100,16 @@ export class AuthService {
     return this.api.put<AuthResult>('auth/me/password', payload).pipe(tap(r => this.persist(r)));
   }
 
+  /** Asks for a "reset your password" email. Answers the same whether or not the email has an account. */
+  forgotPassword(email: string): Observable<unknown> {
+    return this.api.post<boolean>('auth/forgot-password', { email });
+  }
+
+  /** Sets a new password with the token from the emailed link; the user then signs in with it. */
+  resetPassword(token: string, newPassword: string): Observable<unknown> {
+    return this.api.post<boolean>('auth/reset-password', { token, newPassword });
+  }
+
   /** The server said the password is temporary (e.g. reset while signed in): remember it. */
   markPasswordChangeRequired(): void {
     const user = this._user();

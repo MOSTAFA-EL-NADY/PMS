@@ -43,4 +43,27 @@ public static class StartupSetup
         Directory.CreateDirectory(mediaDir);
         return settings;
     }
+
+    /// <summary>
+    /// Email settings, with the pickup directory made absolute (relative to the content root). The
+    /// SMTP password comes from user-secrets or <c>Email__Smtp__Password</c>, never appsettings.
+    /// </summary>
+    public static EmailSettings ReadEmailSettings(this WebApplicationBuilder builder)
+    {
+        var settings = builder.Configuration.GetSection("Email").Get<EmailSettings>() ?? new EmailSettings();
+        settings.PickupDirectory = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath,
+            string.IsNullOrWhiteSpace(settings.PickupDirectory) ? EmailSettings.DefaultPickupDirectory : settings.PickupDirectory));
+        return settings;
+    }
+
+    /// <summary>The web app's address for links in emails. Required outside Development, so a link never points nowhere.</summary>
+    public static AppLinkSettings ReadAppLinkSettings(this WebApplicationBuilder builder)
+    {
+        var settings = builder.Configuration.GetSection("App").Get<AppLinkSettings>() ?? new AppLinkSettings();
+        if (string.IsNullOrWhiteSpace(settings.PublicUrl) && !builder.Environment.IsDevelopment())
+            throw new InvalidOperationException(
+                "'App:PublicUrl' is missing: the web app's address, used in password-reset emails " +
+                "(e.g. the App__PublicUrl environment variable).");
+        return settings;
+    }
 }

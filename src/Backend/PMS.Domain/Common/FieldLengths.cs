@@ -12,6 +12,10 @@ public static class FieldLengths
     public const int TenantSlug = 100;
     public const int CurrencyCode = 3; // ISO 4217
     public const int Email = 256;
+    /// <summary>Hex SHA-256 of a password-reset token.</summary>
+    public const int TokenHash = 64;
+    /// <summary>A password-reset token as it arrives in the link (base64url of 32 bytes is 43).</summary>
+    public const int ResetToken = 128;
     public const int Phone = 40;
     public const int RoleName = 50;
     /// <summary>Stable role code (<c>RoleCodes</c>).</summary>

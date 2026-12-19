@@ -52,7 +52,8 @@
       "UNEXPECTED": "Something went wrong. Please try again.",
       "NETWORK": "Can't reach the server. Check your connection and try again.",
       "CONCURRENCY_CONFLICT": "This record was changed by someone else. Reload and try again.",
-      "MALFORMED_REQUEST": "Some of the information sent was not in the expected format."
+      "MALFORMED_REQUEST": "Some of the information sent was not in the expected format.",
+      "TOO_MANY_REQUESTS": "Too many attempts from this device. Try again in {{ seconds }} seconds."
     },
     "VALIDATION": {
       "REQUIRED": "{{ field }} is required.",
@@ -85,7 +86,8 @@
       "PASSWORD_CHANGE_REQUIRED": "Choose your own password before you continue.",
       "WRONG_PASSWORD": "The current password is wrong.",
       "PASSWORD_UNCHANGED": "Choose a new password that is different from the current one.",
-      "STORE_NOT_ALLOWED": "You can only sell at your own branch."
+      "STORE_NOT_ALLOWED": "You can only sell at your own branch.",
+      "RESET_TOKEN_INVALID": "This reset link doesn't work any more: it may have expired, been used, or been replaced by a newer one. Ask for a new link."
     },
     "USER": {
       "UNSUPPORTED_LANGUAGE": "This language is not supported.",
@@ -274,7 +276,8 @@
       "submitting": "Signing in…",
       "newHere": "New here?",
       "createOrganization": "Create an organization",
-      "missingFields": "Email and password are required."
+      "missingFields": "Email and password are required.",
+      "forgotPassword": "Forgot password?"
     },
     "register": {
       "title": "Create your organization",
@@ -311,6 +314,24 @@
       "missingFields": "Fill in your current and new password.",
       "tooShort": "The new password needs at least {{ min }} characters.",
       "mismatch": "The two new passwords don't match."
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "subtitle": "Enter the email you sign in with, and we'll send you a link to choose a new password.",
+      "submit": "Send reset link",
+      "sending": "Sending…",
+      "sent": "If an account uses this email, a reset link is on its way to:",
+      "sentHint": "The link works once, for 30 minutes. Check your spam folder if it doesn't arrive.",
+      "again": "Use another email",
+      "backToLogin": "Back to sign in",
+      "emailRequired": "Enter your email."
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "subtitle": "You'll sign in with it from now on, and other devices will be signed out.",
+      "hint": "At least {{ min }} characters.",
+      "done": "Your password was changed. Sign in with the new one.",
+      "newLink": "Ask for a new link"
     }
   },
   "nav": {
