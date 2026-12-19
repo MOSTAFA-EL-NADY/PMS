@@ -3,7 +3,7 @@
 #   1. Run `claude setup-token` locally and copy the token.
 #   2. Add it as the repository secret CLAUDE_CODE_OAUTH_TOKEN.
 #   3. Install the Claude GitHub App on this repository.
-# Comments only: Claude can read the code and reply, but cannot push commits.
+# Comments only: Claude can read the code and reply, but cannot push commits or run the code.
 name: Claude
 
 on:
@@ -33,5 +33,8 @@ jobs:
       - uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Read-only tools only. No `dotnet build`/`dotnet test`: on a pull request from a fork that
+          # would run the fork's own code (MSBuild targets, test code) on this runner, next to the
+          # CLAUDE_CODE_OAUTH_TOKEN secret and a token that can write comments.
           claude_args: >-
-            --allowedTools "Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(dotnet build:*),Bash(dotnet test:*)"
+            --allowedTools "Read,Glob,Grep,Bash(git diff:*),Bash(git log:*)"

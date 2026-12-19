@@ -23,6 +23,8 @@ public static class Permissions
         /// <summary>See every cashier's sales; without it a user sees only their own.</summary>
         public const string ViewAll = "sales.view.all";
         public const string Void = "sales.void";
+        /// <summary>Take the rest of a sale paid in part (marks it paid in full).</summary>
+        public const string Collect = "sales.collect";
     }
 
     public static class Returns
@@ -87,7 +89,7 @@ public static class Permissions
     public static readonly IReadOnlyList<string> All =
     [
         Pos.Sell, Pos.DiscountManual, Pos.DiscountUnlimited,
-        Sales.ViewAll, Sales.Void,
+        Sales.ViewAll, Sales.Void, Sales.Collect,
         Returns.Create,
         Customers.Manage, Customers.LoyaltyAdjust,
         Catalog.Manage, Catalog.CostView, Catalog.PricingManage,

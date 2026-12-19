@@ -155,7 +155,12 @@
             <div class="td-muted"><span>{{ t('returns.wizard.refundMethod') }}</span><span>{{ t('sales.payment.' + r.refundMethod) }}</span></div>
             @if (r.pointsRefunded > 0) {
               <div class="td-muted" data-testid="return-points-back"><span>{{ t('returns.pointsRefunded', { points: (r.pointsRefunded | appNumber) }) }}</span><span>{{ r.pointsRefundValue | money }}</span></div>
-              <div class="td-muted"><span>{{ t('returns.moneyRefunded') }}</span><span>{{ (r.refundTotal - r.pointsRefundValue) | money }}</span></div>
+            }
+            @if (r.creditedToBalance > 0) {
+              <div class="td-muted" data-testid="return-credited"><span>{{ t('returns.creditedToBalance') }}</span><span>{{ r.creditedToBalance | money }}</span></div>
+            }
+            @if (r.pointsRefunded > 0 || r.creditedToBalance > 0) {
+              <div class="td-muted"><span>{{ t('returns.moneyRefunded') }}</span><span>{{ r.cashRefund | money }}</span></div>
             }
             @if (r.pointsReversed > 0) { <div class="td-muted"><span>{{ t('returns.pointsReversed') }}</span><span>{{ r.pointsReversed | appNumber }}</span></div> }
           </div>

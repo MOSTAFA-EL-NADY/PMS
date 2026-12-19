@@ -33,7 +33,7 @@ import { DiscountDialogComponent } from './discount/discount-dialog.component';
 import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { radioKeyStep } from './radio-keys';
 import { round2 } from './state/sale-math';
-import { FIELD_LENGTHS, FLOAT_TOLERANCE, POS, POS_QUICK_CASH_MAX_BUTTONS, POS_QUICK_CASH_STEPS, PRICING_LIMITS, UI_TIMINGS } from '../../core/config/app-constants';
+import { FIELD_LENGTHS, FLOAT_TOLERANCE, POS, PRICING_LIMITS, UI_TIMINGS } from '../../core/config/app-constants';
 
 const ALL = 'All';
 
@@ -102,11 +102,12 @@ export class PosComponent implements OnInit, AfterViewInit {
   private noticeTimer?: ReturnType<typeof setTimeout>;
 
   // ---- payment ----
-  // A sale can be split across tenders: each partial payment is "added" to `payments`, and the
-  // entry being typed pays the rest. With no partials it's the familiar single-tender flow.
+  // One money tender pays the sale. Points, when the customer spends some, are "added" to `payments`
+  // first and the money entry pays the rest. A money entry below what's left is a partial payment:
+  // the customer (who must be on the sale) owes the rest, collected later from Sales.
   showPayment = signal(false);
   method = signal<PaymentMethodCode>('cash');
-  /** Payments already added towards the total (split tender). */
+  /** Points already spent towards the total. */
   payments = signal<CheckoutPaymentRequest[]>([]);
   /** Cash handed over for the current entry. */
   tendered: number | null = null;
@@ -216,14 +217,31 @@ export class PosComponent implements OnInit, AfterViewInit {
     return this.method() === 'cash' && this.tendered ? round2(Math.max(0, this.tendered - this.remaining)) : 0;
   }
 
-  /** The entry covers only part of what's left: it can be added and another tender takes the rest. */
+  /** Points covering only part of what's left: they are added, and a money tender pays the rest. */
   get canAddPayment(): boolean {
-    return !this.completing() && this.entryAmount > 0 && this.entryAmount < this.remaining;
+    return !this.completing() && this.method() === 'points' && this.entryAmount > 0 && this.entryAmount < this.remaining;
+  }
+
+  /** A money entry below what's left: the customer pays this much now and owes the rest. */
+  get isPartial(): boolean {
+    return this.method() !== 'points' && this.entryAmount > 0 && this.entryAmount < this.remaining;
+  }
+
+  /** What the customer would still owe after a partial payment. */
+  get owedAfterEntry(): number {
+    return this.isPartial ? round2(this.remaining - this.entryAmount) : 0;
   }
 
   get canComplete(): boolean {
     if (this.completing() || this.cart.isEmpty() || this.cart.pricingError()) return false;
+    if (this.isPartial) return !!this.cart.customer();
     return this.remaining <= 0 || this.entryAmount >= this.remaining;
+  }
+
+  /** A partial payment needs a registered customer: pick one without leaving the payment. */
+  pickCustomerForPartial(): void {
+    if (this.completing()) return;
+    this.showCustomerPicker.set(true);
   }
 
   ngOnInit(): void {
@@ -426,7 +444,9 @@ export class PosComponent implements OnInit, AfterViewInit {
 
   closeCustomerPicker(): void {
     this.showCustomerPicker.set(false);
-    this.focusScan();
+    // Opened from the payment (a partial payment needs a customer): carry on paying.
+    if (this.showPayment()) this.focusEntry();
+    else this.focusScan();
   }
 
   /** Narrow screens: open the sale drawer, with focus on its close button. */
@@ -497,7 +517,8 @@ export class PosComponent implements OnInit, AfterViewInit {
   /**
    * Enter in the payment entry's amount field (cash tendered, card/wallet amount, points) does what
    * "Complete sale" does, only when that button is enabled — so never while a sale is completing.
-   * An entry that pays only part of the total keeps waiting for "Add payment".
+   * Points that pay only part of the total keep waiting for "Add payment"; a partial money payment
+   * completes only with a customer on the sale.
    */
   completeOnEnter(event: Event): void {
     const key = event as KeyboardEvent;
@@ -524,24 +545,22 @@ export class PosComponent implements OnInit, AfterViewInit {
     this.focusScan();
   }
 
-  quickAmounts(): number[] {
-    const total = this.remaining;
-    return [...new Set(POS_QUICK_CASH_STEPS.map(step => Math.ceil(total / step) * step))]
-      .filter(a => a >= total).slice(0, POS_QUICK_CASH_MAX_BUTTONS);
-  }
-
   complete(): void {
     const storeId = this.cart.storeId();
     if (!this.canComplete || !storeId) return;
 
     const remaining = this.remaining;
+    // A partial payment pays what was typed; anything else pays all that's left.
+    const partial = this.isPartial;
+    const paying = partial ? this.entryAmount : remaining;
     const request: CheckoutRequest = {
       id: this.cart.orderId(),
       storeId,
       customerId: this.cart.customer()?.id,
       lines: this.cart.lines().map(l => ({ variantId: l.variantId, quantity: l.quantity, discount: l.discount ?? undefined })),
       orderDiscount: this.cart.orderDiscount() ?? undefined,
-      payments: remaining > 0 ? [...this.payments(), this.entryPayment(remaining)] : this.payments(),
+      payments: paying > 0 ? [...this.payments(), this.entryPayment(paying)] : this.payments(),
+      payLater: partial || undefined,
     };
 
     // Points are spent online only: the balance can't be checked offline.
@@ -698,6 +717,7 @@ export class PosComponent implements OnInit, AfterViewInit {
       orderDiscount: request.orderDiscount ?? null,
       orderDiscountAmount: this.cart.orderDiscountAmount() ?? 0,
       payments: request.payments,
+      payLater: request.payLater ?? false,
       state: 'pending',
     };
     try {

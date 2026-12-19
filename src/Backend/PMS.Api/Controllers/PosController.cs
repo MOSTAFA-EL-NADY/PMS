@@ -6,6 +6,7 @@ using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 using PMS.Application.Common.Pagination;
 using PMS.Application.Features.SalesAndPos.Checkout;
+using PMS.Application.Features.SalesAndPos.CollectSaleBalance;
 using PMS.Application.Features.SalesAndPos.GetPosSettings;
 using PMS.Application.Features.SalesAndPos.GetSalesOrder;
 using PMS.Application.Features.SalesAndPos.MarkSaleReviewed;
@@ -73,15 +74,30 @@ public class PosController : ControllerBase
     /// <summary>
     /// Sales history, newest first. <c>from</c>/<c>to</c> are UTC; <c>search</c> matches a receipt number (exact),
     /// product or SKU; <c>customerId</c> keeps one customer's purchases; <c>needsReview=true</c> the flagged
-    /// offline sales. Without <c>sales.view.all</c>, only the caller's own sales (and an exact receipt number).
+    /// offline sales; <c>paymentStatus</c> (<c>Paid</c> / <c>PartiallyPaid</c>) the sales paid in full or still owing.
+    /// Without <c>sales.view.all</c>, only the caller's own sales (and an exact receipt number).
     /// </summary>
     [HttpGet("orders")]
     public async Task<ActionResult<ApiResponse<PagedResult<SalesOrderSummaryDto>>>> Orders(
         [FromQuery] Guid? storeId, [FromQuery] string? status, [FromQuery] DateTime? from, [FromQuery] DateTime? to,
-        [FromQuery] string? search, [FromQuery] Guid? customerId, [FromQuery] bool? needsReview,
+        [FromQuery] string? search, [FromQuery] Guid? customerId, [FromQuery] bool? needsReview, [FromQuery] string? paymentStatus,
         [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize, CancellationToken ct = default)
         => Ok(ApiResponse<PagedResult<SalesOrderSummaryDto>>.Ok(
-            await _sender.Send(new GetSalesOrdersQuery(storeId, status, from, to, search, page, pageSize, customerId, needsReview), ct)));
+            await _sender.Send(new GetSalesOrdersQuery(storeId, status, from, to, search, page, pageSize, customerId, needsReview, paymentStatus), ct)));
+
+    /// <summary>
+    /// Takes the rest of a sale paid in part — all that is still owed — so it is paid in full.
+    /// 404 <c>SALE.NOT_FOUND</c>; 400 <c>SALE.ALREADY_PAID</c> / <c>SALE.NOT_COLLECTABLE</c> / <c>PAYMENT.*</c>;
+    /// 403 <c>AUTH.STORE_NOT_ALLOWED</c> for a cashier of another branch; 409 if the sale changed at the same moment.
+    /// </summary>
+    [HttpPost("orders/{id:guid}/collect")]
+    public async Task<ActionResult<ApiResponse<SalesOrderDto>>> Collect(Guid id, [FromBody] CollectBalanceRequest request, CancellationToken ct)
+    {
+        if (User.GetUserId() is not { } userId)
+            return Unauthorized(ApiResponse<SalesOrderDto>.Fail(ErrorCodes.Auth.InvalidToken, "Invalid token."));
+
+        return Ok(ApiResponse<SalesOrderDto>.Ok(await _sender.Send(new CollectSaleBalanceCommand(id, userId, request), ct)));
+    }
 
     /// <summary>A manager has looked at an offline sale flagged for review. 404 <c>SALE.NOT_FOUND</c>.</summary>
     [HttpPost("orders/{id:guid}/reviewed")]

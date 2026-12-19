@@ -10,8 +10,8 @@ namespace PMS.Domain.Entities;
 /// remapping). Payment method lives on <see cref="Payment"/> only — an order can be split-tendered.
 ///
 /// Build and change a sale through its methods — <see cref="AddLine"/>, <see cref="AddPayment"/>,
-/// <see cref="EnsureFullyPaid"/>, <see cref="Void"/>, <see cref="Return"/> — which keep the totals consistent with the
-/// lines and enforce the status rules.
+/// <see cref="ApplyPayments"/>, <see cref="CollectBalance"/>, <see cref="Void"/>, <see cref="Return"/> — which keep
+/// the totals consistent with the lines and payments and enforce the status rules.
 /// </summary>
 public class SalesOrder : AuditableEntity, ITenantScoped
 {
@@ -45,6 +45,14 @@ public class SalesOrder : AuditableEntity, ITenantScoped
     public decimal DiscountTotal { get; set; }
     public decimal TaxTotal { get; set; }
     public decimal TotalAmount { get; set; }
+    /// <summary>Sum of the <see cref="Payments"/> (every tender, points included).</summary>
+    public decimal PaidTotal { get; set; }
+    /// <summary>
+    /// What the customer still owes on a sale paid in part (decision: docs/partial-payment-plan.md).
+    /// 0 for a paid sale. Lowered by returns (the debt goes before any refund) and cleared by
+    /// <see cref="CollectBalance"/> or a void. Stored, so lists filter and sum it in the database.
+    /// </summary>
+    public decimal BalanceDue { get; set; }
     public OrderStatus Status { get; set; } = OrderStatus.Completed;
     /// <summary>Set when the sale is voided (stock restored, order kept as a record).</summary>
     public DateTime? VoidedAt { get; set; }
@@ -184,14 +192,66 @@ public class SalesOrder : AuditableEntity, ITenantScoped
     /// <summary>Part of the total paid with points — earns no points.</summary>
     public decimal PaidInPoints => Payments.Where(p => p.Method == PaymentMethod.Points).Sum(p => p.Amount);
 
-    /// <summary>The tenders must add up to the total exactly: <c>PAYMENT.AMOUNT_MISMATCH</c>.</summary>
-    public void EnsureFullyPaid()
+    /// <summary>
+    /// Settles the tenders added so far against the total. They must add up to it exactly
+    /// (<c>PAYMENT.AMOUNT_MISMATCH</c>) — unless <paramref name="payLater"/>: then less is fine, the rest
+    /// becomes <see cref="BalanceDue"/>, and the sale needs its customer (<c>PAYMENT.PARTIAL_NEEDS_CUSTOMER</c>;
+    /// <paramref name="customerRequired"/> false only for an offline sale whose customer is gone, which
+    /// the caller flags for review). Paying more than the total is never allowed.
+    /// </summary>
+    public void ApplyPayments(bool payLater, bool customerRequired = true)
     {
         var paid = Payments.Sum(p => p.Amount);
-        if (paid != TotalAmount)
+        if (paid > TotalAmount || (paid < TotalAmount && !payLater))
             throw new DomainException(ErrorCodes.Payment.AmountMismatch,
                 $"Payments total {paid} but the order total is {TotalAmount}.",
                 ("expected", TotalAmount), ("paid", paid));
+        if (paid < TotalAmount && customerRequired && CustomerId is null)
+            throw new DomainException(ErrorCodes.Payment.PartialNeedsCustomer,
+                "A sale paid in part needs its customer.");
+
+        PaidTotal = paid;
+        BalanceDue = TotalAmount - paid;
+    }
+
+    /// <summary>The tenders must add up to the total exactly: <c>PAYMENT.AMOUNT_MISMATCH</c>.</summary>
+    public void EnsureFullyPaid() => ApplyPayments(payLater: false);
+
+    /// <summary>Paid or paid in part; none for a voided sale.</summary>
+    public PaymentStatus? PaymentStatus => PaymentStatusOf(Status, BalanceDue);
+
+    /// <summary>Same rule, for projections that only have the columns.</summary>
+    public static PaymentStatus? PaymentStatusOf(OrderStatus status, decimal balanceDue)
+        => status == OrderStatus.Voided ? null
+            : balanceDue > 0 ? Enums.PaymentStatus.PartiallyPaid : Enums.PaymentStatus.Paid;
+
+    /// <summary>
+    /// Takes the rest of a sale paid in part: one <paramref name="method"/> tender of exactly
+    /// <see cref="BalanceDue"/> (cash may hand over more; the change goes back). Refused for a sale that
+    /// owes nothing (<c>SALE.ALREADY_PAID</c>), that isn't Completed/PartiallyReturned
+    /// (<c>SALE.NOT_COLLECTABLE</c>), in points (<c>PAYMENT.POINTS_NOT_COLLECT_METHOD</c>) or with
+    /// too little cash (<c>PAYMENT.TENDER_TOO_LOW</c>).
+    /// </summary>
+    public Payment CollectBalance(PaymentMethod method, decimal? tenderedAmount, string? reference, DateTime utcNow)
+    {
+        if (Status is not (OrderStatus.Completed or OrderStatus.PartiallyReturned))
+            throw new DomainException(ErrorCodes.Sale.NotCollectable,
+                $"Only a completed sale takes the rest of its payment (this one is {Status}).",
+                ("status", Status.ToString()));
+        if (BalanceDue <= 0)
+            throw new DomainException(ErrorCodes.Sale.AlreadyPaid, "The sale is already paid in full.");
+        if (method == PaymentMethod.Points)
+            throw new DomainException(ErrorCodes.Payment.PointsNotCollectMethod,
+                "The rest of a sale is collected in cash, card or wallet.");
+        if (method == PaymentMethod.Cash && tenderedAmount is { } tendered && MoneyMath.Round(tendered) < BalanceDue)
+            throw new DomainException(ErrorCodes.Payment.TenderTooLow,
+                $"Cash tendered {tendered} is less than the amount due {BalanceDue}.",
+                ("amount", BalanceDue), ("tendered", MoneyMath.Round(tendered)));
+
+        var payment = AddPayment(method, BalanceDue, tenderedAmount, reference, utcNow);
+        PaidTotal += payment.Amount;
+        BalanceDue = 0;
+        return payment;
     }
 
     /// <summary>Last moment this sale can still be voided; null once it can't.</summary>
@@ -240,6 +300,8 @@ public class SalesOrder : AuditableEntity, ITenantScoped
                 ("hours", VoidWindowHours));
 
         Status = OrderStatus.Voided;
+        // A voided sale owes nothing; what was paid goes back to the customer.
+        BalanceDue = 0;
         VoidedAt = utcNow;
         VoidedByUserId = userId;
         VoidReason = reason.Trim();
@@ -327,6 +389,10 @@ public class SalesOrder : AuditableEntity, ITenantScoped
         }
 
         salesReturn.RefundTotal = salesReturn.Lines.Sum(l => l.RefundAmount);
+        // On a sale paid in part, the items handed back first come off what is still owed;
+        // only what goes beyond the debt is paid back.
+        salesReturn.CreditedToBalance = Math.Min(BalanceDue, salesReturn.RefundTotal);
+        BalanceDue -= salesReturn.CreditedToBalance;
         Returns.Add(salesReturn);
         // Always changes the row, so its xmin stops two tills over-returning the same sale at once.
         RefundedTotal += salesReturn.RefundTotal;

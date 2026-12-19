@@ -9,12 +9,15 @@ import { StoresApi } from '../../core/api/organization.api';
 import { PosApi } from '../../core/api/pos.api';
 import { ErrorMessageService } from '../../core/i18n/error-message.service';
 import { Store } from '../../core/models/inventory.models';
-import { OrderStatusCode, SalesOrder, SalesOrderSummary } from '../../core/models/pos.models';
+import { CollectBalanceRequest, OrderStatusCode, PaymentStatusCode, SalesOrder, SalesOrderSummary } from '../../core/models/pos.models';
 import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 import { ReceiptComponent } from '../pos/receipt/receipt.component';
 import { ReturnWizardComponent } from '../returns/return-wizard/return-wizard.component';
 import { FIELD_LENGTHS, PAGE_SIZES, SALES_PERIOD_DAYS, UI_TIMINGS } from '../../core/config/app-constants';
+import { round2 } from '../pos/state/sale-math';
+
+type CollectMethod = CollectBalanceRequest['method'];
 
 type Period = 'today' | 'week' | 'month' | 'all';
 
@@ -34,6 +37,8 @@ export class SalesComponent implements OnInit {
   readonly canReturn = this.auth.can('returns.create');
   /** Without `sales.view.all` the API lists only the user's own sales (a receipt number still finds any). */
   readonly seesAllSales = this.auth.can('sales.view.all');
+  /** Taking the rest of a sale paid in part (`sales.collect`); a cashier at their own branch only, checked by the API. */
+  readonly canCollect = this.auth.can('sales.collect');
   private storesApi = inject(StoresApi);
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
@@ -44,6 +49,8 @@ export class SalesComponent implements OnInit {
 
   readonly periods: Period[] = ['today', 'week', 'month', 'all'];
   readonly statuses: OrderStatusCode[] = ['Completed', 'PartiallyReturned', 'Returned', 'Voided'];
+  readonly paymentStatuses: PaymentStatusCode[] = ['PartiallyPaid', 'Paid'];
+  readonly collectMethods: CollectMethod[] = ['cash', 'card', 'wallet'];
   readonly fieldLengths = FIELD_LENGTHS;
 
   stores = signal<Store[]>([]);
@@ -56,6 +63,7 @@ export class SalesComponent implements OnInit {
   search = '';
   storeId = '';
   status: OrderStatusCode | '' = '';
+  paymentStatus: PaymentStatusCode | '' = '';
   period = signal<Period>('today');
   /** Only offline sales still waiting for a manager's review. */
   needsReviewOnly = signal(false);
@@ -72,6 +80,14 @@ export class SalesComponent implements OnInit {
   voidError = signal<string | null>(null);
   reviewSaving = signal(false);
   reviewError = signal<string | null>(null);
+  // ---- collect the rest of a sale paid in part ----
+  collecting = signal(false);
+  collectMethod = signal<CollectMethod>('cash');
+  /** Cash handed over; empty means exactly what is owed. */
+  collectTendered: number | null = null;
+  collectReference = '';
+  collectSaving = signal(false);
+  collectError = signal<string | null>(null);
   /** The return wizard, open on the selected sale. */
   returning = signal(false);
   /** The sale the detail dialog is showing (or loading), for "Try again". */
@@ -93,6 +109,7 @@ export class SalesComponent implements OnInit {
           from: this.periodStart(),
           search: this.search.trim() || undefined,
           needsReview: this.needsReviewOnly() || undefined,
+          paymentStatus: this.paymentStatus || undefined,
           page,
         }).pipe(catchError(e => { this.error.set(this.errors.message(e)); return of(null); }));
       }),
@@ -182,13 +199,15 @@ export class SalesComponent implements OnInit {
     this.detailError.set(null);
     this.detailLoading.set(false);
     this.closeVoid();
+    this.closeCollect();
   }
 
   /** Escape on the detail dialog: same as its backdrop, one layer at a time. */
   onDetailEscape(): void {
     if (this.returning()) this.closeReturn();
-    else if (this.voidSaving()) return;
+    else if (this.voidSaving() || this.collectSaving()) return;
     else if (this.voiding()) this.closeVoid();
+    else if (this.collecting()) this.closeCollect();
     else this.closeDetail();
   }
 
@@ -200,7 +219,53 @@ export class SalesComponent implements OnInit {
     this.receipt?.print();
   }
 
+  /** Change for the cash handed over against what is owed (never negative). */
+  collectChange(order: SalesOrder): number {
+    return this.collectMethod() === 'cash' && this.collectTendered ? round2(Math.max(0, this.collectTendered - order.balanceDue)) : 0;
+  }
+
+  startCollect(): void {
+    this.closeVoid();
+    this.collectMethod.set('cash');
+    this.collectTendered = null;
+    this.collectReference = '';
+    this.collectError.set(null);
+    this.collecting.set(true);
+  }
+
+  closeCollect(): void {
+    this.collecting.set(false);
+    this.collectError.set(null);
+  }
+
+  confirmCollect(): void {
+    const order = this.selected();
+    if (!order || this.collectSaving()) return;
+    const method = this.collectMethod();
+    if (method === 'cash' && this.collectTendered != null && this.collectTendered < order.balanceDue) {
+      this.collectError.set(this.transloco.translate('errors.PAYMENT.TENDER_TOO_LOW',
+        { amount: order.balanceDue, tendered: this.collectTendered }));
+      return;
+    }
+    const request: CollectBalanceRequest = method === 'cash'
+      ? { method, tenderedAmount: this.collectTendered ?? undefined }
+      : { method, reference: this.collectReference.trim() || undefined };
+
+    this.collectSaving.set(true);
+    this.collectError.set(null);
+    this.posApi.collectBalance(order.id, request).subscribe({
+      next: paid => {
+        this.collectSaving.set(false);
+        this.collecting.set(false);
+        this.selected.set(paid);
+        this.load$.next(this.page());
+      },
+      error: e => { this.collectSaving.set(false); this.collectError.set(this.errors.message(e)); },
+    });
+  }
+
   startVoid(): void {
+    this.closeCollect();
     this.voidReason = '';
     this.voidError.set(null);
     this.voiding.set(true);
@@ -250,6 +315,7 @@ export class SalesComponent implements OnInit {
 
   startReturn(): void {
     this.closeVoid();
+    this.closeCollect();
     this.returning.set(true);
   }
 

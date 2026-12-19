@@ -327,19 +327,14 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await expect(page.locator('.product-tile:not(.out)', { hasText: product }).first().locator('.tile-stock')).toHaveText('33');
   });
 
-  test('POS: split payment, English receipt, sales history and void', async () => {
+  test('POS: card payment, English receipt, sales history and void', async () => {
     const scanBar = page.getByPlaceholder(ar('pos.scanPlaceholder'));
     await scanBar.fill(stockedSku);
     await scanBar.press('Enter');
     await expect(page.locator('.cart-item')).toHaveCount(1);
 
-    // 150 + 14% = 171.00: 100 cash, the rest by card.
+    // 150 + 14% = 171.00, all by card (one tender pays the sale; no split).
     await page.keyboard.press('F4');
-    await page.locator('.cash-input').fill('100');
-    await expect(page.locator('.split-hint')).toContainText('71.00');
-    await page.getByRole('dialog').getByRole('button', { name: ar('pos.split.add', { amount: '' }).trim() }).click();
-    await expect(page.locator('.applied-payment')).toHaveCount(1);
-    await expect(page.locator('.remaining-due')).toContainText('71.00');
     await page.getByRole('radio', { name: ar('sales.payment.card') }).click();
     await page.getByLabel(ar('pos.reference')).fill('AUTH-77');
     await page.getByRole('button', { name: ar('pos.completeSale') }).click();
@@ -348,14 +343,14 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await expect(success).toContainText(ar('pos.success'));
     await expect(success).toContainText('171.00');
     // Arabic shows "طلب رقم 2" (no "#"); receipts and the history list show "#2".
-    const splitNumber = '#' + (await success.locator('.success-order').innerText()).match(/\d+/)![0];
+    const cardNumber = '#' + (await success.locator('.success-order').innerText()).match(/\d+/)![0];
 
     // The printed receipt is English whatever the UI language; product names print as entered.
     const receipt = success.locator('.receipt-print');
     await expect(receipt).toHaveAttribute('lang', 'en');
-    await expect(receipt).toContainText(splitNumber);
+    await expect(receipt).toContainText(cardNumber);
     await expect(receipt).toContainText(product);
-    for (const text of ['Receipt', 'Cashier', 'TOTAL', 'Cash', 'Card (AUTH-77)', '171.00', 'Thank you']) {
+    for (const text of ['Receipt', 'Cashier', 'TOTAL', 'Card (AUTH-77)', '171.00', 'Thank you']) {
       await expect(receipt).toContainText(text);
     }
     await page.getByRole('button', { name: ar('pos.printReceipt') }).click();
@@ -365,10 +360,10 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await page.getByRole('link', { name: ar('nav.sales') }).click();
     await expect(page.getByRole('heading', { name: ar('sales.history.title') })).toBeVisible();
     await expect(rows(page)).toHaveCount(2);
-    await expect(rows(page).first()).toContainText(splitNumber);
-    await expect(rows(page).first()).toContainText(`${ar('sales.payment.cash')} · ${ar('sales.payment.card')}`);
+    await expect(rows(page).first()).toContainText(cardNumber);
+    await expect(rows(page).first()).toContainText(ar('sales.payment.card'));
     // "#n" matches that receipt number only.
-    await page.getByPlaceholder(ar('sales.history.searchPlaceholder')).fill(splitNumber);
+    await page.getByPlaceholder(ar('sales.history.searchPlaceholder')).fill(cardNumber);
     await expect(rows(page)).toHaveCount(1);
     await page.getByPlaceholder(ar('sales.history.searchPlaceholder')).fill('قطن');
     await expect(rows(page)).toHaveCount(2);
@@ -396,10 +391,10 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await expect(page.locator('.product-tile:not(.out)', { hasText: product }).first().locator('.tile-stock')).toHaveText('34');
   });
 
-  test('returns: take back the split sale, English return slip, returns list', async () => {
+  test('returns: take back the card sale, English return slip, returns list', async () => {
     await page.getByRole('link', { name: ar('nav.sales') }).click();
-    const splitSale = rows(page).filter({ hasText: '171.00' });
-    await splitSale.click();
+    const cardSale = rows(page).filter({ hasText: '171.00' });
+    await cardSale.click();
     await page.getByRole('button', { name: ar('sales.history.returnItems') }).click();
 
     // Items: the condition decides the default for restocking; the cashier can override it.
@@ -415,10 +410,10 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await expect(wizard.locator('.wizard-total')).toContainText('171.00');
     await wizard.getByRole('button', { name: ar('returns.wizard.continue') }).click();
 
-    // Refund: a reason is required; the method defaults to the larger tender (cash), card chosen instead.
+    // Refund: a reason is required; the method defaults to the sale's tender (card).
     await wizard.getByRole('button', { name: ar('returns.wizard.confirm') }).click();
     await expect(wizard.getByRole('alert')).toHaveText(ar('returns.wizard.reasonRequired'));
-    await expect(wizard.getByRole('radio', { name: ar('sales.payment.cash') })).toHaveAttribute('aria-checked', 'true');
+    await expect(wizard.getByRole('radio', { name: ar('sales.payment.card') })).toHaveAttribute('aria-checked', 'true');
     await wizard.getByLabel(ar('returns.wizard.reason')).selectOption('wrongSize');
     await wizard.getByLabel(ar('returns.wizard.note')).fill('المقاس صغير');
     await wizard.getByRole('radio', { name: ar('sales.payment.card') }).click();
@@ -441,7 +436,7 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await expect(modal(page)).toContainText(ar('sales.history.returnedQty', { count: '1' }));
     await expect(page.getByRole('button', { name: ar('sales.history.returnItems') })).toHaveCount(0);
     await page.locator('.modal-close').click();
-    await expect(splitSale.locator('.badge')).toHaveText(ar('sales.status.Returned'));
+    await expect(cardSale.locator('.badge')).toHaveText(ar('sales.status.Returned'));
 
     // Returns screen: the return, its totals, Arabic search and detail.
     await page.getByRole('link', { name: ar('nav.returns') }).click();
@@ -597,7 +592,7 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
   });
 
   test('dashboard and reports: the voided sale is left out, the return comes off, stock is valued', async () => {
-    // Today so far: a 342.00 cash sale (voided), a 171.00 split sale of one 150.00 tee, and that
+    // Today so far: a 342.00 cash sale (voided), a 171.00 card sale of one 150.00 tee, and that
     // tee taken back (171.00 refunded, 150.00 of it before tax). So one sale and nothing net.
     const sidebar = page.getByRole('complementary');
     await sidebar.getByRole('link', { name: ar('nav.dashboard') }).click();
@@ -849,6 +844,71 @@ test.describe.serial('implemented features in Arabic with Arabic data', () => {
     await page.getByRole('link', { name: new RegExp(customer) }).click();
     await expect(page.getByTestId('points-balance')).toHaveText('112');
     await expect(ledger.filter({ hasText: ar('customers.ledger.type.redeem') })).toContainText('100');
+  });
+
+  test('partial payment: a registered customer owes the rest, and Sales collects it', async () => {
+    const customer = 'منى خالد';
+    const sidebar = page.getByRole('complementary');
+    await sidebar.getByRole('link', { name: ar('nav.pos') }).click();
+    const scanBar = page.getByPlaceholder(ar('pos.scanPlaceholder'));
+    await scanBar.fill(stockedSku);
+    await scanBar.press('Enter');
+    await expect(page.locator('.cart-totals .grand')).toContainText('171.00');
+    await page.keyboard.press('F4');
+    const pay = page.getByRole('dialog', { name: ar('pos.payment') });
+    // No preset amounts: "exact amount" is the only shortcut.
+    await expect(pay.locator('.quick-amt')).toHaveText([ar('pos.exact')]);
+
+    // 100 of 171.00 in cash: 71.00 owed, and it needs a registered customer first.
+    await pay.locator('.cash-input').fill('100');
+    const note = pay.getByTestId('partial-note');
+    await expect(note.locator('.partial-owed')).toContainText('71.00');
+    await expect(note).toContainText(ar('pos.partial.needsCustomer'));
+    await expect(pay.locator('.modal-complete')).toBeDisabled();
+    await note.getByRole('button', { name: ar('pos.partial.pickCustomer') }).click();
+    const picker = page.getByRole('dialog', { name: ar('pos.customer.pickTitle') });
+    await picker.getByRole('searchbox').fill('5551234');
+    await picker.locator('.result', { hasText: customer }).click();
+    await expect(note).toContainText(ar('pos.partial.owedBy', { customer }));
+    await expect(pay.locator('.cash-input')).toHaveValue('100');
+    await pay.getByRole('button', { name: ar('pos.partial.complete') }).click();
+
+    const success = page.locator('.success-screen');
+    await expect(success).toContainText(ar('pos.success'));
+    const receipt = success.locator('.receipt-print');
+    for (const text of ['TOTAL', '171.00', 'Paid', '100.00', 'Balance due', '71.00']) {
+      await expect(receipt).toContainText(text);
+    }
+    const number = '#' + (await success.locator('.success-order').innerText()).match(/\d+/)![0];
+    await page.getByRole('button', { name: ar('pos.newTransaction') }).click();
+
+    // Sales: the payment filter finds it and says what she owes; the rest is collected by card.
+    await sidebar.getByRole('link', { name: ar('nav.sales') }).click();
+    const paymentFilter = page.getByLabel(ar('sales.paymentStatus.label'), { exact: true });
+    await paymentFilter.selectOption('PartiallyPaid');
+    await expect(rows(page)).toHaveCount(1);
+    const row = rows(page).first();
+    await expect(row).toContainText(number);
+    await expect(row.getByTestId('partially-paid')).toContainText(ar('sales.paymentStatus.PartiallyPaid'));
+    await expect(row.getByTestId('partially-paid')).toContainText('71.00');
+    await row.click();
+    await expect(modal(page).getByTestId('balance-due')).toContainText('71.00');
+    await modal(page).getByRole('button', { name: ar('sales.collect.action') }).click();
+    const form = modal(page).getByTestId('collect-form');
+    await expect(form).toContainText(ar('sales.collect.due', { customer }));
+    await form.getByRole('radio', { name: ar('sales.payment.card') }).click();
+    await form.getByLabel(ar('pos.reference')).fill('AUTH-88');
+    await modal(page).locator('.collect-confirm').click();
+
+    await expect(modal(page).getByTestId('collect-form')).toHaveCount(0);
+    await expect(modal(page).getByTestId('balance-due')).toHaveCount(0);
+    await expect(modal(page).getByRole('button', { name: ar('sales.collect.action') })).toHaveCount(0);
+    await expect(modal(page).locator('.receipt-print')).toContainText('Card (AUTH-88)');
+    await page.locator('.modal-close').click();
+    await expect(page.getByText(ar('sales.history.empty'))).toBeVisible();
+    await paymentFilter.selectOption('Paid');
+    await expect(rows(page).filter({ hasText: number })).toHaveCount(1);
+    await paymentFilter.selectOption('');
   });
 
   test('deactivating a customer asks first; activating again does not', async () => {

@@ -266,9 +266,6 @@
               </div>
               <div id="enter-hint" class="enter-hint">{{ t('pos.enterToComplete') }}</div>
               <div class="quick-amounts">
-                @for (amt of quickAmounts(); track amt) {
-                  <button type="button" class="quick-amt" (click)="tendered=amt">{{ amt | money }}</button>
-                }
                 <button type="button" class="quick-amt" (click)="tendered=remaining">{{ t('pos.exact') }}</button>
               </div>
               <div class="change-due">
@@ -313,6 +310,18 @@
           @if (canAddPayment) {
             <div class="split-hint">{{ t('pos.split.hint', { rest: ((remaining - entryAmount) | money) }) }}</div>
           }
+          @if (isPartial) {
+            <div class="partial-note" data-testid="partial-note">
+              <div class="partial-row"><span>{{ t('pos.partial.paidNow') }}</span><strong>{{ entryAmount | money }}</strong></div>
+              <div class="partial-row partial-owed"><span>{{ t('pos.partial.owed') }}</span><strong>{{ owedAfterEntry | money }}</strong></div>
+              @if (cart.customer(); as customer) {
+                <div class="partial-who">{{ t('pos.partial.owedBy', { customer: customer.name }) }}</div>
+              } @else {
+                <div class="partial-needs" role="alert">{{ t('pos.partial.needsCustomer') }}</div>
+                <button type="button" class="partial-pick" (click)="pickCustomerForPartial()" [disabled]="completing()">{{ t('pos.partial.pickCustomer') }}</button>
+              }
+            </div>
+          }
           @if (paymentError()) { <div class="error-msg payment-error" role="alert">{{ paymentError() }}</div> }
         </div>
         <div class="modal-footer">
@@ -322,7 +331,7 @@
           }
           <button type="button" class="modal-complete" (click)="complete()" [disabled]="!canComplete">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-            {{ completing() ? t('pos.completing') : t('pos.completeSale') }}
+            {{ completing() ? t('pos.completing') : (isPartial ? t('pos.partial.complete') : t('pos.completeSale')) }}
           </button>
         </div>
       } @else {

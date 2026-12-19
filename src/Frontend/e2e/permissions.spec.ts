@@ -16,7 +16,7 @@ const ALL_PERMISSIONS = [
   'catalog.cost.view', 'catalog.manage', 'customers.manage', 'expenses.manage', 'inventory.adjust',
   'inventory.transfer', 'inventory.view', 'loyalty.adjust', 'pos.discount.manual', 'pos.discount.unlimited',
   'pos.sell', 'pricing.manage', 'purchasing.manage', 'purchasing.pay', 'purchasing.receive', 'reports.profit',
-  'reports.sales', 'returns.create', 'sales.view.all', 'sales.void', 'settings.manage', 'stores.manage', 'users.manage',
+  'reports.sales', 'returns.create', 'sales.collect', 'sales.view.all', 'sales.void', 'settings.manage', 'stores.manage', 'users.manage',
 ].sort();
 
 for (const lang of ['en', 'ar'] as Lang[]) {

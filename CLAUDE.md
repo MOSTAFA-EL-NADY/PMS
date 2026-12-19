@@ -168,7 +168,7 @@ PMS is bilingual. **No feature is done until it is fully localized.** Full refer
 - Explicit transactions required for Sales, Returns, and Stock Adjustments
 - Optimistic concurrency on `InventoryStock` (EF Core concurrency token)
 - **Cost is a weighted average.** Anything that puts units into stock at a cost (purchase receipt / invoice / import, restocked return, void) calls `Common/Inventory/InventoryCostAveraging.ApplyAsync` **before** it changes the stock rows, in the same transaction; it blends against the on-hand total of all stores and copies the primary variant's cost to `Products.BaseCost`. Adjustments and transfers don't move the cost. Sales snapshot `SalesOrderLines.UnitCost`; reports use it, never the current cost.
-- **No secrets in source control** — connection strings, keys and passwords come from user-secrets (dev) or environment variables; `appsettings*.json` holds only non-secret settings.
+- **No secrets in source control** — connection strings, keys and passwords come from user-secrets (dev) or environment variables; `appsettings*.json` holds only non-secret settings. Obsidian plugin settings (`PMS_Memory/.obsidian/plugins/*/data.json`) are git-ignored for the same reason (they can hold tokens). `.gitleaks.toml` extends the default gitleaks rules with a `connection-string-password` rule (the defaults miss `Password=` inside connection strings; the dev values `postgres`/`test` are allowed) and allowlists only false positives: the generated `graphify-out/cache/` hashes and minified Obsidian plugin `main.js` bundles.
 - **Uploaded media is never public** — it lives outside the web root and is served only by `MediaController` (`GET /uploads/{folder}/{tenantId}/{file}`, `[Authorize]`, owning tenant only, other tenant → 404). Don't add `UseStaticFiles` for it; the frontend shows media with the `mediaSrc` pipe (token-authenticated blob URLs), never a plain `src`.
 - Centralized exception middleware — never expose stack traces; return unified `ApiResponse<T>` whose errors carry **codes** (see Localization)
 - FluentValidation for all commands; Serilog + Seq for structured logging
@@ -199,12 +199,12 @@ PMS is bilingual. **No feature is done until it is fully localized.** Full refer
 
 ## Quality gates & review
 
-All free; nothing here needs an API key. GitHub Free can't make checks required on a private repo, so a red check doesn't block the merge button — treat any red job as "don't merge".
+All free; nothing here needs an API key. The repository is **public** (since 2026-12-19), so Actions minutes, rulesets, required checks and secret scanning cost nothing. Until the `master` ruleset requires the CI checks (see *Repository protection* below), a red check doesn't block the merge button — treat any red job as "don't merge".
 
 **CI (`.github/workflows/ci.yml`), on every push/PR to `master`:**
 - `backend` — build, all tests (unit, integration, `tests/PMS.ArchitectureTests`), coverage report (ReportGenerator, artifact `coverage-report`) and a line-coverage gate (`COVERAGE_MIN`, `scripts/ci/check-coverage.sh`); `dotnet format --verify-no-changes` is report-only.
 - `frontend` — i18n check, production build; `npm audit --omit=dev --audit-level=high` is report-only.
-- `security` — gitleaks secret scan (blocking); Semgrep CE with `.semgrep/pms-rules.yml` (ERROR rules block: `IgnoreQueryFilters` outside the login and registration handlers, `Identity/Common/UserEmails` and `Identity/Common/PasswordResetLookups`, non-constant raw SQL; WARNING rules and the `p/csharp` + `p/typescript` community packs only report); `scripts/ci/check-nuget-vulns.sh` fails on High/Critical NuGet advisories, direct or transitive.
+- `security` — gitleaks secret scan (blocking; config in `.gitleaks.toml`); Semgrep CE with `.semgrep/pms-rules.yml` (ERROR rules block: `IgnoreQueryFilters` outside the login and registration handlers, `Identity/Common/UserEmails` and `Identity/Common/PasswordResetLookups`, non-constant raw SQL; WARNING rules and the `p/csharp` + `p/typescript` community packs only report); `scripts/ci/check-nuget-vulns.sh` fails on High/Critical NuGet advisories, direct or transitive.
 - `e2e` — Playwright, after `backend` and `frontend`.
 
 **Architecture tests (`tests/PMS.ArchitectureTests`, NetArchTest):** layer dependencies (Domain → nothing outward; Application → no Infrastructure/Api/Npgsql/ASP.NET Core; controllers → no Infrastructure/EF Core; Infrastructure → no Api) and vertical-slice conventions (no `Commands/Queries/Handlers` namespaces, handlers named `*Handler` under `Features.`, validators named `*Validator`), plus `RequestAccessConventionTests` (every request declares exactly one access rule, only login, registration and forgot/reset password are anonymous, every permission key is known). A new rule in this file goes here too.
@@ -215,7 +215,13 @@ All free; nothing here needs an API key. GitHub Free can't make checks required 
 
 **Local review with Claude Code:** `/pms-review [base]` runs three subagents in parallel — `pms-code-reviewer`, `pms-security-reviewer` (both read-only) and `pms-test-writer` (proposes tests; writes them only after a yes) — and merges their findings into one table. Agents live in `.claude/agents/`.
 
-**`@claude` on GitHub (optional, `.github/workflows/claude.yml`):** comments only (no pushes), only the repo owner can trigger it, and it runs on the owner's Claude subscription through the `CLAUDE_CODE_OAUTH_TOKEN` secret (from `claude setup-token`) plus the Claude GitHub App. Without that secret the workflow just fails when triggered; nothing else depends on it.
+**`@claude` on GitHub (optional, `.github/workflows/claude.yml`):** comments only (no pushes, and no `dotnet build`/`dotnet test`, which would run a fork PR's code next to the secret), only the repo owner can trigger it, and it runs on the owner's Claude subscription through the `CLAUDE_CODE_OAUTH_TOKEN` secret (from `claude setup-token`) plus the Claude GitHub App. Without that secret the workflow just fails when triggered; nothing else depends on it.
+
+**Repository protection (public repo).** Only the owner can push; everyone else can only fork and open a pull request, which only the owner merges. The settings below are clicked in GitHub's UI (the cloud agent's API access can't change repository settings), and `SECURITY.md` describes them for outsiders:
+- **Ruleset `master-protection`** (Settings → Rules → Rulesets) on the default branch: pull request required (0 approvals, solo maintainer), no force push, no deletion; bypass: Repository admin, *for pull requests only*. Required status checks — the four CI job names (`Backend build + tests (PostgreSQL)`, `Frontend i18n check + build`, `Security (secrets, SAST, NuGet advisories)`, `E2E (Playwright, en + ar)`) — are added once CI runs green on a PR. Renaming a CI job means updating the ruleset in the same change, or every PR waits for a check that never reports.
+- **Actions** (Settings → Actions → General): workflows from fork PRs need approval for *all external contributors*; default `GITHUB_TOKEN` permission is *read*; Actions can't approve pull requests. No workflow uses `pull_request_target`; a new one that does needs the owner's review first. Every workflow keeps a `permissions:` block (`ci.yml` is `contents: read` at the top).
+- **Security** (Settings → Advanced Security): Dependabot alerts and security updates, secret scanning with push protection, private vulnerability reporting, CodeQL default setup.
+- `.github/CODEOWNERS` names the owner for every file.
 
 ---
 

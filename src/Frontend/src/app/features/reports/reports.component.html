@@ -189,7 +189,13 @@
               </tbody>
             </table>
           </div>
-          <div class="table-note">{{ t('reports.taxIncludedNote') }}</div>
+          <div class="table-note">{{ t('reports.taxIncludedNote') }} {{ t('reports.collectedOnDayNote') }}</div>
+          @if (summary()!.partiallyPaidCount > 0) {
+            <div class="outstanding" data-testid="outstanding-balance">
+              <span>{{ t('reports.outstanding', { count: (summary()!.partiallyPaidCount | appNumber) }) }}</span>
+              <strong>{{ summary()!.outstandingBalance | money }}</strong>
+            </div>
+          }
         </div>
       </div>
 

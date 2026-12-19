@@ -79,6 +79,10 @@ import { RECEIPT_METHOD_LABELS, printReceipt } from './print-receipt';
         @if (o.changeDue > 0) {
           <div class="r-row r-strong"><span>Change</span><span>{{ format.receiptMoney(o.changeDue) }}</span></div>
         }
+        @if (o.balanceDue > 0) {
+          <div class="r-row"><span>Paid</span><span>{{ format.receiptMoney(o.paidTotal) }}</span></div>
+          <div class="r-row r-strong"><span>Balance due</span><span>{{ format.receiptMoney(o.balanceDue) }}</span></div>
+        }
         @if (o.refundedTotal > 0) {
           <div class="r-row"><span>Refunded</span><span>-{{ format.receiptMoney(o.refundedTotal) }}</span></div>
         }
