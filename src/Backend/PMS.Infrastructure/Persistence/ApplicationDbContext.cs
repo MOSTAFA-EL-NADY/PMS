@@ -55,6 +55,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<LoyaltyTransaction> LoyaltyTransactions => Set<LoyaltyTransaction>();
     public DbSet<LoyaltySettings> LoyaltySettings => Set<LoyaltySettings>();
+    public DbSet<PosSettings> PosSettings => Set<PosSettings>();
     public DbSet<Promotion> Promotions => Set<Promotion>();
     public DbSet<PromotionTarget> PromotionTargets => Set<PromotionTarget>();
     public DbSet<SalesOrderDiscount> SalesOrderDiscounts => Set<SalesOrderDiscount>();

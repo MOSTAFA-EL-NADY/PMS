@@ -33,7 +33,7 @@ import { DiscountDialogComponent } from './discount/discount-dialog.component';
 import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { radioKeyStep } from './radio-keys';
 import { round2 } from './state/sale-math';
-import { FIELD_LENGTHS, FLOAT_TOLERANCE, POS, POS_QUICK_CASH_MAX_BUTTONS, POS_QUICK_CASH_STEPS, UI_TIMINGS } from '../../core/config/app-constants';
+import { FIELD_LENGTHS, FLOAT_TOLERANCE, POS, POS_QUICK_CASH_MAX_BUTTONS, POS_QUICK_CASH_STEPS, PRICING_LIMITS, UI_TIMINGS } from '../../core/config/app-constants';
 
 const ALL = 'All';
 
@@ -128,6 +128,12 @@ export class PosComponent implements OnInit, AfterViewInit {
   showCustomerPicker = signal(false);
   /** The discount being typed: on a line (its variant id) or on the whole sale (`order`). */
   discountTarget = signal<{ line: CartLine | null } | null>(null);
+  /** Typing a discount needs `pos.discount.manual`; the API refuses it otherwise. */
+  readonly canDiscount = this.auth.can('pos.discount.manual');
+  /** The tenant's manual discount limit (Settings → Discounts), read online and kept for offline. */
+  private maxManualDiscountPercent = signal<number>(PRICING_LIMITS.defaultMaxManualDiscountPercent);
+  /** The limit this user's discounts are held to; null with `pos.discount.unlimited`. */
+  readonly discountLimit = computed(() => this.auth.can('pos.discount.unlimited') ? null : this.maxManualDiscountPercent());
   /** Synced sales already announced (or synced before this screen opened). */
   private syncedSeen = this.offlineSales.synced().length;
 
@@ -222,6 +228,15 @@ export class PosComponent implements OnInit, AfterViewInit {
 
   ngOnInit(): void {
     this.loadPromotions();
+    this.posApi.settings().subscribe({
+      next: settings => {
+        this.maxManualDiscountPercent.set(settings.maxManualDiscountPercent);
+        void this.offlineCatalog.saveMeta({ maxManualDiscountPercent: settings.maxManualDiscountPercent });
+      },
+      error: () => this.offlineCatalog.meta().then(meta => {
+        if (meta?.maxManualDiscountPercent) this.maxManualDiscountPercent.set(meta.maxManualDiscountPercent);
+      }),
+    });
     this.taxRateApi.getDefault().subscribe({
       next: rate => { this.applyTaxRate(rate); void this.offlineCatalog.saveMeta({ taxRate: rate }); },
       error: () => this.offlineCatalog.meta().then(meta => meta && this.applyTaxRate(meta.taxRate)),
@@ -564,11 +579,12 @@ export class PosComponent implements OnInit, AfterViewInit {
   }
 
   openLineDiscount(line: CartLine): void {
+    if (!this.canDiscount) return;
     this.discountTarget.set({ line });
   }
 
   openOrderDiscount(): void {
-    if (this.cart.isEmpty()) return;
+    if (this.cart.isEmpty() || !this.canDiscount) return;
     this.discountTarget.set({ line: null });
   }
 
@@ -727,6 +743,9 @@ export class PosComponent implements OnInit, AfterViewInit {
   }
 
   private applyStores(stores: Store[]): void {
+    // A cashier sells at their own branch only (the API refuses any other).
+    const bound = this.auth.boundStoreId();
+    if (bound) stores = stores.filter(s => s.id === bound);
     this.stores.set(stores);
     const current = this.cart.storeId();
     if (!stores.some(s => s.id === current)) {

@@ -53,10 +53,21 @@ public class SalesOrder : AuditableEntity, ITenantScoped
     public string? VoidReason { get; set; }
     /// <summary>Money refunded so far, across every return of this sale.</summary>
     public decimal RefundedTotal { get; set; }
+    /// <summary>
+    /// Set when an offline sale reached the server with something its cashier wasn't allowed to do
+    /// (decision 8, docs/rbac-plan.md): the money was taken, so the sale is kept and a manager looks at it.
+    /// Cleared by <see cref="MarkReviewed"/>; <see cref="ReviewReasons"/> stay as the record.
+    /// </summary>
+    public bool NeedsReview { get; set; }
+    /// <summary>Why it needs review: <c>SaleReviewReasons</c> codes.</summary>
+    public List<string> ReviewReasons { get; set; } = new();
+    public DateTime? ReviewedAt { get; set; }
+    public Guid? ReviewedByUserId { get; set; }
 
     public Store? Store { get; set; }
     public User? Cashier { get; set; }
     public User? VoidedBy { get; set; }
+    public User? ReviewedBy { get; set; }
     public Customer? Customer { get; set; }
     public ICollection<SalesOrderLine> Lines { get; set; } = new List<SalesOrderLine>();
     public ICollection<Payment> Payments { get; set; } = new List<Payment>();
@@ -199,6 +210,24 @@ public class SalesOrder : AuditableEntity, ITenantScoped
     /// (<c>SALE.NOT_VOIDABLE</c>), within <see cref="VoidWindowHours"/> (<c>SALE.VOID_WINDOW_EXPIRED</c>).
     /// Putting the stock back is the caller's job — one <see cref="InventoryStock.Add"/> per line.
     /// </summary>
+    /// <summary>Flags the sale for a manager to look at (see <see cref="NeedsReview"/>). No reasons, no flag.</summary>
+    public void FlagForReview(IEnumerable<string> reasons)
+    {
+        var list = reasons.Distinct(StringComparer.Ordinal).ToList();
+        if (list.Count == 0) return;
+        NeedsReview = true;
+        ReviewReasons = list;
+    }
+
+    /// <summary>A manager has looked at a flagged sale. Saying so twice changes nothing.</summary>
+    public void MarkReviewed(Guid userId, DateTime utcNow)
+    {
+        if (!NeedsReview) return;
+        NeedsReview = false;
+        ReviewedAt = utcNow;
+        ReviewedByUserId = userId;
+    }
+
     public void Void(Guid userId, string reason, DateTime utcNow)
     {
         if (Status != OrderStatus.Completed)

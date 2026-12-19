@@ -69,6 +69,13 @@
         </div>
       }
 
+      @if (activeSection === 'discounts') {
+        <div class="settings-section">
+          <h2 class="section-title">{{ t('settings.sections.discounts') }}</h2>
+          <app-discount-settings />
+        </div>
+      }
+
       @if (activeSection === 'loyalty') {
         <div class="settings-section">
           <h2 class="section-title">{{ t('settings.sections.loyalty') }}</h2>

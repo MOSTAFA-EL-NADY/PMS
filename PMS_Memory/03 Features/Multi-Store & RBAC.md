@@ -5,7 +5,7 @@ status: partial
 
 # Multi-Store & RBAC
 
-**Status: 🟡 partial.** Store management is built (list/create/edit/deactivate). **RBAC phase 1 (2026-12-18, PR #37):** fixed roles with permissions, and the API checks a permission on every command and query. **Phase 2 (2026-12-18, PR #38):** real user management and temporary passwords. **Phase 3 (2026-12-18):** the UI follows the role (sidebar, start page, route guard, buttons). Still to come: cashier limits (phase 4). The plan lives in the project files (`docs/rbac-plan.md`, 6 phases, one PR each).
+**Status: 🟡 partial.** Store management is built (list/create/edit/deactivate). **RBAC phase 1 (2026-12-18, PR #37):** fixed roles with permissions, and the API checks a permission on every command and query. **Phase 2 (2026-12-18, PR #38):** real user management and temporary passwords. **Phase 3 (2026-12-18, PR #40):** the UI follows the role (sidebar, start page, route guard, buttons). **Phase 4 (2026-12-19):** cashier limits: no cost figures, a manual discount limit, one branch, own sales only, and offline sales re-checked on sync. Phases 5–6 (manager PIN, role editor) are optional. The plan lives in the project files (`docs/rbac-plan.md`, 6 phases, one PR each).
 
 ## What's implemented
 - `Stores` — created as part of tenant registration (`RegisterTenantCommand`), plus full management on `StoreController`:
@@ -42,9 +42,18 @@ status: partial
 
 - **UI by permission (phase 3):** `SCREEN_PERMISSIONS` (frontend) maps each screen to the permissions its main query needs; the sidebar shows only those screens, `screenGuard` sends a typed address elsewhere, and the start page is the first allowed screen (cashier → POS, manager and owner → dashboard). Hidden by permission: void (`sales.void`), return (`returns.create`), stock add/adjust/transfer and reorder point (`inventory.adjust` / `inventory.transfer`), receive (`purchasing.receive`), supplier payments (`purchasing.pay`), the purchase invoice button (needs `purchasing.receive` too), loyalty adjust (`loyalty.adjust`), and the profit, suppliers and stock-value report tabs (`reports.profit`). The shell reloads `/me` on start and after a 403, so a role change shows without signing in again. `e2e/roles.spec.ts` (en + ar) checks cashier, manager and owner.
 
+- **Cashier limits (phase 4):**
+  - **Cost:** the stock overview sends its value block and every cost figure as `null` without `catalog.cost.view` (decision 3). Products, purchase orders and the profit reports open only with permissions that every role holding them also has `catalog.cost.view` for; `DefaultRolePermissionsTests.EveryRoleThatOpensCostScreens_MaySeeCost` fails the day that stops being true.
+  - **Manual discount limit (decision 4):** typing a discount needs `pos.discount.manual` (403 `AUTH.FORBIDDEN`); without `pos.discount.unlimited` each manual discount is at most `PosSettings.MaxManualDiscountPercent` (default 10%) of what it comes off — a line against its gross, the sale discount against the sale after line discounts (`ManualDiscountLimit`, mirrored by the POS in `state/discount-limit.ts`). Above it → 400 `DISCOUNT.ABOVE_LIMIT` (param `max`). Promotions don't count. Set in Settings → Discounts (`GET/PUT /api/pos/settings`, 400 `DISCOUNT.LIMIT_INVALID`); the till reads it and keeps it for offline.
+  - **One branch (decision 2):** a Cashier with a branch on their record sells only there (`StoreBinding`); checkout elsewhere → 403 `AUTH.STORE_NOT_ALLOWED`. The POS shows only that branch. Managers and owners sell at every branch.
+  - **Own sales:** without `sales.view.all`, `GET /api/pos/orders` lists the caller's own sales, plus a sale searched by its exact receipt number (so a cashier can take a return on any sale). The sales screen says so.
+  - **Offline re-check (decision 8):** `/api/pos/sync` checks each sale against its cashier's rights as they are at sync (disabled or no `pos.sell`, discount without permission, above the limit, another branch). Such a sale is **recorded anyway** and flagged: `SalesOrders.NeedsReview` + `ReviewReasons` (`cannot-sell`, `discount-not-allowed`, `discount-above-limit`, `store-not-allowed`), returned in the sync result too. Sales history has a "Needs review" filter and badge for whoever has `sales.view.all`, the sale shows why, and `POST /api/pos/orders/{id}/reviewed` (`sales.void`) clears the flag and records who reviewed it.
+  - Tests: `CashierLimitsTests` (7), `ManualDiscountLimitTests`, `e2e/cashier-limits.spec.ts` (en + ar).
+
 ## What's missing
 - No email invite or password reset by email (there's no email sending yet): the admin hands over the temporary password.
-- **Cashier limits** (phase 4): costs still visible on inventory/product screens (`catalog.cost.view` not enforced on fields yet), manual discount limit (10%, configurable), one branch per cashier, own sales only, offline sales re-checked on sync and flagged.
+- Returns and the customer page aren't narrowed to a cashier's own sales (a cashier may take a return on any sale, by decision 5).
+- Product and purchase screens don't null their cost fields per field; they rely on the role rule above (matters only with a future role editor, phase 6).
 - Manager PIN override — later, by decision.
 - Settings (tenant/store-level config) — mostly a mock screen; Taxes and Loyalty are real.
 
@@ -56,7 +65,7 @@ status: partial
 ## Localization
 - Stores screen is fully localized; store names are data (any language — Arabic names covered by `MultilingualDataTests` and e2e). Duplicate names → `STORE.NAME_TAKEN` with `name` param; `STORE.LAST_ACTIVE_STORE`.
 - Roles are **codes** (`Admin` / `Manager` / `Cashier` → `roles.*`); never show the raw role name.
-- `AUTH.FORBIDDEN` and `AUTH.USER_DISABLED` are translated in `errors.AUTH.*` (en + ar); `e2e/permissions.spec.ts` checks the message in both languages.
+- `AUTH.FORBIDDEN` and `AUTH.USER_DISABLED` are translated in `errors.AUTH.*` (en + ar); `e2e/permissions.spec.ts` checks the message in both languages. Phase 4 adds `AUTH.STORE_NOT_ALLOWED`, `DISCOUNT.ABOVE_LIMIT`, `DISCOUNT.LIMIT_INVALID`, `pos.discount.limit`, `sales.review.*` (reason codes translated under `sales.review.reasons.*`) and `settings.discounts.*`.
 - **Language is per user** (`Users.PreferredLanguage`) — picked when the user is added, editable on the user form.
 - Users: `users.*`, `permissions.*`, `auth.changePassword.*`; errors listed in [[Localization]]. `e2e/users.spec.ts` (en + ar) adds a cashier with an Arabic name, forces the password change, and disables them.
 

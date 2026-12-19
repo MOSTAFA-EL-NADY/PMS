@@ -40,6 +40,10 @@ internal static class SalesOrderProjection
                 VoidedBy = o.VoidedBy != null ? o.VoidedBy.Username : null,
                 o.VoidReason,
                 o.RefundedTotal,
+                o.NeedsReview,
+                o.ReviewReasons,
+                o.ReviewedAt,
+                ReviewedBy = o.ReviewedBy != null ? o.ReviewedBy.Username : null,
                 Lines = o.Lines.OrderBy(l => l.ProductName).ThenBy(l => l.Sku).Select(l => new SalesOrderLineDto
                 {
                     Id = l.Id,
@@ -103,6 +107,10 @@ internal static class SalesOrderProjection
             VoidedAt = row.VoidedAt,
             VoidedBy = row.VoidedBy,
             VoidReason = row.VoidReason,
+            NeedsReview = row.NeedsReview,
+            ReviewReasons = row.ReviewReasons,
+            ReviewedAt = row.ReviewedAt,
+            ReviewedBy = row.ReviewedBy,
             Lines = row.Lines,
             Discounts = row.Discounts.Select(d => new SaleDiscountDto
             {

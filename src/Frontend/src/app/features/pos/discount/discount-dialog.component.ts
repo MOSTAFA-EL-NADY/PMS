@@ -8,6 +8,7 @@ import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { radioKeyStep } from '../radio-keys';
 import { DiscountKindCode, ManualDiscount } from '../state/pricing-engine';
 import { round2 } from '../state/sale-math';
+import { discountCap } from '../state/discount-limit';
 
 /**
  * The cashier's discount on one line or on the whole sale: a percent or an amount, with an optional
@@ -32,6 +33,7 @@ import { round2 } from '../state/sale-math';
           </div>
           <div class="modal-body">
             @if (replacesPromotion()) { <div class="discount-note">{{ t('pos.discount.replacesPromotion') }}</div> }
+            @if (maxPercent() !== null) { <div class="discount-note" data-testid="discount-limit">{{ t('pos.discount.limit', { max: (maxPercent()! | appPercent:false:2) }) }}</div> }
             <div class="payment-methods" role="radiogroup" [attr.aria-label]="t('pos.discount.kind')">
               @for (k of kinds; track k; let i = $index) {
                 <button type="button" class="pm-btn" role="radio" [attr.aria-checked]="kind()===k" [class.selected]="kind()===k"
@@ -81,6 +83,11 @@ export class DiscountDialogComponent implements OnInit {
   replacesPromotion = input(false);
   /** A discount on the whole sale (else one line): which "can't be free" message it gets. */
   forSale = input(false);
+  /**
+   * The most this user may take off by hand, in percent of `base` (Settings → Discounts); null
+   * without a limit (`pos.discount.unlimited`). Same rule as the server's `ManualDiscountLimit`.
+   */
+  maxPercent = input<number | null>(null);
 
   applied = output<ManualDiscount | null>();
   closed = output<void>();
@@ -118,6 +125,11 @@ export class DiscountDialogComponent implements OnInit {
     }
     if ((this.preview() ?? 0) > this.base()) {
       this.error.set(this.transloco.translate('errors.DISCOUNT.EXCEEDS_PRICE', { max: this.format.money(this.base()) }));
+      return;
+    }
+    const max = this.maxPercent();
+    if (max !== null && (this.preview() ?? 0) > discountCap(this.base(), max)) {
+      this.error.set(this.transloco.translate('errors.DISCOUNT.ABOVE_LIMIT', { max }));
       return;
     }
     // Only a buy-X-get-Y promotion makes an item free; a typed discount must leave something to pay.

@@ -51,6 +51,8 @@ public static class ErrorCodes
         public const string SessionChanged = "AUTH.SESSION_CHANGED";
         /// <summary>The user has a temporary password and must change it before anything else (403).</summary>
         public const string PasswordChangeRequired = "AUTH.PASSWORD_CHANGE_REQUIRED";
+        /// <summary>A cashier tied to one branch tried to sell at another (403). Param: storeId.</summary>
+        public const string StoreNotAllowed = "AUTH.STORE_NOT_ALLOWED";
         /// <summary>The current password given to change it is wrong.</summary>
         public const string WrongPassword = "AUTH.WRONG_PASSWORD";
         /// <summary>The new password is the same as the current one.</summary>
@@ -129,6 +131,10 @@ public static class ErrorCodes
         public const string FreeSale = "DISCOUNT.FREE_SALE";
         public const string InvalidKind = "DISCOUNT.INVALID_KIND";
         public const string InvalidValue = "DISCOUNT.INVALID_VALUE";
+        /// <summary>A manual discount above the tenant's limit, by a user without pos.discount.unlimited. Param: max (percent).</summary>
+        public const string AboveLimit = "DISCOUNT.ABOVE_LIMIT";
+        /// <summary>The manual discount limit in Settings must be above 0 and below 100. Param: max.</summary>
+        public const string LimitInvalid = "DISCOUNT.LIMIT_INVALID";
     }
 
     public static class Inventory

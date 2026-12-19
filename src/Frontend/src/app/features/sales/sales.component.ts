@@ -32,6 +32,8 @@ export class SalesComponent implements OnInit {
   /** Voiding and taking returns depend on the role; the API checks too. */
   readonly canVoid = this.auth.can('sales.void');
   readonly canReturn = this.auth.can('returns.create');
+  /** Without `sales.view.all` the API lists only the user's own sales (a receipt number still finds any). */
+  readonly seesAllSales = this.auth.can('sales.view.all');
   private storesApi = inject(StoresApi);
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
@@ -55,6 +57,8 @@ export class SalesComponent implements OnInit {
   storeId = '';
   status: OrderStatusCode | '' = '';
   period = signal<Period>('today');
+  /** Only offline sales still waiting for a manager's review. */
+  needsReviewOnly = signal(false);
 
   readonly pageCount = computed(() => Math.max(1, Math.ceil(this.totalCount() / PAGE_SIZES.salesHistory)));
 
@@ -66,6 +70,8 @@ export class SalesComponent implements OnInit {
   voidReason = '';
   voidSaving = signal(false);
   voidError = signal<string | null>(null);
+  reviewSaving = signal(false);
+  reviewError = signal<string | null>(null);
   /** The return wizard, open on the selected sale. */
   returning = signal(false);
   /** The sale the detail dialog is showing (or loading), for "Try again". */
@@ -86,6 +92,7 @@ export class SalesComponent implements OnInit {
           status: this.status || undefined,
           from: this.periodStart(),
           search: this.search.trim() || undefined,
+          needsReview: this.needsReviewOnly() || undefined,
           page,
         }).pipe(catchError(e => { this.error.set(this.errors.message(e)); return of(null); }));
       }),
@@ -103,6 +110,29 @@ export class SalesComponent implements OnInit {
     // `/sales?order=<id>` (links from the customer page) opens that sale.
     const orderId = this.route.snapshot.queryParamMap.get('order');
     if (orderId) this.openById(orderId);
+  }
+
+  toggleNeedsReview(): void {
+    this.needsReviewOnly.update(on => !on);
+    // A flagged sale may be older than the period shown; look at all of them.
+    if (this.needsReviewOnly()) this.period.set('all');
+    this.reload();
+  }
+
+  /** A manager has looked at a sale flagged for review: it stays as it is, the flag goes. */
+  markReviewed(): void {
+    const order = this.selected();
+    if (!order || this.reviewSaving()) return;
+    this.reviewSaving.set(true);
+    this.reviewError.set(null);
+    this.posApi.markReviewed(order.id).subscribe({
+      next: reviewed => {
+        this.reviewSaving.set(false);
+        this.selected.set(reviewed);
+        this.load$.next(this.page());
+      },
+      error: e => { this.reviewSaving.set(false); this.reviewError.set(this.errors.message(e)); },
+    });
   }
 
   setPeriod(period: Period): void {
@@ -138,6 +168,7 @@ export class SalesComponent implements OnInit {
     this.detailId = id;
     this.selected.set(null);
     this.closeVoid();
+    this.reviewError.set(null);
     this.detailError.set(null);
     this.detailLoading.set(true);
     this.posApi.order(id).subscribe({

@@ -18,6 +18,15 @@ export class AuthService {
   readonly isAuthenticated = computed(() => !!this._user());
   /** The password was set by someone else: only the change-password page is open until it's replaced. */
   readonly mustChangePassword = computed(() => !!this._user()?.mustChangePassword);
+  /**
+   * The one branch this user sells at, or null for every branch. A cashier is tied to the branch on
+   * their record; managers and owners are not. Mirrors `StoreBinding` (Application/Common/Security);
+   * the API refuses another branch with `AUTH.STORE_NOT_ALLOWED`.
+   */
+  readonly boundStoreId = computed(() => {
+    const user = this._user();
+    return user?.role === 'Cashier' ? user.storeId ?? null : null;
+  });
 
   /**
    * Whether the signed-in user holds a permission. The API checks every request itself; this only

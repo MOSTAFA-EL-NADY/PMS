@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Common.Loyalty;
+using PMS.Application.Common.Security;
 using PMS.Application.Features.SalesAndPos.Common;
 using PMS.Application.Interfaces;
 using PMS.Domain.Common;
@@ -24,7 +25,9 @@ namespace PMS.Application.Features.SalesAndPos.SyncOfflineSales;
 /// rejected only when it can't be recorded at all (unknown store, item or cashier; payments that
 /// don't add up); the device keeps rejected sales. Resending is safe: known ids are "duplicate".
 /// A sale for a customer earns their points under today's rules; a customer who is unknown here
-/// is dropped from the sale (with a warning) rather than losing the sale.
+/// is dropped from the sale (with a warning) rather than losing the sale. A sale its cashier wasn't
+/// allowed to make (no right to sell or to discount, a discount above the limit, another branch) is
+/// recorded too, and flagged for a manager's review (<see cref="SaleReviewReasons"/>).
 /// </summary>
 public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCommand, SyncOfflineSalesResultDto>
 {
@@ -38,16 +41,20 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
     private readonly IGenericRepository<Promotion> _promotions;
     private readonly IReceiptNumberAllocator _receiptNumbers;
     private readonly SaleLoyalty _loyalty;
+    private readonly IGenericRepository<RolePermission> _rolePermissions;
+    private readonly IGenericRepository<PosSettings> _posSettings;
     private readonly IUnitOfWork _uow;
 
     public SyncOfflineSalesCommandHandler(
         IGenericRepository<SalesOrder> orders, IGenericRepository<ProductVariant> variants,
         IGenericRepository<InventoryStock> stock, IGenericRepository<InventoryAuditLog> audit,
         IGenericRepository<TaxRate> taxRates, IGenericRepository<Store> stores, IGenericRepository<User> users, IGenericRepository<Promotion> promotions,
-        IReceiptNumberAllocator receiptNumbers, SaleLoyalty loyalty, IUnitOfWork uow)
+        IReceiptNumberAllocator receiptNumbers, SaleLoyalty loyalty, IGenericRepository<RolePermission> rolePermissions,
+        IGenericRepository<PosSettings> posSettings, IUnitOfWork uow)
     {
         _orders = orders; _variants = variants; _stock = stock; _audit = audit; _taxRates = taxRates;
-        _stores = stores; _users = users; _promotions = promotions; _receiptNumbers = receiptNumbers; _loyalty = loyalty; _uow = uow;
+        _stores = stores; _users = users; _promotions = promotions; _receiptNumbers = receiptNumbers; _loyalty = loyalty;
+        _rolePermissions = rolePermissions; _posSettings = posSettings; _uow = uow;
     }
 
     public async Task<SyncOfflineSalesResultDto> Handle(SyncOfflineSalesCommand command, CancellationToken ct)
@@ -65,10 +72,11 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
 
         try
         {
-            var (number, shortfalls, customerWarning) = await _uow.ExecuteInTransactionAsync(tx => RecordAsync(sale, userId, tx), ct);
+            var (number, shortfalls, customerWarning, reviewReasons) = await _uow.ExecuteInTransactionAsync(tx => RecordAsync(sale, userId, tx), ct);
             var synced = Outcome(sale.Id, OfflineSaleStatuses.Synced, number);
             synced.StockShortfalls = shortfalls;
             synced.CustomerWarning = customerWarning;
+            synced.ReviewReasons = reviewReasons;
             return synced;
         }
         catch (AppException ex)
@@ -94,7 +102,7 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
         }
     }
 
-    private async Task<(long Number, List<string> Shortfalls, string? CustomerWarning)> RecordAsync(
+    private async Task<(long Number, List<string> Shortfalls, string? CustomerWarning, List<string> ReviewReasons)> RecordAsync(
         OfflineSaleRequest sale, Guid userId, CancellationToken tx)
     {
         // Deactivated stores, users and items are fine: they were live when the sale happened.
@@ -102,8 +110,18 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
             throw new NotFoundException(ErrorCodes.Store.NotFound, "Store not found.");
 
         var cashierId = sale.CashierUserId ?? userId;
-        if (!await _users.Query().AnyAsync(u => u.Id == cashierId, tx))
-            throw new BusinessRuleException(ErrorCodes.Sale.UnknownCashier, "The sale's cashier is not a user of this tenant.");
+        var cashier = await _users.Query()
+            .Where(u => u.Id == cashierId)
+            .Select(u => new { u.RoleId, RoleCode = u.Role!.Code, u.IsActive, u.StoreId })
+            .FirstOrDefaultAsync(tx)
+            ?? throw new BusinessRuleException(ErrorCodes.Sale.UnknownCashier, "The sale's cashier is not a user of this tenant.");
+        // The cashier's rights as they are now: a sale they weren't allowed to make is still
+        // recorded (the money was taken) and flagged for a manager.
+        var granted = cashier.IsActive
+            ? (await _rolePermissions.Query().Where(p => p.RoleId == cashier.RoleId).Select(p => p.PermissionKey).ToListAsync(tx))
+                .ToHashSet(StringComparer.Ordinal)
+            : new HashSet<string>();
+        var rights = SaleRights.Of(granted, StoreBinding.BoundStore(cashier.RoleCode, cashier.StoreId));
 
         var variantIds = sale.Lines.Select(l => l.VariantId).Distinct().ToList();
         var variants = await _variants.Query()
@@ -161,7 +179,10 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
             if (stock.QuantityOnHand < 0 && !shortfalls.Contains(variant.Sku))
                 shortfalls.Add(variant.Sku);
         }
-        order.ApplyPricing(await RecordedPricingAsync(sale, tx));
+        var priced = await RecordedPricingAsync(sale, tx);
+        order.ApplyPricing(priced);
+        var maxDiscountPercent = (await _posSettings.Query().GetRulesAsync(tx)).MaxManualDiscountPercent;
+        order.FlagForReview(rights.ReviewReasons(sale.StoreId, priced, maxDiscountPercent));
 
         foreach (var p in sale.Payments)
         {
@@ -174,7 +195,7 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
         await _orders.AddAsync(order, tx);
         await _loyalty.EarnAsync(order, cashierId, tx);
         await _uow.SaveChangesAsync(tx);
-        return (order.ReceiptNumber, shortfalls, customerWarning);
+        return (order.ReceiptNumber, shortfalls, customerWarning, order.ReviewReasons);
     }
 
     /// <summary>
