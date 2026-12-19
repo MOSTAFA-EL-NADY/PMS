@@ -51,7 +51,7 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 | 9 | Reports & Dashboard | Done | Done | Phase 6 | **Built 2026-11-21:** `/api/report/*`, dashboard + `/reports`, Excel/PDF export (browser, user's language), Profit tab (net profit with expenses), Suppliers tab. **Left:** cashier report (2c), stock aging by receipt date, scheduled reports. | **Reports follow the user's language**; APIs return numbers/ISO dates/codes |
 | 10 | Expenses | Done | Done | Phase 6 | **Built 2026-11-21:** one-off + recurring, created on read. **Left (by design):** expense categories table, input VAT, attachments. | Category is free text (data) |
 | 11 | User management | Done | Done | RBAC phase 2 | **Built 2026-12-18:** `/users` on the real API: add with a temporary password (changed at first sign-in), edit, disable/enable, reset password; a manager manages cashiers only; the last Admin is kept. **Left:** email invites (no email sending yet). | Done: `users.*`, `permissions.*`, `auth.changePassword.*`, `USER.*` / `ROLE.*` / new `AUTH.*` codes; the new user's language is picked on the form |
-| 12 | Permissions / RBAC granularity | Partial | Partial | Next | **Phase 1 built 2026-12-18:** 23 permission keys, `RolePermissions`, every command/query checked on the server (403 `AUTH.FORBIDDEN`, before validation), `/me` returns the list. **Phase 3 (2026-12-18):** screens, the start page and buttons follow the role. **Left:** cashier limits: costs hidden, discount cap, one branch, own sales, offline re-check (phase 4). | Done: `AUTH.FORBIDDEN` / `AUTH.USER_DISABLED` translated; permission names on screens when the UI uses them |
+| 12 | Permissions / RBAC granularity | Done | Done | Next | **Phase 1 built 2026-12-18:** 23 permission keys, `RolePermissions`, every command/query checked on the server (403 `AUTH.FORBIDDEN`, before validation), `/me` returns the list. **Phase 3 (2026-12-18):** screens, the start page and buttons follow the role. **Phase 4 (2026-12-19):** cashier limits: costs hidden on the stock overview, manual discount limit (Settings → Discounts), one branch, own sales, offline sales re-checked and flagged for review. **Left (optional):** manager PIN (phase 5), role editor (phase 6). | Done: `AUTH.FORBIDDEN` / `AUTH.USER_DISABLED` / `AUTH.STORE_NOT_ALLOWED` / `DISCOUNT.ABOVE_LIMIT` translated; review reasons as codes |
 | 13 | Settings | Partial | Partial | Next | Taxes and Loyalty sections are real; general, currency, payment methods, receipts etc. are mock. Tenants have no time zone yet. | Currency names from `Intl` (already); time-zone ids shown as-is |
 | 14 | NgRx state (cart/session/store context) | — | Partial | Phase 4 | `@ngrx/signals` CartStore holds the POS cart + store context; session still in AuthService. | Keep language in `LanguageService` (or move it into the session slice) |
 | 15 | Offline mode (IndexedDB + batch sync) | Done | Partial | Phase 4 | **Done:** `/api/pos/sync`, IndexedDB queue, auto sync, offline catalog + receipt. **Left:** service worker — reloading or opening the app offline fails. | Service worker must cache `i18n/*.json` + fonts; queued-sync failures keep error codes |
@@ -85,8 +85,8 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 ---
 
 ### Summary counts
-- Core features: **15** — Done on both layers: **10** (POS, tax, returns, CRM, loyalty, suppliers, POs, reports, expenses, user management)
-- Backend not started: **0**; partial: **2** (permissions, settings)
-- Frontend mock / not started: **0** (permissions is partial: cashier limits are phase 4)
+- Core features: **15** — Done on both layers: **11** (POS, tax, returns, CRM, loyalty, suppliers, POs, reports, expenses, user management, permissions)
+- Backend not started: **0**; partial: **1** (settings)
+- Frontend mock / not started: **0**
 - Partial gaps in done modules: **4**
 - Cross-cutting / ops items: **7**

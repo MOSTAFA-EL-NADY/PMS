@@ -26,7 +26,12 @@
       <option value="">{{ t('sales.history.allStatuses') }}</option>
       @for (s of statuses; track s) { <option [value]="s">{{ t('sales.status.' + s) }}</option> }
     </select>
+    @if (seesAllSales) {
+      <button type="button" class="period-pill review-filter" [class.active]="needsReviewOnly()" [attr.aria-pressed]="needsReviewOnly()"
+              (click)="toggleNeedsReview()">{{ t('sales.review.filter') }}</button>
+    }
   </div>
+  @if (!seesAllSales) { <p class="td-muted own-sales-note" role="note">{{ t('sales.history.ownSalesOnly') }}</p> }
 
   <div class="card">
     <div class="table-scroll">
@@ -62,6 +67,7 @@
                 <span class="badge" [class]="statusBadge(o.status)">
                   <span class="badge-dot"></span>{{ t('sales.status.' + o.status) }}
                 </span>
+                @if (o.needsReview) { <span class="badge badge-warning review-badge" data-testid="needs-review">{{ t('sales.review.badge') }}</span> }
               </td>
               <td>
                 <button type="button" class="btn-ghost btn-sm" (click)="$event.stopPropagation(); open(o)">{{ t('sales.history.view') }}</button>
@@ -124,6 +130,17 @@
             <button type="button" class="btn-ghost retry-btn" (click)="retryDetail()">{{ t('common.retry') }}</button>
           </div>
         } @else if (selected(); as o) {
+          @if (o.needsReview || o.reviewedAt) {
+            <div class="review-banner" [class.done]="!o.needsReview" role="note" data-testid="review-banner">
+              <strong>{{ t(o.needsReview ? 'sales.review.title' : 'sales.review.doneTitle') }}</strong>
+              <span>{{ t('sales.review.explain') }}</span>
+              <ul class="review-reasons">
+                @for (r of o.reviewReasons ?? []; track r) { <li>{{ t('sales.review.reasons.' + r) }}</li> }
+              </ul>
+              @if (!o.needsReview) { <span>{{ t('sales.review.reviewedBy', { user: o.reviewedBy ?? '', date: (o.reviewedAt | appDate:'dateTime') }) }}</span> }
+              @if (reviewError()) { <div class="error-msg" role="alert">{{ reviewError() }}</div> }
+            </div>
+          }
           @if (o.status === 'Voided') {
             <div class="void-banner" role="note">
               <strong>{{ t('sales.void.voidedBanner') }}</strong>
@@ -200,6 +217,11 @@
               {{ voidSaving() ? t('sales.void.voiding') : t('sales.void.confirm') }}
             </button>
           } @else {
+            @if (o.needsReview && canVoid) {
+              <button type="button" class="btn-secondary review-done" (click)="markReviewed()" [disabled]="reviewSaving()">
+                {{ reviewSaving() ? t('common.saving') : t('sales.review.markReviewed') }}
+              </button>
+            }
             @if (o.voidableUntil && canVoid) {
               <button type="button" class="btn-secondary void-start" (click)="startVoid()">{{ t('sales.void.action') }}</button>
             }

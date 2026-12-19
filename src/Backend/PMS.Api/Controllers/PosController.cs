@@ -6,7 +6,10 @@ using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 using PMS.Application.Common.Pagination;
 using PMS.Application.Features.SalesAndPos.Checkout;
+using PMS.Application.Features.SalesAndPos.GetPosSettings;
 using PMS.Application.Features.SalesAndPos.GetSalesOrder;
+using PMS.Application.Features.SalesAndPos.MarkSaleReviewed;
+using PMS.Application.Features.SalesAndPos.UpdatePosSettings;
 using PMS.Application.Features.SalesAndPos.GetSalesOrders;
 using PMS.Application.Features.SalesAndPos.ScanPosItem;
 using PMS.Application.Features.SalesAndPos.SyncOfflineSales;
@@ -69,15 +72,36 @@ public class PosController : ControllerBase
 
     /// <summary>
     /// Sales history, newest first. <c>from</c>/<c>to</c> are UTC; <c>search</c> matches a receipt number (exact),
-    /// product or SKU; <c>customerId</c> keeps one customer's purchases.
+    /// product or SKU; <c>customerId</c> keeps one customer's purchases; <c>needsReview=true</c> the flagged
+    /// offline sales. Without <c>sales.view.all</c>, only the caller's own sales (and an exact receipt number).
     /// </summary>
     [HttpGet("orders")]
     public async Task<ActionResult<ApiResponse<PagedResult<SalesOrderSummaryDto>>>> Orders(
         [FromQuery] Guid? storeId, [FromQuery] string? status, [FromQuery] DateTime? from, [FromQuery] DateTime? to,
-        [FromQuery] string? search, [FromQuery] Guid? customerId,
+        [FromQuery] string? search, [FromQuery] Guid? customerId, [FromQuery] bool? needsReview,
         [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize, CancellationToken ct = default)
         => Ok(ApiResponse<PagedResult<SalesOrderSummaryDto>>.Ok(
-            await _sender.Send(new GetSalesOrdersQuery(storeId, status, from, to, search, page, pageSize, customerId), ct)));
+            await _sender.Send(new GetSalesOrdersQuery(storeId, status, from, to, search, page, pageSize, customerId, needsReview), ct)));
+
+    /// <summary>A manager has looked at an offline sale flagged for review. 404 <c>SALE.NOT_FOUND</c>.</summary>
+    [HttpPost("orders/{id:guid}/reviewed")]
+    public async Task<ActionResult<ApiResponse<SalesOrderDto>>> Reviewed(Guid id, CancellationToken ct)
+    {
+        if (User.GetUserId() is not { } userId)
+            return Unauthorized(ApiResponse<SalesOrderDto>.Fail(ErrorCodes.Auth.InvalidToken, "Invalid token."));
+
+        return Ok(ApiResponse<SalesOrderDto>.Ok(await _sender.Send(new MarkSaleReviewedCommand(id, userId), ct)));
+    }
+
+    /// <summary>The tenant's till rules (the manual discount limit).</summary>
+    [HttpGet("settings")]
+    public async Task<ActionResult<ApiResponse<PosSettingsDto>>> Settings(CancellationToken ct)
+        => Ok(ApiResponse<PosSettingsDto>.Ok(await _sender.Send(new GetPosSettingsQuery(), ct)));
+
+    /// <summary>Saves the till rules. 400 <c>DISCOUNT.LIMIT_INVALID</c>.</summary>
+    [HttpPut("settings")]
+    public async Task<ActionResult<ApiResponse<PosSettingsDto>>> UpdateSettings([FromBody] PosSettingsDto request, CancellationToken ct)
+        => Ok(ApiResponse<PosSettingsDto>.Ok(await _sender.Send(new UpdatePosSettingsCommand(request), ct)));
 
     /// <summary>
     /// Voids a completed sale (one transaction: stock restored, Void audit rows, order kept as Voided).

@@ -84,7 +84,8 @@
       "SESSION_CHANGED": "Your password was changed, so you were signed out. Sign in with the new password.",
       "PASSWORD_CHANGE_REQUIRED": "Choose your own password before you continue.",
       "WRONG_PASSWORD": "The current password is wrong.",
-      "PASSWORD_UNCHANGED": "Choose a new password that is different from the current one."
+      "PASSWORD_UNCHANGED": "Choose a new password that is different from the current one.",
+      "STORE_NOT_ALLOWED": "You can only sell at your own branch."
     },
     "USER": {
       "UNSUPPORTED_LANGUAGE": "This language is not supported.",
@@ -249,7 +250,9 @@
       "FREE_ITEM": "A discount can't make an item free: it must be less than its price ({{ max }}).",
       "FREE_SALE": "Discounts can't bring the sale to zero: something must be left to pay.",
       "INVALID_KIND": "Choose a percent or an amount.",
-      "INVALID_VALUE": "A discount must be more than 0, and a percent less than {{ max }}%."
+      "INVALID_VALUE": "A discount must be more than 0, and a percent less than {{ max }}%.",
+      "ABOVE_LIMIT": "A discount you give by hand can be at most {{ max }}% of what it comes off. A manager can give more.",
+      "LIMIT_INVALID": "The discount limit must be more than 0 and less than {{ max }}%."
     },
     "ROLE": {
       "NOT_FOUND": "This role doesn't exist."
@@ -701,7 +704,8 @@
       "returnItems": "Return items",
       "returnedQty": "{{ count }} returned",
       "refunded": "Refunded",
-      "pointsEarned": "Points earned"
+      "pointsEarned": "Points earned",
+      "ownSalesOnly": "You see the sales you rang up. Search a receipt number to find any other sale."
     },
     "void": {
       "action": "Void sale",
@@ -719,6 +723,21 @@
       "order": "Sale discount",
       "total": "Discounts",
       "lineSaved": "{{ amount }} off"
+    },
+    "review": {
+      "filter": "Needs review",
+      "badge": "Needs review",
+      "title": "This sale needs a manager's review",
+      "doneTitle": "Reviewed",
+      "explain": "It was rung up offline, and when it reached the server its cashier wasn't allowed to do this. The sale was kept, because the money was taken.",
+      "reviewedBy": "Reviewed by {{ user }} on {{ date }}.",
+      "markReviewed": "Mark as reviewed",
+      "reasons": {
+        "cannot-sell": "The cashier can no longer sell, or their account is turned off.",
+        "discount-not-allowed": "The cashier gave a discount by hand without permission to.",
+        "discount-above-limit": "The cashier's discount was above the limit in Settings.",
+        "store-not-allowed": "The sale was at a branch other than the cashier's own."
+      }
     }
   },
   "reports": {
@@ -1620,7 +1639,8 @@
       "receipts": "Receipts",
       "integrations": "Integrations",
       "security": "Security",
-      "loyalty": "Loyalty"
+      "loyalty": "Loyalty",
+      "discounts": "Discounts"
     },
     "general": {
       "title": "General Settings"
@@ -1648,7 +1668,12 @@
       "pointValueHint": "{{ points }} points pay {{ amount }}.",
       "minRedeemPoints": "Minimum points to redeem per sale"
     },
-    "storesLink": "Manage stores on the Stores page"
+    "storesLink": "Manage stores on the Stores page",
+    "discounts": {
+      "maxManual": "Cashier's largest manual discount (%)",
+      "hint": "A cashier can take off at most this percent of an item or of the sale by hand. Managers and owners have no limit. Promotions aren't affected.",
+      "saved": "Discount limit saved."
+    }
   },
   "pos": {
     "scanPlaceholder": "Scan barcode or search products…",
@@ -1754,7 +1779,8 @@
       "addOrder": "+ Discount on the sale",
       "editOrder": "Change the discount on the sale",
       "total": "Discounts",
-      "wasPrice": "Was {{ amount }}"
+      "wasPrice": "Was {{ amount }}",
+      "limit": "You can take off up to {{ max }} by hand."
     },
     "points": {
       "balance": "{{ customer }} has {{ points }} points.",

@@ -18,5 +18,10 @@ public interface ICurrentUserPermissions
 }
 
 /// <summary>The signed-in user as the database has them for this request.</summary>
+/// <param name="BoundStoreId">The one branch this user may sell at (see <see cref="StoreBinding"/>); null for every branch.</param>
 public sealed record CurrentUserAccess(
-    Guid UserId, Guid RoleId, string RoleCode, IReadOnlySet<string> Permissions, bool MustChangePassword);
+    Guid UserId, Guid RoleId, string RoleCode, IReadOnlySet<string> Permissions, bool MustChangePassword,
+    Guid? BoundStoreId = null)
+{
+    public bool Has(string permission) => Permissions.Contains(permission);
+}

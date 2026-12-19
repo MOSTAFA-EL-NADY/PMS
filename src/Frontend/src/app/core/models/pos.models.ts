@@ -121,6 +121,12 @@ export interface SalesOrder {
   pointsEarned: number;
   /** The customer's balance now; null without a customer. */
   customerPointsBalance?: number | null;
+  /** An offline sale with something its cashier wasn't allowed to do, still waiting for a manager. */
+  needsReview?: boolean;
+  /** Why (`SaleReviewReason` codes); kept after the review. */
+  reviewReasons?: SaleReviewReason[];
+  reviewedAt?: string | null;
+  reviewedBy?: string | null;
   lines: SalesOrderLine[];
   /** Promotions, line and order discounts (an order discount has no `lineId`). */
   discounts: SaleDiscount[];
@@ -141,12 +147,25 @@ export interface SalesOrderSummary {
   voidableUntil?: string | null;
   customerId?: string | null;
   customer?: string | null;
+  needsReview?: boolean;
+}
+
+/** Mirrors `SaleReviewReasons` (SharedKernel/Dtos/SalesDtos.cs); translated under `sales.review.reasons.*`. */
+export const SALE_REVIEW_REASONS = ['cannot-sell', 'discount-not-allowed', 'discount-above-limit', 'store-not-allowed'] as const;
+export type SaleReviewReason = typeof SALE_REVIEW_REASONS[number];
+
+/** The tenant's till rules (Settings → Discounts). */
+export interface PosSettings {
+  /** Largest manual discount, in percent of what it is taken off, without `pos.discount.unlimited`. */
+  maxManualDiscountPercent: number;
 }
 
 export interface SalesOrderFilter {
   storeId?: string;
   customerId?: string;
   status?: OrderStatusCode;
+  /** true: only offline sales still waiting for a manager. */
+  needsReview?: boolean;
   /** UTC ISO instants. */
   from?: string;
   to?: string;
@@ -201,5 +220,7 @@ export interface OfflineSaleResult {
   stockShortfalls: string[];
   /** `CUSTOMER.NOT_FOUND` when the sale was kept without its customer. */
   customerWarning?: string | null;
+  /** Recorded but flagged for a manager: what the cashier wasn't allowed to do. */
+  reviewReasons?: SaleReviewReason[];
   error?: ApiError | null;
 }

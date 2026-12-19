@@ -4,6 +4,7 @@ using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Common.Loyalty;
 using PMS.Application.Common.Pricing;
+using PMS.Application.Common.Security;
 using PMS.Application.Features.SalesAndPos.Common;
 using PMS.Application.Interfaces;
 using PMS.Domain.Common;
@@ -21,7 +22,8 @@ namespace PMS.Application.Features.SalesAndPos.Checkout;
 /// once) and a `Sale` audit row per line. Prices and tax come from the server, never the client:
 /// each line is priced at the variant's selling price, discounted by the promotions running now and
 /// the cashier's manual discounts (<see cref="PricingEngine"/>), and taxed at the tenant's default rate
-/// on what's left (tax-exclusive). A sale for a customer gives them their loyalty points in the same transaction.
+/// on what's left (tax-exclusive). The cashier's rights are checked first (<see cref="SaleRights"/>): their own
+/// branch, permission to type a discount, and the tenant's discount limit. A sale for a customer gives them their loyalty points in the same transaction.
 /// Sales rung up offline go through SyncOfflineSales instead.
 /// </summary>
 public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrderDto>
@@ -35,16 +37,20 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
     private readonly IGenericRepository<Promotion> _promotions;
     private readonly IReceiptNumberAllocator _receiptNumbers;
     private readonly SaleLoyalty _loyalty;
+    private readonly ICurrentUserPermissions _permissions;
+    private readonly IGenericRepository<PosSettings> _posSettings;
     private readonly IUnitOfWork _uow;
 
     public CheckoutCommandHandler(
         IGenericRepository<SalesOrder> orders, IGenericRepository<ProductVariant> variants,
         IGenericRepository<InventoryStock> stock, IGenericRepository<InventoryAuditLog> audit,
         IGenericRepository<TaxRate> taxRates, IGenericRepository<Store> stores, IGenericRepository<Promotion> promotions,
-        IReceiptNumberAllocator receiptNumbers, SaleLoyalty loyalty, IUnitOfWork uow)
+        IReceiptNumberAllocator receiptNumbers, SaleLoyalty loyalty, ICurrentUserPermissions permissions,
+        IGenericRepository<PosSettings> posSettings, IUnitOfWork uow)
     {
         _orders = orders; _variants = variants; _stock = stock; _audit = audit;
-        _taxRates = taxRates; _stores = stores; _promotions = promotions; _receiptNumbers = receiptNumbers; _loyalty = loyalty; _uow = uow;
+        _taxRates = taxRates; _stores = stores; _promotions = promotions; _receiptNumbers = receiptNumbers; _loyalty = loyalty;
+        _permissions = permissions; _posSettings = posSettings; _uow = uow;
     }
 
     public async Task<SalesOrderDto> Handle(CheckoutCommand command, CancellationToken ct)
@@ -56,6 +62,10 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
             return (await _orders.Query().FindDtoAsync(existingId, await _loyalty.IsEnabledAsync(ct), ct))!;
 
         await PosStores.EnsureSellingStoreAsync(_stores, r.StoreId, ct);
+        var rights = SaleRights.Of(await _permissions.GetAccessAsync(ct));
+        rights.EnsureStore(r.StoreId);
+        rights.EnsureMayDiscount(r.OrderDiscount is not null || r.Lines.Any(l => l.Discount is not null));
+        var maxDiscountPercent = (await _posSettings.Query().GetRulesAsync(ct)).MaxManualDiscountPercent;
         if (r.CustomerId is { } customerId)
             await _loyalty.EnsureCanBuyAsync(customerId, ct);
 
@@ -120,7 +130,9 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
             var promotions = await _promotions.RunningAtAsync(now, tx);
             var pricingLines = wanted.Select(w => new PricingLine(variants[w.VariantId].ProductId, variants[w.VariantId].CategoryId,
                 w.Quantity, variants[w.VariantId].SellingPrice, w.Discount.ToManual())).ToList();
-            order.ApplyPricing(PricingEngine.Price(pricingLines, r.OrderDiscount.ToManual(), promotions));
+            var priced = PricingEngine.Price(pricingLines, r.OrderDiscount.ToManual(), promotions);
+            rights.EnsureWithinLimit(priced, maxDiscountPercent);
+            order.ApplyPricing(priced);
 
             foreach (var p in r.Payments)
             {

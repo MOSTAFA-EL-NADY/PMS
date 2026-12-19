@@ -19,6 +19,8 @@ for (const lang of ['ar', 'en'] as Lang[]) {
     let owner: Session;
     let page: Page;
     let problems: string[];
+    /** The branch the catalog seed stocked, and the item there. */
+    let stock: { variantId: string; storeId: string };
     const product = lang === 'ar' ? 'قميص كتان' : 'Linen Shirt';
     const labels = (keys: string[]) => keys.map(k => tr(lang, 'nav.' + k));
 
@@ -29,7 +31,7 @@ for (const lang of ['ar', 'en'] as Lang[]) {
       // One sale, so the sales screen has something to open.
       const api = await apiContext(owner.token);
       // The stock row the catalog seed filled (whichever branch it is).
-      const stock = ((await (await api.get('inventory')).json()) as { data: { items: { variantId: string; storeId: string; onHand: number }[] } })
+      stock = ((await (await api.get('inventory')).json()) as { data: { items: { variantId: string; storeId: string; onHand: number }[] } })
         .data.items.find(i => i.onHand > 0)!;
       const sale = await api.post('pos/checkout', {
         data: { storeId: stock.storeId, lines: [{ variantId: stock.variantId, quantity: 1 }], payments: [{ method: 'cash', amount: 120 }] },
@@ -49,7 +51,14 @@ for (const lang of ['ar', 'en'] as Lang[]) {
     });
 
     test('a cashier sees the till, sales, stock, customers and returns only', async () => {
-      const cashier = await createStaff(owner, { role: 'Cashier', name: 'كريم حسن', lang });
+      const cashier = await createStaff(owner, { role: 'Cashier', name: 'كريم حسن', lang, storeId: stock.storeId });
+      // The cashier's own sale: the sales screen lists only theirs.
+      const api = await apiContext(cashier.token);
+      const sale = await api.post('pos/checkout', {
+        data: { storeId: stock.storeId, lines: [{ variantId: stock.variantId, quantity: 1 }], payments: [{ method: 'cash', amount: 120 }] },
+      });
+      expect(sale.ok(), await sale.text()).toBeTruthy();
+      await api.dispose();
       await signInWithStorage(page, cashier);
 
       // The start page is the till, and a typed address of another screen lands there too.
@@ -71,6 +80,8 @@ for (const lang of ['ar', 'en'] as Lang[]) {
 
       // A sale: take a return, but no void.
       await page.goto('/sales');
+      await expect(page.getByText(tr(lang, 'sales.history.ownSalesOnly'))).toBeVisible();
+      await expect(rows(page)).toHaveCount(1);
       await rows(page).first().click();
       await expect(modal(page)).toContainText(product);
       await expect(page.getByRole('button', { name: tr(lang, 'sales.history.returnItems') })).toBeVisible();

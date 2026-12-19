@@ -84,6 +84,12 @@ public class SalesOrderDto
     public DateTime? ReturnableUntil { get; set; }
     /// <summary>Money refunded so far, across every return of the sale.</summary>
     public decimal RefundedTotal { get; set; }
+    /// <summary>An offline sale with something its cashier wasn't allowed to do, still to be looked at.</summary>
+    public bool NeedsReview { get; set; }
+    /// <summary><see cref="SaleReviewReasons"/> codes (kept after the review).</summary>
+    public List<string> ReviewReasons { get; set; } = new();
+    public DateTime? ReviewedAt { get; set; }
+    public string? ReviewedBy { get; set; }
     public List<SalesOrderLineDto> Lines { get; set; } = new();
     /// <summary>Promotion and manual discounts behind <see cref="DiscountTotal"/>.</summary>
     public List<SaleDiscountDto> Discounts { get; set; } = new();
@@ -140,6 +146,8 @@ public class SalesOrderSummaryDto
     /// <summary>Distinct method codes used (`cash`, `card`, `wallet`).</summary>
     public List<string> PaymentMethods { get; set; } = new();
     public DateTime? VoidableUntil { get; set; }
+    /// <summary>See <see cref="SalesOrderDto.NeedsReview"/>.</summary>
+    public bool NeedsReview { get; set; }
 }
 
 // ---- Offline sync ----
@@ -186,6 +194,24 @@ public class OfflineSaleLineRequest
     public List<OfflineLineDiscountRequest> Discounts { get; set; } = new();
 }
 
+/// <summary>
+/// Why an offline sale needs a manager's review (<see cref="SalesOrderDto.ReviewReasons"/>): its
+/// cashier, as they are when it syncs, wasn't allowed to do this (decision 8, docs/rbac-plan.md).
+/// </summary>
+public static class SaleReviewReasons
+{
+    /// <summary>The cashier may no longer sell at all (pos.sell), or is disabled.</summary>
+    public const string CannotSell = "cannot-sell";
+    /// <summary>A manual discount by a cashier without pos.discount.manual.</summary>
+    public const string DiscountNotAllowed = "discount-not-allowed";
+    /// <summary>A manual discount above the tenant's limit, by a cashier without pos.discount.unlimited.</summary>
+    public const string DiscountAboveLimit = "discount-above-limit";
+    /// <summary>Sold at a branch other than the cashier's own.</summary>
+    public const string StoreNotAllowed = "store-not-allowed";
+
+    public static readonly IReadOnlyList<string> All = [CannotSell, DiscountNotAllowed, DiscountAboveLimit, StoreNotAllowed];
+}
+
 /// <summary>Outcome codes of one offline sale (<see cref="OfflineSaleResultDto.Status"/>).</summary>
 public static class OfflineSaleStatuses
 {
@@ -217,6 +243,8 @@ public class OfflineSaleResultDto
     /// sale is recorded without them, so no points. A code, `CUSTOMER.NOT_FOUND`.
     /// </summary>
     public string? CustomerWarning { get; set; }
+    /// <summary>Recorded, but flagged for a manager: <see cref="SaleReviewReasons"/> codes (empty when nothing was wrong).</summary>
+    public List<string> ReviewReasons { get; set; } = new();
     /// <summary>Why it was rejected (a translatable code with params).</summary>
     public ApiError? Error { get; set; }
 }
@@ -226,6 +254,15 @@ public class VoidSaleRequest
 {
     /// <summary>Required. User text, any language.</summary>
     public string Reason { get; set; } = string.Empty;
+}
+
+// ---- Till settings ----
+
+/// <summary>The tenant's till rules (Settings → Discounts).</summary>
+public class PosSettingsDto
+{
+    /// <summary>Largest manual discount, in percent, for a user without pos.discount.unlimited.</summary>
+    public decimal MaxManualDiscountPercent { get; set; }
 }
 
 // ---- Tax ----

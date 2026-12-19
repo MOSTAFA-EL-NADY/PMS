@@ -18,6 +18,8 @@ export interface PosOfflineMeta {
   loyaltyEnabled: boolean;
   /** Promotions the till may apply (absent in snapshots saved before promotions existed). */
   promotions?: PosPromotion[];
+  /** The tenant's manual discount limit, in percent (absent in older snapshots: the default applies). */
+  maxManualDiscountPercent?: number;
 }
 
 interface ItemsSnapshot { key: string; items: PosItem[]; savedAt: string }

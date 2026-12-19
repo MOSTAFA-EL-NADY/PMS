@@ -53,6 +53,12 @@ public class SalesOrderConfiguration : IEntityTypeConfiguration<SalesOrder>
             .HasForeignKey(x => new { x.TenantID, x.VoidedByUserId })
             .HasPrincipalKey(u => new { u.TenantID, u.Id })
             .OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.ReviewedBy).WithMany()
+            .HasForeignKey(x => new { x.TenantID, x.ReviewedByUserId })
+            .HasPrincipalKey(u => new { u.TenantID, u.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+        // SaleReviewReasons codes, as a Postgres text[].
+        b.Property(x => x.ReviewReasons).HasDefaultValueSql("'{}'::text[]");
         // Optional (NULL CustomerId skips the check); customers are deactivated, never deleted.
         b.HasOne(x => x.Customer).WithMany()
             .HasForeignKey(x => new { x.TenantID, x.CustomerId })
@@ -198,5 +204,22 @@ public class SalesReturnLineConfiguration : IEntityTypeConfiguration<SalesReturn
         b.HasIndex(x => new { x.TenantID, x.ReturnId });
         b.HasIndex(x => new { x.TenantID, x.OriginalLineId });
         b.HasIndex(x => new { x.TenantID, x.VariantId });
+    }
+}
+
+public class PosSettingsConfiguration : IEntityTypeConfiguration<PosSettings>
+{
+    public void Configure(EntityTypeBuilder<PosSettings> b)
+    {
+        b.ToTable("PosSettings");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.MaxManualDiscountPercent).HasPrecision(DecimalPrecision.RateDigits, DecimalPrecision.RateScale)
+            .HasDefaultValue(PosSettings.DefaultMaxManualDiscountPercent);
+        b.ToTable(t => t.HasCheckConstraint("CK_PosSettings_MaxManualDiscount",
+            "\"MaxManualDiscountPercent\" > 0 AND \"MaxManualDiscountPercent\" < 100"));
+
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantID).OnDelete(DeleteBehavior.Cascade);
+        // One set of rules per tenant.
+        b.HasIndex(x => x.TenantID).IsUnique();
     }
 }

@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Security;
 using PMS.Application.Features.InventoryControl.Common;
 using PMS.Application.Features.Reporting.Common;
 using PMS.Domain.Common;
@@ -9,6 +10,7 @@ using PMS.Domain.Entities;
 using PMS.Domain.Enums;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
+using PMS.SharedKernel.Security;
 
 namespace PMS.Application.Features.InventoryControl.GetInventoryOverview;
 
@@ -25,21 +27,16 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
     private readonly IGenericRepository<Category> _categories;
     private readonly IGenericRepository<ProductVariant> _variants;
     private readonly IGenericRepository<SalesOrderLine> _saleLines;
+    private readonly ICurrentUserPermissions _permissions;
 
     public GetInventoryOverviewQueryHandler(
         IGenericRepository<InventoryStock> stock, IGenericRepository<Store> stores,
         IGenericRepository<Category> categories, IGenericRepository<ProductVariant> variants,
-        IGenericRepository<SalesOrderLine> saleLines)
+        IGenericRepository<SalesOrderLine> saleLines, ICurrentUserPermissions permissions)
     {
         _stock = stock; _stores = stores; _categories = categories; _variants = variants;
-        _saleLines = saleLines;
+        _saleLines = saleLines; _permissions = permissions;
     }
-
-    /// <summary>
-    /// Whether the cost-based figures go out. Always true until permissions exist; then it becomes
-    /// the <c>catalog.cost.view</c> check (docs/rbac-plan.md), and every cost figure turns null.
-    /// </summary>
-    private static bool CostVisible => true;
 
     private sealed class Aggregate
     {
@@ -54,6 +51,9 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
 
     public async Task<InventoryOverviewDto> Handle(GetInventoryOverviewQuery request, CancellationToken ct)
     {
+        // Cost and margin go out only with catalog.cost.view (decision 3, docs/rbac-plan.md):
+        // without it the whole value block and every breakdown's cost are null.
+        var costVisible = await _permissions.HasAsync(Permissions.Catalog.CostView, ct);
         var storeId = request.StoreId;
         if (storeId is { } id && !await _stores.Query().AnyAsync(s => s.Id == id, ct))
             // The tenant filter hides other tenants' stores, so a foreign id reads as unknown (404).
@@ -107,7 +107,7 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
             // Every active store shows, an empty one at zero; an inactive one only while it holds stock rows.
             stores = storeNames
                 .Where(s => s.Value.IsActive || perStore.Any(p => p.Key == s.Key))
-                .Select(s => ToBreakdown(perStore.FirstOrDefault(p => p.Key == s.Key) ?? new Aggregate { Key = s.Key }, s.Value.Name))
+                .Select(s => ToBreakdown(perStore.FirstOrDefault(p => p.Key == s.Key) ?? new Aggregate { Key = s.Key }, s.Value.Name, costVisible))
                 .OrderByDescending(s => s.RetailValue).ThenBy(s => s.Name, StringComparer.Ordinal)
                 .ToList();
         }
@@ -124,11 +124,11 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
             SlowMoverCount = slow?.Count ?? 0,
             SalesWindowDays = InventoryOverviewRules.SalesWindowDays,
             Categories = categories
-                .Select(c => ToBreakdown(c, categoryNames.GetValueOrDefault(c.Key, string.Empty)))
+                .Select(c => ToBreakdown(c, categoryNames.GetValueOrDefault(c.Key, string.Empty), costVisible))
                 .OrderByDescending(c => c.RetailValue).ThenBy(c => c.Name, StringComparer.Ordinal)
                 .ToList(),
             Stores = stores,
-            Value = CostVisible
+            Value = costVisible
                 ? await ValueAsync(inStock, totals?.CostValue ?? 0m, totals?.RetailValue ?? 0m, slow?.Cost ?? 0m, ct)
                 : null
         };
@@ -146,7 +146,7 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
             RetailValue = g.Sum(r => r.OnHand > 0 ? r.OnHand * r.SellingPrice : 0m)
         }).ToListAsync(ct);
 
-    private static InventoryBreakdownDto ToBreakdown(Aggregate a, string name) => new()
+    private static InventoryBreakdownDto ToBreakdown(Aggregate a, string name, bool costVisible) => new()
     {
         Id = a.Key,
         Name = name,
@@ -154,7 +154,7 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
         Units = a.Units,
         LowCount = a.LowCount,
         OutCount = a.OutCount,
-        CostValue = CostVisible ? MoneyMath.Round(a.CostValue) : null,
+        CostValue = costVisible ? MoneyMath.Round(a.CostValue) : null,
         RetailValue = MoneyMath.Round(a.RetailValue)
     };
 

@@ -40,7 +40,7 @@ public sealed class CurrentUserPermissions : ICurrentUserPermissions
         // Tenant-filtered: a token can only ever resolve a user of its own tenant.
         var user = await _users.Query()
             .Where(u => u.Id == userId)
-            .Select(u => new { u.RoleId, RoleCode = u.Role!.Code, u.IsActive, u.MustChangePassword, u.SessionVersion })
+            .Select(u => new { u.RoleId, RoleCode = u.Role!.Code, u.IsActive, u.MustChangePassword, u.SessionVersion, u.StoreId })
             .FirstOrDefaultAsync(ct);
         if (user is null)
             throw new UnauthorizedException(ErrorCodes.Auth.InvalidToken, "The signed-in user no longer exists.");
@@ -59,7 +59,8 @@ public sealed class CurrentUserPermissions : ICurrentUserPermissions
             return (IReadOnlySet<string>)keys.ToHashSet(StringComparer.Ordinal);
         }) ?? new HashSet<string>();
 
-        _access = new CurrentUserAccess(userId, user.RoleId, user.RoleCode, granted, user.MustChangePassword);
+        _access = new CurrentUserAccess(userId, user.RoleId, user.RoleCode, granted, user.MustChangePassword,
+            StoreBinding.BoundStore(user.RoleCode, user.StoreId));
         return _access;
     }
 

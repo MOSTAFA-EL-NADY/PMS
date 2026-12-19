@@ -4,12 +4,13 @@ import { RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { CategoriesComponent } from '../categories/categories.component';
 import { LoyaltySettingsComponent } from './loyalty-settings/loyalty-settings.component';
+import { DiscountSettingsComponent } from './discount-settings/discount-settings.component';
 import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { TaxRateApi } from '../../../core/api/pos.api';
 import { FIELD_LENGTHS } from '../../../core/config/app-constants';
 
-@Component({ selector:'app-settings', standalone:true, imports:[FormsModule, RouterLink, CategoriesComponent, LoyaltySettingsComponent, TranslocoDirective], templateUrl:'./settings.component.html', styleUrl:'./settings.component.scss' })
+@Component({ selector:'app-settings', standalone:true, imports:[FormsModule, RouterLink, CategoriesComponent, LoyaltySettingsComponent, DiscountSettingsComponent, TranslocoDirective], templateUrl:'./settings.component.html', styleUrl:'./settings.component.scss' })
 export class SettingsComponent implements OnInit {
   private format = inject(LocaleFormatService);
   private taxRateApi = inject(TaxRateApi);
@@ -18,9 +19,9 @@ export class SettingsComponent implements OnInit {
 
   /** Section codes → `settings.sections.*`. */
   activeSection = 'general';
-  sections = ['general', 'stores', 'payments', 'taxes', 'loyalty', 'categories', 'receipts', 'integrations', 'security'];
+  sections = ['general', 'stores', 'payments', 'taxes', 'discounts', 'loyalty', 'categories', 'receipts', 'integrations', 'security'];
   /** Sections with real content; every other one shows the "coming soon" placeholder. */
-  readonly builtSections = ['general', 'stores', 'taxes', 'loyalty', 'categories'];
+  readonly builtSections = ['general', 'stores', 'taxes', 'discounts', 'loyalty', 'categories'];
 
   readonly fieldLengths = FIELD_LENGTHS;
 

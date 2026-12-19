@@ -138,10 +138,12 @@
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9M8 3.5v9"/></svg>
               </button>
             </span>
-            <button type="button" class="qty-btn discount-btn" [class.active]="!!item.discount" (click)="openLineDiscount(item)"
-                    [attr.aria-label]="t('pos.discount.lineTitle', { name: item.name })" [title]="t('pos.discount.lineTitle', { name: item.name })">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-            </button>
+            @if (canDiscount) {
+              <button type="button" class="qty-btn discount-btn" [class.active]="!!item.discount" (click)="openLineDiscount(item)"
+                      [attr.aria-label]="t('pos.discount.lineTitle', { name: item.name })" [title]="t('pos.discount.lineTitle', { name: item.name })">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+              </button>
+            }
           </span>
           @if (priced.entries.length) {
             <span class="cart-item-discounts">
@@ -161,11 +163,11 @@
       <div class="cart-totals">
         <div class="total-row"><span class="total-label">{{ t('pos.subtotal') }}</span><span class="total-value">{{ cart.subtotal() | money }}</span></div>
         @if (cart.orderDiscount(); as od) {
-          <button type="button" class="total-row order-discount" (click)="openOrderDiscount()" [attr.aria-label]="t('pos.discount.editOrder')">
+          <button type="button" class="total-row order-discount" (click)="openOrderDiscount()" [disabled]="!canDiscount" [attr.aria-label]="t('pos.discount.editOrder')">
             <span class="total-label">{{ t('pos.discount.order') }}@if (od.kind === 'percent') { ({{ od.value | appPercent:false:2 }}) }</span>
             <span class="total-value">−{{ (cart.orderDiscountAmount() ?? 0) | money }}</span>
           </button>
-        } @else {
+        } @else if (canDiscount) {
           <button type="button" class="add-order-discount" (click)="openOrderDiscount()">{{ t('pos.discount.addOrder') }}</button>
         }
         @if (cart.discount() > 0) {
@@ -359,7 +361,7 @@
 @if (discountTarget(); as target) {
   <app-discount-dialog [title]="target.line ? t('pos.discount.lineTitle', { name: target.line.name }) : t('pos.discount.orderTitle')"
                        [base]="discountBase(target)" [current]="target.line ? (target.line.discount ?? null) : cart.orderDiscount()"
-                       [replacesPromotion]="!!target.line && hasPromotion(target.line)" [forSale]="!target.line"
+                       [replacesPromotion]="!!target.line && hasPromotion(target.line)" [forSale]="!target.line" [maxPercent]="discountLimit()"
                        (applied)="applyDiscount($event)" (closed)="closeDiscount()" />
 }
 </ng-container>

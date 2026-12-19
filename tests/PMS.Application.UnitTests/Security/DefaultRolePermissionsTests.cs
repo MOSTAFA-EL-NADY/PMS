@@ -74,4 +74,18 @@ public class DefaultRolePermissionsTests
             Assert.All(r.Permissions, p => Assert.Equal(tenantId, p.TenantID));
         });
     }
+
+    /// <summary>
+    /// Products, purchase orders and the profit reports show cost to whoever may open them. That is
+    /// only right while every role allowed in also holds catalog.cost.view, so this fails the day a
+    /// role (e.g. from a future role editor) gets one without the other.
+    /// </summary>
+    [Fact]
+    public void EveryRoleThatOpensCostScreens_MaySeeCost()
+    {
+        var costScreens = new[] { P.Catalog.Manage, P.Catalog.PricingManage, P.Purchasing.Manage, P.Purchasing.Receive, P.Finance.ReportsProfit };
+        foreach (var set in new[] { DefaultRolePermissions.Admin, DefaultRolePermissions.Manager, DefaultRolePermissions.Cashier })
+            if (costScreens.Any(set.Contains))
+                Assert.Contains(P.Catalog.CostView, set);
+    }
 }
