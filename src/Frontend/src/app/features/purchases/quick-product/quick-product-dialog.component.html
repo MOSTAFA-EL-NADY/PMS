@@ -77,6 +77,9 @@
             <input id="qp-cost" name="cost" type="number" class="form-input" min="0" [step]="priceStep" [(ngModel)]="cost" [placeholder]="t('common.optional')" dir="ltr">
           </div>
         </div>
+        @if (belowCost) {
+          <div class="below-cost-warning" role="status" data-testid="quick-below-cost">{{ t('purchases.belowCostWarning') }}</div>
+        }
         <div class="form-row">
           <div class="form-group">
             <div class="label-row">

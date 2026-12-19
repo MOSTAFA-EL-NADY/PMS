@@ -13,13 +13,16 @@ import { StoresApi } from '../../../core/api/organization.api';
 import { Store } from '../../../core/models/inventory.models';
 import { ReportPagerComponent } from '../../reports/report-pager.component';
 import {
-  CategoryDto, ProductListItem, ProductMedia, SaveProductRequest, SaveVariantRequest,
+  CategoryDto, PRICE_CHECK_BELOW_COST, ProductListItem, ProductMedia, SaveProductRequest, SaveVariantRequest,
 } from '../../../core/models/catalog.models';
 import { MediaSrcPipe } from '../../../shared/pipes/media-src.pipe';
 import { AsyncPipe } from '@angular/common';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { ALL_FILTER, FIELD_LENGTHS, PAGE_SIZES, UI_TIMINGS } from '../../../core/config/app-constants';
 import { buildSku, skuPrefixFromName, skuToken, uniqueSku } from '../../../shared/utils/sku';
+import { isBelowCost } from '../../../shared/utils/below-cost';
+import { AuthService } from '../../../core/auth/auth.service';
+import { COST_VIEW_PERMISSION } from '../../../core/auth/screen-permissions';
 
 /** One editable row in the variant table. */
 interface VariantForm {
@@ -74,6 +77,14 @@ export class ProductsComponent implements OnInit {
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
   private storesApi = inject(StoresApi);
+  private auth = inject(AuthService);
+
+  /** Cost, margin and the below-cost warnings are only for users who may see cost. */
+  readonly canSeeCost = this.auth.can(COST_VIEW_PERMISSION);
+  /** Only items selling below their cost (filtered by the server). */
+  belowCostOnly = false;
+  /** How many active items sell below their cost, over the whole catalog (the server's count). */
+  belowCostCount = signal<number | null>(null);
 
   /** Tenant currency code shown next to price inputs. */
   get currency(): string { return this.format.currency; }
@@ -139,6 +150,7 @@ export class ProductsComponent implements OnInit {
           category: this.categoryFilter === ALL_FILTER ? undefined : this.categoryFilter,
           status: this.statusFilter === ALL_FILTER ? undefined : this.statusFilter,
           storeId: this.storeFilter || undefined,
+          priceCheck: this.belowCostOnly ? PRICE_CHECK_BELOW_COST : undefined,
           page,
           pageSize: PAGE_SIZES.products,
         }).pipe(catchError(e => { this.error.set(this.errors.message(e)); return of(null); }));
@@ -164,8 +176,37 @@ export class ProductsComponent implements OnInit {
     });
   }
 
-  /** Reloads the table; after a save it stays on the same page. */
-  loadProducts(page = this.page()) { this.list$.next(page); }
+  /** Reloads the table (and the below-cost count, which a save can change); after a save it stays on the same page. */
+  loadProducts(page = this.page()) {
+    this.list$.next(page);
+    this.loadBelowCostCount();
+  }
+
+  loadBelowCostCount() {
+    if (!this.canSeeCost) return;
+    this.productsApi.belowCostCount().subscribe({
+      next: count => this.belowCostCount.set(count),
+      error: () => this.belowCostCount.set(null),
+    });
+  }
+
+  toggleBelowCost() {
+    this.belowCostOnly = !this.belowCostOnly;
+    this.reloadList();
+  }
+
+  /** While typing: the price is below the cost (same rule as the server's flag). */
+  isBelowCost(price: number | null | undefined, cost: number | null | undefined): boolean {
+    return this.canSeeCost && isBelowCost(price, cost);
+  }
+
+  /** The SKUs (or a placeholder) of the form's sellable variants priced below their cost. */
+  belowCostVariants(): string[] {
+    if (!this.editingProduct) return [];
+    return this.editingProduct.variants
+      .filter(v => v.isActive && this.isBelowCost(v.sellingPrice, v.costPrice))
+      .map(v => v.sku.trim() || this.transloco.translate('products.variant.thisVariant'));
+  }
 
   /** Search or a filter changed: back to the first page. */
   reloadList() { this.list$.next(1); }
@@ -302,7 +343,7 @@ export class ProductsComponent implements OnInit {
     this.showModal = true;
     this.editingProduct = {
       id: p.id, name: p.name, category: p.category,
-      price: p.price, cost: p.cost, status: p.status, variants: [],
+      price: p.price, cost: p.cost ?? 0, status: p.status, variants: [],
     };
     this.guard.mark();
 

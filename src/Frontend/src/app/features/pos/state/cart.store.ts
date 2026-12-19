@@ -1,6 +1,7 @@
 import { computed } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { PosItem } from '../../../core/models/pos.models';
+import { isBelowCost } from '../../../shared/utils/below-cost';
 import { lineTax, round2 } from './sale-math';
 import { LineDiscountEntry, ManualDiscount, PricedSale, PricingError, lineDiscount, priceSale, runsAt } from './pricing-engine';
 import { PosPromotion } from '../../../core/models/pricing.models';
@@ -20,6 +21,8 @@ export interface CartLine {
   attributeValues: Record<string, string>;
   /** The cashier's discount on this line; it replaces any promotion. */
   discount?: ManualDiscount | null;
+  /** Unit cost, only when the server sent it (owner, manager); never for a cashier. */
+  cost?: number | null;
 }
 
 /** A cart line as priced: its gross, its discounts (own + share of the order discount) and the promotion/manual entries. */
@@ -138,6 +141,14 @@ export const CartStore = signalStore(
       isEmpty: computed(() => lines().length === 0),
       runningPromotions: running,
       priced,
+      /**
+       * Per line: what it sells for, after every discount on it, is below what its units cost. Only
+       * lines that carry a cost can be judged, so a cashier's till never shows this.
+       */
+      belowCost: computed(() => priced().map((p, i) => {
+        const line = lines()[i];
+        return line?.cost != null && isBelowCost(p.net, round2(line.cost * line.quantity));
+      })),
       /** What the order discount came to (null without one). */
       orderDiscountAmount: computed(() => pricing().priced.orderDiscount?.amount ?? null),
       /** Set while a typed discount is more than what it's taken off. */
@@ -165,6 +176,7 @@ export const CartStore = signalStore(
         onHand: item.onHand,
         attributeValues: item.attributeValues,
         discount: existing?.discount ?? null,
+        cost: item.cost ?? null,
       };
       patchState(store, {
         lines: existing

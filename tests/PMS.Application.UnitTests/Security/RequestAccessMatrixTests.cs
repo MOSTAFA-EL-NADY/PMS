@@ -37,6 +37,7 @@ public class RequestAccessMatrixTests
         ["DeleteCategoryCommand"] = "AM",
         ["RemoveAttributeCommand"] = "AM",
         ["GetProductsQuery"] = "AM",
+        ["GetBelowCostCountQuery"] = "AM",
         ["GetProductByIdQuery"] = "AM",
         ["GetProductMediaQuery"] = "AM",
         ["CreateProductCommand"] = "AM",

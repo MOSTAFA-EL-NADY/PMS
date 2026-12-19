@@ -16,6 +16,11 @@ public class PosItemDto
     public string? Barcode { get; set; }
     public string Category { get; set; } = string.Empty;
     public decimal Price { get; set; }
+    /// <summary>
+    /// The item's cost, only for a caller with <c>catalog.cost.view</c> (owner, manager), so the till can
+    /// warn when a line sells below it. Null for a cashier, who never sees cost.
+    /// </summary>
+    public decimal? Cost { get; set; }
     /// <summary>On hand at the requested store; 0 when the variant has never been stocked there.</summary>
     public int OnHand { get; set; }
     /// <summary>The store's reorder point for this item, so a till selling offline can keep the status in step.</summary>

@@ -1,0 +1,9 @@
+/* A line that sells below what it cost (owner and manager only). Kept apart: pos.component.scss is at its style budget. */
+.cart-item-below-cost {
+  grid-column: 1 / -1;
+  display: inline-flex; align-items: center; gap: 6px; justify-self: start;
+  padding: 2px 8px; border-radius: 100px;
+  background: var(--color-error-subtle); color: var(--color-error);
+  font-size: 12px; font-weight: 500;
+  svg { width: 13px; height: 13px; flex-shrink: 0; }
+}

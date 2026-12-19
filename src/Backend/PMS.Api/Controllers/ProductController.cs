@@ -9,6 +9,7 @@ using PMS.Application.Features.ProductManagement.CreateProduct;
 using PMS.Application.Features.ProductManagement.DeleteProduct;
 using PMS.Application.Features.ProductManagement.DeleteProductMedia;
 using PMS.Application.Features.ProductManagement.GenerateInternalBarcode;
+using PMS.Application.Features.ProductManagement.GetBelowCostCount;
 using PMS.Application.Features.ProductManagement.GetProductById;
 using PMS.Application.Features.ProductManagement.GetProductMedia;
 using PMS.Application.Features.ProductManagement.GetProducts;
@@ -31,11 +32,16 @@ public class ProductController : ControllerBase
     public async Task<ActionResult<ApiResponse<PagedResult<ProductListItemDto>>>> Get(
         [FromQuery] string? search, [FromQuery] string? category, [FromQuery] string? status,
         [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize,
-        [FromQuery] Guid? storeId = null, CancellationToken ct = default)
+        [FromQuery] Guid? storeId = null, [FromQuery] string? priceCheck = null, CancellationToken ct = default)
     {
-        var result = await _sender.Send(new GetProductsQuery(search, category, status, page, pageSize, storeId), ct);
+        var result = await _sender.Send(new GetProductsQuery(search, category, status, page, pageSize, storeId, priceCheck), ct);
         return Ok(ApiResponse<PagedResult<ProductListItemDto>>.Ok(result));
     }
+
+    /// <summary>How many active items sell below their cost (needs catalog.cost.view).</summary>
+    [HttpGet("below-cost-count")]
+    public async Task<ActionResult<ApiResponse<BelowCostCountDto>>> GetBelowCostCount(CancellationToken ct)
+        => Ok(ApiResponse<BelowCostCountDto>.Ok(await _sender.Send(new GetBelowCostCountQuery(), ct)));
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ApiResponse<ProductDetailDto>>> GetById(Guid id, CancellationToken ct)

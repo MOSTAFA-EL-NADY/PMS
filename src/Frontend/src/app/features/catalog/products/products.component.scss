@@ -108,3 +108,22 @@
   /* The file input is visually hidden but keyboard-focusable; show its focus on the label. */
   &:has(input:focus-visible) { border-color: var(--color-primary); outline: 2px solid var(--color-primary-light); outline-offset: 2px; }
 }
+
+/* Selling below cost: the server's flag in the list, the same rule while typing in the form. */
+.below-cost-toggle {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
+  border-radius: 100px; border: 1px solid var(--color-error); background: var(--color-error-subtle);
+  color: var(--color-error); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+  svg { width: 14px; height: 14px; flex-shrink: 0; }
+  &:hover { filter: brightness(1.15); }
+  &.active { background: var(--color-error); color: #fff; }
+  &:focus-visible { outline: 2px solid var(--color-error); outline-offset: 2px; }
+}
+.below-cost-badge { font-size: 11px; padding: 2px 8px; margin-top: 4px; }
+.margin-negative { color: var(--color-error); font-weight: 600; }
+.below-cost-warning {
+  display: flex; align-items: center; gap: 6px; margin: 0 0 12px; font-size: 13px; color: var(--color-error);
+  svg { width: 14px; height: 14px; flex-shrink: 0; }
+}
+#variants-below-cost { margin-top: 8px; }
+.variant-input.input-below-cost { border-color: var(--color-error); }

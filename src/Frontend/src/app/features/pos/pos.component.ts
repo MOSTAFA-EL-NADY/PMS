@@ -48,7 +48,7 @@ const isNetworkError = (e: unknown) => e instanceof ApiRequestError && e.status 
   standalone: true,
   imports: [FormsModule, TranslocoDirective, ReceiptComponent, OfflineQueueDialogComponent, CustomerPickerComponent, SaleCustomerComponent, DiscountDialogComponent, DialogDirective, MediaSrcPipe, AsyncPipe, ...LOCALE_PIPES],
   templateUrl: './pos.component.html',
-  styleUrls: ['./pos.component.scss', './pos-payment.scss', './pos-discounts.scss', './pos-points.scss', './pos-a11y.scss', './pos-shortcuts.scss']
+  styleUrls: ['./pos.component.scss', './pos-payment.scss', './pos-discounts.scss', './pos-points.scss', './pos-a11y.scss', './pos-shortcuts.scss', './pos-below-cost.scss']
 })
 export class PosComponent implements OnInit, AfterViewInit {
   readonly cart = inject(CartStore);
