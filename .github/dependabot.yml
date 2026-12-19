@@ -15,6 +15,17 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    # Angular moves its framework, CLI and build tooling together, with a TypeScript range per major.
+    # A major bump (version and security updates alike) is a planned migration, not a Dependabot PR:
+    # bumping only the build tooling broke the build (#48-#52). Patched transitive packages are pinned
+    # with "overrides" in package.json instead.
+    ignore:
+      - dependency-name: "@angular/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@angular-devkit/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     groups:
       angular:
         patterns: ["@angular/*", "@angular-devkit/*"]

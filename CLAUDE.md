@@ -211,7 +211,7 @@ All free; nothing here needs an API key. The repository is **public** (since 202
 
 **Analyzers:** `Directory.Build.props` sets `AnalysisLevel=latest-recommended` and `EnforceCodeStyleInBuild`; `.editorconfig` holds the style. Warnings only — never `TreatWarningsAsErrors` without asking.
 
-**Dependabot (`.github/dependabot.yml`):** weekly, grouped PRs for NuGet, npm and GitHub Actions. Each one still goes through CI and review.
+**Dependabot (`.github/dependabot.yml`):** weekly, grouped PRs for NuGet, npm and GitHub Actions. Each one still goes through CI and review. It skips semver-major updates of `@angular/*`, `@angular-devkit/*` and `typescript` (a major Angular move is a planned migration; bumping only the build tooling broke the build in #48–#52). A vulnerable package deep in the dev tooling is fixed by pinning a patched version in `src/Frontend/package.json` `overrides` (same major where the parent allows it), checked with `npm audit` and a production build.
 
 **Local review with Claude Code:** `/pms-review [base]` runs three subagents in parallel — `pms-code-reviewer`, `pms-security-reviewer` (both read-only) and `pms-test-writer` (proposes tests; writes them only after a yes) — and merges their findings into one table. Agents live in `.claude/agents/`.
 
