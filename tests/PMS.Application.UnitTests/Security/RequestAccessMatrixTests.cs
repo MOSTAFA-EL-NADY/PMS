@@ -35,6 +35,7 @@ public class RequestAccessMatrixTests
         ["UpdateStoreCommand"] = "A",
         ["GetGeneralSettingsQuery"] = "AMC",
         ["SetTenantTimeZoneCommand"] = "A",
+        ["UpdateBusinessProfileCommand"] = "A",
         ["GetCategoriesQuery"] = "AMC",
         ["CreateCategoryCommand"] = "AM",
         ["AddAttributeCommand"] = "AM",

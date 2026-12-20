@@ -30,7 +30,7 @@ Source: `docs/product_management_tech_stack.md`, `CLAUDE.md`.
 - UI approach: dark, minimalist, Square/Clover POS-inspired (see [[Dark Theme Design System]])
 - **Transloco** (`@jsverse/transloco`) — runtime i18n, English + Arabic (RTL); `Intl` for dates/numbers/currency (see [[Localization]])
 - Fonts: Inter + IBM Plex Sans Arabic
-- Real HTTP API for auth, catalog (products/categories), inventory and stores; the remaining screens still read `StaticDataService` mock data
+- Real HTTP API for auth, catalog (products/categories), inventory and stores; every screen now reads the real API (the mock `StaticDataService` was removed 2026-12-20)
 
 ## Testing
 - Backend: xUnit — unit tests + integration tests via `CustomWebApplicationFactory` on **real PostgreSQL** (Testcontainers, or the server in `PMS_TEST_POSTGRES`); a fresh migrated DB per test class

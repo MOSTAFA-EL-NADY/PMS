@@ -39,6 +39,8 @@ export const PAGE_SIZES = {
 
 /** Input `maxlength`s — mirror `PMS.Domain.Common.FieldLengths`. */
 export const FIELD_LENGTHS = {
+  /** Mirror `FieldLengths.TenantName` (the business's name). */
+  tenantName: 200,
   paymentReference: 100,
   taxRateName: 100,
   voidReason: 200,

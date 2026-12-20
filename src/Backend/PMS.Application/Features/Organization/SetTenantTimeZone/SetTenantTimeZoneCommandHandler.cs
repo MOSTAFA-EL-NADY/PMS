@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Features.Organization.Common;
 using PMS.Application.Interfaces;
 using PMS.Domain.Entities;
 using PMS.SharedKernel.Common;
@@ -27,6 +28,6 @@ public class SetTenantTimeZoneCommandHandler : IRequestHandler<SetTenantTimeZone
             ?? throw new NotFoundException(ErrorCodes.Common.Unexpected, "Tenant not found.");
         tenant.TimeZone = command.Request.TimeZone.Trim();
         await _uow.SaveChangesAsync(ct);
-        return new GeneralSettingsDto { CurrencyCode = tenant.CurrencyCode, TimeZone = tenant.TimeZone };
+        return GeneralSettingsProjection.From(tenant);
     }
 }

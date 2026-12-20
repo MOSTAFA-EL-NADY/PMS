@@ -189,7 +189,7 @@ for (const lang of LANGS) {
 
       await page.goto('/settings');
       await settle(page);
-      for (const section of ['general', 'stores', 'payments', 'taxes', 'discounts', 'loyalty', 'categories', 'receipts', 'integrations', 'security']) {
+      for (const section of ['general', 'stores', 'payments', 'taxes', 'discounts', 'loyalty', 'categories', 'receipts', 'security']) {
         await page.locator('.settings-nav-item', { hasText: tr(lang, `settings.sections.${section}`) }).click();
         await settle(page);
         findings[`/settings › ${section}`] = await capture(`/settings › ${section}`);

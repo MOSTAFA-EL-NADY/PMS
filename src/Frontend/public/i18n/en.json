@@ -1749,7 +1749,6 @@
       "taxes": "Tax Settings",
       "categories": "Categories & Attributes",
       "receipts": "Receipts",
-      "integrations": "Integrations",
       "security": "Security",
       "loyalty": "Loyalty",
       "discounts": "Discounts"
@@ -1758,7 +1757,15 @@
       "title": "General Settings",
       "timeZone": "Main time zone",
       "timeZoneHint": "New branches start in this zone, and reports for all branches count their days in it. Each branch keeps its own zone, set on the Stores screen.",
-      "timeZoneSaved": "Time zone saved."
+      "timeZoneSaved": "Time zone saved.",
+      "businessTitle": "Business",
+      "businessHint": "Shown in the top bar, on receipts and on exported reports.",
+      "businessName": "Business name",
+      "businessPhone": "Phone",
+      "businessSaved": "Business details saved.",
+      "businessNameRequired": "Enter the business name.",
+      "moneyTimeTitle": "Currency and time",
+      "currencyHint": "Set when the business signed up. It can't be changed, because every saved amount is in this currency."
     },
     "taxes": {
       "defaultRate": "Default Tax Rate (%)",
@@ -1788,6 +1795,12 @@
       "maxManual": "Cashier's largest manual discount (%)",
       "hint": "A cashier can take off at most this percent of an item or of the sale by hand. Managers and owners have no limit. Promotions aren't affected.",
       "saved": "Discount limit saved."
+    },
+    "security": {
+      "usersLink": "Users and roles",
+      "usersHint": "Add people, choose their role and branch, or turn an account off.",
+      "passwordLink": "Change your password",
+      "passwordHint": "Your other signed-in devices are signed out."
     }
   },
   "pos": {

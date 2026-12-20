@@ -98,6 +98,12 @@ export class AuthService {
     );
   }
 
+  /** After the owner renames the business: the app bar, receipts and exports follow at once. */
+  setTenantName(tenantName: string): void {
+    const user = this._user();
+    if (user) this.storeUser({ ...user, tenantName });
+  }
+
   /** Keeps the business's new main time zone in the cached user (after Settings → General saved it). */
   setMainTimeZone(timeZone: string): void {
     const user = this._user();

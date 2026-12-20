@@ -14,4 +14,7 @@
   &:hover { border-color: var(--color-primary); background: var(--color-primary-subtle); }
   svg { width: 16px; height: 16px; flex-shrink: 0; }
 }
+.link-list { display: flex; flex-direction: column; gap: 12px; }
+.link-card-text { display: flex; flex-direction: column; gap: 2px; }
+.link-card-hint { font-size: 13px; font-weight: 400; }
 @media (max-width: 768px) { .settings-layout { grid-template-columns: 1fr; } }

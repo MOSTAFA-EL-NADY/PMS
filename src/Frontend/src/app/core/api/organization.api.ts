@@ -25,6 +25,9 @@ export class StoresApi {
 
 /** Settings → General: currency (read-only) and the business's main time zone. */
 export interface GeneralSettings {
+  /** The business's name (data, any language). */
+  businessName: string;
+  contactPhone: string | null;
   currencyCode: string;
   timeZone: string;
 }
@@ -35,6 +38,11 @@ export class SettingsApi {
 
   general(): Observable<GeneralSettings> {
     return this.api.get<GeneralSettings>('settings/general');
+  }
+
+  /** Renames the business and sets its phone (`null` clears it). */
+  setBusinessProfile(profile: { businessName: string; contactPhone: string | null }): Observable<GeneralSettings> {
+    return this.api.put<GeneralSettings>('settings/general/business', profile);
   }
 
   setTimeZone(timeZone: string): Observable<GeneralSettings> {
