@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using PMS.Domain.Entities;
 using PMS.Domain.Common;
+using PMS.Domain.Entities;
 
 namespace PMS.Infrastructure.Persistence.Configurations;
 
@@ -23,6 +23,7 @@ public class TenantConfiguration : IEntityTypeConfiguration<Tenant>
         b.Property(x => x.CurrencyCode).IsRequired().HasMaxLength(FieldLengths.CurrencyCode);
         b.Property(x => x.ContactEmail).HasMaxLength(FieldLengths.Email);
         b.Property(x => x.ContactPhone).HasMaxLength(FieldLengths.Phone);
+        b.Property(x => x.TimeZone).IsRequired().HasMaxLength(FieldLengths.TimeZone);
         b.HasIndex(x => x.Slug).IsUnique();
     }
 }
@@ -35,6 +36,7 @@ public class StoreConfiguration : IEntityTypeConfiguration<Store>
         b.HasKey(x => x.Id);
         b.Property(x => x.Name).IsRequired().HasMaxLength(FieldLengths.StoreName);
         b.Property(x => x.Address).HasMaxLength(FieldLengths.Address);
+        b.Property(x => x.TimeZone).IsRequired().HasMaxLength(FieldLengths.TimeZone);
         b.HasOne(x => x.Tenant).WithMany(t => t.Stores).HasForeignKey(x => x.TenantID).OnDelete(DeleteBehavior.Cascade);
         b.HasIndex(x => x.TenantID);
     }

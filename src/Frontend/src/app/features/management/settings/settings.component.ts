@@ -9,13 +9,18 @@ import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { TaxRateApi } from '../../../core/api/pos.api';
 import { FIELD_LENGTHS } from '../../../core/config/app-constants';
+import { SettingsApi } from '../../../core/api/organization.api';
+import { AuthService } from '../../../core/auth/auth.service';
+import { TimeZoneSelectComponent } from '../../../shared/components/time-zone-select/time-zone-select.component';
 
-@Component({ selector:'app-settings', standalone:true, imports:[FormsModule, RouterLink, CategoriesComponent, LoyaltySettingsComponent, DiscountSettingsComponent, TranslocoDirective], templateUrl:'./settings.component.html', styleUrl:'./settings.component.scss' })
+@Component({ selector:'app-settings', standalone:true, imports:[FormsModule, RouterLink, CategoriesComponent, LoyaltySettingsComponent, DiscountSettingsComponent, TranslocoDirective, TimeZoneSelectComponent], templateUrl:'./settings.component.html', styleUrl:'./settings.component.scss' })
 export class SettingsComponent implements OnInit {
   private format = inject(LocaleFormatService);
   private taxRateApi = inject(TaxRateApi);
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
+  private settingsApi = inject(SettingsApi);
+  private auth = inject(AuthService);
 
   /** Section codes → `settings.sections.*`. */
   activeSection = 'general';
@@ -37,7 +42,22 @@ export class SettingsComponent implements OnInit {
   /** The tenant's currency (fixed at registration), shown read-only under General. */
   get currency(): string { return this.format.currency; }
 
+  /**
+   * The business's main time zone — real API. New branches start in it, and "all branches"
+   * reports and things with no branch count their days in it. Branches keep their own zones.
+   */
+  timeZone = signal('');
+  readonly canEditTimeZone = this.auth.can('settings.manage');
+  zoneLoaded = signal(false);
+  savingZone = signal(false);
+  zoneSaved = signal(false);
+  zoneError = signal<string | null>(null);
+
   ngOnInit(): void {
+    this.settingsApi.general().subscribe({
+      next: general => { this.timeZone.set(general.timeZone); this.zoneLoaded.set(true); },
+      error: e => this.zoneError.set(this.errors.message(e)),
+    });
     this.taxRateApi.getDefault().subscribe({
       next: rate => {
         this.taxName = rate?.name ?? '';
@@ -68,6 +88,25 @@ export class SettingsComponent implements OnInit {
       error: e => {
         this.savingTax.set(false);
         this.taxError.set(this.errors.message(e));
+      },
+    });
+  }
+
+  saveTimeZone(): void {
+    this.zoneSaved.set(false);
+    this.zoneError.set(null);
+    this.savingZone.set(true);
+    this.settingsApi.setTimeZone(this.timeZone()).subscribe({
+      next: general => {
+        this.savingZone.set(false);
+        this.timeZone.set(general.timeZone);
+        // Dates and "all branches" periods follow the new zone straight away.
+        this.auth.setMainTimeZone(general.timeZone);
+        this.zoneSaved.set(true);
+      },
+      error: e => {
+        this.savingZone.set(false);
+        this.zoneError.set(this.errors.message(e));
       },
     });
   }

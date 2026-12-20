@@ -8,8 +8,8 @@ namespace PMS.Application.Features.Reporting.GetSalesTrend;
 
 /// <summary>
 /// Net sales and sale count per calendar day of [From, To), with days counted in
-/// <paramref name="TimeZone"/> (IANA id, e.g. "Africa/Cairo"; the user's browser sends its own).
+/// the branch's time zone (the tenant's main zone for all branches; see <c>IBusinessTimeZones</c>).
 /// </summary>
 [RequiresPermission(Permissions.Finance.ReportsSales)]
-public record GetSalesTrendQuery(DateTime From, DateTime To, Guid? StoreId, string? TimeZone)
+public record GetSalesTrendQuery(DateTime From, DateTime To, Guid? StoreId)
     : IRequest<SalesTrendDto>, IReportPeriod;

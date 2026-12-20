@@ -196,6 +196,12 @@ export const POS = {
 } as const;
 
 /** Sales history periods, in days back from the start of today (today = 1). */
+/**
+ * Zone of businesses and branches whose zone isn't known yet (sessions cached before zones were
+ * stored). Mirrors `TimeZones.Default`.
+ */
+export const DEFAULT_TIME_ZONE = 'Africa/Cairo';
+
 export const SALES_PERIOD_DAYS = { today: 1, week: 7, month: 30 } as const;
 
 /** Reports and dashboard. */

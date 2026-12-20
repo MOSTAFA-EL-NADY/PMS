@@ -118,7 +118,8 @@ export async function seedReportData(options: SeedOptions = {}): Promise<Dataset
   /** Per item per selling store; grows with the history so a heavier run never sells out. */
   const INITIAL_STOCK = Math.max(1_000, historySales);
   const r = rng(options.seed ?? 20261121);
-  const session = await registerTenant({ lang: 'en', storeName: 'Store A', organizationName: options.organizationName });
+  // The business and its branches count days in TIME_ZONE, like the oracle below.
+  const session = await registerTenant({ lang: 'en', storeName: 'Store A', organizationName: options.organizationName, timeZone: TIME_ZONE });
   const api = await apiContext(session.token);
 
   await call(api, 'put', 'tax-rate/default', { name: 'VAT', ratePercent: TAX_RATE });

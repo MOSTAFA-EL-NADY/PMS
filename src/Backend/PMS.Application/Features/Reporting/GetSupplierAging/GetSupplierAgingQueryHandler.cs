@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Common.Pagination;
+using PMS.Application.Common.Time;
 using PMS.Application.Features.Expenses.Common;
 using PMS.Application.Features.Reporting.Common;
 using PMS.Domain.Entities;
@@ -17,17 +18,18 @@ public class GetSupplierAgingQueryHandler : IRequestHandler<GetSupplierAgingQuer
     private readonly IGenericRepository<PurchaseOrder> _orders;
     private readonly IGenericRepository<GoodsReceipt> _receipts;
     private readonly IPaginator _paginator;
+    private readonly IBusinessTimeZones _zones;
 
     public GetSupplierAgingQueryHandler(
         IGenericRepository<Supplier> suppliers, IGenericRepository<PurchaseOrder> orders,
-        IGenericRepository<GoodsReceipt> receipts, IPaginator paginator)
+        IGenericRepository<GoodsReceipt> receipts, IPaginator paginator, IBusinessTimeZones zones)
     {
-        _suppliers = suppliers; _orders = orders; _receipts = receipts; _paginator = paginator;
+        _suppliers = suppliers; _orders = orders; _receipts = receipts; _paginator = paginator; _zones = zones;
     }
 
-    public Task<PagedResult<SupplierAgingRowDto>> Handle(GetSupplierAgingQuery q, CancellationToken ct)
+    public async Task<PagedResult<SupplierAgingRowDto>> Handle(GetSupplierAgingQuery q, CancellationToken ct)
     {
-        var zone = ReportMath.Zone(q.TimeZone);
+        var zone = ReportMath.Zone(await _zones.ForStoreAsync(q.StoreId, ct));
         var storeId = ExpenseRules.StoreOrNull(q.StoreId);
         var owed = _orders.Query().Payable(storeId);
 
@@ -46,7 +48,7 @@ public class GetSupplierAgingQueryHandler : IRequestHandler<GetSupplierAgingQuer
             .Where(x => x.Unpaid > 0)
             .OrderByDescending(x => x.Unpaid).ThenBy(x => x.Name).ThenBy(x => x.Id);
 
-        return _paginator.PaginateAsync(rows, q, async (page, token) =>
+        return await _paginator.PaginateAsync(rows, q, async (page, token) =>
         {
             var items = await page.ToListAsync(token);
             var aging = await SupplierAging.LoadAsync(_orders, _receipts, storeId, items.Select(x => x.Id).ToList(), zone, token);

@@ -8,5 +8,5 @@ namespace PMS.Application.Features.Reporting.GetSupplierReportTotals;
 
 /// <summary>Received and paid over [From, To); owed now and its age, every supplier.</summary>
 [RequiresPermission(Permissions.Finance.ReportsProfit)]
-public record GetSupplierReportTotalsQuery(DateTime From, DateTime To, Guid? StoreId, string? TimeZone)
+public record GetSupplierReportTotalsQuery(DateTime From, DateTime To, Guid? StoreId)
     : IRequest<SupplierReportTotalsDto>, IReportPeriod;

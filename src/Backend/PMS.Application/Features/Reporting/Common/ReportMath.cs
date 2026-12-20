@@ -40,14 +40,13 @@ public static class ReportMath
 
     public static decimal Money(decimal value) => MoneyMath.Round(value);
 
-    /// <summary>The IANA zone of a request (validated already), or the default.</summary>
-    public static TimeZoneInfo Zone(string? timeZone) => TimeZoneInfo.FindSystemTimeZoneById(
-        string.IsNullOrWhiteSpace(timeZone) ? ReportLimits.DefaultTimeZone : timeZone.Trim());
+    /// <summary>A stored IANA zone (a branch's or the tenant's, see <c>IBusinessTimeZones</c>).</summary>
+    public static TimeZoneInfo Zone(string timeZone) => TimeZones.Find(timeZone);
 
     /// <summary>The calendar day of a UTC instant in <paramref name="zone"/>.</summary>
     public static DateOnly LocalDay(DateTime utc, TimeZoneInfo zone) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, zone));
 
-    /// <summary>[from, to) as local days [first, afterLast) — the UI sends local midnights as UTC instants.</summary>
+    /// <summary>[from, to) as local days [first, afterLast) — the UI sends the zone's midnights as UTC instants.</summary>
     public static (DateOnly First, DateOnly AfterLast) LocalDays(DateTime from, DateTime to, TimeZoneInfo zone)
         => (LocalDay(from, zone), LocalDay(to, zone));
 }

@@ -258,18 +258,12 @@ export interface PurchasableVariant {
   sellingPrice: number;
 }
 
-/** Today in the user's time zone as `yyyy-MM-dd` (for date inputs and payment dates). */
-export function todayIso(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-
-/** A calendar date (`yyyy-MM-dd`) as a local Date, so it never shifts a day across time zones. */
-export function localDate(date: string | null | undefined): Date | null {
-  if (!date) return null;
-  const [y, m, d] = date.split('-').map(Number);
-  return new Date(y, m - 1, d);
+/**
+ * A calendar date (`yyyy-MM-dd`) for the `appDate` pipe, which shows such a date as that day in
+ * every zone (it never shifts a day). Kept as a named step so templates read the same as before.
+ */
+export function localDate(date: string | null | undefined): string | null {
+  return date || null;
 }
 
 /** A status's badge style. */

@@ -15,10 +15,4 @@ public static class PurchaseLimits
     /// add more lines than an order takes.
     /// </summary>
     public const int MaxImportRows = 1000;
-
-    /// <summary>
-    /// Days past today (UTC) a payment date may be: the user's local "today" can already be
-    /// tomorrow in UTC. Anything later is a future date (<c>PURCHASE.PAYMENT_DATE_IN_FUTURE</c>).
-    /// </summary>
-    public const int PaymentDateSlackDays = 1;
 }

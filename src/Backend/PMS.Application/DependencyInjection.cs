@@ -8,6 +8,7 @@ using PMS.Application.Common.Inventory;
 using PMS.Application.Common.Loyalty;
 using PMS.Application.Common.Pagination;
 using PMS.Application.Common.Security;
+using PMS.Application.Common.Time;
 using PMS.Application.Features.ProductManagement.Common;
 using PMS.Application.Features.Purchasing.Common;
 
@@ -30,6 +31,7 @@ public static class DependencyInjection
         services.AddMemoryCache();
         services.AddScoped<ICurrentUserPermissions, CurrentUserPermissions>();
         services.AddSingleton<IPaginator, Paginator>();
+        services.AddScoped<IBusinessTimeZones, BusinessTimeZones>();
         services.AddScoped<ProductVariantSynchronizer>();
         services.AddScoped<SaleLoyalty>();
         services.AddScoped<ReceiptStockPosting>();

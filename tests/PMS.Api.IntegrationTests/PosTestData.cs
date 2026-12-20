@@ -35,6 +35,22 @@ internal static class PosTestData
         return (await client.GetFromJsonAsync<ApiResponse<PagedResult<StoreDto>>>("/api/store"))!.Data!.Items.Single(s => s.Name == name).Id;
     }
 
+    /// <summary>Moves a branch to another IANA time zone, keeping the rest of it as it is.</summary>
+    public static async Task SetStoreTimeZoneAsync(HttpClient client, Guid storeId, string timeZone)
+    {
+        var store = (await client.GetFromJsonAsync<ApiResponse<PagedResult<StoreDto>>>("/api/store?includeInactive=true&pageSize=200"))!
+            .Data!.Items.Single(s => s.Id == storeId);
+        (await client.PutAsJsonAsync($"/api/store/{storeId}", new SaveStoreRequest
+        {
+            Name = store.Name, Address = store.Address, IsWarehouse = store.IsWarehouse, IsActive = store.IsActive, TimeZone = timeZone
+        })).EnsureSuccessStatusCode();
+    }
+
+    /// <summary>Moves the business's main time zone (Settings → General).</summary>
+    public static async Task SetMainTimeZoneAsync(HttpClient client, string timeZone)
+        => (await client.PutAsJsonAsync("/api/settings/general/time-zone", new SetTenantTimeZoneRequest { TimeZone = timeZone }))
+            .EnsureSuccessStatusCode();
+
     /// <summary>SKU → variant id for every listed variant (including drafts).</summary>
     public static async Task<Dictionary<string, Guid>> VariantIdsAsync(HttpClient client)
         => (await client.GetFromJsonAsync<ApiResponse<PagedResult<ProductListItemDto>>>("/api/product?pageSize=200"))!

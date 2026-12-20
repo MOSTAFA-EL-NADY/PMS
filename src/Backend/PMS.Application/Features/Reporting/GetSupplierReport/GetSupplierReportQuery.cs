@@ -13,5 +13,5 @@ namespace PMS.Application.Features.Reporting.GetSupplierReport;
 /// time and on-time share. Suppliers with no activity and nothing owed are left out. Biggest first.
 /// </summary>
 [RequiresPermission(Permissions.Finance.ReportsProfit)]
-public record GetSupplierReportQuery(DateTime From, DateTime To, Guid? StoreId, string? TimeZone, int Page, int PageSize)
+public record GetSupplierReportQuery(DateTime From, DateTime To, Guid? StoreId, int Page, int PageSize)
     : IRequest<PagedResult<SupplierReportRowDto>>, IReportPeriod, IPagedQuery;

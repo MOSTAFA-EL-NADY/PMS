@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Common.Pagination;
+using PMS.Application.Common.Time;
 using PMS.Application.Features.Expenses.Common;
 using PMS.Application.Features.Reporting.Common;
 using PMS.Domain.Entities;
@@ -19,21 +20,22 @@ public class GetSupplierReportQueryHandler : IRequestHandler<GetSupplierReportQu
     private readonly IGenericRepository<GoodsReceiptLine> _receiptLines;
     private readonly IGenericRepository<PurchaseOrderPayment> _payments;
     private readonly IPaginator _paginator;
+    private readonly IBusinessTimeZones _zones;
 
     public GetSupplierReportQueryHandler(
         IGenericRepository<Supplier> suppliers, IGenericRepository<PurchaseOrder> orders,
         IGenericRepository<GoodsReceipt> receipts, IGenericRepository<GoodsReceiptLine> receiptLines,
-        IGenericRepository<PurchaseOrderPayment> payments, IPaginator paginator)
+        IGenericRepository<PurchaseOrderPayment> payments, IPaginator paginator, IBusinessTimeZones zones)
     {
         _suppliers = suppliers; _orders = orders; _receipts = receipts; _receiptLines = receiptLines;
-        _payments = payments; _paginator = paginator;
+        _payments = payments; _paginator = paginator; _zones = zones;
     }
 
-    public Task<PagedResult<SupplierReportRowDto>> Handle(GetSupplierReportQuery q, CancellationToken ct)
+    public async Task<PagedResult<SupplierReportRowDto>> Handle(GetSupplierReportQuery q, CancellationToken ct)
     {
         var from = ReportMath.AsUtc(q.From);
         var to = ReportMath.AsUtc(q.To);
-        var zone = ReportMath.Zone(q.TimeZone);
+        var zone = ReportMath.Zone(await _zones.ForStoreAsync(q.StoreId, ct));
         var (firstDay, afterLast) = ReportMath.LocalDays(from, to, zone);
         var storeId = ExpenseRules.StoreOrNull(q.StoreId);
 
@@ -59,7 +61,7 @@ public class GetSupplierReportQueryHandler : IRequestHandler<GetSupplierReportQu
             .Where(x => x.Deliveries > 0 || x.Paid > 0 || x.Owed != 0)
             .OrderByDescending(x => x.Received).ThenBy(x => x.Name).ThenBy(x => x.Id);
 
-        return _paginator.PaginateAsync(rows, q, async (page, token) =>
+        return await _paginator.PaginateAsync(rows, q, async (page, token) =>
         {
             var items = await page.ToListAsync(token);
             var ids = items.Select(x => x.Id).ToList();

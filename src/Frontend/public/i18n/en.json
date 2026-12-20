@@ -53,7 +53,8 @@
       "NETWORK": "Can't reach the server. Check your connection and try again.",
       "CONCURRENCY_CONFLICT": "This record was changed by someone else. Reload and try again.",
       "MALFORMED_REQUEST": "Some of the information sent was not in the expected format.",
-      "TOO_MANY_REQUESTS": "Too many attempts from this device. Try again in {{ seconds }} seconds."
+      "TOO_MANY_REQUESTS": "Too many attempts from this device. Try again in {{ seconds }} seconds.",
+      "INVALID_TIMEZONE": "\"{{ timeZone }}\" is not a time zone this app knows. Pick one from the list."
     },
     "VALIDATION": {
       "REQUIRED": "{{ field }} is required.",
@@ -215,7 +216,6 @@
     "REPORT": {
       "INVALID_RANGE": "The end of the report period must be after its start.",
       "RANGE_TOO_LONG": "A report covers at most {{ maxDays }} days.",
-      "INVALID_TIMEZONE": "Unknown time zone \"{{ timeZone }}\".",
       "INVALID_SORT": "Unknown sort \"{{ sort }}\"."
     },
     "EXPENSE": {
@@ -433,7 +433,9 @@
     "inactiveHint": "Inactive stores keep their stock and history but stop appearing in transfer and stock pickers.",
     "save": "Save Store",
     "nameRequired": "Store name is required.",
-    "activeWarehouses": "Active warehouses"
+    "activeWarehouses": "Active warehouses",
+    "timeZone": "Time zone",
+    "timeZoneHint": "The branch's day for its reports, receipts and expenses starts at midnight in this zone."
   },
   "categories": {
     "breadcrumb": "Categories & Attributes",
@@ -1753,7 +1755,10 @@
       "discounts": "Discounts"
     },
     "general": {
-      "title": "General Settings"
+      "title": "General Settings",
+      "timeZone": "Main time zone",
+      "timeZoneHint": "New branches start in this zone, and reports for all branches count their days in it. Each branch keeps its own zone, set on the Stores screen.",
+      "timeZoneSaved": "Time zone saved."
     },
     "taxes": {
       "defaultRate": "Default Tax Rate (%)",

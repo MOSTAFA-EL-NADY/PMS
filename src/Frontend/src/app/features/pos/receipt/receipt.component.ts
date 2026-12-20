@@ -1,6 +1,7 @@
 import { Component, ElementRef, computed, inject, input } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
 import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
+import { TimeZoneService } from '../../../core/time/time-zone.service';
 import { PaymentMethodCode, SalesOrder, SalesOrderLine } from '../../../core/models/pos.models';
 import { SaleDiscount } from '../../../core/models/pricing.models';
 import { RECEIPT_METHOD_LABELS, printReceipt } from './print-receipt';
@@ -29,7 +30,7 @@ import { RECEIPT_METHOD_LABELS, printReceipt } from './print-receipt';
         } @else {
           <div class="r-row"><span>Receipt</span><span>#{{ o.number }}</span></div>
         }
-        <div class="r-row"><span>Date</span><span>{{ format.receiptDate(o.transactionDateTime) }}</span></div>
+        <div class="r-row"><span>Date</span><span>{{ format.receiptDate(o.transactionDateTime, zones.forStore(o.storeId)) }}</span></div>
         <div class="r-row"><span>Cashier</span><span>{{ o.cashier }}</span></div>
         @if (o.customer) {
           <div class="r-row"><span>Customer</span><span class="r-data">{{ o.customer }}</span></div>
@@ -41,7 +42,7 @@ import { RECEIPT_METHOD_LABELS, printReceipt } from './print-receipt';
         @if (o.status === 'Voided') {
           <div class="r-rule"></div>
           <div class="r-center r-strong">*** VOIDED ***</div>
-          @if (o.voidedAt) { <div class="r-row"><span>Voided</span><span>{{ format.receiptDate(o.voidedAt) }}</span></div> }
+          @if (o.voidedAt) { <div class="r-row"><span>Voided</span><span>{{ format.receiptDate(o.voidedAt, zones.forStore(o.storeId)) }}</span></div> }
           @if (o.voidReason) { <div class="r-row"><span>Reason</span><span class="r-data">{{ o.voidReason }}</span></div> }
         }
         <div class="r-rule"></div>
@@ -104,6 +105,8 @@ import { RECEIPT_METHOD_LABELS, printReceipt } from './print-receipt';
 })
 export class ReceiptComponent {
   readonly format = inject(LocaleFormatService);
+  /** The receipt shows the branch's time, also on a till that's offline (zones are kept on the device). */
+  readonly zones = inject(TimeZoneService);
   private auth = inject(AuthService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
 

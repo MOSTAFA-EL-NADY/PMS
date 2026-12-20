@@ -75,7 +75,8 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResultDto>
                 TenantName = user.Tenant!.Name,
                 StoreId = user.StoreId,
                 PreferredLanguage = user.PreferredLanguage,
-                CurrencyCode = user.Tenant!.CurrencyCode
+                CurrencyCode = user.Tenant!.CurrencyCode,
+                TimeZone = user.Tenant.TimeZone
             }
         };
     }

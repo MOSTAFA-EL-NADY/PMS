@@ -9,5 +9,5 @@ namespace PMS.Application.Features.Reporting.GetSupplierAging;
 
 /// <summary>What each supplier is owed now, by days since the goods arrived. Most owed first.</summary>
 [RequiresPermission(Permissions.Finance.ReportsProfit)]
-public record GetSupplierAgingQuery(Guid? StoreId, string? TimeZone, int Page, int PageSize)
+public record GetSupplierAgingQuery(Guid? StoreId, int Page, int PageSize)
     : IRequest<PagedResult<SupplierAgingRowDto>>, IPagedQuery;

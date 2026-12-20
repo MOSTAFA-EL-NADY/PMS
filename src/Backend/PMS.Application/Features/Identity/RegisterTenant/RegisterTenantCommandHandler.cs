@@ -6,6 +6,7 @@ using PMS.Application.Common.Interfaces;
 using PMS.Application.Common.Security;
 using PMS.Application.Features.Identity.Common;
 using PMS.Application.Interfaces;
+using PMS.Domain.Common;
 using PMS.Domain.Entities;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
@@ -49,6 +50,9 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
             CurrencyCode = r.CurrencyCode.ToUpper(),
             ContactEmail = UserEmails.Normalize(r.Email),
             ContactPhone = r.ContactPhone,
+            // The register screen sends the browser's zone. One the server doesn't know (an old
+            // browser) never blocks the sign-up: it falls back to the default, editable in Settings.
+            TimeZone = TimeZones.IsKnown(r.TimeZone) ? r.TimeZone!.Trim() : TimeZones.Default,
             IsActive = true
         };
         await _tenants.AddAsync(tenant, ct);
@@ -63,6 +67,7 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
         {
             TenantID = tenant.Id,
             Name = string.IsNullOrWhiteSpace(r.StoreName) ? AccountRules.DefaultStoreName : r.StoreName!.Trim(),
+            TimeZone = tenant.TimeZone,
             IsActive = true
         };
         await _stores.AddAsync(store, ct);
@@ -101,7 +106,8 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
                 TenantName = tenant.Name,
                 StoreId = store.Id,
                 PreferredLanguage = user.PreferredLanguage,
-                CurrencyCode = tenant.CurrencyCode
+                CurrencyCode = tenant.CurrencyCode,
+                TimeZone = tenant.TimeZone
             }
         };
     }

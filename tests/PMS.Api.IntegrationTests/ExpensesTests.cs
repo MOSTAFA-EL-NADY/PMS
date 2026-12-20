@@ -21,7 +21,8 @@ public class ExpensesTests : IClassFixture<CustomWebApplicationFactory>
 
     public ExpensesTests(CustomWebApplicationFactory factory) => _factory = factory;
 
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+    // A new tenant's branches and main zone are TimeZones.Default, so "today" is that zone's date.
+    private static DateOnly Today => TimeZones.Today(TimeZones.Default);
     private static string Iso(DateOnly d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     private static string Instant(DateTime d) => Uri.EscapeDataString(d.ToString("O", CultureInfo.InvariantCulture));
 
@@ -166,7 +167,7 @@ public class ExpensesTests : IClassFixture<CustomWebApplicationFactory>
         await AddAsync(c, Today.AddDays(-40), 999, "Old");         // outside both periods
 
         var from = DateTime.UtcNow.Date.AddDays(-1);
-        var to = DateTime.UtcNow.Date.AddDays(1);
+        var to = DateTime.UtcNow.Date.AddDays(2);   // Cairo's today can already be tomorrow in UTC
         var report = await OkAsync<ProfitReportDto>(await c.GetAsync($"/api/report/profit?from={Instant(from)}&to={Instant(to)}"));
         var t = report.Current;
         Assert.Equal((600m, 240m, 360m, 60.00m), (t.NetSales, t.CostOfGoods, t.GrossProfit, t.GrossMarginPercent));
@@ -188,22 +189,53 @@ public class ExpensesTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
-    public async Task ProfitReport_CountsExpenseDaysInTheUsersTimeZone()
+    public async Task ProfitReport_CountsExpenseDaysInTheBranchOrMainTimeZone()
     {
         var (c, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+        var store = await PosTestData.MainStoreIdAsync(c);
         await AddAsync(c, new DateOnly(2026, 3, 2), 70, "Rent");
-        // 2 March in Cairo (UTC+2) is [1 March 22:00 UTC, 2 March 22:00 UTC).
+        await AddAsync(c, new DateOnly(2026, 3, 2), 20, "Cleaning", store);
+        // 2 March in Cairo (UTC+2, the default zone) is [1 March 22:00 UTC, 2 March 22:00 UTC).
         var from = new DateTime(2026, 3, 1, 22, 0, 0, DateTimeKind.Utc);
         var to = new DateTime(2026, 3, 2, 22, 0, 0, DateTimeKind.Utc);
-        var cairo = await OkAsync<ProfitReportDto>(await c.GetAsync(
-            $"/api/report/profit?from={Instant(from)}&to={Instant(to)}&timeZone={Uri.EscapeDataString("Africa/Cairo")}"));
-        Assert.Equal(70m, cairo.Current.Expenses);
-        Assert.Equal(-70m, cairo.Current.NetProfit);
-        // Read as UTC days that range is 1 March only.
-        var utc = await OkAsync<ProfitReportDto>(await c.GetAsync($"/api/report/profit?from={Instant(from)}&to={Instant(to)}"));
-        Assert.Equal(0m, utc.Current.Expenses);
+        var range = $"/api/report/profit?from={Instant(from)}&to={Instant(to)}";
+        var cairo = await OkAsync<ProfitReportDto>(await c.GetAsync(range));
+        Assert.Equal(90m, cairo.Current.Expenses);
+        Assert.Equal(-90m, cairo.Current.NetProfit);
 
-        Assert.Equal(ErrorCodes.Report.InvalidTimeZone, (await ErrorAsync(await c.GetAsync(
-            $"/api/report/profit?from={Instant(from)}&to={Instant(to)}&timeZone=Mars/Base"), HttpStatusCode.BadRequest)).Code);
+        // The branch moves to UTC: read in its zone that range is 1 March only. All branches still use the main zone.
+        await PosTestData.SetStoreTimeZoneAsync(c, store, "UTC");
+        Assert.Equal(0m, (await OkAsync<ProfitReportDto>(await c.GetAsync($"{range}&storeId={store}"))).Current.Expenses);
+        Assert.Equal(90m, (await OkAsync<ProfitReportDto>(await c.GetAsync(range))).Current.Expenses);
+
+        // A zone the browser names changes nothing any more: the server decides.
+        await PosTestData.SetMainTimeZoneAsync(c, "UTC");
+        Assert.Equal(0m, (await OkAsync<ProfitReportDto>(await c.GetAsync($"{range}&timeZone=Africa/Cairo"))).Current.Expenses);
+    }
+
+    [Fact]
+    public async Task RecurringExpenses_ComeDueOnTheirBranchsDay_OrTheMainZonesDay()
+    {
+        var (c, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+        var store = await PosTestData.MainStoreIdAsync(c);
+        // Kiritimati (UTC+14) is always a calendar day ahead of Pago Pago (UTC−11).
+        await PosTestData.SetStoreTimeZoneAsync(c, store, "Pacific/Kiritimati");
+        await PosTestData.SetMainTimeZoneAsync(c, "Pacific/Pago_Pago");
+        var aheadToday = TimeZones.Today("Pacific/Kiritimati");
+
+        async Task<RecurringExpenseDto> CreateAsync(string category, Guid? storeId) => await OkAsync<RecurringExpenseDto>(
+            await c.PostAsJsonAsync("/api/expenses/recurring", new SaveRecurringExpenseRequest
+            {
+                Category = category, Amount = 10, Frequency = "weekly", StartDate = aheadToday, StoreId = storeId
+            }));
+        var branch = await CreateAsync("نظافة الفرع", store);
+        var business = await CreateAsync("Hosting", null);
+
+        // The branch's starts today there; the business-wide one doesn't start until tomorrow in the main zone.
+        var expenses = (await ListAsync(c)).Items;
+        Assert.Equal([(aheadToday, "نظافة الفرع")], expenses.Select(e => (e.Date, e.Category)));
+        var list = (await OkAsync<PagedResult<RecurringExpenseDto>>(await c.GetAsync("/api/expenses/recurring"))).Items;
+        Assert.Equal(aheadToday.AddDays(7), list.Single(r => r.Id == branch.Id).NextDueDate);
+        Assert.Equal(aheadToday, list.Single(r => r.Id == business.Id).NextDueDate);
     }
 }

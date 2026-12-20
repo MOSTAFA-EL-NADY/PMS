@@ -9,8 +9,8 @@ namespace PMS.Application.Features.Reporting.GetProfitReport;
 /// <summary>
 /// Profit and loss for [From, To) next to the same length before it: net sales − cost of goods =
 /// gross profit; − expenses = net profit. Expenses are calendar-dated, so the instants are turned
-/// into days in <paramref name="TimeZone"/> (the user's browser zone; default UTC).
+/// into days in the branch's time zone (the tenant's main zone for all branches).
 /// </summary>
 [RequiresPermission(Permissions.Finance.ReportsProfit)]
-public record GetProfitReportQuery(DateTime From, DateTime To, Guid? StoreId, string? TimeZone)
+public record GetProfitReportQuery(DateTime From, DateTime To, Guid? StoreId)
     : IRequest<ProfitReportDto>, IReportPeriod;

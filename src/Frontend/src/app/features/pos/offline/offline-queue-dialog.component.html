@@ -29,7 +29,7 @@
             @for (row of queue(); track row.sale.id) {
               <tr>
                 <td><bdi dir="ltr">{{ row.order.number }}</bdi></td>
-                <td>{{ row.sale.transactionDateTime | appDate:'dateTime' }}</td>
+                <td>{{ row.sale.transactionDateTime | appDate:'dateTime':zones.forStore(row.sale.storeId) }}</td>
                 <td>{{ row.sale.store }}</td>
                 <td>{{ row.order.totalAmount | money }}</td>
                 <td>

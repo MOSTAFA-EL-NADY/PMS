@@ -28,7 +28,8 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, U
                 TenantName = u.Tenant!.Name,
                 StoreId = u.StoreId,
                 PreferredLanguage = u.PreferredLanguage,
-                CurrencyCode = u.Tenant!.CurrencyCode
+                CurrencyCode = u.Tenant!.CurrencyCode,
+                TimeZone = u.Tenant!.TimeZone
             })
             .FirstOrDefaultAsync(ct);
     }

@@ -12,6 +12,8 @@ public class RegisterRequest
     public string CurrencyCode { get; set; } = "USD";
     /// <summary>Language the admin picked on the register screen; defaults to English.</summary>
     public string? PreferredLanguage { get; set; }
+    /// <summary>The business's main IANA time zone; the register screen sends the browser's. Default <c>Africa/Cairo</c>.</summary>
+    public string? TimeZone { get; set; }
 }
 
 public class LoginRequest
@@ -42,6 +44,8 @@ public class UserDto
     public string PreferredLanguage { get; set; } = SupportedLanguages.Default;
     /// <summary>The tenant's single currency (ISO 4217); the UI formats every amount with it.</summary>
     public string CurrencyCode { get; set; } = "USD";
+    /// <summary>The tenant's main IANA time zone: the UI shows dates in it and builds "all branches" days with it.</summary>
+    public string TimeZone { get; set; } = string.Empty;
 }
 
 public class ChangePasswordRequest

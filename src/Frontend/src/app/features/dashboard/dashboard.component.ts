@@ -16,6 +16,8 @@ import { PaymentMix, ProductPerformance, SalesSummary, SalesTrendPoint } from '.
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 import { ReportPeriod, lastDays, periodDays, toReportRange } from '../reports/report-period';
 import { TrendChartComponent } from '../reports/trend-chart/trend-chart.component';
+import { TimeZoneService } from '../../core/time/time-zone.service';
+import { todayIn } from '../../core/time/zoned-date';
 
 /** Colours of the payment-mix donut, in `PaymentMix` order (cash, card, wallet, points). */
 const MIX_COLORS: Record<string, string> = {
@@ -51,6 +53,8 @@ export class DashboardComponent implements OnInit {
   private storesApi = inject(StoresApi);
   private errors = inject(ErrorMessageService);
   private destroyRef = inject(DestroyRef);
+  /** Public: the recent-sales card shows each sale in its branch's time. */
+  readonly zones = inject(TimeZoneService);
 
   /** Period codes → `reports.periods.*`. */
   readonly periods: ReportPeriod[] = ['today', 'week', 'month'];
@@ -99,14 +103,17 @@ export class DashboardComponent implements OnInit {
         this.loading.set(true);
         this.error.set(null);
         const storeId = this.storeId || undefined;
-        const days = periodDays(this.period())!;
-        const range = toReportRange(days, storeId);
+        // Days are counted in the branch's zone, or the main zone for all branches — as the API counts them.
+        const zone = this.zones.forStore(storeId);
+        const today = todayIn(zone);
+        const days = periodDays(this.period(), today)!;
+        const range = toReportRange(days, zone, storeId);
         // A single day makes no chart: today shows the last week instead.
-        const trendDays = this.period() === 'today' ? lastDays(REPORTS.dashboardTrendDays) : days;
+        const trendDays = this.period() === 'today' ? lastDays(REPORTS.dashboardTrendDays, today) : days;
         const card = { page: 1, pageSize: PAGE_SIZES.dashboardCard };
         return forkJoin({
           summary: this.reportsApi.summary(range),
-          trend: this.reportsApi.salesTrend(toReportRange(trendDays, storeId)),
+          trend: this.reportsApi.salesTrend(toReportRange(trendDays, zone, storeId)),
           topProducts: this.reportsApi.products(range, 'netSales', card).pipe(map(p => p.items)),
           recentSales: this.posApi.orders({ storeId, ...card }).pipe(map(p => p.items)),
           // Stock alerts follow the store picker like every other card.

@@ -17,6 +17,7 @@ import { DialogDirective } from '../../../shared/directives/dialog.directive';
 import { ReportPagerComponent } from '../../reports/report-pager.component';
 import { CustomerFormComponent } from '../customer-form/customer-form.component';
 import { NumberStepperComponent } from '../../../shared/components/number-stepper/number-stepper.component';
+import { TimeZoneService } from '../../../core/time/time-zone.service';
 
 /** One customer: contact details, purchase history and the points ledger, with manual adjustments. */
 @Component({
@@ -31,6 +32,7 @@ export class CustomerDetailComponent implements OnInit {
   readonly canAdjustPoints = inject(AuthService).can('loyalty.adjust');
   private posApi = inject(PosApi);
   private errors = inject(ErrorMessageService);
+  readonly zones = inject(TimeZoneService);
   private transloco = inject(TranslocoService);
   private format = inject(LocaleFormatService);
   private route = inject(ActivatedRoute);

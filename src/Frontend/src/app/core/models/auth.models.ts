@@ -20,6 +20,8 @@ export interface AuthUser {
   preferredLanguage: AppLanguage;
   /** Tenant currency (ISO 4217). Missing on sessions cached before it was added. */
   currencyCode?: string;
+  /** The business's main IANA time zone. Missing on sessions cached before it was added. */
+  timeZone?: string;
 }
 
 export interface AuthResult {
@@ -48,4 +50,6 @@ export interface RegisterPayload {
   contactPhone?: string;
   currencyCode: string;
   preferredLanguage?: AppLanguage;
+  /** The browser's IANA zone, proposed as the business's main zone (editable in Settings). */
+  timeZone?: string;
 }

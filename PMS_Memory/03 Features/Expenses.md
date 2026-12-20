@@ -19,8 +19,8 @@ status: done
   - **pausing** skips the dates that fall while paused (resuming does not back-fill);
   - deleting it keeps the expenses it created, unlinked (Restrict FK + explicit unlink: a composite SetNull would null TenantID);
   - a created expense is ordinary — edit or delete it (a deleted occurrence is not created again).
-- "Today" for due dates is the server's **UTC date** (tenants have no time zone yet).
-- Net profit = net sales − cost of goods − expenses; net margin = net profit / net sales (null without sales). Expense days in the profit report are counted in the browser's time zone (`timeZone` param), like the trend.
+- "Today" for due dates is the date in the expense's **branch's time zone**, or the business's main zone when it has no branch (`ExpenseRules.Today`, since 2026-12-20; it was the UTC date before). The screen's date defaults and "this month / last month / this year" use the main zone.
+- Net profit = net sales − cost of goods − expenses; net margin = net profit / net sales (null without sales). Expense days in the profit report are counted in the branch's zone (the main zone for all branches), like the trend.
 
 ## Endpoints (`ExpensesController`, `api/expenses`)
 | Endpoint | |
@@ -31,7 +31,7 @@ status: done
 | `POST` / `PUT /{id}` / `DELETE /{id}` | one-off expense |
 | `GET /api/expenses/recurring` (paged) | active first, with next due date |
 | `POST /recurring` / `PUT /recurring/{id}` / `PUT /recurring/{id}/active` / `DELETE /recurring/{id}` | recurring expense |
-| `GET /api/report/profit?from&to&storeId&timeZone` | current + previous: net sales, cost of goods, gross profit & margin, expenses (total + by category), net profit & margin |
+| `GET /api/report/profit?from&to&storeId` | current + previous: net sales, cost of goods, gross profit & margin, expenses (total + by category), net profit & margin |
 
 Errors: `EXPENSE.NOT_FOUND`, `EXPENSE.RECURRING_NOT_FOUND`, `EXPENSE.INVALID_FREQUENCY` (param `frequency`), `EXPENSE.END_BEFORE_START`; `STORE.NOT_FOUND`; amount > 0 / category required → `VALIDATION.*`.
 
@@ -49,7 +49,7 @@ Namespaces `expenses.*`, `reports.profit.*`, `nav.expenses`, `reports.tabs.profi
 
 ## Tests
 - Unit `RecurringExpenseTests` (month ends, frequencies, catch-up, end date, pause/resume, next due).
-- Integration `ExpensesTests` (5): CRUD + filters + Arabic, coded errors, recurring catch-up once (also concurrently) / future-only edits / pause / delete keeps history, profit math + store-only expenses + tenant isolation, expense days in the user's time zone.
+- Integration `ExpensesTests` (5): CRUD + filters + Arabic, coded errors, recurring catch-up once (also concurrently) / future-only edits / pause / delete keeps history, profit math + store-only expenses + tenant isolation, expense days in the branch's / main zone, recurring expenses due on their branch's day.
 - e2e: features spec Arabic walkthrough (expenses, recurring, pause/resume, profit tab, store-only); localization audit (screens, dialogs, profit tab in en + ar); heavy spec profit check against the oracle + Excel export; export unit test for the P&L builder.
 
 ## Related

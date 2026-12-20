@@ -57,7 +57,7 @@
             <tr class="ret-row" (click)="open(r)">
               <td class="ret-no"><bdi dir="ltr">{{ t('returns.number', { number: r.number }) }}</bdi></td>
               <td class="ret-no"><bdi dir="ltr">#{{ r.orderNumber }}</bdi></td>
-              <td class="td-muted">{{ r.returnDateTime | appDate:'dateTime' }}</td>
+              <td class="td-muted">{{ r.returnDateTime | appDate:'dateTime':zones.forStore(r.storeId) }}</td>
               <td class="data">{{ r.store }}</td>
               <td class="td-muted data">{{ r.user }}</td>
               <td>{{ r.itemCount | appNumber }}</td>
@@ -112,7 +112,7 @@
             @if (selected(); as r) { {{ t('returns.number', { number: r.number }) }} } @else { {{ t('returns.detailTitle') }} }
           </div>
           @if (selected(); as r) {
-            <div class="td-muted detail-meta">{{ r.returnDateTime | appDate:'dateTime' }} · <span class="data">{{ r.store }}</span> · <span class="data">{{ r.user }}</span></div>
+            <div class="td-muted detail-meta">{{ r.returnDateTime | appDate:'dateTime':zones.forStore(r.storeId) }} · <span class="data">{{ r.store }}</span> · <span class="data">{{ r.user }}</span></div>
           }
         </div>
         <button type="button" class="modal-close" (click)="closeDetail()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>

@@ -7,7 +7,6 @@ import { LanguageService } from '../../../core/i18n/language.service';
 import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
 import { SalesTrendPoint } from '../../../core/models/report.models';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
-import { parseLocalDate } from '../report-period';
 
 /** A y-axis from 0 to `top` in steps of `step`, `step` being 1, 2, 2.5 or 5 × a power of ten. */
 export interface TrendScale { top: number; step: number; ticks: number[]; }
@@ -79,7 +78,7 @@ export class TrendChartComponent {
     this.language.current();
     const points = this.points(), width = this.width(), font = this.font();
     if (!points.length || !width || !font) return [];
-    const texts = points.map(p => this.format.date(parseLocalDate(p.date), 'dayMonth'));
+    const texts = points.map(p => this.format.date(p.date, 'dayMonth'));
     const widths = measureLabels(this.axis().nativeElement, texts);
     const column = width / points.length;
     const gap = REPORTS.trendLabelGapPx;
@@ -114,7 +113,7 @@ export class TrendChartComponent {
     const centre = (i + 0.5) * (width / points.length);
     const align = centre < REPORTS.trendTooltipEdgePx ? 'start'
       : width - centre < REPORTS.trendTooltipEdgePx ? 'end' : 'centre';
-    return { point: points[i], date: parseLocalDate(points[i].date), centre, align, height: this.height(points[i].netSales) };
+    return { point: points[i], date: points[i].date, centre, align, height: this.height(points[i].netSales) };
   });
 
   constructor() {
@@ -139,8 +138,9 @@ export class TrendChartComponent {
     return (tick / this.scale().top) * 100;
   }
 
-  day(point: SalesTrendPoint): Date {
-    return parseLocalDate(point.date);
+  /** The point's calendar day (`yyyy-MM-dd`; the locale pipe shows it as that day in every zone). */
+  day(point: SalesTrendPoint): string {
+    return point.date;
   }
 
   onPointer(event: PointerEvent): void {

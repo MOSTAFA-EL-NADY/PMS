@@ -25,6 +25,8 @@ public static class FieldLengths
     public const int Username = 150;
     public const int PasswordHash = 512;
     public const int LanguageCode = 5;
+    /// <summary>An IANA time zone id (e.g. <c>Africa/Cairo</c>; the longest ids are about 32 characters).</summary>
+    public const int TimeZone = 64;
 
     // Organization
     public const int StoreName = 200;

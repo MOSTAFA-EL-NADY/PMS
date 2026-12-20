@@ -45,6 +45,8 @@ public class StoreDto
     public string? Address { get; set; }
     public bool IsWarehouse { get; set; }
     public bool IsActive { get; set; }
+    /// <summary>The branch's IANA time zone (its calendar day for reports, receipts and "today").</summary>
+    public string TimeZone { get; set; } = string.Empty;
 }
 
 /// <summary>
@@ -57,6 +59,8 @@ public class SaveStoreRequest
     public string? Address { get; set; }
     public bool IsWarehouse { get; set; }
     public bool IsActive { get; set; } = true;
+    /// <summary>IANA time zone. Null on create = the tenant's main zone; null on update = unchanged.</summary>
+    public string? TimeZone { get; set; }
 }
 
 /// <summary>A product variant not yet stocked at the chosen store (candidate for "Add to stock").</summary>

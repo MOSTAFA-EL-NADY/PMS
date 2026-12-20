@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Time;
 using PMS.Application.Features.Reporting.Common;
 using PMS.Domain.Entities;
 using PMS.SharedKernel.Dtos;
@@ -11,21 +12,23 @@ public class GetSalesTrendQueryHandler : IRequestHandler<GetSalesTrendQuery, Sal
 {
     private readonly IGenericRepository<SalesOrder> _orders;
     private readonly IGenericRepository<SalesReturnLine> _returnLines;
+    private readonly IBusinessTimeZones _zones;
 
-    public GetSalesTrendQueryHandler(IGenericRepository<SalesOrder> orders, IGenericRepository<SalesReturnLine> returnLines)
+    public GetSalesTrendQueryHandler(IGenericRepository<SalesOrder> orders, IGenericRepository<SalesReturnLine> returnLines, IBusinessTimeZones zones)
     {
         _orders = orders;
         _returnLines = returnLines;
+        _zones = zones;
     }
 
     public async Task<SalesTrendDto> Handle(GetSalesTrendQuery request, CancellationToken ct)
     {
         var from = ReportMath.AsUtc(request.From);
         var to = ReportMath.AsUtc(request.To);
-        var timeZone = string.IsNullOrWhiteSpace(request.TimeZone) ? ReportLimits.DefaultTimeZone : request.TimeZone.Trim();
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(timeZone); // validated already
-
-        // PostgreSQL groups the days in the user's zone, so a daylight-saving change is exact.
+        // The branch's zone (the main zone for all branches); PostgreSQL groups the days in it, so a
+        // daylight-saving change is exact.
+        var timeZone = await _zones.ForStoreAsync(request.StoreId, ct);
+        var zone = ReportMath.Zone(timeZone);
         var sales = await _orders.Query().Sold(from, to, request.StoreId)
             .GroupBy(o => ReportDbFunctions.LocalDate(o.TransactionDateTime, timeZone))
             .Select(g => new { Date = g.Key, Count = g.Count(), Gross = g.Sum(o => o.SubTotal - o.DiscountTotal) })

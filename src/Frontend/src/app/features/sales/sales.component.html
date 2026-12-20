@@ -58,7 +58,7 @@
           @for (o of orders(); track o.id) {
             <tr class="sale-row" (click)="open(o)">
               <td class="order-no"><bdi dir="ltr">#{{ o.number }}</bdi></td>
-              <td class="td-muted">{{ o.transactionDateTime | appDate:'dateTime' }}</td>
+              <td class="td-muted">{{ o.transactionDateTime | appDate:'dateTime':zones.forStore(o.storeId) }}</td>
               <td class="data">{{ o.store }}</td>
               <td class="td-muted data">{{ o.cashier }}</td>
               @if (o.customer) { <td class="data">{{ o.customer }}</td> } @else { <td class="td-muted">{{ t('sales.walkIn') }}</td> }
@@ -120,7 +120,7 @@
             @if (selected(); as o) { {{ t('pos.orderNumber', { id: o.number }) }} } @else { {{ t('sales.history.detailTitle') }} }
           </div>
           @if (selected(); as o) {
-            <div class="td-muted detail-meta">{{ o.transactionDateTime | appDate:'dateTime' }} · <span class="data">{{ o.store }}</span> · <span class="data">{{ o.cashier }}</span>
+            <div class="td-muted detail-meta">{{ o.transactionDateTime | appDate:'dateTime':zones.forStore(o.storeId) }} · <span class="data">{{ o.store }}</span> · <span class="data">{{ o.cashier }}</span>
               @if (o.customerId) { · <a class="data customer-link" [routerLink]="['/customers', o.customerId]">{{ o.customer }}</a> }
             </div>
           }
@@ -144,14 +144,14 @@
               <ul class="review-reasons">
                 @for (r of o.reviewReasons ?? []; track r) { <li>{{ t('sales.review.reasons.' + r) }}</li> }
               </ul>
-              @if (!o.needsReview) { <span>{{ t('sales.review.reviewedBy', { user: o.reviewedBy ?? '', date: (o.reviewedAt | appDate:'dateTime') }) }}</span> }
+              @if (!o.needsReview) { <span>{{ t('sales.review.reviewedBy', { user: o.reviewedBy ?? '', date: (o.reviewedAt | appDate:'dateTime':zones.forStore(o.storeId)) }) }}</span> }
               @if (reviewError()) { <div class="error-msg" role="alert">{{ reviewError() }}</div> }
             </div>
           }
           @if (o.status === 'Voided') {
             <div class="void-banner" role="note">
               <strong>{{ t('sales.void.voidedBanner') }}</strong>
-              <span>{{ t('sales.void.voidedBy', { user: o.voidedBy ?? '', date: (o.voidedAt | appDate:'dateTime') }) }}</span>
+              <span>{{ t('sales.void.voidedBy', { user: o.voidedBy ?? '', date: (o.voidedAt | appDate:'dateTime':zones.forStore(o.storeId)) }) }}</span>
               @if (o.voidReason) { <span>{{ t('sales.void.reason') }}: <span class="data">{{ o.voidReason }}</span></span> }
             </div>
           }

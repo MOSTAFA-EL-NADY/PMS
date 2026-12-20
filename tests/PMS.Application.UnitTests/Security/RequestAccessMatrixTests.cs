@@ -33,6 +33,8 @@ public class RequestAccessMatrixTests
         ["GetStoresQuery"] = "AMC",
         ["CreateStoreCommand"] = "A",
         ["UpdateStoreCommand"] = "A",
+        ["GetGeneralSettingsQuery"] = "AMC",
+        ["SetTenantTimeZoneCommand"] = "A",
         ["GetCategoriesQuery"] = "AMC",
         ["CreateCategoryCommand"] = "AM",
         ["AddAttributeCommand"] = "AM",

@@ -2,8 +2,10 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Time;
 using PMS.Application.Features.Purchasing.Common;
 using PMS.Application.Interfaces;
+using PMS.Domain.Common;
 using PMS.Domain.Entities;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
@@ -18,12 +20,13 @@ public class RecordPurchasePaymentCommandHandler : IRequestHandler<RecordPurchas
 {
     private readonly IGenericRepository<PurchaseOrder> _orders;
     private readonly IGenericRepository<PurchaseOrderPayment> _payments;
+    private readonly IBusinessTimeZones _zones;
     private readonly IUnitOfWork _uow;
 
     public RecordPurchasePaymentCommandHandler(
-        IGenericRepository<PurchaseOrder> orders, IGenericRepository<PurchaseOrderPayment> payments, IUnitOfWork uow)
+        IGenericRepository<PurchaseOrder> orders, IGenericRepository<PurchaseOrderPayment> payments, IBusinessTimeZones zones, IUnitOfWork uow)
     {
-        _orders = orders; _payments = payments; _uow = uow;
+        _orders = orders; _payments = payments; _zones = zones; _uow = uow;
     }
 
     public async Task<PurchaseOrderDto> Handle(RecordPurchasePaymentCommand command, CancellationToken ct)
@@ -38,8 +41,12 @@ public class RecordPurchasePaymentCommandHandler : IRequestHandler<RecordPurchas
         var order = await _orders.QueryTracked().FirstOrDefaultAsync(o => o.Id == command.OrderId, ct)
             ?? throw new NotFoundException(ErrorCodes.Purchase.NotFound, "Purchase order not found.");
 
-        var payment = order.RecordPayment(
-            r.Id ?? Guid.CreateVersion7(), r.Amount, r.PaidOn ?? DateOnly.FromDateTime(DateTime.UtcNow), r.Note, command.UserId);
+        // "Today" is the calendar day at the order's branch.
+        var today = TimeZones.Today(await _zones.ForStoreAsync(order.StoreId, ct));
+        if (r.PaidOn is { } paidOn && paidOn > today)
+            throw new BusinessRuleException(ErrorCodes.Purchase.PaymentDateInFuture, "The payment date can't be in the future.");
+
+        var payment = order.RecordPayment(r.Id ?? Guid.CreateVersion7(), r.Amount, r.PaidOn ?? today, r.Note, command.UserId);
         // Added explicitly: its id is already set, so EF would otherwise take it for an existing row.
         await _payments.AddAsync(payment, ct);
         await _uow.SaveChangesAsync(ct);

@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Time;
 using PMS.Application.Features.Expenses.Common;
 using PMS.Application.Features.Reporting.Common;
 using PMS.Domain.Entities;
@@ -12,14 +13,16 @@ public class GetProfitReportQueryHandler : IRequestHandler<GetProfitReportQuery,
 {
     private readonly SalesRepositories _sales;
     private readonly IGenericRepository<Expense> _expenses;
+    private readonly IBusinessTimeZones _zones;
 
     public GetProfitReportQueryHandler(
         IGenericRepository<SalesOrder> orders, IGenericRepository<SalesOrderLine> orderLines,
         IGenericRepository<SalesReturn> returns, IGenericRepository<SalesReturnLine> returnLines,
-        IGenericRepository<Expense> expenses)
+        IGenericRepository<Expense> expenses, IBusinessTimeZones zones)
     {
         _sales = new SalesRepositories(orders, orderLines, returns, returnLines);
         _expenses = expenses;
+        _zones = zones;
     }
 
     public async Task<ProfitReportDto> Handle(GetProfitReportQuery request, CancellationToken ct)
@@ -27,8 +30,7 @@ public class GetProfitReportQueryHandler : IRequestHandler<GetProfitReportQuery,
         var from = ReportMath.AsUtc(request.From);
         var to = ReportMath.AsUtc(request.To);
         var (prevFrom, prevTo) = ReportMath.PreviousPeriod(from, to);
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(
-            string.IsNullOrWhiteSpace(request.TimeZone) ? ReportLimits.DefaultTimeZone : request.TimeZone.Trim()); // validated
+        var zone = ReportMath.Zone(await _zones.ForStoreAsync(request.StoreId, ct));
         var storeId = ExpenseRules.StoreOrNull(request.StoreId);
 
         var (current, estimated) = await TotalsAsync(from, to, storeId, zone, ct);

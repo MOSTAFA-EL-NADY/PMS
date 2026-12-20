@@ -74,6 +74,8 @@ export interface Store {
   address?: string;
   isWarehouse: boolean;
   isActive: boolean;
+  /** The branch's IANA time zone: its calendar day for reports, receipts and "today". */
+  timeZone: string;
 }
 
 export interface SaveStoreRequest {
@@ -81,6 +83,8 @@ export interface SaveStoreRequest {
   address?: string;
   isWarehouse: boolean;
   isActive: boolean;
+  /** Left out on create = the business's main zone. */
+  timeZone?: string;
 }
 
 export interface StockableVariant {

@@ -230,7 +230,7 @@ public class ReportsTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
-    public async Task SalesTrend_GroupsDaysInTheUsersTimeZone_AndFillsEmptyDays()
+    public async Task SalesTrend_GroupsDaysInTheBranchTimeZone_AndFillsEmptyDays()
     {
         var shop = await SeedAsync();
         var sale = await SellAsync(shop, ("TEE-S", 1));
@@ -238,19 +238,26 @@ public class ReportsTests : IClassFixture<CustomWebApplicationFactory>
         await WithDbAsync(async db => (await db.SalesOrders.IgnoreQueryFilters().SingleAsync(o => o.Id == sale.Id))
             .TransactionDateTime = new DateTime(2026, 3, 1, 23, 30, 0, DateTimeKind.Utc));
 
-        // 1–3 March in Cairo, as the browser would send it.
+        // 1–3 March in Cairo (the default zone of the business and its branches), as the browser sends it.
         var from = new DateTime(2026, 2, 28, 22, 0, 0, DateTimeKind.Utc);
         var to = new DateTime(2026, 3, 3, 22, 0, 0, DateTimeKind.Utc);
-        var cairo = await GetAsync<SalesTrendDto>(shop.Client,
-            $"/api/report/sales-trend?from={Iso(from)}&to={Iso(to)}&timeZone={Uri.EscapeDataString("Africa/Cairo")}");
+        var trend = $"/api/report/sales-trend?from={Iso(from)}&to={Iso(to)}";
+        var cairo = await GetAsync<SalesTrendDto>(shop.Client, trend);
         Assert.Equal("Africa/Cairo", cairo.TimeZone);
         Assert.Equal([new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 2), new DateOnly(2026, 3, 3)], cairo.Days.Select(d => d.Date));
         Assert.Equal([0, 1, 0], cairo.Days.Select(d => d.SaleCount));
         Assert.Equal(150.00m, cairo.Days[1].NetSales);
 
-        var utc = await GetAsync<SalesTrendDto>(shop.Client, $"/api/report/sales-trend?from={Iso(from)}&to={Iso(to)}");
+        // The branch moves to UTC: its own trend counts its days there; all branches stay on the main zone.
+        await PosTestData.SetStoreTimeZoneAsync(shop.Client, shop.StoreId, "UTC");
+        var utc = await GetAsync<SalesTrendDto>(shop.Client, $"{trend}&storeId={shop.StoreId}");
+        Assert.Equal("UTC", utc.TimeZone);
         Assert.Equal(new DateOnly(2026, 2, 28), utc.Days[0].Date);
         Assert.Equal(new DateOnly(2026, 3, 1), utc.Days.Single(d => d.SaleCount == 1).Date);
+        Assert.Equal("Africa/Cairo", (await GetAsync<SalesTrendDto>(shop.Client, trend)).TimeZone);
+
+        // The browser's zone is no longer asked for: a zone in the query changes nothing.
+        Assert.Equal("Africa/Cairo", (await GetAsync<SalesTrendDto>(shop.Client, $"{trend}&timeZone=Mars/Base")).TimeZone);
     }
 
     [Fact]
@@ -276,7 +283,7 @@ public class ReportsTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
-    public async Task BadRangesTimeZonesAndSorts_AreCodedErrors()
+    public async Task BadRangesAndSorts_AreCodedErrors()
     {
         var shop = await SeedAsync();
         var now = DateTime.UtcNow;
@@ -286,8 +293,6 @@ public class ReportsTests : IClassFixture<CustomWebApplicationFactory>
         var tooLong = await ErrorAsync(shop.Client, $"/api/report/summary?from={Iso(now.AddDays(-400))}&to={Iso(now)}");
         Assert.Equal(ErrorCodes.Report.RangeTooLong, tooLong.Code);
         Assert.Equal("367", tooLong.Params!["maxDays"]!.ToString());
-        Assert.Equal(ErrorCodes.Report.InvalidTimeZone,
-            (await ErrorAsync(shop.Client, $"/api/report/sales-trend?{AroundNow()}&timeZone=Mars/Base")).Code);
         Assert.Equal(ErrorCodes.Report.InvalidSort,
             (await ErrorAsync(shop.Client, $"/api/report/products?{AroundNow()}&sort=colour")).Code);
         Assert.Equal(ErrorCodes.Validation.Between,

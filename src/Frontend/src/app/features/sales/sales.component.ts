@@ -12,6 +12,8 @@ import { Store } from '../../core/models/inventory.models';
 import { CollectBalanceRequest, OrderStatusCode, PaymentStatusCode, SalesOrder, SalesOrderSummary } from '../../core/models/pos.models';
 import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
+import { TimeZoneService } from '../../core/time/time-zone.service';
+import { addDays, startOfDayIn, todayIn } from '../../core/time/zoned-date';
 import { ReceiptComponent } from '../pos/receipt/receipt.component';
 import { ReturnWizardComponent } from '../returns/return-wizard/return-wizard.component';
 import { FIELD_LENGTHS, PAGE_SIZES, SALES_PERIOD_DAYS, UI_TIMINGS } from '../../core/config/app-constants';
@@ -43,6 +45,8 @@ export class SalesComponent implements OnInit {
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
   private destroyRef = inject(DestroyRef);
+  /** Public: each row shows its time in its own branch's zone. */
+  readonly zones = inject(TimeZoneService);
   private route = inject(ActivatedRoute);
 
   @ViewChild(ReceiptComponent) private receipt?: ReceiptComponent;
@@ -330,13 +334,14 @@ export class SalesComponent implements OnInit {
     if (order) this.posApi.order(order.id).subscribe({ next: o => this.selected.set(o) });
   }
 
-  /** Start of the selected period in the user's local time, sent as a UTC instant. */
+  /**
+   * Start of the selected period: midnight in the chosen branch's zone (the main zone for all
+   * branches), sent as a UTC instant.
+   */
   private periodStart(): string | undefined {
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
     const period = this.period();
     if (period === 'all') return undefined;
-    start.setDate(start.getDate() - (SALES_PERIOD_DAYS[period] - 1));
-    return start.toISOString();
+    const zone = this.zones.forStore(this.storeId);
+    return startOfDayIn(addDays(todayIn(zone), -(SALES_PERIOD_DAYS[period] - 1)), zone).toISOString();
   }
 }
