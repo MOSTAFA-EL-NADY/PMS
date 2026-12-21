@@ -368,5 +368,7 @@ public static class ErrorCodes
         public const string InvalidFrequency = "EXPENSE.INVALID_FREQUENCY";
         /// <summary>A recurring expense ends before it starts.</summary>
         public const string EndBeforeStart = "EXPENSE.END_BEFORE_START";
+        /// <summary>An expense a recurring expense created was moved onto a date that recurring expense already has. Param: date.</summary>
+        public const string RecurringDateTaken = "EXPENSE.RECURRING_DATE_TAKEN";
     }
 }

@@ -238,4 +238,25 @@ public class ExpensesTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(aheadToday.AddDays(7), list.Single(r => r.Id == branch.Id).NextDueDate);
         Assert.Equal(aheadToday, list.Single(r => r.Id == business.Id).NextDueDate);
     }
+
+    [Fact]
+    public async Task MovingARecurringExpenseOntoADateItAlreadyHas_IsACoded400_AndHugeAmountsAreRefused()
+    {
+        var (c, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+        var start = Today.AddDays(-7);
+        var rent = await OkAsync<RecurringExpenseDto>(await c.PostAsJsonAsync("/api/expenses/recurring", new SaveRecurringExpenseRequest
+        { Category = "إيجار", Amount = 500, Frequency = "weekly", StartDate = start }));
+        var created = (await ListAsync(c)).Items.Where(e => e.RecurringExpenseId == rent.Id).ToList();
+        var older = created.Single(e => e.Date == start);
+
+        var taken = await ErrorAsync(await c.PutAsJsonAsync($"/api/expenses/{older.Id}",
+            new SaveExpenseRequest { Date = Today, Amount = 500, Category = "إيجار" }), HttpStatusCode.BadRequest);
+        Assert.Equal(ErrorCodes.Expense.RecurringDateTaken, taken.Code);
+        // Another free date is fine.
+        await OkAsync<ExpenseDto>(await c.PutAsJsonAsync($"/api/expenses/{older.Id}",
+            new SaveExpenseRequest { Date = start.AddDays(1), Amount = 500, Category = "إيجار" }));
+
+        Assert.Equal(ErrorCodes.Validation.LessThanOrEqual, (await ErrorAsync(await c.PostAsJsonAsync("/api/expenses",
+            new SaveExpenseRequest { Date = Today, Amount = 99_999_999_999_999_999m, Category = "x" }), HttpStatusCode.BadRequest)).Code);
+    }
 }

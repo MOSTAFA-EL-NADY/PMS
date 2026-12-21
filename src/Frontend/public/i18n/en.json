@@ -228,7 +228,8 @@
       "NOT_FOUND": "Expense not found.",
       "RECURRING_NOT_FOUND": "Recurring expense not found.",
       "INVALID_FREQUENCY": "Unknown repeat \"{{ frequency }}\".",
-      "END_BEFORE_START": "The end date must be on or after the start date."
+      "END_BEFORE_START": "The end date must be on or after the start date.",
+      "RECURRING_DATE_TAKEN": "This recurring expense already has an expense on {{ date }}. Pick another date."
     },
     "CUSTOMER": {
       "NOT_FOUND": "Customer not found.",

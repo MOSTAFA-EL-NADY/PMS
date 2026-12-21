@@ -46,7 +46,7 @@ public static partial class ExpenseRules
     /// <summary>Rules shared by one-off and recurring expenses.</summary>
     public static void ValidateCommon<T>(this AbstractValidator<T> v, Func<T, decimal> amount, Func<T, string> category, Func<T, string?> note)
     {
-        v.RuleFor(x => amount(x)).GreaterThan(0).OverridePropertyName("Amount");
+        v.RuleFor(x => amount(x)).GreaterThan(0).LessThanOrEqualTo(DecimalPrecision.MaxMoney).OverridePropertyName("Amount");
         v.RuleFor(x => category(x)).NotEmpty().MaximumLength(FieldLengths.ExpenseCategory).OverridePropertyName("Category");
         v.RuleFor(x => note(x)).MaximumLength(FieldLengths.ExpenseNote).OverridePropertyName("Note");
     }
