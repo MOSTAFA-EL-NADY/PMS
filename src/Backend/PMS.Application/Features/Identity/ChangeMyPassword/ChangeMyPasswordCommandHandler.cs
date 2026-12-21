@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Features.Identity.Common;
 using PMS.Application.Interfaces;
 using PMS.Domain.Entities;
 using PMS.SharedKernel.Common;
@@ -16,11 +17,13 @@ public class ChangeMyPasswordCommandHandler : IRequestHandler<ChangeMyPasswordCo
     private readonly IGenericRepository<User> _users;
     private readonly IPasswordHasher _hasher;
     private readonly IJwtTokenGenerator _jwt;
+    private readonly IGenericRepository<PasswordResetToken> _tokens;
     private readonly IUnitOfWork _uow;
 
-    public ChangeMyPasswordCommandHandler(IGenericRepository<User> users, IPasswordHasher hasher, IJwtTokenGenerator jwt, IUnitOfWork uow, ILogger<ChangeMyPasswordCommandHandler> logger)
+    public ChangeMyPasswordCommandHandler(IGenericRepository<User> users, IPasswordHasher hasher, IJwtTokenGenerator jwt, IGenericRepository<PasswordResetToken> tokens,
+        IUnitOfWork uow, ILogger<ChangeMyPasswordCommandHandler> logger)
     {
-        _users = users; _hasher = hasher; _jwt = jwt; _uow = uow; _logger = logger;
+        _users = users; _hasher = hasher; _jwt = jwt; _tokens = tokens; _uow = uow; _logger = logger;
     }
 
     public async Task<AuthResultDto> Handle(ChangeMyPasswordCommand request, CancellationToken ct)
@@ -37,6 +40,9 @@ public class ChangeMyPasswordCommandHandler : IRequestHandler<ChangeMyPasswordCo
         user.PasswordHash = _hasher.Hash(request.Request.NewPassword);
         user.MustChangePassword = false;
         user.SessionVersion++;
+        // Links mailed before the change no longer reset the password.
+        var now = DateTime.UtcNow;
+        foreach (var link in await _tokens.QueryTracked().OpenForUserAsync(user.TenantID, user.Id, ct)) link.Revoke(now);
         await _uow.SaveChangesAsync(ct);
         _logger.LogInformation("User {UserId} changed their password", user.Id);
 

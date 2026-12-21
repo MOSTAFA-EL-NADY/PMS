@@ -43,6 +43,9 @@ public class PasswordResetTests : IClassFixture<CustomWebApplicationFactory>
         return Uri.UnescapeDataString(token);
     }
 
+    /// <summary>A throwaway temporary password, generated per run (never a real credential).</summary>
+    private static string TemporaryPassword() => $"Temp-{Guid.NewGuid():N}";
+
     private Task<HttpResponseMessage> ForgotAsync(string email)
         => _factory.CreateClient().PostAsJsonAsync("/api/auth/forgot-password", new ForgotPasswordRequest { Email = email });
 
@@ -92,6 +95,38 @@ public class PasswordResetTests : IClassFixture<CustomWebApplicationFactory>
 
         // Once only.
         await FailsAsync(await ResetAsync(token, "Another-9999"), HttpStatusCode.BadRequest, ErrorCodes.Auth.ResetTokenInvalid);
+    }
+
+    [Fact]
+    public async Task AnEmailedLink_StopsWorking_WhenThePasswordIsChangedOrAnAdminSetsATemporaryOne()
+    {
+        var (owner, auth) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+
+        // The owner asks for a link, then changes the password in the app: the link is ended.
+        Assert.Equal(HttpStatusCode.OK, (await ForgotAsync(auth.User.Email)).StatusCode);
+        var ownersLink = TokenFrom(MailsTo(auth.User.Email).Last());
+        (await owner.PutAsJsonAsync("/api/auth/me/password",
+            new ChangePasswordRequest { CurrentPassword = "Password1!", NewPassword = NewPassword })).EnsureSuccessStatusCode();
+        await FailsAsync(await ResetAsync(ownersLink, "Another-9999"), HttpStatusCode.BadRequest, ErrorCodes.Auth.ResetTokenInvalid);
+
+        // A cashier asks for a link, then the owner gives them a temporary password: the link is ended.
+        var admin = await LoginAsync(auth.User.Email, NewPassword);
+        var token = (await admin.Content.ReadFromJsonAsync<ApiResponse<AuthResultDto>>())!.Data!.Token;
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        var email = $"cashier-{Guid.NewGuid():N}@test.com";
+        var created = await client.PostAsJsonAsync("/api/users", new CreateUserRequest
+        {
+            Username = "كاشير", Email = email, Password = TemporaryPassword(), Role = "Cashier",
+            StoreId = (await PosTestData.MainStoreIdAsync(client)),
+        });
+        Assert.True(created.IsSuccessStatusCode, await created.Content.ReadAsStringAsync());
+        var cashier = (await created.Content.ReadFromJsonAsync<ApiResponse<UserSummaryDto>>())!.Data!;
+        Assert.Equal(HttpStatusCode.OK, (await ForgotAsync(email)).StatusCode);
+        var cashiersLink = TokenFrom(MailsTo(email).Last());
+        (await client.PostAsJsonAsync($"/api/users/{cashier.Id}/reset-password", new ResetPasswordRequest { Password = TemporaryPassword() }))
+            .EnsureSuccessStatusCode();
+        await FailsAsync(await ResetAsync(cashiersLink), HttpStatusCode.BadRequest, ErrorCodes.Auth.ResetTokenInvalid);
     }
 
     [Fact]
