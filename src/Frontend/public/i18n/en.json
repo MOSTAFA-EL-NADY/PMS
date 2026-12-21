@@ -104,7 +104,9 @@
       "NOT_FOUND": "Category not found.",
       "ATTRIBUTE_NOT_FOUND": "Attribute not found.",
       "ATTRIBUTE_KEY_REQUIRED": "Attribute name is required.",
-      "DUPLICATE_ATTRIBUTE": "The attribute \"{{ key }}\" appears twice."
+      "DUPLICATE_ATTRIBUTE": "The attribute \"{{ key }}\" appears twice.",
+      "ATTRIBUTE_IN_USE": "Products use the attribute \"{{ key }}\", so it can't be removed.",
+      "IN_USE": "This category still has products or subcategories, so it can't be deleted."
     },
     "PRODUCT": {
       "NOT_FOUND": "Product not found.",
@@ -113,7 +115,8 @@
       "BARCODE_DUPLICATE_IN_REQUEST": "Barcode \"{{ barcode }}\" is used by more than one variant.",
       "SKU_TAKEN": "SKU \"{{ sku }}\" already exists.",
       "BARCODE_TAKEN": "Barcode \"{{ barcode }}\" already exists.",
-      "BARCODE_GENERATION_FAILED": "Couldn't find a free internal barcode. Try again, or type one."
+      "BARCODE_GENERATION_FAILED": "Couldn't find a free internal barcode. Try again, or type one.",
+      "INVALID_STATUS": "A product is either Active or Draft."
     },
     "MEDIA": {
       "NOT_FOUND": "Image not found.",
@@ -130,7 +133,9 @@
       "INSUFFICIENT_STOCK": "Not enough stock to transfer (available {{ available }}, requested {{ requested }}).",
       "SAME_STORE_TRANSFER": "Source and destination stores must be different.",
       "TRANSFER_ITEMS_REQUIRED": "Add at least one item to transfer.",
-      "REORDER_POINT_NEGATIVE": "Reorder point cannot be negative."
+      "REORDER_POINT_NEGATIVE": "Reorder point cannot be negative.",
+      "DUPLICATE_TRANSFER_ITEM": "The same item appears twice in the transfer. List it once with the total quantity.",
+      "VARIANT_NOT_FOUND": "Item not found."
     },
     "STORE": {
       "NOT_FOUND": "Store not found.",
@@ -224,7 +229,8 @@
       "NOT_FOUND": "Expense not found.",
       "RECURRING_NOT_FOUND": "Recurring expense not found.",
       "INVALID_FREQUENCY": "Unknown repeat \"{{ frequency }}\".",
-      "END_BEFORE_START": "The end date must be on or after the start date."
+      "END_BEFORE_START": "The end date must be on or after the start date.",
+      "RECURRING_DATE_TAKEN": "This recurring expense already has an expense on {{ date }}. Pick another date."
     },
     "CUSTOMER": {
       "NOT_FOUND": "Customer not found.",

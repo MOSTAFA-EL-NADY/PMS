@@ -26,9 +26,9 @@ namespace PMS.Api.Controllers;
 
 /// <summary>
 /// Read-only sales and stock reports. <c>from</c>/<c>to</c> are UTC instants of the range
-/// [from, to) the UI works out from the user's local dates; <c>storeId</c> omitted = every store.
+/// [from, to) the UI works out from the business's calendar days (core/time/zoned-date.ts); <c>storeId</c> omitted = every store.
 /// Sales exclude voids; returns count on their own date and store; money is tax-exclusive.
-/// 400 <c>REPORT.*</c> for a bad range, time zone or sort.
+/// 400 <c>REPORT.*</c> for a bad range or sort. Days are the branch's (or the main) time zone's, decided on the server.
 /// </summary>
 [Authorize]
 [ApiController]

@@ -1,11 +1,13 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Security;
 using PMS.Application.Common.Pagination;
 using PMS.Application.Features.Reporting.Common;
 using PMS.Domain.Entities;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
+using PMS.SharedKernel.Security;
 
 namespace PMS.Application.Features.Reporting.GetCategorySales;
 
@@ -17,18 +19,22 @@ public class GetCategorySalesQueryHandler : IRequestHandler<GetCategorySalesQuer
     private readonly IGenericRepository<ProductVariant> _variants;
     private readonly IGenericRepository<Product> _products;
     private readonly IPaginator _paginator;
+    private readonly ICurrentUserPermissions _permissions;
 
     public GetCategorySalesQueryHandler(
         IGenericRepository<SalesOrderLine> saleLines, IGenericRepository<SalesReturnLine> returnLines,
         IGenericRepository<Category> categories, IGenericRepository<ProductVariant> variants,
-        IGenericRepository<Product> products, IPaginator paginator)
+        IGenericRepository<Product> products, IPaginator paginator, ICurrentUserPermissions permissions)
     {
         _saleLines = saleLines; _returnLines = returnLines; _categories = categories;
         _variants = variants; _products = products; _paginator = paginator;
+        _permissions = permissions;
     }
 
-    public Task<PagedResult<CategorySalesDto>> Handle(GetCategorySalesQuery request, CancellationToken ct)
+    public async Task<PagedResult<CategorySalesDto>> Handle(GetCategorySalesQuery request, CancellationToken ct)
     {
+        // Profit goes out only with catalog.cost.view.
+        var costVisible = await _permissions.HasAsync(Permissions.Catalog.CostView, ct);
         // Add up per item first (no catalog joins, see LineFact). Each item's category is then a
         // scalar subquery on that small result — one indexed lookup per item sold. A JOIN here let
         // PostgreSQL put the per-item aggregate on the inner side of a nested loop and recompute it
@@ -57,7 +63,7 @@ public class GetCategorySalesQueryHandler : IRequestHandler<GetCategorySalesQuer
             })
             .OrderByDescending(x => x.NetSales).ThenBy(x => x.CategoryId);
 
-        return _paginator.PaginateAsync(rows, request, async (page, token) =>
+        return await _paginator.PaginateAsync(rows, request, async (page, token) =>
         {
             var items = await page.ToListAsync(token);
             var ids = items.Select(x => x.CategoryId).ToList();
@@ -72,7 +78,7 @@ public class GetCategorySalesQueryHandler : IRequestHandler<GetCategorySalesQuer
                     Category = names.GetValueOrDefault(x.CategoryId, string.Empty),
                     Quantity = x.Quantity,
                     NetSales = netSales,
-                    GrossProfit = netSales - ReportMath.Money(x.Cost)
+                    GrossProfit = costVisible ? netSales - ReportMath.Money(x.Cost) : null
                 };
             }).ToList();
         }, ct);

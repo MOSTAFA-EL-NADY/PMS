@@ -18,12 +18,14 @@ public class ResetUserPasswordCommandHandler : IRequestHandler<ResetUserPassword
     private readonly IGenericRepository<User> _users;
     private readonly ICurrentUserPermissions _actor;
     private readonly IPasswordHasher _hasher;
+    private readonly IGenericRepository<PasswordResetToken> _tokens;
     private readonly IUnitOfWork _uow;
 
     public ResetUserPasswordCommandHandler(
-        IGenericRepository<User> users, ICurrentUserPermissions actor, IPasswordHasher hasher, IUnitOfWork uow, ILogger<ResetUserPasswordCommandHandler> logger)
+        IGenericRepository<User> users, ICurrentUserPermissions actor, IPasswordHasher hasher, IGenericRepository<PasswordResetToken> tokens,
+        IUnitOfWork uow, ILogger<ResetUserPasswordCommandHandler> logger)
     {
-        _users = users; _actor = actor; _hasher = hasher; _uow = uow; _logger = logger;
+        _users = users; _actor = actor; _hasher = hasher; _tokens = tokens; _uow = uow; _logger = logger;
     }
 
     public async Task<UserSummaryDto> Handle(ResetUserPasswordCommand request, CancellationToken ct)
@@ -36,6 +38,9 @@ public class ResetUserPasswordCommandHandler : IRequestHandler<ResetUserPassword
         user.PasswordHash = _hasher.Hash(request.Request.Password);
         user.MustChangePassword = true;
         user.SessionVersion++;
+        // A "forgot password" link mailed earlier would undo the temporary password: it stops working.
+        var now = DateTime.UtcNow;
+        foreach (var link in await _tokens.QueryTracked().OpenForUserAsync(user.TenantID, user.Id, ct)) link.Revoke(now);
         await _uow.SaveChangesAsync(ct);
         _logger.LogInformation("User {ActorId} gave user {UserId} a temporary password", actor.UserId, user.Id);
         return await _users.Query().SummaryAsync(user.Id, actor.RoleCode, ct);

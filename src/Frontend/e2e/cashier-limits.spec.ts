@@ -98,6 +98,21 @@ for (const lang of ['ar', 'en'] as Lang[]) {
       await expect(rows(page).first()).toContainText('#' + ownerReceipt);
     });
 
+    test('the cashier takes a return back to their own branch only', async () => {
+      await signInWithStorage(page, cashier);
+      await page.goto('/sales');
+      await page.getByRole('button', { name: tr(lang, 'sales.history.periods.all') }).click();
+      await rows(page).filter({ hasText: lang === 'ar' ? 'كريم حسن' : 'Karim Hassan' }).first().click();
+      await page.getByRole('button', { name: tr(lang, 'sales.history.returnItems') }).click();
+      const wizard = page.locator('.return-wizard');
+      await wizard.getByLabel(tr(lang, 'returns.wizard.returnQtyFor', { product })).fill('1');
+      await wizard.getByRole('button', { name: tr(lang, 'returns.wizard.continue') }).click();
+      // The shop has a second branch (a warehouse), but the cashier is offered their own only.
+      const back = wizard.getByLabel(tr(lang, 'returns.wizard.returnStore'));
+      await expect(back.locator('option')).toHaveCount(1);
+      await expect(back).toHaveValue(stock.storeId);
+    });
+
     test('the owner raises the limit in Settings → Discounts', async () => {
       await signInWithStorage(page, owner);
       await page.goto('/settings');

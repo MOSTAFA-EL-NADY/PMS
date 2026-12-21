@@ -340,4 +340,23 @@ public class ProductEndpointsTests : IClassFixture<CustomWebApplicationFactory>
         Assert.NotNull(bCategories);
         Assert.DoesNotContain(bCategories!.Data!.Items, c => c.Name == "OnlyA");
     }
+
+    [Fact]
+    public async Task AnUnknownStatus_IsACoded400_NotSilentlyActive()
+    {
+        var (client, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+        await client.PostAsJsonAsync("/api/category", new { name = "Tops" });
+        var response = await client.PostAsJsonAsync("/api/product", new SaveProductRequest
+        {
+            Name = "قميص", Category = "Tops", Sku = "ST-1", Price = 20, Cost = 8, Status = "archived"
+        });
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
+        var error = (await response.Content.ReadFromJsonAsync<ApiResponse<object>>())!.Errors!.First();
+        Assert.Equal(ErrorCodes.Product.InvalidStatus, error.Code);
+        // Either casing of a known status is fine.
+        (await client.PostAsJsonAsync("/api/product", new SaveProductRequest
+        {
+            Name = "قميص", Category = "Tops", Sku = "ST-2", Price = 20, Cost = 8, Status = "Draft"
+        })).EnsureSuccessStatusCode();
+    }
 }

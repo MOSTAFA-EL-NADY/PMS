@@ -17,8 +17,8 @@ public class SalesOrder : AuditableEntity, ITenantScoped
 {
     /// <summary>
     /// A void undoes a mistake at the till, so it is only allowed shortly after the sale; later
-    /// corrections go through a return. Fixed hours because tenants have no time zone yet, so the
-    /// server can't tell where a "business day" ends.
+    /// corrections go through a return. A fixed number of hours, not "until the end of the day",
+    /// so the rule is the same at every branch whatever its time zone.
     /// </summary>
     public const int VoidWindowHours = 24;
 
@@ -268,11 +268,6 @@ public class SalesOrder : AuditableEntity, ITenantScoped
         return until > utcNow ? until : null;
     }
 
-    /// <summary>
-    /// Marks a completed sale voided (who, when, why). Only a completed sale
-    /// (<c>SALE.NOT_VOIDABLE</c>), within <see cref="VoidWindowHours"/> (<c>SALE.VOID_WINDOW_EXPIRED</c>).
-    /// Putting the stock back is the caller's job — one <see cref="InventoryStock.Add"/> per line.
-    /// </summary>
     /// <summary>Flags the sale for a manager to look at (see <see cref="NeedsReview"/>). No reasons, no flag.</summary>
     public void FlagForReview(IEnumerable<string> reasons)
     {
@@ -291,6 +286,11 @@ public class SalesOrder : AuditableEntity, ITenantScoped
         ReviewedByUserId = userId;
     }
 
+    /// <summary>
+    /// Marks a completed sale voided (who, when, why). Only a completed sale
+    /// (<c>SALE.NOT_VOIDABLE</c>), within <see cref="VoidWindowHours"/> (<c>SALE.VOID_WINDOW_EXPIRED</c>).
+    /// Putting the stock back is the caller's job — one <see cref="InventoryStock.Add"/> per line.
+    /// </summary>
     public void Void(Guid userId, string reason, DateTime utcNow)
     {
         if (Status != OrderStatus.Completed)

@@ -250,6 +250,13 @@ public class PurchaseInvoiceTests : IClassFixture<CustomWebApplicationFactory>
         var order = await OkAsync<PurchaseOrderDto>(RecordAsync(shop.Client, request));
 
         Assert.Equal((170m, 99.99m), (await SellingPriceAsync(shop.Variants["TEE-S"]), await SellingPriceAsync(shop.Variants["LIN-1"])));
+        // The product's own price follows its primary variant (the product form shows it).
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var teeId = shop.Variants["TEE-S"];
+            Assert.Equal(170m, await db.ProductVariants.IgnoreQueryFilters().Where(v => v.Id == teeId).Select(v => v.Product!.BasePrice).SingleAsync());
+        }
         // The order's lines carry what a shelf label needs.
         var tee = order.Lines.Single(l => l.Sku == "TEE-S");
         Assert.Equal(("6221234567890", 170m), (tee.Barcode, tee.SellingPrice));

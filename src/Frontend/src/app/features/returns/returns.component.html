@@ -128,7 +128,7 @@
           </div>
         } @else if (selected(); as r) {
           <dl class="detail-facts">
-            <div><dt>{{ t('returns.originalSale') }}</dt><dd><bdi dir="ltr">#{{ r.orderNumber }}</bdi> · {{ r.orderDateTime | appDate:'dateTime' }} · <span class="data">{{ r.orderStore }}</span></dd></div>
+            <div><dt>{{ t('returns.originalSale') }}</dt><dd><bdi dir="ltr">#{{ r.orderNumber }}</bdi> · {{ r.orderDateTime | appDate:'dateTime':zones.forStore(r.orderStoreId) }} · <span class="data">{{ r.orderStore }}</span></dd></div>
             <div><dt>{{ t('returns.wizard.reason') }}</dt><dd>{{ t('returns.reasons.' + r.reason) }}</dd></div>
             @if (r.note) { <div><dt>{{ t('returns.wizard.note') }}</dt><dd class="data">{{ r.note }}</dd></div> }
           </dl>

@@ -2,6 +2,7 @@ import { Component, OnInit, ViewChild, computed, inject, input, output, signal }
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { StoresApi } from '../../../core/api/organization.api';
+import { AuthService } from '../../../core/auth/auth.service';
 import { PosApi } from '../../../core/api/pos.api';
 import { ReturnsApi } from '../../../core/api/returns.api';
 import { FIELD_LENGTHS } from '../../../core/config/app-constants';
@@ -50,6 +51,7 @@ export class ReturnWizardComponent implements OnInit {
   private posApi = inject(PosApi);
   private returnsApi = inject(ReturnsApi);
   private storesApi = inject(StoresApi);
+  private auth = inject(AuthService);
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
   readonly connectivity = inject(ConnectivityService);
@@ -70,6 +72,11 @@ export class ReturnWizardComponent implements OnInit {
 
   step = signal<Step>('find');
   stores = signal<Store[]>([]);
+  /** Where the goods come back: a cashier takes returns at their own branch only (the API refuses any other). */
+  readonly returnStores = computed(() => {
+    const bound = this.auth.boundStoreId();
+    return bound ? this.stores().filter(s => s.id === bound) : this.stores();
+  });
   sale = signal<SalesOrder | null>(null);
   choices = signal<LineChoice[]>([]);
   busy = signal(false);
@@ -105,7 +112,7 @@ export class ReturnWizardComponent implements OnInit {
       next: stores => {
         this.stores.set(stores);
         this.findStoreId ||= stores[0]?.id ?? '';
-        this.returnStoreId ||= stores[0]?.id ?? '';
+        this.returnStoreId ||= this.returnStores()[0]?.id ?? '';
       },
     });
     const order = this.order();
@@ -250,7 +257,7 @@ export class ReturnWizardComponent implements OnInit {
     const main = order.payments.filter(p => MONEY_METHODS.includes(p.method)).sort((a, b) => b.amount - a.amount)[0];
     // …unless the business no longer takes it: then cash.
     this.refundMethod = main && this.methods.includes(main.method) ? main.method : 'cash';
-    this.returnStoreId = order.storeId;
+    this.returnStoreId = this.auth.boundStoreId() ?? order.storeId;
     this.step.set('items');
   }
 

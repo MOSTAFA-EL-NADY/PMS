@@ -13,6 +13,12 @@ public class SaveProductRequestValidator : AbstractValidator<SaveProductRequest>
         RuleFor(x => x.Name).NotEmpty().MaximumLength(FieldLengths.ProductName);
         RuleFor(x => x.Description).MaximumLength(FieldLengths.ProductDescription);
         RuleFor(x => x.Category).NotEmpty();
+        // Anything else used to be saved as Active without a word.
+        RuleFor(x => x.Status)
+            .Must(s => s.Equals("active", StringComparison.OrdinalIgnoreCase) || s.Equals("draft", StringComparison.OrdinalIgnoreCase))
+            .WithMessage(x => $"Unknown product status '{x.Status}'.")
+            .WithErrorCode(ErrorCodes.Product.InvalidStatus)
+            .WithState(x => new Dictionary<string, object?> { ["status"] = x.Status });
         RuleFor(x => x.Price).GreaterThanOrEqualTo(0);
         RuleFor(x => x.Cost).GreaterThanOrEqualTo(0);
 

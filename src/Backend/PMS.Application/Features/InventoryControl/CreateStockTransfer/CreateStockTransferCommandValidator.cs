@@ -15,6 +15,11 @@ public class CreateStockTransferCommandValidator : AbstractValidator<CreateStock
             .WithErrorCode(ErrorCodes.Inventory.SameStoreTransfer);
         RuleFor(x => x.Request.Items).NotEmpty().WithMessage("At least one item is required.")
             .WithErrorCode(ErrorCodes.Inventory.TransferItemsRequired);
+        RuleFor(x => x.Request.Items)
+            .Must(items => items.Select(i => i.VariantId).Distinct().Count() == items.Count)
+            .When(x => x.Request.Items.Count > 0)
+            .WithMessage("The same item appears twice in the transfer.")
+            .WithErrorCode(ErrorCodes.Inventory.DuplicateTransferItem);
         RuleForEach(x => x.Request.Items).ChildRules(line =>
         {
             line.RuleFor(i => i.VariantId).NotEmpty();

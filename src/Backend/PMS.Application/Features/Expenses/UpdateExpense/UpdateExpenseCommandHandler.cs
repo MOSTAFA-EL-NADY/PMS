@@ -27,6 +27,12 @@ public class UpdateExpenseCommandHandler : IRequestHandler<UpdateExpenseCommand,
         var expense = await _expenses.QueryTracked().FirstOrDefaultAsync(e => e.Id == command.Id, ct)
             ?? throw new NotFoundException(ErrorCodes.Expense.NotFound, "Expense not found.");
         await _stores.EnsureStoreAsync(command.Request.StoreId, ct);
+        // A recurring expense creates one expense per due date; moving one onto a date it already
+        // has would break that (the database refuses it too).
+        if (expense.RecurringExpenseId is { } templateId && command.Request.Date != expense.Date
+            && await _expenses.Query().AnyAsync(e => e.RecurringExpenseId == templateId && e.Date == command.Request.Date && e.Id != expense.Id, ct))
+            throw new BusinessRuleException(ErrorCodes.Expense.RecurringDateTaken,
+                "This recurring expense already has an expense on that date.", ("date", command.Request.Date));
         expense.Apply(command.Request);
         await _uow.SaveChangesAsync(ct);
         return await _expenses.Query().Where(e => e.Id == expense.Id).ToDtos().FirstAsync(ct);

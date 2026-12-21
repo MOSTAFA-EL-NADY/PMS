@@ -10,6 +10,8 @@ public static class DecimalPrecision
     public const int AmountDigits = 18;
     public const int MoneyScale = 2;
     public const int PriceScale = 4;
+    /// <summary>The largest amount a money column (<see cref="AmountDigits"/>, <see cref="MoneyScale"/>) holds.</summary>
+    public const decimal MaxMoney = 9_999_999_999_999_999.99m;
 
     public const int RateDigits = 7;
     public const int RateScale = 4;

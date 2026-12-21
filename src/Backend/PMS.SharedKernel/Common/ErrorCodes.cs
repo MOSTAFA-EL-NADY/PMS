@@ -93,6 +93,10 @@ public static class ErrorCodes
         public const string AttributeKeyRequired = "CATEGORY.ATTRIBUTE_KEY_REQUIRED";
         /// <summary>Two attributes of one new category normalize to the same key. Param: key.</summary>
         public const string DuplicateAttribute = "CATEGORY.DUPLICATE_ATTRIBUTE";
+        /// <summary>An attribute a saved variant uses can't be removed. Param: key.</summary>
+        public const string AttributeInUse = "CATEGORY.ATTRIBUTE_IN_USE";
+        /// <summary>A category that still holds products or subcategories can't be deleted.</summary>
+        public const string InUse = "CATEGORY.IN_USE";
     }
 
     public static class Product
@@ -105,6 +109,8 @@ public static class ErrorCodes
         public const string BarcodeTaken = "PRODUCT.BARCODE_TAKEN";
         /// <summary>No free internal barcode could be issued (every candidate was taken, or the sequence ran out).</summary>
         public const string BarcodeGenerationFailed = "PRODUCT.BARCODE_GENERATION_FAILED";
+        /// <summary>A product's status is "active" or "draft". Param: status.</summary>
+        public const string InvalidStatus = "PRODUCT.INVALID_STATUS";
     }
 
     public static class Media
@@ -152,6 +158,10 @@ public static class ErrorCodes
         public const string SameStoreTransfer = "INVENTORY.SAME_STORE_TRANSFER";
         public const string TransferItemsRequired = "INVENTORY.TRANSFER_ITEMS_REQUIRED";
         public const string ReorderPointNegative = "INVENTORY.REORDER_POINT_NEGATIVE";
+        /// <summary>One item appears twice in a transfer; list it once with the total quantity.</summary>
+        public const string DuplicateTransferItem = "INVENTORY.DUPLICATE_TRANSFER_ITEM";
+        /// <summary>The item to stock doesn't exist (or isn't this tenant's).</summary>
+        public const string VariantNotFound = "INVENTORY.VARIANT_NOT_FOUND";
     }
 
     public static class Pos
@@ -238,7 +248,7 @@ public static class ErrorCodes
         public const string AmountPerPointInvalid = "LOYALTY.AMOUNT_PER_POINT_INVALID";
         /// <summary>Tier thresholds must rise: 0 &lt; silver &lt; gold &lt; platinum ≤ the limit. Param: max.</summary>
         public const string ThresholdsOrder = "LOYALTY.THRESHOLDS_ORDER";
-        /// <summary>Money per point must be above zero and at most the limit, 4 decimals. Param: max.</summary>
+        /// <summary>The money value of one point must be above zero and at most the limit, 4 decimals. Param: max.</summary>
         public const string PointValueInvalid = "LOYALTY.POINT_VALUE_INVALID";
         /// <summary>The fewest points per sale must be 1 or more, at most the limit. Param: max.</summary>
         public const string MinRedeemInvalid = "LOYALTY.MIN_REDEEM_INVALID";
@@ -360,5 +370,7 @@ public static class ErrorCodes
         public const string InvalidFrequency = "EXPENSE.INVALID_FREQUENCY";
         /// <summary>A recurring expense ends before it starts.</summary>
         public const string EndBeforeStart = "EXPENSE.END_BEFORE_START";
+        /// <summary>An expense a recurring expense created was moved onto a date that recurring expense already has. Param: date.</summary>
+        public const string RecurringDateTaken = "EXPENSE.RECURRING_DATE_TAKEN";
     }
 }

@@ -104,7 +104,9 @@
       "NOT_FOUND": "الفئة غير موجودة.",
       "ATTRIBUTE_NOT_FOUND": "الخاصية غير موجودة.",
       "ATTRIBUTE_KEY_REQUIRED": "اسم الخاصية مطلوب.",
-      "DUPLICATE_ATTRIBUTE": "الخاصية \"{{ key }}\" مكررة."
+      "DUPLICATE_ATTRIBUTE": "الخاصية \"{{ key }}\" مكررة.",
+      "ATTRIBUTE_IN_USE": "توجد منتجات تستخدم الخاصية \"{{ key }}\"، لذا لا يمكن حذفها.",
+      "IN_USE": "ما زالت هذه الفئة تضم منتجات أو فئات فرعية، لذا لا يمكن حذفها."
     },
     "PRODUCT": {
       "NOT_FOUND": "المنتج غير موجود.",
@@ -113,7 +115,8 @@
       "BARCODE_DUPLICATE_IN_REQUEST": "الباركود \"{{ barcode }}\" مستخدم في أكثر من متغيّر.",
       "SKU_TAKEN": "رمز المنتج \"{{ sku }}\" موجود بالفعل.",
       "BARCODE_TAKEN": "الباركود \"{{ barcode }}\" موجود بالفعل.",
-      "BARCODE_GENERATION_FAILED": "مقدرناش نلاقي باركود داخلي فاضي. جرّب تاني، أو اكتب واحد بنفسك."
+      "BARCODE_GENERATION_FAILED": "مقدرناش نلاقي باركود داخلي فاضي. جرّب تاني، أو اكتب واحد بنفسك.",
+      "INVALID_STATUS": "حالة المنتج إما نشط أو مسودة."
     },
     "MEDIA": {
       "NOT_FOUND": "الصورة غير موجودة.",
@@ -130,7 +133,9 @@
       "INSUFFICIENT_STOCK": "المخزون غير كافٍ للتحويل (المتاح {{ available }}، المطلوب {{ requested }}).",
       "SAME_STORE_TRANSFER": "يجب أن يكون الفرع المرسل مختلفًا عن الفرع المستلم.",
       "TRANSFER_ITEMS_REQUIRED": "أضف صنفًا واحدًا على الأقل للتحويل.",
-      "REORDER_POINT_NEGATIVE": "لا يمكن أن يكون حد إعادة الطلب سالبًا."
+      "REORDER_POINT_NEGATIVE": "لا يمكن أن يكون حد إعادة الطلب سالبًا.",
+      "DUPLICATE_TRANSFER_ITEM": "الصنف نفسه مكرر في التحويل. أدخله مرة واحدة بالكمية الإجمالية.",
+      "VARIANT_NOT_FOUND": "الصنف غير موجود."
     },
     "STORE": {
       "NOT_FOUND": "الفرع غير موجود.",
@@ -224,7 +229,8 @@
       "NOT_FOUND": "المصروف غير موجود.",
       "RECURRING_NOT_FOUND": "المصروف المتكرر غير موجود.",
       "INVALID_FREQUENCY": "تكرار غير معروف \"{{ frequency }}\".",
-      "END_BEFORE_START": "يجب أن يكون تاريخ الانتهاء في تاريخ البدء أو بعده."
+      "END_BEFORE_START": "يجب أن يكون تاريخ الانتهاء في تاريخ البدء أو بعده.",
+      "RECURRING_DATE_TAKEN": "هذا المصروف المتكرر له مصروف بالفعل في {{ date }}. اختر تاريخًا آخر."
     },
     "CUSTOMER": {
       "NOT_FOUND": "العميل غير موجود.",
@@ -1310,7 +1316,7 @@
       },
       "attributes": "الخصائص",
       "attributeName": "الاسم (مثل: الحجم)",
-      "attributeValue": "القيمة (مثل: ١ لتر)",
+      "attributeValue": "القيمة (مثل: 1 لتر)",
       "attributeNameN": "اسم الخاصية {{ n }}",
       "attributeValueN": "قيمة الخاصية {{ n }}",
       "removeAttribute": "إزالة الخاصية {{ n }}",

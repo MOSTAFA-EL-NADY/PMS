@@ -1,12 +1,14 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Security;
 using PMS.Application.Common.Pagination;
 using PMS.Application.Features.Reporting.Common;
 using PMS.Domain.Entities;
 using PMS.Domain.Enums;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
+using PMS.SharedKernel.Security;
 
 namespace PMS.Application.Features.Reporting.GetSlowMovers;
 
@@ -16,16 +18,20 @@ public class GetSlowMoversQueryHandler : IRequestHandler<GetSlowMoversQuery, Pag
     private readonly IGenericRepository<SalesOrderLine> _saleLines;
     private readonly IGenericRepository<ProductVariant> _variants;
     private readonly IPaginator _paginator;
+    private readonly ICurrentUserPermissions _permissions;
 
     public GetSlowMoversQueryHandler(
         IGenericRepository<InventoryStock> stock, IGenericRepository<SalesOrderLine> saleLines,
-        IGenericRepository<ProductVariant> variants, IPaginator paginator)
+        IGenericRepository<ProductVariant> variants, IPaginator paginator, ICurrentUserPermissions permissions)
     {
         _stock = stock; _saleLines = saleLines; _variants = variants; _paginator = paginator;
+        _permissions = permissions;
     }
 
-    public Task<PagedResult<SlowMoverDto>> Handle(GetSlowMoversQuery request, CancellationToken ct)
+    public async Task<PagedResult<SlowMoverDto>> Handle(GetSlowMoversQuery request, CancellationToken ct)
     {
+        // The value tied up in each item is at cost, so it goes out only with catalog.cost.view.
+        var costVisible = await _permissions.HasAsync(Permissions.Catalog.CostView, ct);
         var since = DateTime.UtcNow.AddDays(-request.Days);
         var storeId = request.StoreId is { } id && id != Guid.Empty ? id : (Guid?)null;
 
@@ -40,7 +46,7 @@ public class GetSlowMoversQueryHandler : IRequestHandler<GetSlowMoversQuery, Pag
             .Select(g => new { VariantId = g.Key, OnHand = g.Sum(s => s.OnHand), CostValue = g.Sum(s => s.CostValue) })
             .OrderByDescending(x => x.CostValue).ThenBy(x => x.VariantId);
 
-        return _paginator.PaginateAsync(rows, request, async (page, token) =>
+        return await _paginator.PaginateAsync(rows, request, async (page, token) =>
         {
             var items = await page.ToListAsync(token);
             var ids = items.Select(x => x.VariantId).ToList();
@@ -58,7 +64,7 @@ public class GetSlowMoversQueryHandler : IRequestHandler<GetSlowMoversQuery, Pag
                     ProductName = variant?.ProductName ?? string.Empty,
                     Sku = variant?.Sku ?? string.Empty,
                     OnHand = x.OnHand,
-                    CostValue = ReportMath.Money(x.CostValue),
+                    CostValue = costVisible ? ReportMath.Money(x.CostValue) : null,
                     LastSoldAt = lastSold.TryGetValue(x.VariantId, out var at) ? at : null
                 };
             }).ToList();

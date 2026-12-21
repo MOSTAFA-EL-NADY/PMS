@@ -25,9 +25,10 @@ public class PeriodTotalsDto
     public decimal NetSales { get; set; }
     /// <summary>Gross sales per sale (0 when there were none).</summary>
     public decimal AverageSale { get; set; }
-    /// <summary>Cost of the units sold minus the cost of the units returned.</summary>
-    public decimal CostOfGoods { get; set; }
-    public decimal GrossProfit { get; set; }
+    /// <summary>Cost of the units sold minus the cost of the units returned; null for a user without <c>catalog.cost.view</c>.</summary>
+    public decimal? CostOfGoods { get; set; }
+    /// <summary>Null for a user without <c>catalog.cost.view</c>.</summary>
+    public decimal? GrossProfit { get; set; }
     /// <summary>Gross profit as a percent of net sales; null when net sales are 0.</summary>
     public decimal? MarginPercent { get; set; }
 }
@@ -105,7 +106,8 @@ public class CategorySalesDto
     /// <summary>Units sold minus units returned.</summary>
     public int Quantity { get; set; }
     public decimal NetSales { get; set; }
-    public decimal GrossProfit { get; set; }
+    /// <summary>Null for a user without <c>catalog.cost.view</c>.</summary>
+    public decimal? GrossProfit { get; set; }
 }
 
 public class StoreSalesDto
@@ -126,8 +128,9 @@ public class ProductPerformanceDto
     /// <summary>Units sold minus units returned.</summary>
     public int Quantity { get; set; }
     public decimal NetSales { get; set; }
-    public decimal Cost { get; set; }
-    public decimal GrossProfit { get; set; }
+    /// <summary>Cost, profit and margin are null for a user without <c>catalog.cost.view</c>.</summary>
+    public decimal? Cost { get; set; }
+    public decimal? GrossProfit { get; set; }
     /// <summary>Null when net sales are 0.</summary>
     public decimal? MarginPercent { get; set; }
     /// <summary>Some of these units predate cost tracking.</summary>
@@ -162,7 +165,8 @@ public class SlowMoverDto
     public string ProductName { get; set; } = string.Empty;
     public string Sku { get; set; } = string.Empty;
     public int OnHand { get; set; }
-    public decimal CostValue { get; set; }
+    /// <summary>Null for a user without <c>catalog.cost.view</c>.</summary>
+    public decimal? CostValue { get; set; }
     /// <summary>Last completed sale of the item (in the store filter, if any); null = never sold.</summary>
     public DateTime? LastSoldAt { get; set; }
 }

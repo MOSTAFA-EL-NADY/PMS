@@ -44,6 +44,8 @@ public class ReturnDto
     public string OrderNumber { get; set; } = string.Empty;
     /// <summary>Store of the original sale.</summary>
     public string OrderStore { get; set; } = string.Empty;
+    /// <summary>The original sale's branch: its time is shown in that branch's time zone.</summary>
+    public Guid OrderStoreId { get; set; }
     public DateTime OrderDateTime { get; set; }
     public Guid StoreId { get; set; }
     public string Store { get; set; } = string.Empty;

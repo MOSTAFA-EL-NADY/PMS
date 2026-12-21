@@ -49,6 +49,8 @@ export interface SalesReturn {
   orderId: string;
   orderNumber: string;
   orderStore: string;
+  /** The original sale's branch (its time zone). */
+  orderStoreId: string;
   orderDateTime: string;
   storeId: string;
   store: string;

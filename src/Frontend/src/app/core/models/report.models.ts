@@ -17,8 +17,9 @@ export interface PeriodTotals {
   refundNet: number;
   netSales: number;
   averageSale: number;
-  costOfGoods: number;
-  grossProfit: number;
+  /** Cost of goods, gross profit and margin are null for a user without catalog.cost.view. */
+  costOfGoods: number | null;
+  grossProfit: number | null;
   /** Null when there were no net sales. */
   marginPercent: number | null;
 }
@@ -74,7 +75,8 @@ export interface CategorySales {
   category: string;
   quantity: number;
   netSales: number;
-  grossProfit: number;
+  /** Null for a user without catalog.cost.view. */
+  grossProfit: number | null;
 }
 
 export interface StoreSales {
@@ -136,8 +138,9 @@ export interface ProductPerformance {
   sku: string;
   quantity: number;
   netSales: number;
-  cost: number;
-  grossProfit: number;
+  /** Cost, profit and margin are null for a user without catalog.cost.view. */
+  cost: number | null;
+  grossProfit: number | null;
   marginPercent: number | null;
   costEstimated: boolean;
 }
@@ -165,7 +168,8 @@ export interface SlowMover {
   productName: string;
   sku: string;
   onHand: number;
-  costValue: number;
+  /** Null for a user without catalog.cost.view. */
+  costValue: number | null;
   lastSoldAt: string | null;
 }
 
