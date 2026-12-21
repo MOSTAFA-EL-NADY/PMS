@@ -4,7 +4,7 @@ tags: [overview, tech-stack]
 
 # Tech Stack
 
-Source: `docs/product_management_tech_stack.md`, `CLAUDE.md`.
+Source: `CLAUDE.md` (original proposal: `docs/archive/product_management_tech_stack.md`).
 
 ## Backend — .NET 10 Web API (C#)
 - **Entity Framework Core** (Npgsql provider) — ORM, ACID transactions against PostgreSQL

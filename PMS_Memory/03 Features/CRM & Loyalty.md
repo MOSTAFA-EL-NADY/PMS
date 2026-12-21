@@ -5,7 +5,7 @@ status: done
 
 # CRM & Loyalty
 
-**Status: 🟢 built (2026-12-16, branch `feature/crm-loyalty`).** A real customer register (replacing the mock), a customer page with purchase history and the points ledger, manual point adjustments, a customer on a POS sale (search or quick-add, offline too), points earned per sale and taken back on void / return, four tiers, and **Settings → Loyalty**. **Paying with points** was added 2026-12-16 (branch `feature/points-redemption`, see "Paying with points" below). No permission check yet (RBAC planned last).
+**Status: 🟢 built (2026-12-16, branch `feature/crm-loyalty`).** A real customer register (replacing the mock), a customer page with purchase history and the points ledger, manual point adjustments, a customer on a POS sale (search or quick-add, offline too), points earned per sale and taken back on void / return, four tiers, and **Settings → Loyalty**. **Paying with points** was added 2026-12-16 (branch `feature/points-redemption`, see "Paying with points" below). Protected by RBAC since 2026-12-18 (`customers.manage`; manual point adjustments need `loyalty.adjust`).
 
 ## Decisions (2026-12-16)
 - **One `Name` field** (not first/last) — any language.

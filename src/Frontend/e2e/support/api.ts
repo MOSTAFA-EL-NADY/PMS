@@ -1,4 +1,5 @@
 import { APIRequestContext, Page, request } from '@playwright/test';
+import { randomBytes } from 'node:crypto';
 import { Lang } from './i18n';
 
 export const API_URL = 'https://localhost:5002/api';
@@ -10,7 +11,8 @@ export interface Session {
   password: string;
 }
 
-const unique = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+// crypto, not Math.random: these build test passwords too (CodeQL js/insecure-randomness).
+const unique = () => `${Date.now().toString(36)}${randomBytes(3).toString('hex')}`;
 
 /** A throwaway test password — generated per run, never a real credential. */
 export const testPassword = () => `E2e-${unique()}!`;

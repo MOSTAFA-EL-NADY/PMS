@@ -258,7 +258,11 @@ POS screens: large totals (32px bold), auto-focus barcode input, fast tap feedba
 
 ## Module Documentation Convention
 
-Each backend module should include a README covering: endpoints, database tables used, and business rules enforced.
+Each backend module has a README (`src/Backend/PMS.Application/Features/<Module>/README.md`) covering: endpoints (with the permission each needs), use cases, database tables used, business rules enforced (with their error codes) and calculations. A change to a module's endpoints, tables or rules updates its README in the same change.
+
+## User guide screenshots
+
+The user guide is kept outside this repository; nothing of it is committed. `src/Frontend/e2e/user-guide.spec.ts` (config `playwright.guide.config.ts`, workflow `.github/workflows/user-guide-screens.yml`, on demand or when the spec changes) seeds a demo business and saves one picture per screen state to `docs/user-guide/images/{ar,en}/`, which is git-ignored; the workflow uploads them as the `user-guide-images` artifact. The normal e2e run skips this spec (`GUIDE_SHOTS`). A changed screen gets its shots retaken.
 
 ---
 

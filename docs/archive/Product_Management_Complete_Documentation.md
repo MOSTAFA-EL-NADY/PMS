@@ -1,5 +1,7 @@
 # Product Management System — Complete Documentation
 
+> **Archived — original specification, not the current system.** Written before or early in development (2023–2026). The code, `CLAUDE.md` and the `PMS_Memory/` vault describe PMS as it is built; where this file disagrees with them, it is out of date.
+
 > **Consolidated documentation** for the Product Management Web Application covering project description, user flows, tech stack, structure, schema, and styling guidelines. All data from source .md files is included in full.
 
 ---

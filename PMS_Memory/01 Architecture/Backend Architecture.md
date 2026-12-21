@@ -70,7 +70,7 @@ Key entities (all inherit `AuditableEntity` + implement `ITenantScoped`, all use
 - Enums: `OrderStatus`, `ProductStatus`, `InventoryTransactionType`
 - ValueObjects: `Money` (present); `DiscountRule` described in docs but not yet in code
 
-**Implementation deviates from the schema doc's PK convention**: the schema doc (`product_management_schema.md`) specifies `bigint` identity PKs for master data and UUID PKs only for sync-affected tables (Sales, Payments, Returns, InventoryAuditLog). The actual code uses **`Guid` PKs everywhere** (`Product.CategoryId`, `InventoryStock.VariantId`/`StoreId`, etc.) — treat the code as ground truth over the schema doc on this point.
+**Implementation deviates from the schema doc's PK convention**: the schema doc (`docs/archive/product_management_schema.md`) specifies `bigint` identity PKs for master data and UUID PKs only for sync-affected tables (Sales, Payments, Returns, InventoryAuditLog). The actual code uses **`Guid` PKs everywhere** (`Product.CategoryId`, `InventoryStock.VariantId`/`StoreId`, etc.) — treat the code as ground truth over the schema doc on this point.
 
 ### PMS.Infrastructure — persistence & services
 - `Persistence/ApplicationDbContext` + `Persistence/ApplicationDbContextFactory` (design-time factory for migrations)
@@ -87,6 +87,9 @@ Key entities (all inherit `AuditableEntity` + implement `ITenantScoped`, all use
 - `Common/PagedResult.cs` — pagination envelope (all list queries must return this, per [[Coding Rules & Conventions]])
 - `Common/Settings/JwtSettings.cs`
 - `Dtos/` — `ProductDtos`, `ProductVariantDto`, `CategoryDto`, `AuthDtos`, `SaleTransactionDto` (DTO exists even though POS/sales isn't implemented yet — likely scaffolded ahead of the feature)
+
+## Module READMEs
+Each feature folder has a `README.md` (`PMS.Application/Features/<Module>/README.md`, written 2026-12-21): endpoints with their permission, use cases, tables, business rules with error codes, and calculations. Keep it in step with the module's code.
 
 ## Error contract (localization)
 Part of the bilingual design — see [[Localization]] for the full picture and the new-feature checklist.

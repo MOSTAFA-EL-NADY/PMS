@@ -1,10 +1,11 @@
 # PMS — Feature Implementation Status
 
-_Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of implemented and unimplemented work, last checked against the code on 2026-12-18 (`master` = `984c311`, after PRs #28–#31). The living, more detailed version is `PMS_Memory/06 Status/Implementation Status.md`; the stakeholder roll-up is `PMS-Project-Status.xlsx`._
+_Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of implemented and unimplemented work, last checked against the code on 2026-12-21 (`master` = `b902595`, after PR #69). The living, more detailed version is `PMS_Memory/06 Status/Implementation Status.md`; the stakeholder roll-up is `PMS-Project-Status.xlsx`._
 
 ## Implemented so far
 - **Phase 0 — Foundations**: Clean Architecture, EF Core, DI, `ApiResponse`, CORS, exception middleware, validation pipeline, centralized pagination
 - **Logging** (2026-12-21, `docs/logging-plan.md`): Serilog to console + rolling JSON file (30 days) + Seq when configured; correlation id on every line and on error responses (shown to the user as a reference); tenant/user on every line; slow requests, sign-in and permission refusals, offline-sync rejections and browser errors logged; no passwords, tokens or personal data. **Left:** a production host and Seq on it (no CD yet), alerts, an "export logs" button for the desktop edition
+- **Documentation** (2026-12-21): root `README.md`; backend module READMEs; old specs moved to `docs/archive/`. The user guide is kept outside the repository; its screenshots come from the on-demand Playwright workflow as a download.
 - **Phase 1 — Catalog**: Products + Categories/Attributes (full CRUD, seeded), variant matrix (size × color…) with per-variant SKU/barcode/pricing, product media upload
 - **Phase 2 — Auth & multi-tenancy**: register, login, `/me`, JWT, route guard, tenant isolation (composite tenant FKs enforced at DB level)
 - **Phase 3 — Inventory**: stock list, KPIs, adjust, audit log, optimistic concurrency, reorder-point editing
@@ -13,7 +14,7 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 - **Localization (English + Arabic RTL)**:
   - API returns translatable **error codes** (`{ code, devMessage, field?, params? }`), never user-facing text
   - **Per-user language** (`Users.PreferredLanguage`, `PUT /api/auth/me/preferences`), switchable anytime; applied at sign-in on any device
-  - **Every screen** (real-API and mock) translated with Transloco; full RTL layout; Arabic font
+  - **Every screen** translated with Transloco; full RTL layout; Arabic font
   - Locale-aware dates, numbers, money (tenant currency) and percents — Western digits in Arabic
   - **User data in any language** (Unicode attribute keys, tenant slugs, SKUs; Arabic comma in the variant generator)
 - **Phase 4 — POS**: scan/search, NgRx cart, checkout in one transaction (server-side pricing, tenant default tax, idempotent, 409 + auto-retry), split tender, English printed receipt, sales history, void (24 h), Settings → Taxes
@@ -80,7 +81,7 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 | 23 | Secrets management in production (vault / managed secrets) | Security | Dev done (2026-12-16): DB password and JWT key moved to user-secrets / env vars; no secret left in `appsettings*.json`. Old DB password remains in git history — rotate it. A production secret store comes with CD |
 | 24 | CD (deployment pipeline) | DevOps | Not started — CI is done (`.github/workflows/ci.yml`) |
 | 25 | Frontend unit tests (Karma) | Testing | None written yet |
-| 26 | Backend module READMEs (endpoints, tables, rules) | Docs | None written yet; the vault feature notes cover the same ground |
+| 26 | Backend module READMEs (endpoints, tables, rules) | Docs | **Done 2026-12-21:** one README per module in `src/Backend/PMS.Application/Features/<Module>/` (12) |
 | 27 | Desktop offline version (one shop, one PC, no network) | Platform | **Planned, not started.** Electron + portable PostgreSQL, the same code in `Hosting:Mode=Desktop`; 9 phases. Starts after the barcode follow-ups, on the owner's word. Plan: `docs/desktop-offline-plan.md`. Mobile later |
 
 ---

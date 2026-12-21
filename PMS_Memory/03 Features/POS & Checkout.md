@@ -5,9 +5,9 @@ status: done
 
 # POS & Checkout
 
-**Status: 🟢 POS stage done (steps 1–4)** — scan/search, NgRx cart, taxed checkout (one money tender per sale, or **a partial payment** — 2026-12-19), English printed receipt, sales history and void, all on the real API. Discounts and promotions are built ([[Pricing, Discounts & Promotions]], 2026-12-16): the server prices every sale, the till shows the same total. Belongs to other modules, not built: hold/park (needs `Reserved`), email/SMS receipts, payment gateway, customer on a sale ([[CRM & Loyalty]]), offline app start (service worker — [[Offline Sync]]; offline selling + sync are done).
+**Status: 🟢 POS stage done (steps 1–4)** — scan/search, NgRx cart, taxed checkout (one money tender per sale, or **a partial payment** — 2026-12-19), English printed receipt, sales history and void, all on the real API. Discounts and promotions are built ([[Pricing, Discounts & Promotions]], 2026-12-16): the server prices every sale, the till shows the same total. Belongs to other modules, not built: hold/park (needs `Reserved`), email/SMS receipts, payment gateway, offline app start (service worker — [[Offline Sync]]; offline selling + sync are done).
 
-## Spec (from `docs/PMS Rules.md`, `product_management_user_flow.md`)
+## Spec (from `docs/PMS Rules.md`, `docs/archive/product_management_user_flow.md`)
 Fast, intuitive checkout: barcode/SKU scan (with variant-selection modal when needed) → cart with qty +/- → optional discount/promo → payment (cash/card/wallet, large buttons) → PAID + Sale ID → digital receipt (email/SMS). See [[Core User Flows]] Flow 1 for the full step table.
 
 Offline: if connectivity drops mid-transaction, POS stays functional, sale is flagged OFFLINE and written to local IndexedDB, then batch-synced centrally on reconnect (see [[Offline Sync]]).
@@ -20,9 +20,7 @@ Offline: if connectivity drops mid-transaction, POS stays functional, sale is fl
 - Multi-payment support (a sale can split cash+card — `Payments` supports multiple rows per order; method is `PaymentMethod` enum)
 
 ## What needs to be built (frontend)
-- Real cart state (currently no NgRx store exists anywhere in the app — see [[Frontend Architecture]]); a signal-based cart service is the pragmatic near-term choice given the codebase's current pattern, unless/until NgRx is actually introduced
-- Barcode input component with auto-focus and variant-selection modal
-- Wire `pos.component.ts` to a real `pos.api.ts` once the backend exists, replacing `StaticDataService`
+- ✅ All built: NgRx (`@ngrx/signals`) cart in `features/pos/state/`, auto-focused barcode/SKU input, `pos.api.ts` on the real API (`StaticDataService` is gone). A customer on a sale is built too ([[CRM & Loyalty]]).
 - POS-specific UI rules apply here more than anywhere else — see [[Dark Theme Design System]] "POS-specific rules" (32px bold totals, instant scan feedback, large payment buttons)
 
 ## Business rules to enforce when building this
