@@ -17,6 +17,7 @@ namespace PMS.Api.IntegrationTests;
 public class DatabaseIntegrityTests : IClassFixture<CustomWebApplicationFactory>
 {
     private const string ForeignKeyViolation = "23503";
+    private const string UniqueViolation = "23505";
 
     private readonly CustomWebApplicationFactory _factory;
 
@@ -35,6 +36,27 @@ public class DatabaseIntegrityTests : IClassFixture<CustomWebApplicationFactory>
             .ToList();
 
         Assert.Empty(unfiltered);
+    }
+
+    [Fact]
+    public async Task AnEmailBelongsToOneAccount_AcrossEveryOrganization_EnforcedByTheDatabase()
+    {
+        var (_, authA) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+        var (_, authB) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+
+        // Bypasses every application check: organization B adds a user with A's admin email.
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var roleId = await db.Roles.IgnoreQueryFilters().Where(r => r.TenantID == authB.User.TenantId).Select(r => r.Id).FirstAsync();
+        db.Users.Add(new User
+        {
+            TenantID = authB.User.TenantId, RoleId = roleId, Username = "نسخة", Email = authA.User.Email, PasswordHash = "x",
+        });
+
+        var ex = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+        var pg = Assert.IsType<PostgresException>(ex.InnerException);
+        Assert.Equal(UniqueViolation, pg.SqlState);
+        Assert.Equal("IX_Users_Email", pg.ConstraintName);
     }
 
     [Fact]

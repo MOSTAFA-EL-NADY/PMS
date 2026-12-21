@@ -234,6 +234,7 @@ All free; nothing here needs an API key. The repository is **public** (since 202
 - `ProductVariants(TenantID, SKU)` (Unique) — primary POS lookup; SKU is unique **per tenant**, not globally
 - `ProductVariants(TenantID, Barcode)` (Unique) — barcode scan lookup, per tenant
 - `Tenants.Slug` (Unique)
+- `Users.Email` (Unique, across every tenant) — sign-in finds the account by email alone; emails are stored normalized (`UserEmails.Normalize`)
 - `InventoryStock(TenantID, VariantID, StoreID)` (Unique) — composite, one row per variant/store
 - `Products.TenantID`, `Stores.TenantID`, `Customers.TenantID`
 
