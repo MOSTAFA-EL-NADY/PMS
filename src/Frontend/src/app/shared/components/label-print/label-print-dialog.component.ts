@@ -1,21 +1,36 @@
-import { Component, ElementRef, Injector, OnInit, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { LABEL_PRINTING } from '../../../core/config/app-constants';
-import { PurchaseOrderLine } from '../../../core/models/purchasing.models';
-import { BarcodeComponent } from '../../../shared/components/barcode/barcode.component';
-import { NumberStepperComponent } from '../../../shared/components/number-stepper/number-stepper.component';
-import { DialogDirective } from '../../../shared/directives/dialog.directive';
-import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
-import { encodeBarcode } from '../../../shared/barcode/barcode-encoder';
+import { BarcodeComponent } from '../barcode/barcode.component';
+import { NumberStepperComponent } from '../number-stepper/number-stepper.component';
+import { DialogDirective } from '../../directives/dialog.directive';
+import { LOCALE_PIPES } from '../../pipes/locale-format.pipes';
+import { encodeBarcode } from '../../barcode/barcode-encoder';
 import { LABEL_CSS, LabelSize, labelFileTitle, printLabels, sheetsFor } from './label-sheet';
 
 /** The label size chosen last, kept on this device (each shop has one kind of printer). */
 const SIZE_KEY = 'pms.labelSize';
 
+/** One item that can get shelf labels, with how many to print by default. */
+export interface LabelLine {
+  /** Unique within the list (a variant or an order line). */
+  id: string;
+  name: string;
+  attributes: string[];
+  sku: string;
+  barcode?: string | null;
+  /** The selling price printed on the label. */
+  price: number;
+  /** The price before its last change, shown beside the new one so the old label can be found. */
+  previousPrice?: number | null;
+  /** Labels suggested for this item (units received, or on hand at a branch); 0 skips it. */
+  count: number;
+}
+
 interface LabelRow {
-  line: PurchaseOrderLine;
+  line: LabelLine;
   /** How many stickers to print for this item (0 = none). */
   count: number;
 }
@@ -32,10 +47,11 @@ interface LabelItem {
 }
 
 /**
- * "Print labels" after a purchase is received: a sticker per unit received by default (the count
- * of each item can be changed, 0 skips it), on a roll of 50 × 25 mm stickers or an A4 sheet of 24.
- * Each sticker has the item's name and options, its selling price and its barcode — the SKU stands
- * in where an item has no barcode. Printed through the browser, with nothing loaded from the network.
+ * "Print labels": a suggested count per item (units received on a purchase order, or on hand at a
+ * branch from the Products screen) that can be changed, 0 skips it, on a roll of 50 × 25 mm stickers
+ * or an A4 sheet of 24. Each sticker has the item's name and options, its selling price and its
+ * barcode — the SKU stands in where an item has no barcode. Printed through the browser, with nothing
+ * loaded from the network. Whatever picks the items (a branch, say) is projected in as `[labelsFilters]`.
  */
 @Component({
   selector: 'app-label-print-dialog',
@@ -45,13 +61,20 @@ interface LabelItem {
   styleUrl: './label-print-dialog.component.scss',
   styles: [LABEL_CSS],
 })
-export class LabelPrintDialogComponent implements OnInit {
+export class LabelPrintDialogComponent {
   private transloco = inject(TranslocoService);
   private injector = inject(Injector);
 
-  readonly lines = input.required<PurchaseOrderLine[]>();
+  readonly lines = input.required<LabelLine[]>();
   /** Shown in the print job's title (e.g. the order number). */
   readonly title = input('');
+  /** Translated line under the title saying where the counts come from. */
+  readonly subtitle = input('');
+  /** Translated text for an empty list. */
+  readonly emptyText = input('');
+  /** The items are being loaded; the error, if they couldn't be. */
+  readonly loading = input(false);
+  readonly error = input<string | null>(null);
   readonly closed = output<void>();
 
   readonly max = LABEL_PRINTING.maxPerPrint;
@@ -74,10 +97,12 @@ export class LabelPrintDialogComponent implements OnInit {
     return row ? toItem(row.line) : null;
   });
 
-  ngOnInit(): void {
-    this.rows.set(this.lines()
-      .filter(l => l.quantityReceived > 0)
-      .map(line => ({ line, count: line.quantityReceived })));
+  constructor() {
+    // A new list (another branch, say) starts again from its suggested counts.
+    effect(() => {
+      const lines = this.lines();
+      untracked(() => this.rows.set(lines.map(line => ({ line, count: line.count }))));
+    });
   }
 
   setSize(size: LabelSize): void {
@@ -110,14 +135,14 @@ function labelCount(r: LabelRow): number {
   return Number.isInteger(r.count) && r.count > 0 ? r.count : 0;
 }
 
-function toItem(line: PurchaseOrderLine): LabelItem {
+function toItem(line: LabelLine): LabelItem {
   const code = line.barcode?.trim() || line.sku;
   return {
-    name: line.productName,
+    name: line.name,
     attributes: (line.attributes ?? []).join(' / '),
     code,
     drawable: encodeBarcode(code) !== null,
-    price: line.sellingPrice,
+    price: line.price,
   };
 }
 

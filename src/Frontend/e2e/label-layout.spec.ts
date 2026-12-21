@@ -131,11 +131,11 @@ for (const lang of ['ar', 'en'] as const) {
       await page.goto(`/purchases/${po.id}`);
       await page.getByTestId('print-labels').click();
       const labels = page.locator('.labels-panel');
-      await labels.locator('.size-option', { hasText: t(size === 'a4' ? 'purchases.labels.a4' : 'purchases.labels.roll') }).click();
+      await labels.locator('.size-option', { hasText: t(size === 'a4' ? 'labels.a4' : 'labels.roll') }).click();
 
       await measurePrint(page);
       const titleBefore = await page.title();
-      await labels.getByRole('button', { name: t('purchases.labels.print'), exact: true }).click();
+      await labels.getByRole('button', { name: t('labels.print'), exact: true }).click();
       const printed = (await (await page.waitForFunction(() => (window as unknown as { printed?: unknown }).printed)).jsonValue()) as Printed;
 
       expect(printed.labels).toHaveLength(3);
@@ -231,7 +231,7 @@ for (const lang of ['ar', 'en'] as const) {
     await page.getByTestId('print-labels').click();
     const labels = page.locator('.labels-panel');
     await measurePrint(page);
-    await labels.getByRole('button', { name: t('purchases.labels.print'), exact: true }).click();
+    await labels.getByRole('button', { name: t('labels.print'), exact: true }).click();
     const printed = (await (await page.waitForFunction(() => (window as unknown as { printed?: unknown }).printed)).jsonValue()) as Printed;
     const text = printed.labels.map(l => l.text).join('\n');
     expect(text).toContain('عصير جوافة');

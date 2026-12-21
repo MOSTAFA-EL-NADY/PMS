@@ -818,6 +818,13 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsPrimary")
                         .HasColumnType("boolean");
 
+                    b.Property<decimal?>("PreviousSellingPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<DateTime?>("PriceChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uuid");
 
@@ -841,6 +848,8 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantID", "Barcode")
                         .IsUnique()
                         .HasFilter("\"Barcode\" IS NOT NULL");
+
+                    b.HasIndex("TenantID", "PriceChangedAt");
 
                     b.HasIndex("TenantID", "ProductId");
 

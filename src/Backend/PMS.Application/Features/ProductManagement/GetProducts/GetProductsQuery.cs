@@ -12,6 +12,8 @@ namespace PMS.Application.Features.ProductManagement.GetProducts;
 /// every store; set, it must be one of the tenant's stores or the query answers 404 <c>STORE.NOT_FOUND</c>.
 /// <paramref name="PriceCheck"/> <c>below-cost</c> keeps only items selling below their cost; it needs
 /// <c>catalog.cost.view</c> (else 403 <c>AUTH.FORBIDDEN</c>), since the filter itself says what an item cost.
+/// <paramref name="PriceChangedSince"/> (an instant) keeps only items whose selling price changed at or after it
+/// (<c>ProductVariants.PriceChangedAt</c>) — the shelf labels to reprint.
 /// </summary>
 [RequiresPermission(Permissions.Catalog.Manage, Permissions.Catalog.PricingManage, Permissions.Purchasing.Manage)]
 public record GetProductsQuery(
@@ -21,4 +23,5 @@ public record GetProductsQuery(
     int Page = Paging.FirstPage,
     int PageSize = Paging.DefaultPageSize,
     Guid? StoreId = null,
-    string? PriceCheck = null) : IRequest<PagedResult<ProductListItemDto>>, IPagedQuery;
+    string? PriceCheck = null,
+    DateTime? PriceChangedSince = null) : IRequest<PagedResult<ProductListItemDto>>, IPagedQuery;

@@ -30,7 +30,7 @@ Original spec: `docs/archive/product_management_schema.md` (archived 2026-12-21;
 - **Categories** — CategoryID PK, TenantID FK, ParentCategoryID (self-ref, hierarchical)
 - **Attributes** (code: `ProductAttribute`) — AttributeID PK, TenantID FK, **CategoryID FK**, Name — each category defines its own attribute types (e.g. Shoes: Size/Color/Brand; Electronics: Type/Voltage)
 - **AttributeValues** (code: `ProductAttributeValue`) — ValueID PK, TenantID FK, AttributeID FK, ValueName, SortOrder
-- **ProductVariants** — VariantID PK, TenantID FK, ProductID FK, SKU, Barcode (optional), CostPrice (authoritative), SellingPrice (authoritative), IsActive — **SKU/Barcode unique per tenant**
+- **ProductVariants** — VariantID PK, TenantID FK, ProductID FK, SKU, Barcode (optional), CostPrice (authoritative), SellingPrice (authoritative), IsActive — **SKU/Barcode unique per tenant**; `PriceChangedAt` (timestamptz, null) + `PreviousSellingPrice` (numeric 18,4, null), stamped on save when SellingPrice changes (2026-12-21, migration `VariantPriceChange`, index `(TenantID, PriceChangedAt)`) — the Products screen's "price changed since" filter for reprinting shelf labels
 - **VariantAttributeMap** — composite PK (VariantID, ValueID) + TenantID — a variant's attribute values must belong to attributes of its product's category (app-layer rule, FluentValidation, not a DB constraint)
 - **ProductMedia** — MediaID PK, TenantID FK, VariantID FK nullable, ProductID FK nullable, Url, IsPrimary, MediaType — CHECK: exactly one of Product/Variant set. Entity exists but **no upload endpoint/UI yet**.
 

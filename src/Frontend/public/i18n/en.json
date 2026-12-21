@@ -669,7 +669,12 @@
       "count": "{{ count }} sell below cost",
       "formWarning": "The default price is below the default cost. You can still save it.",
       "variantWarning": "{{ count }} variant(s) priced below cost: {{ skus }}. You can still save."
-    }
+    },
+    "printLabels": "Print labels",
+    "priceChangedSince": "Price changed since",
+    "clearPriceChanged": "Clear the price-change filter",
+    "priceChangedOn": "Price changed on {{ date }}",
+    "wasPrice": "was {{ price }}"
   },
   "roles": {
     "Admin": "Admin",
@@ -1334,29 +1339,6 @@
       "belowCost": "This price is below the new cost.",
       "confirmPrices": "The selling price of {{ count }} items changes too."
     },
-    "labels": {
-      "open": "Print labels",
-      "title": "Print labels",
-      "subtitle": "One label per unit received. Change a count, or set it to 0 to skip an item.",
-      "price": "Selling price",
-      "count": "Labels",
-      "countOf": "Labels for {{ sku }}",
-      "skuInstead": "No barcode, the SKU is printed",
-      "nothingReceived": "Nothing has been received on this order yet.",
-      "size": "Label size",
-      "roll": "Roll, 50 × 25 mm",
-      "rollHint": "Label printer, one sticker at a time",
-      "a4": "A4 sheet, 3 × 8",
-      "a4Hint": "{{ count }} stickers of 70 × 37 mm per sheet",
-      "preview": "Preview",
-      "actualSize": "Shown at actual size",
-      "noneSelected": "Choose at least one label.",
-      "withoutBarcode": "{{ count }} items have no barcode, so their SKU is printed as the code.",
-      "tooMany": "One print takes up to {{ max }} labels. Lower some counts and print the rest after.",
-      "summary": "{{ count }} labels",
-      "summaryA4": "{{ count }} labels on {{ sheets }} sheets",
-      "print": "Print"
-    },
     "import": {
       "open": "Import from file",
       "openHint": "Excel or CSV from the supplier",
@@ -1499,6 +1481,39 @@
       }
     },
     "belowCostWarning": "The selling price will be below this unit cost."
+  },
+  "labels": {
+    "open": "Print labels",
+    "title": "Print labels",
+    "price": "Selling price",
+    "count": "Labels",
+    "countOf": "Labels for {{ sku }}",
+    "skuInstead": "No barcode, the SKU is printed",
+    "nothingReceived": "Nothing has been received on this order yet.",
+    "size": "Label size",
+    "roll": "Roll, 50 × 25 mm",
+    "rollHint": "Label printer, one sticker at a time",
+    "a4": "A4 sheet, 3 × 8",
+    "a4Hint": "{{ count }} stickers of 70 × 37 mm per sheet",
+    "preview": "Preview",
+    "actualSize": "Shown at actual size",
+    "noneSelected": "Choose at least one label.",
+    "withoutBarcode": "{{ count }} items have no barcode, so their SKU is printed as the code.",
+    "tooMany": "One print takes up to {{ max }} labels. Lower some counts and print the rest after.",
+    "summary": "{{ count }} labels",
+    "summaryA4": "{{ count }} labels on {{ sheets }} sheets",
+    "print": "Print",
+    "product": "Product",
+    "subtitlePurchase": "One label per unit received. Change a count, or set it to 0 to skip an item.",
+    "subtitleProducts": "One label per unit on hand at the branch. Change a count, or set it to 0 to skip an item.",
+    "nothingToPrint": "No items match these filters.",
+    "branch": "Count the stock at",
+    "which": "Items",
+    "scopeAll": "All products",
+    "scopeFiltered": "The products matching your filters",
+    "scopeChanged": "Products whose price changed since {{ date }}",
+    "wasPrice": "Was {{ price }}",
+    "fileTitle": "products"
   },
   "suppliers": {
     "add": "Add Supplier",

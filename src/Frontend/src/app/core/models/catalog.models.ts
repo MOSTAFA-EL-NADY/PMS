@@ -33,6 +33,9 @@ export interface ProductListItem {
   category: string;
   /** This variant's selling price. */
   price: number;
+  /** The selling price before its last change, and when it changed (ISO); null until it first changes. */
+  previousPrice?: number | null;
+  priceChangedAt?: string | null;
   /** Weighted-average cost; null for a user without `catalog.cost.view`. */
   cost: number | null;
   /** (price − cost) ÷ price × 100, from the server; null without cost view or with no cost entered. */

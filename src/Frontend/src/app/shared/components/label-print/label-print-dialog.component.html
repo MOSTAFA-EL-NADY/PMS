@@ -3,42 +3,55 @@
   <div class="modal-panel labels-panel" appDialog (dialogClose)="closed.emit()" role="dialog" aria-labelledby="labels-title">
     <div class="modal-header">
       <div>
-        <div class="modal-title" id="labels-title">{{ t('purchases.labels.title') }}</div>
-        <div class="td-muted">{{ t('purchases.labels.subtitle') }}</div>
+        <div class="modal-title" id="labels-title">{{ t('labels.title') }}</div>
+        @if (subtitle()) { <div class="td-muted">{{ subtitle() }}</div> }
       </div>
       <button type="button" class="modal-close" (click)="closed.emit()" [attr.aria-label]="t('common.close')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
 
     <div class="modal-body">
+      <ng-content select="[labelsFilters]" />
       <div class="labels-layout">
         <div class="labels-items">
           <div class="table-scroll">
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>{{ t('sales.history.product') }}</th>
-                  <th class="num">{{ t('purchases.labels.price') }}</th>
-                  <th class="num">{{ t('purchases.labels.count') }}</th>
+                  <th>{{ t('labels.product') }}</th>
+                  <th class="num">{{ t('labels.price') }}</th>
+                  <th class="num">{{ t('labels.count') }}</th>
                 </tr>
               </thead>
               <tbody>
+                @if (loading()) {
+                  <tr><td colspan="3" class="empty-state" role="status">{{ t('common.loading') }}</td></tr>
+                } @else if (error()) {
+                  <tr><td colspan="3" class="empty-state"><span class="error-msg" role="alert">{{ error() }}</span></td></tr>
+                } @else {
                 @for (r of rows(); track r.line.id; let i = $index) {
                   <tr [class.skipped]="!r.count">
                     <td>
-                      <div class="data strong">{{ r.line.productName }}</div>
+                      <div class="data strong">{{ r.line.name }}</div>
+                      @if (r.line.attributes.length) { <div class="td-muted data">{{ r.line.attributes.join(' / ') }}</div> }
                       <div class="td-muted">
                         <bdi>{{ r.line.barcode || r.line.sku }}</bdi>
-                        @if (!r.line.barcode) { <span class="no-barcode">{{ t('purchases.labels.skuInstead') }}</span> }
+                        @if (!r.line.barcode) { <span class="no-barcode">{{ t('labels.skuInstead') }}</span> }
                       </div>
                     </td>
-                    <td class="num">{{ r.line.sellingPrice | money }}</td>
+                    <td class="num">
+                      {{ r.line.price | money }}
+                      @if (r.line.previousPrice != null) {
+                        <div class="was-price" data-testid="was-price">{{ t('labels.wasPrice', { price: (r.line.previousPrice | money) }) }}</div>
+                      }
+                    </td>
                     <td class="num">
                       <app-number-stepper class="qty" compact [name]="'labels' + i" [min]="0" [max]="max"
-                                          [(ngModel)]="r.count" (ngModelChange)="touch()" [label]="t('purchases.labels.countOf', { sku: r.line.sku })" />
+                                          [(ngModel)]="r.count" (ngModelChange)="touch()" [label]="t('labels.countOf', { sku: r.line.sku })" />
                     </td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="3" class="empty-state">{{ t('purchases.labels.nothingReceived') }}</td></tr>
+                  <tr><td colspan="3" class="empty-state">{{ emptyText() }}</td></tr>
+                }
                 }
               </tbody>
             </table>
@@ -47,51 +60,51 @@
 
         <aside class="labels-side">
           <fieldset class="size-choice">
-            <legend class="form-label">{{ t('purchases.labels.size') }}</legend>
+            <legend class="form-label">{{ t('labels.size') }}</legend>
             <label class="size-option" [class.selected]="size() === 'roll'">
               <input type="radio" name="labelSize" value="roll" [checked]="size() === 'roll'" (change)="setSize('roll')">
-              <span class="size-name">{{ t('purchases.labels.roll') }}</span>
-              <span class="td-muted">{{ t('purchases.labels.rollHint') }}</span>
+              <span class="size-name">{{ t('labels.roll') }}</span>
+              <span class="td-muted">{{ t('labels.rollHint') }}</span>
             </label>
             <label class="size-option" [class.selected]="size() === 'a4'">
               <input type="radio" name="labelSize" value="a4" [checked]="size() === 'a4'" (change)="setSize('a4')">
-              <span class="size-name">{{ t('purchases.labels.a4') }}</span>
-              <span class="td-muted">{{ t('purchases.labels.a4Hint', { count: (perSheet | appNumber) }) }}</span>
+              <span class="size-name">{{ t('labels.a4') }}</span>
+              <span class="td-muted">{{ t('labels.a4Hint', { count: (perSheet | appNumber) }) }}</span>
             </label>
           </fieldset>
 
           <div class="preview">
-            <div class="form-label">{{ t('purchases.labels.preview') }}</div>
+            <div class="form-label">{{ t('labels.preview') }}</div>
             <div class="preview-stage">
               @if (preview(); as item) {
                 <ng-container *ngTemplateOutlet="sticker; context: { $implicit: item }" />
               } @else {
-                <div class="td-muted">{{ t('purchases.labels.noneSelected') }}</div>
+                <div class="td-muted">{{ t('labels.noneSelected') }}</div>
               }
             </div>
-            <div class="td-muted preview-note">{{ t('purchases.labels.actualSize') }}</div>
+            <div class="td-muted preview-note">{{ t('labels.actualSize') }}</div>
           </div>
         </aside>
       </div>
 
       @if (withoutBarcode()) {
-        <div class="labels-note" role="status">{{ t('purchases.labels.withoutBarcode', { count: (withoutBarcode() | appNumber) }) }}</div>
+        <div class="labels-note" role="status">{{ t('labels.withoutBarcode', { count: (withoutBarcode() | appNumber) }) }}</div>
       }
       @if (tooMany()) {
-        <div class="error-msg" role="alert">{{ t('purchases.labels.tooMany', { max: (max | appNumber) }) }}</div>
+        <div class="error-msg" role="alert">{{ t('labels.tooMany', { max: (max | appNumber) }) }}</div>
       }
     </div>
 
     <div class="modal-footer">
       <div class="labels-summary" data-testid="labels-summary">
         @if (size() === 'a4') {
-          {{ t('purchases.labels.summaryA4', { count: (total() | appNumber), sheets: (sheets() | appNumber) }) }}
+          {{ t('labels.summaryA4', { count: (total() | appNumber), sheets: (sheets() | appNumber) }) }}
         } @else {
-          {{ t('purchases.labels.summary', { count: (total() | appNumber) }) }}
+          {{ t('labels.summary', { count: (total() | appNumber) }) }}
         }
       </div>
       <button type="button" class="btn-secondary" (click)="closed.emit()">{{ t('common.close') }}</button>
-      <button type="button" class="btn-primary" (click)="print()" [disabled]="!total() || tooMany() || printJob() !== null">{{ t('purchases.labels.print') }}</button>
+      <button type="button" class="btn-primary" (click)="print()" [disabled]="loading() || !total() || tooMany() || printJob() !== null">{{ t('labels.print') }}</button>
     </div>
   </div>
 </div>

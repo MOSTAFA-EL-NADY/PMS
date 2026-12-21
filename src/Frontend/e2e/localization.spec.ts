@@ -144,6 +144,12 @@ for (const lang of LANGS) {
       await settle(page);
       findings['/products › edit'] = await capture('/products › edit');
       await closeModal(page);
+      // Print labels: every item the filters match, counted at a branch.
+      await page.getByTestId('products-print-labels').click();
+      await expect(page.locator('.labels-panel tbody tr').first()).not.toHaveText(tr(lang, 'common.loading'));
+      await settle(page);
+      findings['/products › labels'] = await capture('/products › labels', { data: [data.product, data.sku, data.store] });
+      await closeModal(page);
 
       await page.goto('/inventory');
       await settle(page);
@@ -321,7 +327,7 @@ for (const lang of LANGS) {
       await expect(page.locator('.receipt')).toHaveCount(1);
       findings['/purchases/:id › partly received'] = await capture('/purchases/:id › partly received', { data: [supplierName, receiptNote] });
       // Labels for what was received: the dialog with its true-size preview.
-      await page.getByRole('button', { name: tr(lang, 'purchases.labels.open') }).click();
+      await page.getByRole('button', { name: tr(lang, 'labels.open') }).click();
       await expect(page.locator('.labels-panel .lbl')).toHaveCount(1);
       findings['/purchases/:id › labels'] = await capture('/purchases/:id › labels', { data: [supplierName, receiptNote, data.product, data.sku] });
       await closeModal(page);

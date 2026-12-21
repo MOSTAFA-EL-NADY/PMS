@@ -11,6 +11,11 @@
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         {{ t('common.import') }}
       </button>
+      <!-- Always here: prints every item the filters below match (all pages), counted at a branch. -->
+      <button type="button" class="btn-secondary" data-testid="products-print-labels" (click)="printingLabels.set(true)">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+        {{ t('products.printLabels') }}
+      </button>
       <button class="btn-primary" (click)="openAdd()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         {{ t('products.add') }}
@@ -39,6 +44,17 @@
         <option [value]="s.id">{{ s.isActive ? s.name : t('inventory.overview.inactiveStore', { name: s.name }) }}</option>
       }
     </select>
+    <!-- Items whose selling price changed since a day (the server's filter, over the whole catalog). -->
+    <label class="price-changed-filter" [class.active]="priceChangedDay">
+      <span>{{ t('products.priceChangedSince') }}</span>
+      <input type="date" class="form-input" data-testid="price-changed-since" [ngModel]="priceChangedDay"
+             (ngModelChange)="setPriceChangedDay($event)" [attr.aria-label]="t('products.priceChangedSince')">
+      @if (priceChangedDay) {
+        <button type="button" class="clear-date" (click)="setPriceChangedDay('')" [attr.aria-label]="t('products.clearPriceChanged')" [title]="t('products.clearPriceChanged')">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      }
+    </label>
     @if (canSeeCost && (belowCostCount() || belowCostOnly)) {
       <!-- The server's count over the whole catalog; pressing it shows only those items. -->
       <button type="button" class="below-cost-toggle" data-testid="below-cost-toggle" [class.active]="belowCostOnly"
@@ -103,6 +119,9 @@
             </td>
             <td class="num">
               {{ p.price | money }}
+              @if (priceChangedDay && p.previousPrice != null) {
+                <div class="was-price" data-testid="product-was-price" [title]="t('products.priceChangedOn', { date: (p.priceChangedAt | appDate) })">{{ t('products.wasPrice', { price: (p.previousPrice | money) }) }}</div>
+              }
               @if (p.belowCost) {
                 <div><span class="badge badge-error below-cost-badge" data-testid="below-cost-badge">{{ t('products.belowCost.badge') }}</span></div>
               }
@@ -353,5 +372,9 @@
       </div>
     </div>
   </div>
+}
+@if (printingLabels()) {
+  <app-product-labels-dialog [filters]="listFilters()" [scope]="labelScope()" [priceChangedDay]="priceChangedDay"
+                             [branches]="activeStores()" [initialStoreId]="storeFilter" (closed)="printingLabels.set(false)" />
 }
 </ng-container>

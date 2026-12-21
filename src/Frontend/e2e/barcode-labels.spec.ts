@@ -188,16 +188,16 @@ for (const lang of ['ar', 'en'] as const) {
 
     // ---- Labels: one per unit received, at the new prices. ----
     const open = page.getByTestId('print-labels');
-    await expect(open).toHaveText(t('purchases.labels.open'));
+    await expect(open).toHaveText(t('labels.open'));
     await expect(open).toHaveClass(/btn-primary/);
     await open.click();
     const labels = page.locator('.labels-panel');
     await expect(labels).toBeVisible();
     await expect(labels.locator('tbody tr')).toHaveCount(3);
-    await expect(labels.getByLabel(t('purchases.labels.countOf', { sku: shop.shirt.sku }))).toHaveValue('2');
-    await expect(labels.getByLabel(t('purchases.labels.countOf', { sku: shop.bag.sku }))).toHaveValue('1');
-    await expect(labels.getByLabel(t('purchases.labels.countOf', { sku: unknown }))).toHaveValue('3');
-    await expect(labels.getByTestId('labels-summary')).toHaveText(t('purchases.labels.summary', { count: 6 }));
+    await expect(labels.getByLabel(t('labels.countOf', { sku: shop.shirt.sku }))).toHaveValue('2');
+    await expect(labels.getByLabel(t('labels.countOf', { sku: shop.bag.sku }))).toHaveValue('1');
+    await expect(labels.getByLabel(t('labels.countOf', { sku: unknown }))).toHaveValue('3');
+    await expect(labels.getByTestId('labels-summary')).toHaveText(t('labels.summary', { count: 6 }));
 
     // The preview is the first item's sticker (lines come by name, so the belt): name, price, its EAN-13 drawn as bars.
     const preview = labels.locator('.preview-stage .lbl');
@@ -211,20 +211,20 @@ for (const lang of ['ar', 'en'] as const) {
     })).toEqual([]);
 
     // Skip the bag (0), switch to A4: 5 labels on one sheet; the choice is kept for next time.
-    await labels.getByLabel(t('purchases.labels.countOf', { sku: shop.bag.sku })).fill('0');
-    await labels.locator('.size-option', { hasText: t('purchases.labels.a4') }).click();
-    await expect(labels.getByTestId('labels-summary')).toHaveText(t('purchases.labels.summaryA4', { count: 5, sheets: 1 }));
+    await labels.getByLabel(t('labels.countOf', { sku: shop.bag.sku })).fill('0');
+    await labels.locator('.size-option', { hasText: t('labels.a4') }).click();
+    await expect(labels.getByTestId('labels-summary')).toHaveText(t('labels.summaryA4', { count: 5, sheets: 1 }));
     expect(await page.evaluate(() => localStorage.getItem('pms.labelSize'))).toBe('a4');
 
     // Too many labels for one print: refused with a reason.
-    await labels.getByLabel(t('purchases.labels.countOf', { sku: unknown })).fill('1500');
-    await expect(labels.getByRole('alert')).toHaveText(t('purchases.labels.tooMany', { max: '1,000' }) /* shown through appNumber */);
-    await expect(labels.getByRole('button', { name: t('purchases.labels.print'), exact: true })).toBeDisabled();
-    await labels.getByLabel(t('purchases.labels.countOf', { sku: unknown })).fill('3');
+    await labels.getByLabel(t('labels.countOf', { sku: unknown })).fill('1500');
+    await expect(labels.getByRole('alert')).toHaveText(t('labels.tooMany', { max: '1,000' }) /* shown through appNumber */);
+    await expect(labels.getByRole('button', { name: t('labels.print'), exact: true })).toBeDisabled();
+    await labels.getByLabel(t('labels.countOf', { sku: unknown })).fill('3');
 
     // Print: 5 stickers on an A4 page, each with bars, in the user's language direction.
     await capturePrint(page);
-    await labels.getByRole('button', { name: t('purchases.labels.print'), exact: true }).click();
+    await labels.getByRole('button', { name: t('labels.print'), exact: true }).click();
     const printed = (await (await page.waitForFunction(() => (window as unknown as { printed?: unknown }).printed)).jsonValue()) as {
       labels: number; bars: string[]; css: string; text: string; dir: string;
     };
@@ -267,15 +267,15 @@ test('labels: an item without a barcode prints its SKU as Code 128, on a roll (a
   await page.goto(`/purchases/${po.id}`);
   await page.getByTestId('print-labels').click();
   const labels = page.locator('.labels-panel');
-  await expect(labels.getByText(t('purchases.labels.skuInstead'))).toBeVisible();
-  await expect(labels.getByText(t('purchases.labels.withoutBarcode', { count: 1 }))).toBeVisible();
-  await expect(labels.getByTestId('labels-summary')).toHaveText(t('purchases.labels.summary', { count: 4 }));
+  await expect(labels.getByText(t('labels.skuInstead'))).toBeVisible();
+  await expect(labels.getByText(t('labels.withoutBarcode', { count: 1 }))).toBeVisible();
+  await expect(labels.getByTestId('labels-summary')).toHaveText(t('labels.summary', { count: 4 }));
   await expect(labels.locator('.preview-stage .lbl svg')).toHaveAttribute('data-symbology', 'code128');
   await expect(labels.locator('.preview-stage .lbl')).toContainText(shop.bag.sku);
   await expect(labels.locator('.preview-stage .lbl')).toContainText('80.00');
 
   await capturePrint(page);
-  await labels.getByRole('button', { name: t('purchases.labels.print'), exact: true }).click();
+  await labels.getByRole('button', { name: t('labels.print'), exact: true }).click();
   const printed = (await (await page.waitForFunction(() => (window as unknown as { printed?: unknown }).printed)).jsonValue()) as {
     labels: number; css: string;
   };

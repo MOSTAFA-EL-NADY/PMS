@@ -13,6 +13,7 @@
 .labels-items .table-scroll { max-block-size: 48vh; overflow: auto; }
 tr.skipped td { opacity: 0.5; }
 .no-barcode { margin-inline-start: 6px; font-size: 11px; color: var(--color-warning); }
+.was-price { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
 .labels-side { display: flex; flex-direction: column; gap: 16px; min-inline-size: 260px; }
 
