@@ -182,8 +182,12 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
         }
         var priced = await RecordedPricingAsync(sale, tx);
         order.ApplyPricing(priced);
-        var maxDiscountPercent = (await _posSettings.Query().GetRulesAsync(tx)).MaxManualDiscountPercent;
-        order.FlagForReview(rights.ReviewReasons(sale.StoreId, priced, maxDiscountPercent));
+        var tillRules = await _posSettings.Query().GetRulesAsync(tx);
+        var reasons = rights.ReviewReasons(sale.StoreId, priced, tillRules.MaxManualDiscountPercent);
+        // Taken a way the business has since turned off: the money was taken, so it's recorded and looked at.
+        if (sale.Payments.Any(p => PaymentMethodCodes.TryParse(p.Method, out var m) && !tillRules.Accepts(m)))
+            reasons.Add(SaleReviewReasons.PaymentMethodDisabled);
+        order.FlagForReview(reasons);
 
         foreach (var p in sale.Payments)
         {

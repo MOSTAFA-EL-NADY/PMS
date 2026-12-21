@@ -175,7 +175,8 @@
       "POINTS_INVALID": "Points are spent as a whole number above zero, once per sale.",
       "POINTS_NOT_REFUND_METHOD": "Refund money as cash, card or wallet; spent points go back by themselves.",
       "PARTIAL_NEEDS_CUSTOMER": "A partial payment needs a registered customer on the sale. Choose the customer, then complete the sale.",
-      "POINTS_NOT_COLLECT_METHOD": "Collect the rest in cash, card or wallet."
+      "POINTS_NOT_COLLECT_METHOD": "Collect the rest in cash, card or wallet.",
+      "METHOD_DISABLED": "This payment method is turned off in Settings → Payment methods."
     },
     "SUPPLIER": {
       "NOT_FOUND": "Supplier not found.",
@@ -772,7 +773,8 @@
         "discount-not-allowed": "The cashier gave a discount by hand without permission to.",
         "discount-above-limit": "The cashier's discount was above the limit in Settings.",
         "store-not-allowed": "The sale was at a branch other than the cashier's own.",
-        "partial-without-customer": "It was paid in part, but reached the server without a known customer to owe the rest."
+        "partial-without-customer": "It was paid in part, but reached the server without a known customer to owe the rest.",
+        "payment-method-disabled": "Paid by a payment method that was turned off"
       }
     },
     "paymentStatus": {
@@ -1801,6 +1803,13 @@
       "usersHint": "Add people, choose their role and branch, or turn an account off.",
       "passwordLink": "Change your password",
       "passwordHint": "Your other signed-in devices are signed out."
+    },
+    "payments": {
+      "cashHint": "Always on: change and refunds need it.",
+      "cardHint": "Card machine payments at the till, when collecting what a customer owes, and for refunds.",
+      "walletHint": "E-wallet payments, such as mobile wallets, at the till, when collecting and for refunds.",
+      "pointsHint": "Paying with loyalty points is turned on or off under Loyalty.",
+      "saved": "Payment methods saved."
     }
   },
   "pos": {

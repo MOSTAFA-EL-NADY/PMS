@@ -225,7 +225,7 @@
                 <strong>{{ o.balanceDue | money }}</strong>
               </div>
               <div class="collect-methods" role="radiogroup" [attr.aria-label]="t('sales.paymentMethod')">
-                @for (m of collectMethods; track m) {
+                @for (m of collectMethods(); track m) {
                   <button type="button" class="period-pill" role="radio" [class.active]="collectMethod()===m" [attr.aria-checked]="collectMethod()===m"
                           (click)="collectMethod.set(m); collectError.set(null)">{{ t('sales.payment.' + m) }}</button>
                 }

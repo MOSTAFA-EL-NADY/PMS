@@ -6,12 +6,13 @@ import { CategoriesComponent } from '../categories/categories.component';
 import { LoyaltySettingsComponent } from './loyalty-settings/loyalty-settings.component';
 import { DiscountSettingsComponent } from './discount-settings/discount-settings.component';
 import { GeneralSettingsComponent } from './general-settings/general-settings.component';
+import { PaymentSettingsComponent } from './payment-settings/payment-settings.component';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { TaxRateApi } from '../../../core/api/pos.api';
 import { FIELD_LENGTHS } from '../../../core/config/app-constants';
 import { AuthService } from '../../../core/auth/auth.service';
 
-@Component({ selector:'app-settings', standalone:true, imports:[FormsModule, RouterLink, CategoriesComponent, LoyaltySettingsComponent, DiscountSettingsComponent, GeneralSettingsComponent, TranslocoDirective], templateUrl:'./settings.component.html', styleUrl:'./settings.component.scss' })
+@Component({ selector:'app-settings', standalone:true, imports:[FormsModule, RouterLink, CategoriesComponent, LoyaltySettingsComponent, DiscountSettingsComponent, GeneralSettingsComponent, PaymentSettingsComponent, TranslocoDirective], templateUrl:'./settings.component.html', styleUrl:'./settings.component.scss' })
 export class SettingsComponent implements OnInit {
   private taxRateApi = inject(TaxRateApi);
   private errors = inject(ErrorMessageService);
@@ -22,7 +23,7 @@ export class SettingsComponent implements OnInit {
   activeSection = 'general';
   sections = ['general', 'stores', 'payments', 'taxes', 'discounts', 'loyalty', 'categories', 'receipts', 'security'];
   /** Sections with real content; every other one shows the "coming soon" placeholder. */
-  readonly builtSections = ['general', 'stores', 'taxes', 'discounts', 'loyalty', 'categories', 'security'];
+  readonly builtSections = ['general', 'stores', 'payments', 'taxes', 'discounts', 'loyalty', 'categories', 'security'];
 
   readonly fieldLengths = FIELD_LENGTHS;
   /** Security links to the Users screen only for those who may open it. */

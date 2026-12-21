@@ -56,7 +56,7 @@ status: partial
 - Returns and the customer page aren't narrowed to a cashier's own sales (a cashier may take a return on any sale, by decision 5).
 - Product and purchase screens don't null their cost fields per field; they rely on the role rule above (matters only with a future role editor, phase 6).
 - Manager PIN override — later, by decision.
-- Settings (tenant/store-level config) — owner only (`settings.manage`). Real: General (business name + phone via `PUT /api/settings/general/business`, `UpdateBusinessProfileCommand`; read-only currency; main time zone), Taxes, Discounts, Loyalty, Categories, Security (links to Users and change password). Integrations removed 2026-12-20. Payment methods and Receipts still "coming soon" (plan `docs/settings-completion-plan.md` in the project folder).
+- Settings (tenant/store-level config) — owner only (`settings.manage`). Real: General (business name + phone via `PUT /api/settings/general/business`, `UpdateBusinessProfileCommand`; read-only currency; main time zone), Taxes, Discounts, Loyalty, Categories, Security (links to Users and change password). Integrations removed 2026-12-20. Payment methods (card / wallet switches, 2026-12-21; see [[POS & Checkout]]). Receipts still "coming soon" (plan `docs/settings-completion-plan.md` in the project folder).
 
 ## Rules
 - Roles are fixed (no role editor) by decision; permissions are stored in a table so that can change later without code.

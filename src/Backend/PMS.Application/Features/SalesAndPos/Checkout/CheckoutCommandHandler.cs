@@ -66,7 +66,13 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
         var rights = SaleRights.Of(await _permissions.GetAccessAsync(ct));
         rights.EnsureStore(r.StoreId);
         rights.EnsureMayDiscount(r.OrderDiscount is not null || r.Lines.Any(l => l.Discount is not null));
-        var maxDiscountPercent = (await _posSettings.Query().GetRulesAsync(ct)).MaxManualDiscountPercent;
+        var tillRules = await _posSettings.Query().GetRulesAsync(ct);
+        var maxDiscountPercent = tillRules.MaxManualDiscountPercent;
+        foreach (var p in r.Payments)
+        {
+            PaymentMethodCodes.TryParse(p.Method, out var method); // validated already
+            tillRules.EnsureAccepts(method);
+        }
         if (r.CustomerId is { } customerId)
             await _loyalty.EnsureCanBuyAsync(customerId, ct);
 

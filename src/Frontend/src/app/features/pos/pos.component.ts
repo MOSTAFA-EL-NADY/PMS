@@ -14,7 +14,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ErrorMessageService } from '../../core/i18n/error-message.service';
 import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import { Store } from '../../core/models/inventory.models';
-import { CheckoutPaymentRequest, CheckoutRequest, MONEY_METHODS, PaymentMethodCode, PosItem, SalesOrder, TaxRate } from '../../core/models/pos.models';
+import { CheckoutPaymentRequest, CheckoutRequest, PaymentMethodCode, acceptedMoneyMethods, PosItem, SalesOrder, TaxRate } from '../../core/models/pos.models';
 import { ConnectivityService } from '../../core/offline/connectivity.service';
 import { OfflineSale, OfflineSalesService } from '../../core/offline/offline-sales.service';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
@@ -71,9 +71,12 @@ export class PosComponent implements OnInit, AfterViewInit {
   @ViewChild('scanInput') private scanInput?: ElementRef<HTMLInputElement>;
   @ViewChild(ReceiptComponent) private receipt?: ReceiptComponent;
 
+  /** The money tenders the business takes (Settings → Payment methods; kept for offline). */
+  private moneyMethods = signal<PaymentMethodCode[]>(acceptedMoneyMethods());
+
   /** Money tenders, plus points while the sale has a customer, the till is online and none were spent yet. */
   get paymentMethods(): readonly PaymentMethodCode[] {
-    return this.canOfferPoints ? [...MONEY_METHODS, 'points'] : MONEY_METHODS;
+    return this.canOfferPoints ? [...this.moneyMethods(), 'points'] : this.moneyMethods();
   }
   readonly fieldLengths = FIELD_LENGTHS;
 
@@ -249,10 +252,15 @@ export class PosComponent implements OnInit, AfterViewInit {
     this.posApi.settings().subscribe({
       next: settings => {
         this.maxManualDiscountPercent.set(settings.maxManualDiscountPercent);
-        void this.offlineCatalog.saveMeta({ maxManualDiscountPercent: settings.maxManualDiscountPercent });
+        this.applyMoneyMethods(settings);
+        void this.offlineCatalog.saveMeta({
+          maxManualDiscountPercent: settings.maxManualDiscountPercent,
+          cardEnabled: settings.cardEnabled, walletEnabled: settings.walletEnabled,
+        });
       },
       error: () => this.offlineCatalog.meta().then(meta => {
         if (meta?.maxManualDiscountPercent) this.maxManualDiscountPercent.set(meta.maxManualDiscountPercent);
+        this.applyMoneyMethods(meta);
       }),
     });
     this.taxRateApi.getDefault().subscribe({
@@ -496,6 +504,13 @@ export class PosComponent implements OnInit, AfterViewInit {
     this.lastOrder.set(null);
     this.showPayment.set(true);
     this.focusEntry();
+  }
+
+  /** Offers only the methods the business takes; a choice that was turned off goes back to cash. */
+  private applyMoneyMethods(settings?: { cardEnabled?: boolean; walletEnabled?: boolean } | null): void {
+    const methods = acceptedMoneyMethods(settings);
+    this.moneyMethods.set(methods);
+    if (this.method() !== 'points' && !methods.includes(this.method())) this.method.set('cash');
   }
 
   selectMethod(method: PaymentMethodCode): void {
