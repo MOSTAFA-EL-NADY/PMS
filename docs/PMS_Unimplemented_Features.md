@@ -1,6 +1,6 @@
 # PMS — Feature Implementation Status
 
-_Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of implemented and unimplemented work, last checked against the code on 2026-12-18 (`master` = `984c311`, after PRs #28–#31). The living, more detailed version is `PMS_Memory/06 Status/Implementation Status.md`; the stakeholder roll-up is `PMS-Project-Status.xlsx`._
+_Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of implemented and unimplemented work, last checked against the code on 2026-12-21 (`master` = `b902595`, after PR #69). The living, more detailed version is `PMS_Memory/06 Status/Implementation Status.md`; the stakeholder roll-up is `PMS-Project-Status.xlsx`._
 
 ## Implemented so far
 - **Phase 0 — Foundations**: Clean Architecture, EF Core, DI, `ApiResponse`, CORS, exception middleware, validation pipeline, centralized pagination
@@ -13,7 +13,7 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 - **Localization (English + Arabic RTL)**:
   - API returns translatable **error codes** (`{ code, devMessage, field?, params? }`), never user-facing text
   - **Per-user language** (`Users.PreferredLanguage`, `PUT /api/auth/me/preferences`), switchable anytime; applied at sign-in on any device
-  - **Every screen** (real-API and mock) translated with Transloco; full RTL layout; Arabic font
+  - **Every screen** translated with Transloco; full RTL layout; Arabic font
   - Locale-aware dates, numbers, money (tenant currency) and percents — Western digits in Arabic
   - **User data in any language** (Unicode attribute keys, tenant slugs, SKUs; Arabic comma in the variant generator)
 - **Phase 4 — POS**: scan/search, NgRx cart, checkout in one transaction (server-side pricing, tenant default tax, idempotent, 409 + auto-retry), split tender, English printed receipt, sales history, void (24 h), Settings → Taxes

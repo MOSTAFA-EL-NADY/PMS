@@ -6,7 +6,7 @@ tags: [architecture, localization, i18n, rtl]
 
 PMS is **bilingual: English and Arabic (RTL)**. Every screen, message, status and number format follows the **signed-in user's** language. **User data is never translated** and may be entered in **any language**.
 
-**Status: 🟢 done** — backend, frontend, every screen (real-API and mock), formatting, any-language data, and an e2e suite that enforces it. See [[Implementation Status]].
+**Status: 🟢 done** — backend, frontend, every screen, formatting, any-language data, and an e2e suite that enforces it. See [[Implementation Status]].
 
 ## Decisions (agreed 2026-10-03)
 | Topic | Decision |
