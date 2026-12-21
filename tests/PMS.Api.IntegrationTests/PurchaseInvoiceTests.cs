@@ -261,6 +261,12 @@ public class PurchaseInvoiceTests : IClassFixture<CustomWebApplicationFactory>
         var tee = order.Lines.Single(l => l.Sku == "TEE-S");
         Assert.Equal(("6221234567890", 170m), (tee.Barcode, tee.SellingPrice));
         Assert.Null(order.Lines.Single(l => l.Sku == "LIN-1").Barcode);
+        // The invoice's price change is recorded like a product edit's, so its labels can be reprinted.
+        var listed = (await shop.Client.GetFromJsonAsync<ApiResponse<PagedResult<ProductListItemDto>>>("/api/product?pageSize=200"))!
+            .Data!.Items.ToDictionary(i => i.Sku);
+        Assert.Equal(150m, listed["TEE-S"].PreviousPrice);
+        Assert.NotNull(listed["TEE-S"].PriceChangedAt);
+        Assert.Null(listed["LIN-1"].PriceChangedAt);
 
         // A retry doesn't apply anything again.
         request.PriceUpdates[0].SellingPrice = 999m;

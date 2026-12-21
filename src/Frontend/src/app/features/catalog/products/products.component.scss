@@ -127,3 +127,17 @@
 }
 #variants-below-cost { margin-top: 8px; }
 .variant-input.input-below-cost { border-color: var(--color-error); }
+
+/* "Price changed since <day>": a date field that reads as one filter control, purple when set. */
+.price-changed-filter {
+  display: inline-flex; align-items: center; gap: 8px; padding-inline: 12px 6px; block-size: 38px;
+  background: var(--bg-input); border: 1px solid var(--border-input); border-radius: var(--radius-sm); color: var(--text-muted); font-size: 13px;
+  .form-input { inline-size: 150px; block-size: 30px; padding-block: 0; border: 0; background: transparent; }
+  &.active { border-color: var(--color-primary); color: var(--text-primary); }
+}
+.clear-date {
+  display: inline-flex; align-items: center; justify-content: center; inline-size: 24px; block-size: 24px;
+  border: 0; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer;
+  &:hover, &:focus-visible { background: rgba(255, 255, 255, 0.08); color: var(--text-primary); }
+}
+.was-price { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }

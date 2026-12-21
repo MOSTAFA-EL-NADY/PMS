@@ -13,7 +13,7 @@ Controllers: `ProductController` (`api/product`), `CategoryController` (`api/cat
 
 | Method | Route | Request | Permission | Returns |
 |---|---|---|---|---|
-| GET | `/api/product?search&category&status&storeId&priceCheck&page&pageSize` | `GetProductsQuery` | any of `catalog.manage`, `pricing.manage`, `purchasing.manage` | `PagedResult<ProductListItemDto>` (one row per active variant) |
+| GET | `/api/product?search&category&status&storeId&priceCheck&priceChangedSince&page&pageSize` | `GetProductsQuery` | any of `catalog.manage`, `pricing.manage`, `purchasing.manage` | `PagedResult<ProductListItemDto>` (one row per active variant, with `PreviousPrice` / `PriceChangedAt`) |
 | GET | `/api/product/below-cost-count` | `GetBelowCostCountQuery` | `catalog.cost.view` | `BelowCostCountDto` |
 | GET | `/api/product/{id}` | `GetProductByIdQuery` | any of `catalog.manage`, `pricing.manage`, `purchasing.manage` | `ProductDetailDto`, or 404 `PRODUCT.NOT_FOUND` |
 | POST | `/api/product` | `CreateProductCommand(SaveProductRequest)` | any of `catalog.manage`, `purchasing.manage` | new product id |
@@ -58,7 +58,7 @@ Controllers: `ProductController` (`api/product`), `CategoryController` (`api/cat
 | `ProductAttribute` | `Attributes` | R/W | FK `(TenantID, CategoryId)` cascade; unique `(TenantID, CategoryId, Key)` |
 | `ProductAttributeValue` | `AttributeValues` | R/W | FK `(TenantID, AttributeId)` cascade; unique `(TenantID, AttributeId, ValueName)` |
 | `Product` | `Products` | R/W | FK `(TenantID, CategoryId)` **restrict**; indexes `(TenantID, Name)`, `(TenantID, CategoryId)`; trigram GIN on `lower(Name)` (migration `SearchAndOrderingIndexes`) |
-| `ProductVariant` | `ProductVariants` | R/W | FK `(TenantID, ProductId)` cascade; unique `(TenantID, Sku)`; unique `(TenantID, Barcode)` where not null; trigram GIN on `lower(Sku)` and `Barcode` |
+| `ProductVariant` | `ProductVariants` | R/W | FK `(TenantID, ProductId)` cascade; unique `(TenantID, Sku)`; unique `(TenantID, Barcode)` where not null; trigram GIN on `lower(Sku)` and `Barcode`; index `(TenantID, PriceChangedAt)` |
 | `VariantAttributeMap` | `VariantAttributeMap` | R/W | PK `(VariantId, ValueId)`; FK to variant cascade, FK to value **restrict** |
 | `ProductMedia` | `ProductMedia` | R/W | CHECK exactly one of `ProductId` / `VariantId`; both FKs composite, cascade |
 | `InventoryStock`, `Store` | `InventoryStock`, `Stores` | R (products list stock) | see InventoryControl |
@@ -85,6 +85,8 @@ Every table is tenant-scoped (`ITenantScoped`, global query filter) and every FK
 | A `storeId` that isn't one of the tenant's stores | 404 `STORE.NOT_FOUND` | `GetProductsQueryHandler` |
 | The below-cost filter needs `catalog.cost.view` | 403 `AUTH.FORBIDDEN` | `GetProductsQueryHandler` |
 | Cost, margin and `BelowCost` are `null` without `catalog.cost.view` (RBAC phase 4) | — | `GetProductsQueryHandler` |
+| A saved selling price that differs from the one loaded stamps `PriceChangedAt` (UTC now) and `PreviousSellingPrice`; not on insert, not for the same price or other edits; every path (product edit, supplier invoice) | — | `Infrastructure/Persistence/Interceptors/TenantSaveChangesInterceptor` |
+| `priceChangedSince` keeps items whose `PriceChangedAt` ≥ it (never-changed items have null and are left out) | — | `GetProductsQueryHandler` |
 | Upload: file not empty, ≤ `FileStorageSettings.MaxFileSizeBytes` (default 5 MB), type in `AllowedContentTypes` (jpeg, png, webp, gif) | `MEDIA.FILE_EMPTY` / `MEDIA.FILE_TOO_LARGE` (`maxMb`) / `MEDIA.UNSUPPORTED_TYPE` (`allowed`) | `UploadProductMediaCommandValidator` |
 | Upload target product must exist for this tenant | 404 `PRODUCT.NOT_FOUND` | `UploadProductMediaCommandHandler` |
 | Media path must match `StoredMedia.FolderPattern` / `FileNamePattern` (no traversal) | `MEDIA.INVALID_PATH` | `GetMediaFileQueryValidator` |
@@ -96,6 +98,7 @@ Every table is tenant-scoped (`ITenantScoped`, global query filter) and every FK
 - **Margin %** (list): `ReportMath.MarginPercent(price − cost, price)`, only when cost > 0 and the caller may see cost.
 - **Below cost** (`Domain/Pricing/BelowCost`): `cost > 0 && price < cost`; a cost of 0 means "not entered" and is never below. The same rule is a query expression (`BelowCost.Variant`) for the filter and the count, and is mirrored by `shared/utils/below-cost.ts`.
 - **Stock on the products list**: per variant, `OnHand = Σ on hand` over the stores in scope; `StoreCount`, `LowStoreCount` (0 < on hand ≤ reorder point), `OutStoreCount` (on hand ≤ 0); status = `StockStatusCodes.ForStores` (out when out at every store, low when any store is low or out, else in stock). A store that never stocked an active item counts as out there.
+- **Shelf labels from the Products screen**: the screen asks `GET /api/product` for every page of its current filters (`ProductsApi.listAll`) with the branch picked in the dialog; each item's suggested label count is its `Stock` there (≤ 0 → 0). Nothing is counted in the browser.
 - **Internal barcode**: `"200"` + 9-digit sequence + EAN-13 check digit (`Domain/Common/Ean13`).
 - Cost is **not** averaged here: the product form saves the cost as typed. The weighted average is applied by receipts, restocked returns and voids (`Common/Inventory/InventoryCostAveraging`, see Purchasing).
 

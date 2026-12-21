@@ -18,6 +18,9 @@ public class ProductListItemDto
     public string Category { get; set; } = string.Empty;
     /// <summary>This variant's selling price. NOT Product.BasePrice, which only seeds new variants.</summary>
     public decimal Price { get; set; }
+    /// <summary>The selling price before its last change, and when it changed (UTC); null until it first changes.</summary>
+    public decimal? PreviousPrice { get; set; }
+    public DateTime? PriceChangedAt { get; set; }
     /// <summary>This variant's cost (weighted average); null for a caller without <c>catalog.cost.view</c>.</summary>
     public decimal? Cost { get; set; }
     /// <summary>(price − cost) ÷ price × 100; null without cost view, when no cost was entered, or at price 0.</summary>

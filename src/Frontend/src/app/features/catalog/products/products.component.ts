@@ -23,6 +23,10 @@ import { buildSku, legacySkuToken, SKU_SEPARATOR, skuPrefixFromName, skuToken, s
 import { isBelowCost } from '../../../shared/utils/below-cost';
 import { AuthService } from '../../../core/auth/auth.service';
 import { COST_VIEW_PERMISSION } from '../../../core/auth/screen-permissions';
+import { TimeZoneService } from '../../../core/time/time-zone.service';
+import { startOfDayIn } from '../../../core/time/zoned-date';
+import { ProductListFilters } from '../../../core/api/catalog.api';
+import { LabelScope, ProductLabelsDialogComponent } from './product-labels/product-labels-dialog.component';
 
 /** One editable row in the variant table. */
 interface VariantForm {
@@ -65,7 +69,7 @@ const STORE_PARAM = 'store';
 @Component({
   selector: 'app-products',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ReportPagerComponent, ...LOCALE_PIPES, MediaSrcPipe, AsyncPipe, DialogDirective, UnsavedHintComponent],
+  imports: [FormsModule, TranslocoDirective, ReportPagerComponent, ...LOCALE_PIPES, MediaSrcPipe, AsyncPipe, DialogDirective, UnsavedHintComponent, ProductLabelsDialogComponent],
   templateUrl: './products.component.html',
   styleUrl: './products.component.scss'
 })
@@ -78,6 +82,7 @@ export class ProductsComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
   private storesApi = inject(StoresApi);
   private auth = inject(AuthService);
+  private zones = inject(TimeZoneService);
 
   /** Cost, margin and the below-cost warnings are only for users who may see cost. */
   readonly canSeeCost = this.auth.can(COST_VIEW_PERMISSION);
@@ -98,6 +103,10 @@ export class ProductsComponent implements OnInit {
   statusFilter: string = ALL_FILTER;
   /** Branch the stock column follows ('' = every branch). */
   storeFilter = '';
+  /** `yyyy-MM-dd` in the business's main zone: only items whose selling price changed since that day ('' = off). */
+  priceChangedDay = '';
+  /** The "print labels" dialog is open. */
+  printingLabels = signal(false);
   showModal = false;
   editingProduct: ProductForm | null = null;
   /** Keeps the product dialog open on an outside click / Escape once the form was changed (images save on their own). */
@@ -146,11 +155,8 @@ export class ProductsComponent implements OnInit {
         this.loading.set(true);
         this.error.set(null);
         return this.productsApi.list({
-          search: this.searchQuery.trim() || undefined,
-          category: this.categoryFilter === ALL_FILTER ? undefined : this.categoryFilter,
-          status: this.statusFilter === ALL_FILTER ? undefined : this.statusFilter,
+          ...this.listFilters(),
           storeId: this.storeFilter || undefined,
-          priceCheck: this.belowCostOnly ? PRICE_CHECK_BELOW_COST : undefined,
           page,
           pageSize: PAGE_SIZES.products,
         }).pipe(catchError(e => { this.error.set(this.errors.message(e)); return of(null); }));
@@ -206,6 +212,35 @@ export class ProductsComponent implements OnInit {
     return this.editingProduct.variants
       .filter(v => v.isActive && this.isBelowCost(v.sellingPrice, v.costPrice))
       .map(v => v.sku.trim() || this.transloco.translate('products.variant.thisVariant'));
+  }
+
+  /** The screen's filters as the server takes them (the branch apart: the label dialog picks its own). */
+  listFilters(): Omit<ProductListFilters, 'storeId'> {
+    return {
+      search: this.searchQuery.trim() || undefined,
+      category: this.categoryFilter === ALL_FILTER ? undefined : this.categoryFilter,
+      status: this.statusFilter === ALL_FILTER ? undefined : this.statusFilter,
+      priceCheck: this.belowCostOnly ? PRICE_CHECK_BELOW_COST : undefined,
+      // The day starts at midnight in the business's main zone, not the computer's.
+      priceChangedSince: this.priceChangedDay ? startOfDayIn(this.priceChangedDay, this.zones.main()).toISOString() : undefined,
+    };
+  }
+
+  /** Which items "Print labels" takes: the price-change filter, other filters, or the whole catalog. */
+  labelScope(): LabelScope {
+    if (this.priceChangedDay) return 'changed';
+    const f = this.listFilters();
+    return f.search || f.category || f.status || f.priceCheck ? 'filtered' : 'all';
+  }
+
+  /** Branches whose stock a label count can follow (active ones only). */
+  activeStores(): Store[] {
+    return this.stores().filter(s => s.isActive);
+  }
+
+  setPriceChangedDay(day: string) {
+    this.priceChangedDay = day || '';
+    this.reloadList();
   }
 
   /** Search or a filter changed: back to the first page. */

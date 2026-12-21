@@ -32,9 +32,11 @@ public class ProductController : ControllerBase
     public async Task<ActionResult<ApiResponse<PagedResult<ProductListItemDto>>>> Get(
         [FromQuery] string? search, [FromQuery] string? category, [FromQuery] string? status,
         [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize,
-        [FromQuery] Guid? storeId = null, [FromQuery] string? priceCheck = null, CancellationToken ct = default)
+        [FromQuery] Guid? storeId = null, [FromQuery] string? priceCheck = null,
+        [FromQuery] DateTime? priceChangedSince = null, CancellationToken ct = default)
     {
-        var result = await _sender.Send(new GetProductsQuery(search, category, status, page, pageSize, storeId, priceCheck), ct);
+        var result = await _sender.Send(
+            new GetProductsQuery(search, category, status, page, pageSize, storeId, priceCheck, priceChangedSince), ct);
         return Ok(ApiResponse<PagedResult<ProductListItemDto>>.Ok(result));
     }
 

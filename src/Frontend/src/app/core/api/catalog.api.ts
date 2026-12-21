@@ -11,22 +11,41 @@ import {
 } from '../models/catalog.models';
 import { PAGE_SIZES } from '../config/app-constants';
 
+/** The Products list's filters, all applied by the server over the whole catalog. */
+export interface ProductListFilters {
+  search?: string;
+  category?: string;
+  status?: string;
+  storeId?: string;
+  priceCheck?: string;
+  /** ISO instant: only items whose selling price changed at or after it. */
+  priceChangedSince?: string;
+}
+
+function filterParams(f: ProductListFilters): Record<string, string | undefined> {
+  return {
+    search: f.search, category: f.category, status: f.status, storeId: f.storeId,
+    priceCheck: f.priceCheck, priceChangedSince: f.priceChangedSince,
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class ProductsApi {
   private api = inject(ApiService);
 
   /** One page of variants; `storeId` judges stock and its status at that branch only. */
-  list(opts: { search?: string; category?: string; status?: string; storeId?: string; priceCheck?: string; page?: number; pageSize?: number } = {})
+  list(opts: ProductListFilters & { page?: number; pageSize?: number } = {})
     : Observable<PagedResult<ProductListItem>> {
     return this.api.get<PagedResult<ProductListItem>>('product', {
-      search: opts.search,
-      category: opts.category,
-      status: opts.status,
-      storeId: opts.storeId,
-      priceCheck: opts.priceCheck,
+      ...filterParams(opts),
       page: opts.page ?? 1,
       pageSize: opts.pageSize ?? PAGE_SIZES.products,
     });
+  }
+
+  /** Every variant the filters match, all pages (the server filters; e.g. for printing their labels). */
+  listAll(filters: ProductListFilters = {}): Observable<ProductListItem[]> {
+    return this.api.getAll<ProductListItem>('product', filterParams(filters));
   }
 
   /** How many active items sell below their cost, over the whole catalog (needs `catalog.cost.view`). */

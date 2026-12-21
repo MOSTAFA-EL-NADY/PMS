@@ -14,6 +14,9 @@ namespace PMS.Infrastructure.Persistence.Interceptors;
 /// Fails closed: a row is never written without a tenant, a signed-in request never writes another
 /// tenant's row, and a row never moves between tenants. Anonymous flows (registration, seeding)
 /// have no tenant context and must set TenantID themselves.
+///
+/// Also stamps <see cref="ProductVariant.PriceChangedAt"/> / <see cref="ProductVariant.PreviousSellingPrice"/>
+/// whenever a variant's selling price really changes, whichever handler changed it.
 /// </summary>
 public class TenantSaveChangesInterceptor : SaveChangesInterceptor
 {
@@ -51,7 +54,19 @@ public class TenantSaveChangesInterceptor : SaveChangesInterceptor
                 if (entry.State == EntityState.Modified)
                     auditable.UpdatedAt = now;
             }
+
+            if (entry.Entity is ProductVariant variant && entry.State == EntityState.Modified)
+                StampPriceChange(entry, variant, now);
         }
+    }
+
+    /// <summary>A saved variant whose selling price differs from the one loaded: record when, and the old price.</summary>
+    private static void StampPriceChange(EntityEntry entry, ProductVariant variant, DateTime now)
+    {
+        var before = (decimal)entry.Property(nameof(ProductVariant.SellingPrice)).OriginalValue!;
+        if (before == variant.SellingPrice) return;
+        variant.PreviousSellingPrice = before;
+        variant.PriceChangedAt = now;
     }
 
     private static void GuardTenant(EntityEntry entry, ITenantScoped scoped, Guid currentTenant)

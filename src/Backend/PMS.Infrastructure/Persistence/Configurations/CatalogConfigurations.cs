@@ -122,6 +122,7 @@ public class ProductVariantConfiguration : IEntityTypeConfiguration<ProductVaria
         b.Property(x => x.Barcode).HasMaxLength(FieldLengths.Barcode);
         b.Property(x => x.CostPrice).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.PriceScale);
         b.Property(x => x.SellingPrice).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.PriceScale);
+        b.Property(x => x.PreviousSellingPrice).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.PriceScale);
         b.HasOne(x => x.Product).WithMany(p => p.Variants)
             .HasForeignKey(x => new { x.TenantID, x.ProductId })
             .HasPrincipalKey(p => new { p.TenantID, p.Id })
@@ -129,6 +130,8 @@ public class ProductVariantConfiguration : IEntityTypeConfiguration<ProductVaria
         // Per-tenant uniqueness (different tenants may reuse the same SKU/Barcode).
         b.HasIndex(x => new { x.TenantID, x.Sku }).IsUnique();
         b.HasIndex(x => new { x.TenantID, x.Barcode }).IsUnique().HasFilter("\"Barcode\" IS NOT NULL");
+        // The Products screen's "price changed since" filter.
+        b.HasIndex(x => new { x.TenantID, x.PriceChangedAt });
         // Substring search on lower("Sku") and "Barcode": trigram GIN indexes in the
         // SearchAndOrderingIndexes migration.
     }

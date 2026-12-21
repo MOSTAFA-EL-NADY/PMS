@@ -72,6 +72,12 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
         if (belowCostOnly)
             query = query.Where(BelowCost.Variant);
 
+        if (request.PriceChangedSince is { } since)
+        {
+            var sinceUtc = ReportMath.AsUtc(since);
+            query = query.Where(v => v.PriceChangedAt != null && v.PriceChangedAt >= sinceUtc);
+        }
+
         if (ListFilters.IsSet(request.Status))
         {
             var status = request.Status.Equals("draft", StringComparison.OrdinalIgnoreCase)
@@ -93,6 +99,8 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
                 v.Barcode,
                 Category = v.Product!.Category!.Name,
                 v.SellingPrice,
+                v.PreviousSellingPrice,
+                v.PriceChangedAt,
                 v.CostPrice,
                 v.IsPrimary,
                 Status = v.Product!.Status,
@@ -121,6 +129,8 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
             Barcode = r.Barcode,
             Category = r.Category,
             Price = r.SellingPrice,
+            PreviousPrice = r.PreviousSellingPrice,
+            PriceChangedAt = r.PriceChangedAt,
             Cost = costVisible ? r.CostPrice : null,
             // Unknown cost (0) has no margin to show; the percent is the API's, never the screen's.
             MarginPercent = costVisible && r.CostPrice > 0

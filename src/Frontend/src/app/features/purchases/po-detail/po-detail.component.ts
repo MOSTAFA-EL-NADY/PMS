@@ -18,7 +18,7 @@ import { TimeZoneService } from '../../../core/time/time-zone.service';
 import { todayIn } from '../../../core/time/zoned-date';
 import { round2 } from '../../pos/state/sale-math';
 import { NumberStepperComponent } from '../../../shared/components/number-stepper/number-stepper.component';
-import { LabelPrintDialogComponent } from '../label-print/label-print-dialog.component';
+import { LabelLine, LabelPrintDialogComponent } from '../../../shared/components/label-print/label-print-dialog.component';
 
 interface ReceiveRow {
   line: PurchaseOrderLine;
@@ -66,6 +66,13 @@ export class PoDetailComponent implements OnInit {
   readonly receivedUnits = computed(() => (this.order()?.lines ?? []).reduce((sum, l) => sum + l.quantityReceived, 0));
   /** The "print labels" dialog is open. */
   printingLabels = signal(false);
+  /** One label per unit received, for every line that received something. */
+  readonly labelLines = computed<LabelLine[]>(() => (this.order()?.lines ?? [])
+    .filter(l => l.quantityReceived > 0)
+    .map(l => ({
+      id: l.id, name: l.productName, attributes: l.attributes ?? [], sku: l.sku,
+      barcode: l.barcode, price: l.sellingPrice, count: l.quantityReceived,
+    })));
   /** Sent, not cancelled: money can be paid on it. */
   readonly payable = computed(() => this.order()?.paymentStatus != null);
   /** Supplier payments are the owner's (purchasing.pay); the API checks too. */
