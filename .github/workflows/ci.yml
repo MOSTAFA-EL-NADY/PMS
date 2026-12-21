@@ -102,6 +102,10 @@ jobs:
       - name: i18n check
         run: npm run i18n:check
 
+      # Fails when a screen has no user-guide page in Arabic and English, or a page has a broken link.
+      - name: User guide check
+        run: node ../../scripts/check-user-guide.mjs
+
       - name: Production build
         run: npm run build
 
