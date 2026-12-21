@@ -84,6 +84,7 @@ A feature isn't done until all of these hold:
 - Emails/SMS (receipts, password reset) — no UI to translate codes; decide per message (likely user/customer language templates on the server).
 
 - **Partial payments (2026-12-19):** codes `PAYMENT.PARTIAL_NEEDS_CUSTOMER`, `PAYMENT.POINTS_NOT_COLLECT_METHOD`, `SALE.ALREADY_PAID`, `SALE.NOT_COLLECTABLE`; payment status goes out as a code (`sales.paymentStatus.Paid|PartiallyPaid`); review reason `partial-without-customer`; namespaces `pos.partial.*`, `sales.collect.*`, `returns.wizard.owedFirst|doneCredited`, `reports.outstanding`. The receipt and slip stay English (`Paid`, `Balance due`, `Off balance due`).
+- **Settings → General and Payment methods (2026-12-20/21):** namespaces `settings.general.business*` / `moneyTimeTitle` / `currencyHint`, `settings.security.*`, `settings.payments.*`; error `PAYMENT.METHOD_DISABLED` (`method`); review reason `payment-method-disabled`. The business name and phone are data (`.data`, `dir="auto"` / `ltr` for the phone).
 
 ## Testing
 - `npm run i18n:check` — en/ar key parity and backend code coverage.

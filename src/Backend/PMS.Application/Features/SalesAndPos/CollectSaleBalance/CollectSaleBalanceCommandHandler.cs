@@ -24,14 +24,15 @@ public class CollectSaleBalanceCommandHandler : IRequestHandler<CollectSaleBalan
     private readonly IGenericRepository<SalesOrder> _orders;
     private readonly IGenericRepository<Payment> _payments;
     private readonly ICurrentUserPermissions _permissions;
+    private readonly IGenericRepository<PosSettings> _posSettings;
     private readonly SaleLoyalty _loyalty;
     private readonly IUnitOfWork _uow;
 
     public CollectSaleBalanceCommandHandler(
         IGenericRepository<SalesOrder> orders, IGenericRepository<Payment> payments,
-        ICurrentUserPermissions permissions, SaleLoyalty loyalty, IUnitOfWork uow)
+        ICurrentUserPermissions permissions, IGenericRepository<PosSettings> posSettings, SaleLoyalty loyalty, IUnitOfWork uow)
     {
-        _orders = orders; _payments = payments; _permissions = permissions; _loyalty = loyalty; _uow = uow;
+        _orders = orders; _payments = payments; _permissions = permissions; _posSettings = posSettings; _loyalty = loyalty; _uow = uow;
     }
 
     public async Task<SalesOrderDto> Handle(CollectSaleBalanceCommand command, CancellationToken ct)
@@ -39,6 +40,7 @@ public class CollectSaleBalanceCommandHandler : IRequestHandler<CollectSaleBalan
         var r = command.Request;
         PaymentMethodCodes.TryParse(r.Method, out var method); // validated already
         var rights = SaleRights.Of(await _permissions.GetAccessAsync(ct));
+        (await _posSettings.Query().GetRulesAsync(ct)).EnsureAccepts(method);
 
         await _uow.ExecuteInTransactionAsync(async tx =>
         {

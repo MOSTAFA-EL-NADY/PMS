@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Security;
 using PMS.Domain.Entities;
+using PMS.Domain.Enums;
 using PMS.Domain.Pricing;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
@@ -68,5 +69,18 @@ internal static class PosSettingsQueries
     public static async Task<PosSettings> GetRulesAsync(this IQueryable<PosSettings> settings, CancellationToken ct)
         => await settings.FirstOrDefaultAsync(ct) ?? PosSettings.Defaults();
 
-    public static PosSettingsDto ToDto(this PosSettings s) => new() { MaxManualDiscountPercent = s.MaxManualDiscountPercent };
+    public static PosSettingsDto ToDto(this PosSettings s) => new()
+    {
+        MaxManualDiscountPercent = s.MaxManualDiscountPercent,
+        CardEnabled = s.CardEnabled,
+        WalletEnabled = s.WalletEnabled,
+    };
+
+    /// <summary>Online: money taken a way the business turned off is refused (400 <c>PAYMENT.METHOD_DISABLED</c>).</summary>
+    public static void EnsureAccepts(this PosSettings s, PaymentMethod method)
+    {
+        if (!s.Accepts(method))
+            throw new BusinessRuleException(ErrorCodes.Payment.MethodDisabled,
+                $"Payment method '{PaymentMethodCodes.ToCode(method)}' is turned off.", ("method", PaymentMethodCodes.ToCode(method)));
+    }
 }

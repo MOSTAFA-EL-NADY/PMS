@@ -7,7 +7,7 @@ import { ReturnsApi } from '../../../core/api/returns.api';
 import { FIELD_LENGTHS } from '../../../core/config/app-constants';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { Store } from '../../../core/models/inventory.models';
-import { MONEY_METHODS, PaymentMethodCode, SalesOrder, SalesOrderLine } from '../../../core/models/pos.models';
+import { MONEY_METHODS, PaymentMethodCode, acceptedMoneyMethods, SalesOrder, SalesOrderLine } from '../../../core/models/pos.models';
 import {
   RESTOCKABLE_CONDITIONS, RETURN_CONDITIONS, RETURN_REASONS, ReturnConditionCode, ReturnReasonCode, SalesReturn,
 } from '../../../core/models/return.models';
@@ -32,7 +32,6 @@ interface LineChoice {
   restock: boolean;
 }
 
-const PAYMENT_METHODS: readonly PaymentMethodCode[] = MONEY_METHODS;
 
 /**
  * Takes items back against a sale: find the sale (by store + receipt number, or handed in from
@@ -65,7 +64,8 @@ export class ReturnWizardComponent implements OnInit {
 
   readonly reasons = RETURN_REASONS;
   readonly conditions = RETURN_CONDITIONS;
-  readonly methods = PAYMENT_METHODS;
+  /** Refund methods the business takes (Settings → Payment methods); all until they've loaded. */
+  methods: PaymentMethodCode[] = acceptedMoneyMethods();
   readonly fieldLengths = FIELD_LENGTHS;
 
   step = signal<Step>('find');
@@ -93,6 +93,14 @@ export class ReturnWizardComponent implements OnInit {
   readonly itemCount = computed(() => this.picked().reduce((sum, c) => sum + c.quantity, 0));
 
   ngOnInit(): void {
+    // Without the settings every method stays offered and the server decides.
+    this.posApi.settings().subscribe({
+      next: s => {
+        this.methods = acceptedMoneyMethods(s);
+        if (!this.methods.includes(this.refundMethod)) this.refundMethod = 'cash';
+      },
+      error: () => undefined,
+    });
     this.storesApi.list().subscribe({
       next: stores => {
         this.stores.set(stores);
@@ -240,7 +248,8 @@ export class ReturnWizardComponent implements OnInit {
     // Money goes back the way most of it came in (points are never a refund method — the server
     // gives points back on its own); stock goes back where the sale was made.
     const main = order.payments.filter(p => MONEY_METHODS.includes(p.method)).sort((a, b) => b.amount - a.amount)[0];
-    this.refundMethod = main?.method ?? 'cash';
+    // …unless the business no longer takes it: then cash.
+    this.refundMethod = main && this.methods.includes(main.method) ? main.method : 'cash';
     this.returnStoreId = order.storeId;
     this.step.set('items');
   }

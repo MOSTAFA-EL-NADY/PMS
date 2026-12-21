@@ -77,6 +77,11 @@ export class PosApi {
   saveSettings(settings: PosSettings): Observable<PosSettings> {
     return this.api.put<PosSettings>('pos/settings', settings);
   }
+
+  /** Settings → Payment methods: card and wallet on or off (cash is always on). */
+  savePaymentMethods(methods: { cardEnabled: boolean; walletEnabled: boolean }): Observable<PosSettings> {
+    return this.api.put<PosSettings>('pos/settings/payment-methods', methods);
+  }
 }
 
 @Injectable({ providedIn: 'root' })

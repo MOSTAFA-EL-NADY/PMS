@@ -64,6 +64,7 @@ public class RequestAccessMatrixTests
         ["SetDefaultTaxRateCommand"] = "A",
         ["GetPosSettingsQuery"] = "AMC",
         ["UpdatePosSettingsCommand"] = "A",
+        ["UpdatePaymentMethodsCommand"] = "A",
         ["MarkSaleReviewedCommand"] = "AM",
         // Taking what a customer still owes is taking money, like selling: cashiers too (own branch, checked in the handler).
         ["CollectSaleBalanceCommand"] = "AMC",

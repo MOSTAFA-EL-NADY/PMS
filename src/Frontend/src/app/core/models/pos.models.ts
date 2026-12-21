@@ -9,6 +9,18 @@ export type PaymentMethodCode = 'cash' | 'card' | 'wallet' | 'points';
 /** Tenders money can be paid or refunded in; points are spent online only and go back by themselves. */
 export const MONEY_METHODS: readonly PaymentMethodCode[] = ['cash', 'card', 'wallet'];
 
+/**
+ * The money methods the business takes (Settings → Payment methods), in the till's order. Cash is
+ * always on; without settings (not loaded yet, an old offline snapshot) every method is offered and
+ * the server decides. Mirrors `PosSettings.Accepts`.
+ */
+export function acceptedMoneyMethods(settings?: { cardEnabled?: boolean; walletEnabled?: boolean } | null): PaymentMethodCode[] {
+  return MONEY_METHODS.filter(m =>
+    m === 'card' ? settings?.cardEnabled !== false
+    : m === 'wallet' ? settings?.walletEnabled !== false
+    : true);
+}
+
 export interface PosItem {
   variantId: string;
   productId: string;
@@ -173,13 +185,17 @@ export interface SalesOrderSummary {
 }
 
 /** Mirrors `SaleReviewReasons` (SharedKernel/Dtos/SalesDtos.cs); translated under `sales.review.reasons.*`. */
-export const SALE_REVIEW_REASONS = ['cannot-sell', 'discount-not-allowed', 'discount-above-limit', 'store-not-allowed', 'partial-without-customer'] as const;
+export const SALE_REVIEW_REASONS = ['cannot-sell', 'discount-not-allowed', 'discount-above-limit', 'store-not-allowed', 'partial-without-customer', 'payment-method-disabled'] as const;
 export type SaleReviewReason = typeof SALE_REVIEW_REASONS[number];
 
-/** The tenant's till rules (Settings → Discounts). */
+/** The tenant's till rules (Settings → Discounts and Payment methods). */
 export interface PosSettings {
   /** Largest manual discount, in percent of what it is taken off, without `pos.discount.unlimited`. */
   maxManualDiscountPercent: number;
+  /** The till takes card payments (absent from a discount-only save: left as it is). */
+  cardEnabled?: boolean;
+  /** The till takes e-wallet payments. */
+  walletEnabled?: boolean;
 }
 
 export interface SalesOrderFilter {

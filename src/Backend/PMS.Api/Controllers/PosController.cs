@@ -10,6 +10,7 @@ using PMS.Application.Features.SalesAndPos.CollectSaleBalance;
 using PMS.Application.Features.SalesAndPos.GetPosSettings;
 using PMS.Application.Features.SalesAndPos.GetSalesOrder;
 using PMS.Application.Features.SalesAndPos.MarkSaleReviewed;
+using PMS.Application.Features.SalesAndPos.UpdatePaymentMethods;
 using PMS.Application.Features.SalesAndPos.UpdatePosSettings;
 using PMS.Application.Features.SalesAndPos.GetSalesOrders;
 using PMS.Application.Features.SalesAndPos.ScanPosItem;
@@ -113,7 +114,7 @@ public class PosController : ControllerBase
         return Ok(ApiResponse<SalesOrderDto>.Ok(await _sender.Send(new MarkSaleReviewedCommand(id, userId), ct)));
     }
 
-    /// <summary>The tenant's till rules (the manual discount limit).</summary>
+    /// <summary>The tenant's till rules (the manual discount limit, which payment methods are on).</summary>
     [HttpGet("settings")]
     public async Task<ActionResult<ApiResponse<PosSettingsDto>>> Settings(CancellationToken ct)
         => Ok(ApiResponse<PosSettingsDto>.Ok(await _sender.Send(new GetPosSettingsQuery(), ct)));
@@ -122,6 +123,11 @@ public class PosController : ControllerBase
     [HttpPut("settings")]
     public async Task<ActionResult<ApiResponse<PosSettingsDto>>> UpdateSettings([FromBody] PosSettingsDto request, CancellationToken ct)
         => Ok(ApiResponse<PosSettingsDto>.Ok(await _sender.Send(new UpdatePosSettingsCommand(request), ct)));
+
+    /// <summary>Turns card and wallet payments on or off (cash is always on).</summary>
+    [HttpPut("settings/payment-methods")]
+    public async Task<ActionResult<ApiResponse<PosSettingsDto>>> UpdatePaymentMethods([FromBody] UpdatePaymentMethodsRequest request, CancellationToken ct)
+        => Ok(ApiResponse<PosSettingsDto>.Ok(await _sender.Send(new UpdatePaymentMethodsCommand(request), ct)));
 
     /// <summary>
     /// Voids a completed sale (one transaction: stock restored, Void audit rows, order kept as Voided).

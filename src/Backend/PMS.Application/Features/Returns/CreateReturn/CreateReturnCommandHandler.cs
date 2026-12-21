@@ -32,6 +32,7 @@ public class CreateReturnCommandHandler : IRequestHandler<CreateReturnCommand, R
     private readonly IGenericRepository<InventoryStock> _stock;
     private readonly IGenericRepository<InventoryAuditLog> _audit;
     private readonly IGenericRepository<Store> _stores;
+    private readonly IGenericRepository<PosSettings> _posSettings;
     private readonly IReceiptNumberAllocator _numbers;
     private readonly SaleLoyalty _loyalty;
     private readonly InventoryCostAveraging _costs;
@@ -40,11 +41,11 @@ public class CreateReturnCommandHandler : IRequestHandler<CreateReturnCommand, R
     public CreateReturnCommandHandler(
         IGenericRepository<SalesOrder> orders, IGenericRepository<SalesReturn> returns,
         IGenericRepository<InventoryStock> stock, IGenericRepository<InventoryAuditLog> audit,
-        IGenericRepository<Store> stores, IReceiptNumberAllocator numbers, SaleLoyalty loyalty,
+        IGenericRepository<Store> stores, IGenericRepository<PosSettings> posSettings, IReceiptNumberAllocator numbers, SaleLoyalty loyalty,
         InventoryCostAveraging costs, IUnitOfWork uow)
     {
         _orders = orders; _returns = returns; _stock = stock; _audit = audit;
-        _stores = stores; _numbers = numbers; _loyalty = loyalty; _costs = costs; _uow = uow;
+        _stores = stores; _posSettings = posSettings; _numbers = numbers; _loyalty = loyalty; _costs = costs; _uow = uow;
     }
 
     public async Task<ReturnDto> Handle(CreateReturnCommand command, CancellationToken ct)
@@ -60,6 +61,8 @@ public class CreateReturnCommandHandler : IRequestHandler<CreateReturnCommand, R
         // Codes were checked by the validator.
         ReturnCodes.TryParse<ReturnReason>(r.Reason, out var reason);
         PaymentMethodCodes.TryParse(r.RefundMethod, out var refundMethod);
+        // Money goes back only a way the business still uses (cash always is).
+        (await _posSettings.Query().GetRulesAsync(ct)).EnsureAccepts(refundMethod);
         var items = r.Lines.Select(l =>
         {
             ReturnCodes.TryParse<ReturnCondition>(l.Condition, out var condition);

@@ -313,6 +313,8 @@ public static class ErrorCodes
         public const string Required = "PAYMENT.REQUIRED";
         /// <summary>Unknown method code. Param: method.</summary>
         public const string InvalidMethod = "PAYMENT.INVALID_METHOD";
+        /// <summary>The business turned this method off (Settings → Payment methods). Param: method.</summary>
+        public const string MethodDisabled = "PAYMENT.METHOD_DISABLED";
         /// <summary>Payments don't add up to the order total. Params: expected, paid.</summary>
         public const string AmountMismatch = "PAYMENT.AMOUNT_MISMATCH";
         /// <summary>Cash handed over is less than the cash amount. Params: amount, tendered.</summary>

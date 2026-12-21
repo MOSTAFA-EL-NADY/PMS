@@ -21,6 +21,9 @@ export interface PosOfflineMeta {
   promotions?: PosPromotion[];
   /** The tenant's manual discount limit, in percent (absent in older snapshots: the default applies). */
   maxManualDiscountPercent?: number;
+  /** The business's payment switches (absent in older snapshots: every method is offered). */
+  cardEnabled?: boolean;
+  walletEnabled?: boolean;
 }
 
 interface ItemsSnapshot { key: string; items: PosItem[]; savedAt: string }

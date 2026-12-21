@@ -228,8 +228,10 @@ public static class SaleReviewReasons
     public const string StoreNotAllowed = "store-not-allowed";
     /// <summary>Paid in part, but the sale reached the server without a known customer to owe the rest.</summary>
     public const string PartialWithoutCustomer = "partial-without-customer";
+    /// <summary>Paid with a method the business had turned off by the time the sale reached the server.</summary>
+    public const string PaymentMethodDisabled = "payment-method-disabled";
 
-    public static readonly IReadOnlyList<string> All = [CannotSell, DiscountNotAllowed, DiscountAboveLimit, StoreNotAllowed, PartialWithoutCustomer];
+    public static readonly IReadOnlyList<string> All = [CannotSell, DiscountNotAllowed, DiscountAboveLimit, StoreNotAllowed, PartialWithoutCustomer, PaymentMethodDisabled];
 }
 
 /// <summary>Outcome codes of one offline sale (<see cref="OfflineSaleResultDto.Status"/>).</summary>
@@ -297,6 +299,17 @@ public class PosSettingsDto
 {
     /// <summary>Largest manual discount, in percent, for a user without pos.discount.unlimited.</summary>
     public decimal MaxManualDiscountPercent { get; set; }
+    /// <summary>The till takes card payments.</summary>
+    public bool CardEnabled { get; set; } = true;
+    /// <summary>The till takes e-wallet payments.</summary>
+    public bool WalletEnabled { get; set; } = true;
+}
+
+/// <summary>Settings → Payment methods: card and wallet on or off (cash is always on).</summary>
+public class UpdatePaymentMethodsRequest
+{
+    public bool CardEnabled { get; set; }
+    public bool WalletEnabled { get; set; }
 }
 
 // ---- Tax ----

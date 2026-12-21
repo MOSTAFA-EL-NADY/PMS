@@ -9,7 +9,7 @@ import { StoresApi } from '../../core/api/organization.api';
 import { PosApi } from '../../core/api/pos.api';
 import { ErrorMessageService } from '../../core/i18n/error-message.service';
 import { Store } from '../../core/models/inventory.models';
-import { CollectBalanceRequest, OrderStatusCode, PaymentStatusCode, SalesOrder, SalesOrderSummary } from '../../core/models/pos.models';
+import { CollectBalanceRequest, acceptedMoneyMethods, OrderStatusCode, PaymentStatusCode, SalesOrder, SalesOrderSummary } from '../../core/models/pos.models';
 import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 import { TimeZoneService } from '../../core/time/time-zone.service';
@@ -54,7 +54,8 @@ export class SalesComponent implements OnInit {
   readonly periods: Period[] = ['today', 'week', 'month', 'all'];
   readonly statuses: OrderStatusCode[] = ['Completed', 'PartiallyReturned', 'Returned', 'Voided'];
   readonly paymentStatuses: PaymentStatusCode[] = ['PartiallyPaid', 'Paid'];
-  readonly collectMethods: CollectMethod[] = ['cash', 'card', 'wallet'];
+  /** The money methods the business takes (Settings → Payment methods); all until they've loaded. */
+  collectMethods = signal<CollectMethod[]>(acceptedMoneyMethods() as CollectMethod[]);
   readonly fieldLengths = FIELD_LENGTHS;
 
   stores = signal<Store[]>([]);
@@ -101,6 +102,8 @@ export class SalesComponent implements OnInit {
 
   ngOnInit(): void {
     this.storesApi.list(true).subscribe({ next: stores => this.stores.set(stores) });
+    // Without the settings every method stays offered and the server decides.
+    this.posApi.settings().subscribe({ next: s => this.collectMethods.set(acceptedMoneyMethods(s) as CollectMethod[]), error: () => undefined });
 
     this.load$.pipe(
       debounceTime(UI_TIMINGS.listReloadDebounceMs),
