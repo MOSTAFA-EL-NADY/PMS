@@ -75,6 +75,7 @@ Login, registration, `Common/UserEmails` and `Common/PasswordResetLookups` are t
 | Unknown user id | `USER.NOT_FOUND` (404) | update / set-active / reset handlers |
 
 Logging: emails, passwords and tokens are never logged — only user and tenant ids (`LoginCommandHandler` is the pattern). Failed sign-ins are Warning.
+- **Reset links end with a password change** (2026-12-21): changing your own password, or an admin giving a temporary password, revokes the user's open "forgot password" links (`OpenForUserAsync`), so an older email can't undo it. Registration's password has the same 8–128 rule as every other path (`ValidPassword`).
 
 ## Calculations
 

@@ -63,6 +63,7 @@ Other rules:
 - Amounts are rounded to 2 decimals on save (`MoneyMath.Round`). Category is trimmed with inner whitespace collapsed, so `"Rent "` and `"Rent"` are one category. An empty note is stored as null.
 - Category and note are user text in any language. They are never translated; the frequency code is (`expenses.frequency.*`).
 - One catch-up creates at most `RecurringExpense.MaxOccurrencesPerCatchUp` (1,000) dates per template.
+- **Coded, not 500** (2026-12-21): an amount above `DecimalPrecision.MaxMoney` (the `numeric(18,2)` column) is 400 `VALIDATION.LESS_THAN_OR_EQUAL`; moving an expense a recurring expense created onto a date that recurring expense already has is 400 `EXPENSE.RECURRING_DATE_TAKEN` (param `date`, handler).
 
 ## Calculations
 

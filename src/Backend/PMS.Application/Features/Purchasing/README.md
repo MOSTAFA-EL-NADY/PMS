@@ -93,6 +93,7 @@ Default roles: Admin has all three keys; Manager has `purchasing.manage` and `pu
 | Status / payment-status filters must be known codes (enum names, not numbers) | `PURCHASE.INVALID_STATUS_FILTER` / `PURCHASE.INVALID_PAYMENT_STATUS_FILTER` | `GetPurchaseOrdersQueryValidator` |
 | Supplier name unique per tenant ignoring case; email valid if given | `SUPPLIER.NAME_TAKEN` (`name`) / `VALIDATION.EMAIL` | `SupplierRules` (handler / validator) |
 | Suppliers are deactivated, never deleted; deactivated ones stay on old orders but get no new ones | `SUPPLIER.INACTIVE` | `SetSupplierActive` + guards |
+- **New selling price** (2026-12-21): a price chosen on a supplier invoice for a product's primary variant also sets the product's own price (`Products.BasePrice`), as the cost averaging sets `BaseCost`.
 
 ## Calculations
 
