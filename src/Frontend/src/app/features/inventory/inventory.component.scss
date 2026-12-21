@@ -31,3 +31,6 @@
 .scope-label  { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
 .scope-select { width: 240px; max-width: 100%; }
 @media (max-width: 640px) { .scope-select { flex: 1; width: auto; } }
+
+/* Adjust / Transfer: the search box above the item list (the search runs on the server). */
+.picker-search { margin-block-end: 8px; }

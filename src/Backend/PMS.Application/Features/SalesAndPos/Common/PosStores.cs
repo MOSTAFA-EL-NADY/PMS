@@ -17,4 +17,15 @@ internal static class PosStores
         if (!await stores.Query().AnyAsync(s => s.Id == storeId && s.IsActive, ct))
             throw new NotFoundException(ErrorCodes.Store.NotFound, "Store not found or inactive.");
     }
+
+    /// <summary>
+    /// The till sells (and searches and scans) at an active branch that isn't a warehouse: a
+    /// warehouse holds stock and sends it on, but never sells.
+    /// </summary>
+    public static async Task EnsureTillStoreAsync(IGenericRepository<Store> stores, Guid storeId, CancellationToken ct)
+    {
+        await EnsureSellingStoreAsync(stores, storeId, ct);
+        if (await stores.Query().AnyAsync(s => s.Id == storeId && s.IsWarehouse, ct))
+            throw new BusinessRuleException(ErrorCodes.Store.WarehouseCannotSell, "A warehouse can't sell.");
+    }
 }

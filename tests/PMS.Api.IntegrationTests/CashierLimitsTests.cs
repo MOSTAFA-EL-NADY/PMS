@@ -127,7 +127,7 @@ public class CashierLimitsTests : IClassFixture<CustomWebApplicationFactory>
 
         // The owner raises the limit; the cashier's 15% now goes through.
         var settings = await OkAsync<PosSettingsDto>(await shop.Owner.PutAsJsonAsync("/api/pos/settings",
-            new PosSettingsDto { MaxManualDiscountPercent = 20 }));
+            new UpdatePosSettingsRequest { MaxManualDiscountPercent = 20 }));
         Assert.Equal(20, settings.MaxManualDiscountPercent);
         Assert.Equal(20, (await OkAsync<PosSettingsDto>(await shop.Cashier.GetAsync("/api/pos/settings"))).MaxManualDiscountPercent);
         await OkAsync<SalesOrderDto>(await SellAsync(shop.Cashier, Cart(shop, shop.MainStore, line: Percent(15)), 85));
@@ -141,12 +141,12 @@ public class CashierLimitsTests : IClassFixture<CustomWebApplicationFactory>
             (await OkAsync<PosSettingsDto>(await shop.Owner.GetAsync("/api/pos/settings"))).MaxManualDiscountPercent);
 
         foreach (var bad in new[] { 0m, 100m, -5m, 12.34567m })
-            await FailsAsync(await shop.Owner.PutAsJsonAsync("/api/pos/settings", new PosSettingsDto { MaxManualDiscountPercent = bad }),
+            await FailsAsync(await shop.Owner.PutAsJsonAsync("/api/pos/settings", new UpdatePosSettingsRequest { MaxManualDiscountPercent = bad }),
                 HttpStatusCode.BadRequest, ErrorCodes.Discount.LimitInvalid);
 
-        await FailsAsync(await shop.Manager.PutAsJsonAsync("/api/pos/settings", new PosSettingsDto { MaxManualDiscountPercent = 50 }),
+        await FailsAsync(await shop.Manager.PutAsJsonAsync("/api/pos/settings", new UpdatePosSettingsRequest { MaxManualDiscountPercent = 50 }),
             HttpStatusCode.Forbidden, ErrorCodes.Auth.Forbidden);
-        await FailsAsync(await shop.Cashier.PutAsJsonAsync("/api/pos/settings", new PosSettingsDto { MaxManualDiscountPercent = 50 }),
+        await FailsAsync(await shop.Cashier.PutAsJsonAsync("/api/pos/settings", new UpdatePosSettingsRequest { MaxManualDiscountPercent = 50 }),
             HttpStatusCode.Forbidden, ErrorCodes.Auth.Forbidden);
     }
 

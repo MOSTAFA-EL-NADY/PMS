@@ -29,6 +29,8 @@ public class ProductListItemDto
     public bool? BelowCost { get; set; }
     /// <summary>True for the product's default variant.</summary>
     public bool IsPrimary { get; set; }
+    /// <summary>False only on the one row of a product with no sellable variant left (shown so it can be reopened).</summary>
+    public bool IsSellable { get; set; } = true;
     /// <summary>How many active variants the parent product has — context for repeated names.</summary>
     public int VariantCount { get; set; }
     public string? Barcode { get; set; }

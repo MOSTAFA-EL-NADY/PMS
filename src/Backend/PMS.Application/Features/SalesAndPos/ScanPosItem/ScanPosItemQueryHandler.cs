@@ -26,7 +26,7 @@ public class ScanPosItemQueryHandler : IRequestHandler<ScanPosItemQuery, PosItem
 
     public async Task<PosItemDto> Handle(ScanPosItemQuery request, CancellationToken ct)
     {
-        await PosStores.EnsureSellingStoreAsync(_stores, request.StoreId, ct);
+        await PosStores.EnsureTillStoreAsync(_stores, request.StoreId, ct);
 
         var code = request.Code.Trim();
         var skuKey = code.ToLower();

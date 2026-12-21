@@ -137,8 +137,8 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
         OfflineSaleRequest sale, Guid userId, CancellationToken tx)
     {
         // Deactivated stores, users and items are fine: they were live when the sale happened.
-        if (!await _stores.Query().AnyAsync(s => s.Id == sale.StoreId, tx))
-            throw new NotFoundException(ErrorCodes.Store.NotFound, "Store not found.");
+        var store = await _stores.Query().Where(s => s.Id == sale.StoreId).Select(s => new { s.IsWarehouse }).FirstOrDefaultAsync(tx)
+            ?? throw new NotFoundException(ErrorCodes.Store.NotFound, "Store not found.");
 
         var cashierId = sale.CashierUserId ?? userId;
         var cashier = await _users.Query()
@@ -217,6 +217,9 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
         // Taken a way the business has since turned off: the money was taken, so it's recorded and looked at.
         if (sale.Payments.Any(p => PaymentMethodCodes.TryParse(p.Method, out var m) && !tillRules.Accepts(m)))
             reasons.Add(SaleReviewReasons.PaymentMethodDisabled);
+        // A warehouse doesn't sell; a device that still listed one as a till is recorded and looked at.
+        if (store.IsWarehouse)
+            reasons.Add(SaleReviewReasons.WarehouseSale);
         order.FlagForReview(reasons);
 
         foreach (var p in sale.Payments)

@@ -152,6 +152,22 @@ test('Arabic: totals cover every stock row, follow the branch picker and filter 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 
+  // ---- Adjust from the page's button: its item list searches every item on the server, not the
+  // 50 rows on screen, so the last item (not on the first page) can be picked.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const lastSku = skus[PRODUCTS - 1];
+  await page.getByRole('button', { name: ar('inventory.adjustStock'), exact: true }).click();
+  const dialog = page.locator('.modal-panel');
+  await dialog.locator('#adjust-search').fill(lastSku);
+  const option = dialog.locator('#adjust-item option', { hasText: lastSku }).filter({ hasText: MAIN });
+  await expect(option).toHaveCount(1);
+  await dialog.locator('#adjust-item').selectOption((await option.getAttribute('value'))!);
+  await expect(dialog.locator('.current-on-hand')).toContainText('20');
+  await dialog.locator('#adjust-quantity').fill('2');
+  await dialog.getByRole('button', { name: ar('inventory.adjustForm.submit') }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(kpi(page, 'kpi-units')).toHaveText(await num(page, 'ar', allUnits + 2));
+
   expect(problems).toEqual([]);
 });
 

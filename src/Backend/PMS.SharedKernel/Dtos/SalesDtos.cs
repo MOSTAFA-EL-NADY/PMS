@@ -232,8 +232,10 @@ public static class SaleReviewReasons
     public const string PartialWithoutCustomer = "partial-without-customer";
     /// <summary>Paid with a method the business had turned off by the time the sale reached the server.</summary>
     public const string PaymentMethodDisabled = "payment-method-disabled";
+    /// <summary>Sold at a warehouse, which doesn't sell (a device that still listed it).</summary>
+    public const string WarehouseSale = "warehouse-sale";
 
-    public static readonly IReadOnlyList<string> All = [CannotSell, DiscountNotAllowed, DiscountAboveLimit, StoreNotAllowed, PartialWithoutCustomer, PaymentMethodDisabled];
+    public static readonly IReadOnlyList<string> All = [CannotSell, DiscountNotAllowed, DiscountAboveLimit, StoreNotAllowed, PartialWithoutCustomer, PaymentMethodDisabled, WarehouseSale];
 }
 
 /// <summary>Outcome codes of one offline sale (<see cref="OfflineSaleResultDto.Status"/>).</summary>
@@ -305,6 +307,16 @@ public class PosSettingsDto
     public bool CardEnabled { get; set; } = true;
     /// <summary>The till takes e-wallet payments.</summary>
     public bool WalletEnabled { get; set; } = true;
+}
+
+/// <summary>
+/// Settings → Discounts: the till rules that <c>PUT /api/pos/settings</c> saves. Card and wallet are
+/// not part of it: they have their own request (<see cref="UpdatePaymentMethodsRequest"/>).
+/// </summary>
+public class UpdatePosSettingsRequest
+{
+    /// <summary>Largest manual discount, in percent, for a user without pos.discount.unlimited.</summary>
+    public decimal MaxManualDiscountPercent { get; set; }
 }
 
 /// <summary>Settings → Payment methods: card and wallet on or off (cash is always on).</summary>

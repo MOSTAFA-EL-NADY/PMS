@@ -31,6 +31,7 @@ public class RequestAccessMatrixTests
         ["ResetUserPasswordCommand"] = "AM",
         ["GetRolesQuery"] = "AM",
         ["GetStoresQuery"] = "AMC",
+        ["GetStoreTotalsQuery"] = "A",
         ["CreateStoreCommand"] = "A",
         ["UpdateStoreCommand"] = "A",
         ["GetGeneralSettingsQuery"] = "AMC",

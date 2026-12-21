@@ -121,7 +121,7 @@ public class PosController : ControllerBase
 
     /// <summary>Saves the till rules. 400 <c>DISCOUNT.LIMIT_INVALID</c>.</summary>
     [HttpPut("settings")]
-    public async Task<ActionResult<ApiResponse<PosSettingsDto>>> UpdateSettings([FromBody] PosSettingsDto request, CancellationToken ct)
+    public async Task<ActionResult<ApiResponse<PosSettingsDto>>> UpdateSettings([FromBody] UpdatePosSettingsRequest request, CancellationToken ct)
         => Ok(ApiResponse<PosSettingsDto>.Ok(await _sender.Send(new UpdatePosSettingsCommand(request), ct)));
 
     /// <summary>Turns card and wallet payments on or off (cash is always on).</summary>
