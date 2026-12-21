@@ -1128,9 +1128,10 @@ for (const lang of ['ar', 'en'] as Lang[]) {
       await admin.locator('.pay-btn').click();
       await payment(admin).getByRole('button', { name: t('pos.exact') }).click();
       await payment(admin).locator('.modal-complete').click();
+      // The receipt is printed, not shown (app-receipt is display:none on screen): show it for the picture.
+      await admin.addStyleTag({ content: 'app-receipt { display: block !important; }' });
       const receipt = admin.locator('.success-screen .receipt-print');
       await expect(receipt).toContainText('You saved');
-      await receipt.scrollIntoViewIfNeeded();
       await capture(admin, '03-pos-receipt-promotion.jpg', { target: receipt });
       await newSale(admin);
     });

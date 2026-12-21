@@ -24,7 +24,8 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' },
+      // A stuck step fails within seconds (the spec moves on to the next shot) instead of using up the test's time.
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', actionTimeout: 20_000, navigationTimeout: 30_000 },
     },
   ],
 });
