@@ -101,7 +101,6 @@ Never access `ApplicationDbContext` directly from Application layer (use reposit
 src/app/
 ├── core/api/                ApiService (+ ApiRequestError), catalog/inventory/organization APIs
 ├── core/i18n/               LanguageService, ErrorMessageService, LocaleFormatService, Transloco loader
-├── core/services/           Global singletons (StaticDataService — mock data for dev)
 ├── features/                Lazy-loaded route components
 │   ├── pos/                 Primary cashier interface (loads first)
 │   ├── catalog/products/
@@ -116,7 +115,7 @@ public/i18n/{en,ar}.json     Translations · e2e/ Playwright suite · scripts/ch
 
 Routing is in `app.routes.ts`. All authenticated routes are children of `ShellComponent` (sidebar + topbar layout). Routes use `loadComponent()` for lazy loading. Default route → `/dashboard`.
 
-**Current state:** Auth, products/categories, inventory (branch picker + server-side overview figures), stores, the **POS** (scan, NgRx cart, checkout, split tender, printed receipt), **Sales history + void**, Settings → Taxes and **Users** (with temporary passwords and `/change-password`) use the real API; the rest of settings still reads `StaticDataService` mock data. The **whole UI is localized (English + Arabic RTL)** — see below.
+**Current state:** Auth, products/categories, inventory (branch picker + server-side overview figures), stores, the **POS** (scan, NgRx cart, checkout, split tender, printed receipt), **Sales history + void**, Settings (General: business name/phone, read-only currency, main time zone; Taxes; Discounts; Loyalty; Categories; Security links) and **Users** (with temporary passwords and `/change-password`) use the real API; Settings → Payment methods and Receipts still show "coming soon" (planned, `docs/settings-completion-plan.md` in the project folder). No screen reads mock data any more (`StaticDataService` was removed 2026-12-20). The **whole UI is localized (English + Arabic RTL)** — see below.
 
 ---
 
@@ -269,7 +268,7 @@ Each backend module should include a README covering: endpoints, database tables
 | You just... | Update this note |
 |---|---|
 | Implemented/started a backend endpoint or handler for a feature | `PMS_Memory/03 Features/<Feature>.md` (flip its status, move it off "not started" in `06 Status/Implementation Status.md`) |
-| Wired a frontend feature to the real API (replaced `StaticDataService`) | Same as above, plus `01 Architecture/Frontend Architecture.md` "Real vs. mock data" section |
+| Wired a frontend feature to the real API (replaced mock data) | Same as above, plus `01 Architecture/Frontend Architecture.md` "Real vs. mock data" section |
 | Added/changed an entity, table, or migration | `02 Database/Database Schema.md` |
 | Changed multi-tenancy behavior (query filters, interceptor, composite FKs) | `01 Architecture/Multi-Tenancy.md` |
 | Added a controller, changed the Clean Architecture layout, added a feature folder | `01 Architecture/Backend Architecture.md` |

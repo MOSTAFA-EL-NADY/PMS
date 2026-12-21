@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Features.Organization.Common;
 using PMS.Domain.Entities;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
@@ -22,7 +23,7 @@ public class GetGeneralSettingsQueryHandler : IRequestHandler<GetGeneralSettings
     {
         var tenantId = _tenant.TenantId;
         return await _tenants.Query().Where(t => t.Id == tenantId)
-            .Select(t => new GeneralSettingsDto { CurrencyCode = t.CurrencyCode, TimeZone = t.TimeZone })
+            .Select(GeneralSettingsProjection.ToDto)
             .FirstOrDefaultAsync(ct)
             ?? throw new NotFoundException(ErrorCodes.Common.Unexpected, "Tenant not found.");
     }

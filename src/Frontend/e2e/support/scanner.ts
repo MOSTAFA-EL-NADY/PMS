@@ -1,28 +1,10 @@
 import { Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { KEY_NAMESPACES, Lang } from './i18n';
 
 /**
  * Finds UI text that isn't in the active language. Project DATA (names, SKUs, categories…)
  * may be in any language and is allow-listed; everything else must be translated.
  */
-
-/** Mock data strings from StaticDataService — only the fields that hold data, never UI codes. */
-function mockDataStrings(): string[] {
-  const src = readFileSync(join(__dirname, '..', '..', 'src', 'app', 'core', 'services', 'static-data.service.ts'), 'utf8');
-  const out = new Set<string>();
-  const dataField = /\b(name|customer|supplier|contact|category|store|productName|email|phone|sku|barcode|id|orderId|initials|label)\s*:\s*'([^']+)'/g;
-  for (const m of src.matchAll(dataField)) out.add(m[2]);
-  for (const m of src.matchAll(/attributeValues:\s*\{([^}]*)\}/g)) {
-    for (const v of m[1].matchAll(/'([^']+)'/g)) out.add(v[1]);
-  }
-  for (const m of src.matchAll(/\['([^']+)',\s*\d+\]/g)) out.add(m[1]); // salesByCategory tuples
-  out.add('Downtown Store'); // settings.storeName mock value
-  return [...out];
-}
-
-const MOCK_DATA = mockDataStrings();
 
 /** Technical tokens that read the same in every language. */
 const TECHNICAL: RegExp[] = [
@@ -66,7 +48,7 @@ export async function findUntranslated(page: Page, lang: Lang, options: ScanOpti
     return items;
   });
 
-  const data = [...MOCK_DATA, ...(options.data ?? [])].sort((a, b) => b.length - a.length);
+  const data = [...(options.data ?? [])].sort((a, b) => b.length - a.length);
   const keyPattern = new RegExp(`\\b(${KEY_NAMESPACES.join('|')})\\.[A-Za-z][\\w.-]*`);
   const findings: Finding[] = [];
 

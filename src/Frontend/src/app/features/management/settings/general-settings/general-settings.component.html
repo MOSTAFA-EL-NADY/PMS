@@ -1,0 +1,55 @@
+<ng-container *transloco="let t">
+  @if (loadError()) {
+    <div class="error-msg" role="alert">{{ loadError() }}</div>
+  }
+
+  <!-- The business: its name and phone are data, shown as typed in any language. -->
+  <form class="settings-block" novalidate (ngSubmit)="saveProfile()" aria-labelledby="general-business-title">
+    <div class="block-head">
+      <h3 id="general-business-title" class="block-title">{{ t('settings.general.businessTitle') }}</h3>
+      <p class="td-muted block-hint">{{ t('settings.general.businessHint') }}</p>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="business-name">{{ t('settings.general.businessName') }}</label>
+      <input id="business-name" name="businessName" class="form-input data" dir="auto" [(ngModel)]="businessName"
+             [maxlength]="fieldLengths.tenantName" [disabled]="!loaded() || !canEdit" required autocomplete="organization">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="business-phone">{{ t('settings.general.businessPhone') }}</label>
+      <input id="business-phone" name="contactPhone" class="form-input" type="tel" dir="ltr" [(ngModel)]="contactPhone"
+             [maxlength]="fieldLengths.phone" [disabled]="!loaded() || !canEdit" autocomplete="tel">
+    </div>
+    @if (profileError()) { <div class="error-msg" role="alert">{{ profileError() }}</div> }
+    @if (profileSaved()) { <div class="saved-msg" role="status">{{ t('settings.general.businessSaved') }}</div> }
+    @if (canEdit) {
+      <div>
+        <button type="submit" class="btn-primary" id="save-business" [disabled]="savingProfile() || !loaded()">{{ savingProfile() ? t('common.saving') : t('common.save') }}</button>
+      </div>
+    }
+  </form>
+
+  <!-- Money and time: the currency is fixed at registration; the main time zone is editable. -->
+  <section class="settings-block" aria-labelledby="general-time-title">
+    <div class="block-head">
+      <h3 id="general-time-title" class="block-title">{{ t('settings.general.moneyTimeTitle') }}</h3>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="tenant-currency">{{ t('fields.currencyCode') }}</label>
+      <input id="tenant-currency" class="form-input" [value]="currency" readonly aria-describedby="tenant-currency-hint">
+      <div id="tenant-currency-hint" class="td-muted field-hint">{{ t('settings.general.currencyHint') }}</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="tenant-time-zone">{{ t('settings.general.timeZone') }}</label>
+      <app-time-zone-select selectId="tenant-time-zone" [(value)]="timeZone" [disabled]="!loaded() || !canEdit"
+                            describedBy="tenant-time-zone-hint" />
+      <div id="tenant-time-zone-hint" class="td-muted field-hint">{{ t('settings.general.timeZoneHint') }}</div>
+    </div>
+    @if (zoneError()) { <div class="error-msg" role="alert">{{ zoneError() }}</div> }
+    @if (zoneSaved()) { <div class="saved-msg" role="status">{{ t('settings.general.timeZoneSaved') }}</div> }
+    @if (canEdit) {
+      <div>
+        <button type="button" class="btn-primary" id="save-time-zone" (click)="saveTimeZone()" [disabled]="savingZone() || !loaded()">{{ savingZone() ? t('common.saving') : t('common.save') }}</button>
+      </div>
+    }
+  </section>
+</ng-container>
