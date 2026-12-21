@@ -132,7 +132,9 @@
       "INSUFFICIENT_STOCK": "المخزون غير كافٍ للتحويل (المتاح {{ available }}، المطلوب {{ requested }}).",
       "SAME_STORE_TRANSFER": "يجب أن يكون الفرع المرسل مختلفًا عن الفرع المستلم.",
       "TRANSFER_ITEMS_REQUIRED": "أضف صنفًا واحدًا على الأقل للتحويل.",
-      "REORDER_POINT_NEGATIVE": "لا يمكن أن يكون حد إعادة الطلب سالبًا."
+      "REORDER_POINT_NEGATIVE": "لا يمكن أن يكون حد إعادة الطلب سالبًا.",
+      "DUPLICATE_TRANSFER_ITEM": "الصنف نفسه مكرر في التحويل. أدخله مرة واحدة بالكمية الإجمالية.",
+      "VARIANT_NOT_FOUND": "الصنف غير موجود."
     },
     "STORE": {
       "NOT_FOUND": "الفرع غير موجود.",

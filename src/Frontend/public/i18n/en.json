@@ -132,7 +132,9 @@
       "INSUFFICIENT_STOCK": "Not enough stock to transfer (available {{ available }}, requested {{ requested }}).",
       "SAME_STORE_TRANSFER": "Source and destination stores must be different.",
       "TRANSFER_ITEMS_REQUIRED": "Add at least one item to transfer.",
-      "REORDER_POINT_NEGATIVE": "Reorder point cannot be negative."
+      "REORDER_POINT_NEGATIVE": "Reorder point cannot be negative.",
+      "DUPLICATE_TRANSFER_ITEM": "The same item appears twice in the transfer. List it once with the total quantity.",
+      "VARIANT_NOT_FOUND": "Item not found."
     },
     "STORE": {
       "NOT_FOUND": "Store not found.",

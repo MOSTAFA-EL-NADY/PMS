@@ -156,6 +156,10 @@ public static class ErrorCodes
         public const string SameStoreTransfer = "INVENTORY.SAME_STORE_TRANSFER";
         public const string TransferItemsRequired = "INVENTORY.TRANSFER_ITEMS_REQUIRED";
         public const string ReorderPointNegative = "INVENTORY.REORDER_POINT_NEGATIVE";
+        /// <summary>One item appears twice in a transfer; list it once with the total quantity.</summary>
+        public const string DuplicateTransferItem = "INVENTORY.DUPLICATE_TRANSFER_ITEM";
+        /// <summary>The item to stock doesn't exist (or isn't this tenant's).</summary>
+        public const string VariantNotFound = "INVENTORY.VARIANT_NOT_FOUND";
     }
 
     public static class Pos
