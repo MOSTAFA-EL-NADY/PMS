@@ -63,9 +63,11 @@ for (const lang of LANGS) {
     await expect(page.locator('.settings-nav-item')).toHaveCount(9);
     await page.locator('.settings-nav-item', { hasText: tr(lang, 'settings.sections.security') }).click();
     await expect(page.locator('.placeholder-msg')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: tr(lang, 'settings.security.usersLink') })).toHaveAttribute('href', '/users');
+    // Scoped to the section: the sidebar has its own change-password link with the same words in Arabic.
+    const security = page.locator('.settings-content');
+    await expect(security.getByRole('link', { name: tr(lang, 'settings.security.usersLink') })).toHaveAttribute('href', '/users');
     expect(await findUntranslated(page, lang, { data })).toEqual([]);
-    await page.getByRole('link', { name: tr(lang, 'settings.security.passwordLink') }).click();
+    await security.getByRole('link', { name: tr(lang, 'settings.security.passwordLink') }).click();
     await expect(page).toHaveURL(/\/change-password$/);
 
     expect(problems).toEqual([]);
