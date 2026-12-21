@@ -231,7 +231,8 @@ ROWS = [
  ("Platform & Ops", "Quality gates (security scan, analyzers, coverage, Dependabot)", D, D, NA, "P1", "", "PR #9 (2026-12-15): gitleaks + Semgrep CE (PMS rules) + NuGet advisory check in a security job, analyzers + .editorconfig, line-coverage gate (COVERAGE_MIN 88, measured 90.2%), npm audit + format check (report-only), weekly grouped Dependabot PRs, /pms-review with three Claude Code subagents."),
  ("Platform & Ops", "CD (deployment pipeline)", N, N, NA, "P2", "", "No deploy target defined yet."),
  ("Platform & Ops", "Secrets management", P, NA, NA, "P0", "CD / hosting target", "Dev done 2026-12-16: DB password and JWT key out of appsettings - user-secrets locally, env vars in CI, fail-fast if missing. Production secret store comes with CD; rotate the old DB password (still in git history)."),
- ("Platform & Ops", "Backend module READMEs (endpoints, tables, rules)", N, NA, NA, "P3", "", "Required by the CLAUDE.md module documentation convention; none written yet. The vault feature notes cover the same ground meanwhile."),
+ ("Platform & Ops", "Backend module READMEs (endpoints, tables, rules)", D, NA, NA, "P3", "", "2026-12-21: one README per module in src/Backend/PMS.Application/Features/<Module>/ (12): endpoints with their permission, use cases, tables, business rules with error codes, calculations."),
+ ("Platform & Ops", "User guide (every screen + 12 workflows, Arabic + English)", NA, P, "Yes", "P2", "Screenshots from the first CI run", "2026-12-21 (docs/documentation-plan.md): docs/user-guide/{ar,en}: 18 screen pages (every field and button, how each figure is calculated, messages) and 12 workflows with Mermaid diagrams; root README.md; old specs moved to docs/archive/; scripts/check-user-guide.mjs in CI. Left: the screenshots (e2e/user-guide.spec.ts, workflow User guide screenshots)."),
  ("Platform & Ops", "Blob / cloud file storage", N, NA, NA, "P2", "", "Local disk is a deliberate offline-first choice."),
 ]
 

@@ -5,6 +5,7 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 ## Implemented so far
 - **Phase 0 — Foundations**: Clean Architecture, EF Core, DI, `ApiResponse`, CORS, exception middleware, validation pipeline, centralized pagination
 - **Logging** (2026-12-21, `docs/logging-plan.md`): Serilog to console + rolling JSON file (30 days) + Seq when configured; correlation id on every line and on error responses (shown to the user as a reference); tenant/user on every line; slow requests, sign-in and permission refusals, offline-sync rejections and browser errors logged; no passwords, tokens or personal data. **Left:** a production host and Seq on it (no CD yet), alerts, an "export logs" button for the desktop edition
+- **Documentation** (2026-12-21, `docs/documentation-plan.md`): root `README.md`; a user guide in Arabic and English (`docs/user-guide/`): every screen with every field and button and how each figure is calculated, and 12 workflows from first setup to closing the day; backend module READMEs; old specs moved to `docs/archive/`; a CI check that every screen has a page. **Left:** the screenshots (taken by Playwright in CI)
 - **Phase 1 — Catalog**: Products + Categories/Attributes (full CRUD, seeded), variant matrix (size × color…) with per-variant SKU/barcode/pricing, product media upload
 - **Phase 2 — Auth & multi-tenancy**: register, login, `/me`, JWT, route guard, tenant isolation (composite tenant FKs enforced at DB level)
 - **Phase 3 — Inventory**: stock list, KPIs, adjust, audit log, optimistic concurrency, reorder-point editing
@@ -80,7 +81,7 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 | 23 | Secrets management in production (vault / managed secrets) | Security | Dev done (2026-12-16): DB password and JWT key moved to user-secrets / env vars; no secret left in `appsettings*.json`. Old DB password remains in git history — rotate it. A production secret store comes with CD |
 | 24 | CD (deployment pipeline) | DevOps | Not started — CI is done (`.github/workflows/ci.yml`) |
 | 25 | Frontend unit tests (Karma) | Testing | None written yet |
-| 26 | Backend module READMEs (endpoints, tables, rules) | Docs | None written yet; the vault feature notes cover the same ground |
+| 26 | Backend module READMEs (endpoints, tables, rules) | Docs | **Done 2026-12-21:** one README per module in `src/Backend/PMS.Application/Features/<Module>/` (12) |
 | 27 | Desktop offline version (one shop, one PC, no network) | Platform | **Planned, not started.** Electron + portable PostgreSQL, the same code in `Hosting:Mode=Desktop`; 9 phases. Starts after the barcode follow-ups, on the owner's word. Plan: `docs/desktop-offline-plan.md`. Mobile later |
 
 ---

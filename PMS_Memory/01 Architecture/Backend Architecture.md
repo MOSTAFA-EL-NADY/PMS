@@ -88,6 +88,9 @@ Key entities (all inherit `AuditableEntity` + implement `ITenantScoped`, all use
 - `Common/Settings/JwtSettings.cs`
 - `Dtos/` — `ProductDtos`, `ProductVariantDto`, `CategoryDto`, `AuthDtos`, `SaleTransactionDto` (DTO exists even though POS/sales isn't implemented yet — likely scaffolded ahead of the feature)
 
+## Module READMEs
+Each feature folder has a `README.md` (`PMS.Application/Features/<Module>/README.md`, written 2026-12-21): endpoints with their permission, use cases, tables, business rules with error codes, and calculations. Keep it in step with the module's code.
+
 ## Error contract (localization)
 Part of the bilingual design — see [[Localization]] for the full picture and the new-feature checklist.
 The API never returns translated text. Each failure is `{ code, devMessage, field?, params? }`:

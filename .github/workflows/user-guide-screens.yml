@@ -1,0 +1,121 @@
+name: User guide screenshots
+
+# Not a quality gate: registers a demo business in each language (ar, en) through the API, fills it
+# with realistic data and saves one JPEG per screen state the user guide shows
+# (docs/user-guide/images/<lang>/). The images are uploaded as an artifact to review and commit.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [master]
+    paths:
+      - src/Frontend/e2e/user-guide.spec.ts
+      - src/Frontend/playwright.guide.config.ts
+      - .github/workflows/user-guide-screens.yml
+
+concurrency:
+  group: user-guide-screens-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  NODE_VERSION: '24'
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  screens:
+    name: User guide screenshots (en + ar)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pms
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Secrets are never in appsettings: the API that Playwright starts reads them from env vars
+      # (the throwaway service DB above; Jwt__Key is generated per run in a step below).
+      ConnectionStrings__Postgres: Host=localhost;Port=5432;Database=pms;Username=postgres;Password=postgres
+    defaults:
+      run:
+        working-directory: src/Frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: src/Frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      # The API listens on https://localhost:5002; Kestrel needs a dev certificate to start.
+      - name: Create HTTPS dev certificate
+        run: dotnet dev-certs https
+
+      # A fresh random signing key per run — never a committed value.
+      - name: Generate JWT signing key
+        run: echo "Jwt__Key=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+
+      # Pre-build so Playwright's webServer start fits its timeout.
+      - name: Build API
+        run: dotnet build ../Backend/PMS.Api
+
+      - name: Capture the user guide screenshots
+        run: npx playwright test -c playwright.guide.config.ts
+
+      - name: List the images
+        if: always()
+        run: |
+          for lang in ar en; do
+            echo "::group::images/$lang"
+            ls -la "$GITHUB_WORKSPACE/docs/user-guide/images/$lang" 2>/dev/null || echo "(none)"
+            echo "::endgroup::"
+          done
+
+      - name: Print the page state of failed steps
+        if: failure()
+        run: |
+          find test-results -name error-context.md | while read -r f; do
+            echo "::group::$f"; head -c 12000 "$f"; echo; echo "::endgroup::"
+          done
+
+      - name: Upload the images
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: user-guide-images
+          path: docs/user-guide/images
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            src/Frontend/e2e-report
+            src/Frontend/test-results
+          retention-days: 7
