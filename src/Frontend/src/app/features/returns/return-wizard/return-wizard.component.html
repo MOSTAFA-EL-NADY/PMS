@@ -127,7 +127,7 @@
               <div>
                 <label class="form-label" for="rw-store-back">{{ t('returns.wizard.returnStore') }}</label>
                 <select id="rw-store-back" name="returnStore" class="form-select" [(ngModel)]="returnStoreId">
-                  @for (s of stores(); track s.id) { <option [value]="s.id">{{ s.name }}</option> }
+                  @for (s of returnStores(); track s.id) { <option [value]="s.id">{{ s.name }}</option> }
                 </select>
               </div>
             </div>
