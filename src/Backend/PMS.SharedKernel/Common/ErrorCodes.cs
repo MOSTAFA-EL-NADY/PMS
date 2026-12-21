@@ -93,6 +93,10 @@ public static class ErrorCodes
         public const string AttributeKeyRequired = "CATEGORY.ATTRIBUTE_KEY_REQUIRED";
         /// <summary>Two attributes of one new category normalize to the same key. Param: key.</summary>
         public const string DuplicateAttribute = "CATEGORY.DUPLICATE_ATTRIBUTE";
+        /// <summary>An attribute a saved variant uses can't be removed. Param: key.</summary>
+        public const string AttributeInUse = "CATEGORY.ATTRIBUTE_IN_USE";
+        /// <summary>A category that still holds products or subcategories can't be deleted.</summary>
+        public const string InUse = "CATEGORY.IN_USE";
     }
 
     public static class Product

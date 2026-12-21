@@ -104,7 +104,9 @@
       "NOT_FOUND": "الفئة غير موجودة.",
       "ATTRIBUTE_NOT_FOUND": "الخاصية غير موجودة.",
       "ATTRIBUTE_KEY_REQUIRED": "اسم الخاصية مطلوب.",
-      "DUPLICATE_ATTRIBUTE": "الخاصية \"{{ key }}\" مكررة."
+      "DUPLICATE_ATTRIBUTE": "الخاصية \"{{ key }}\" مكررة.",
+      "ATTRIBUTE_IN_USE": "توجد منتجات تستخدم الخاصية \"{{ key }}\"، لذا لا يمكن حذفها.",
+      "IN_USE": "ما زالت هذه الفئة تضم منتجات أو فئات فرعية، لذا لا يمكن حذفها."
     },
     "PRODUCT": {
       "NOT_FOUND": "المنتج غير موجود.",

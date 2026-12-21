@@ -104,7 +104,9 @@
       "NOT_FOUND": "Category not found.",
       "ATTRIBUTE_NOT_FOUND": "Attribute not found.",
       "ATTRIBUTE_KEY_REQUIRED": "Attribute name is required.",
-      "DUPLICATE_ATTRIBUTE": "The attribute \"{{ key }}\" appears twice."
+      "DUPLICATE_ATTRIBUTE": "The attribute \"{{ key }}\" appears twice.",
+      "ATTRIBUTE_IN_USE": "Products use the attribute \"{{ key }}\", so it can't be removed.",
+      "IN_USE": "This category still has products or subcategories, so it can't be deleted."
     },
     "PRODUCT": {
       "NOT_FOUND": "Product not found.",

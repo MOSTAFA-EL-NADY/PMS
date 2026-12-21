@@ -131,4 +131,40 @@ public class CategoryAttributesTests : IClassFixture<CustomWebApplicationFactory
         Assert.Equal("١ لتر", values["الحجم"]);
         Assert.Equal("مانجو", values["النكهة"]);
     }
+
+    [Fact]
+    public async Task AnAttributeOrCategoryInUse_IsRefusedWithACode_AndKept()
+    {
+        var (client, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+        (await client.PostAsJsonAsync("/api/category", new
+        {
+            name = "ملابس",
+            attributes = new[] { new { label = "المقاس" }, new { label = "اللون" } },
+        })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/product", new SaveProductRequest
+        {
+            Name = "قميص", Category = "ملابس", Price = 100, Cost = 40, Status = "active",
+            Variants =
+            [
+                new SaveVariantRequest
+                {
+                    Sku = "SHIRT-M", SellingPrice = 100, CostPrice = 40, IsPrimary = true, IsActive = true,
+                    AttributeValues = new Dictionary<string, string> { ["المقاس"] = "M" },
+                },
+            ],
+        })).EnsureSuccessStatusCode();
+        var category = (await CategoriesAsync(client)).Single(c => c.Name == "ملابس");
+        var size = category.Attributes.Single(a => a.Label == "المقاس").Key;
+        var colour = category.Attributes.Single(a => a.Label == "اللون").Key;
+
+        var inUse = await ErrorAsync(await client.DeleteAsync($"/api/category/{category.Id}/attributes/{Uri.EscapeDataString(size)}"));
+        Assert.Equal(ErrorCodes.Category.AttributeInUse, inUse.Code);
+        Assert.Equal(ErrorCodes.Category.InUse,
+            (await ErrorAsync(await client.DeleteAsync($"/api/category/{category.Id}"))).Code);
+
+        // An attribute no product uses yet can still go.
+        (await client.DeleteAsync($"/api/category/{category.Id}/attributes/{Uri.EscapeDataString(colour)}")).EnsureSuccessStatusCode();
+        var after = (await CategoriesAsync(client)).Single(c => c.Name == "ملابس");
+        Assert.Equal([size], after.Attributes.Select(a => a.Key));
+    }
 }
