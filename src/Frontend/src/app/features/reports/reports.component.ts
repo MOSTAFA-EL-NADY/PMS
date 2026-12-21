@@ -1,5 +1,6 @@
 import { Component, DestroyRef, ElementRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
+import { COST_VIEW_PERMISSION } from '../../core/auth/screen-permissions';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -65,7 +66,8 @@ export class ReportsComponent implements OnInit {
   /** Without `sales.view.all` the cashier report holds only the user's own figures. */
   readonly ownCashierOnly = !this.auth.can('sales.view.all');
   readonly periods = REPORT_PERIODS;
-  readonly sorts = PRODUCT_SORTS;
+  /** Sorting by profit or margin ranks by cost, so it is offered only with catalog.cost.view (the API refuses it otherwise). */
+  readonly sorts = PRODUCT_SORTS.filter(s => this.auth.can(COST_VIEW_PERMISSION) || (s !== 'profit' && s !== 'margin'));
   readonly slowMoverDayChoices = REPORTS.slowMoverDayChoices;
   readonly maxRangeDays = REPORTS.maxRangeDays;
   /** Today in the report's zone: the chosen branch's, or the main zone for all branches. */

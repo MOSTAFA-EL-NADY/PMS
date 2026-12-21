@@ -67,14 +67,17 @@ public class GetProfitReportQueryHandler : IRequestHandler<GetProfitReportQuery,
             .OrderByDescending(x => x.Amount).ThenBy(x => x.Category)
             .ToListAsync(ct);
         var expenseTotal = byCategory.Sum(c => c.Amount);
-        var netProfit = sales.GrossProfit - expenseTotal;
+        // The profit report needs reports.profit, whose roles all see cost, so these are always filled.
+        var costOfGoods = sales.CostOfGoods.GetValueOrDefault();
+        var grossProfit = sales.GrossProfit.GetValueOrDefault();
+        var netProfit = grossProfit - expenseTotal;
 
         return (new ProfitTotalsDto
         {
             Discounts = sales.Discounts,
             NetSales = sales.NetSales,
-            CostOfGoods = sales.CostOfGoods,
-            GrossProfit = sales.GrossProfit,
+            CostOfGoods = costOfGoods,
+            GrossProfit = grossProfit,
             GrossMarginPercent = sales.MarginPercent,
             Expenses = expenseTotal,
             ExpensesByCategory = byCategory,

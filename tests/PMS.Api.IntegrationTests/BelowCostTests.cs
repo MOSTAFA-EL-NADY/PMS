@@ -160,6 +160,52 @@ public class BelowCostTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task Reports_WithoutCostView_SendNoCostProfitOrMargin_AndRefuseSortingByThem()
+    {
+        var shop = await SeedAsync();
+        var variants = await PosTestData.VariantIdsAsync(shop.Owner);
+        await PosTestData.StockAsync(shop.Owner, variants["TEE"], shop.MainStore, 5);
+        await PosTestData.StockAsync(shop.Owner, variants["BAG"], shop.MainStore, 5);
+        var sale = new CheckoutRequest { StoreId = shop.MainStore };
+        sale.Lines.Add(new CheckoutLineRequest { VariantId = variants["TEE"], Quantity = 1 });
+        sale.Payments.Add(new CheckoutPaymentRequest { Method = "cash", Amount = 100 });
+        await OkAsync<SalesOrderDto>(await shop.Owner.PostAsJsonAsync("/api/pos/checkout", sale));
+
+        var range = $"from={Uri.EscapeDataString(DateTime.UtcNow.AddHours(-1).ToString("O"))}&to={Uri.EscapeDataString(DateTime.UtcNow.AddHours(1).ToString("O"))}";
+        var manager = await AddUserAsync(shop, RoleCodes.Manager, withoutCostView: true);
+
+        // The owner sees cost, profit and margin.
+        var owners = await OkAsync<SalesSummaryDto>(await shop.Owner.GetAsync($"/api/report/summary?{range}"));
+        Assert.Equal(40m, owners.Current.CostOfGoods);
+        Assert.Equal(60m, owners.Current.GrossProfit);
+
+        var summary = await OkAsync<SalesSummaryDto>(await manager.GetAsync($"/api/report/summary?{range}"));
+        Assert.Equal(100m, summary.Current.NetSales);
+        Assert.Null(summary.Current.CostOfGoods);
+        Assert.Null(summary.Current.GrossProfit);
+        Assert.Null(summary.Current.MarginPercent);
+        Assert.Null(summary.Previous.GrossProfit);
+        Assert.Null(summary.Changes.GrossProfit);
+
+        var product = (await OkAsync<PagedResult<ProductPerformanceDto>>(await manager.GetAsync($"/api/report/products?{range}"))).Items.Single();
+        Assert.Equal(100m, product.NetSales);
+        Assert.Null(product.Cost);
+        Assert.Null(product.GrossProfit);
+        Assert.Null(product.MarginPercent);
+        foreach (var sort in new[] { "profit", "margin" })
+            await FailsAsync(await manager.GetAsync($"/api/report/products?{range}&sort={sort}"), HttpStatusCode.Forbidden, ErrorCodes.Auth.Forbidden);
+
+        var category = (await OkAsync<PagedResult<CategorySalesDto>>(await manager.GetAsync($"/api/report/categories?{range}"))).Items.Single();
+        Assert.Null(category.GrossProfit);
+
+        var slow = (await OkAsync<PagedResult<SlowMoverDto>>(await manager.GetAsync("/api/report/slow-movers?days=30"))).Items;
+        Assert.Contains(slow, s => s.Sku == "BAG");
+        Assert.All(slow, s => Assert.Null(s.CostValue));
+        var ownersSlow = (await OkAsync<PagedResult<SlowMoverDto>>(await shop.Owner.GetAsync("/api/report/slow-movers?days=30"))).Items;
+        Assert.Equal(400m, ownersSlow.Single(s => s.Sku == "BAG").CostValue);
+    }
+
+    [Fact]
     public async Task UnknownPriceCheck_IsACodedValidationError()
     {
         var shop = await SeedAsync();
