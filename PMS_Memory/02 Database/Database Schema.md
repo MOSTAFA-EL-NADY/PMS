@@ -4,7 +4,7 @@ tags: [database, schema, postgresql]
 
 # Database Schema
 
-Canonical source: `docs/product_management_schema.md`. This note restates it by domain and flags where actual EF Core code (migrations `InitialCatalog`, `AddIdentity`, `AddInventory`) has landed vs. where it's still spec-only. See [[Multi-Tenancy]] for the isolation rules that apply to every table here, and [[Backend Architecture]] for a note on the PK type deviation (code uses Guid everywhere, not just on sync tables).
+Original spec: `docs/archive/product_management_schema.md` (archived 2026-12-21; the canonical schema is the EF Core model in `PMS.Infrastructure` and its migrations). This note restates it by domain and flags where actual EF Core code (migrations `InitialCatalog`, `AddIdentity`, `AddInventory`) has landed vs. where it's still spec-only. See [[Multi-Tenancy]] for the isolation rules that apply to every table here, and [[Backend Architecture]] for a note on the PK type deviation (code uses Guid everywhere, not just on sync tables).
 
 ## Conventions (apply to every table)
 - Every tenant-scoped table has a **direct `TenantID`**; FKs between tenant-scoped tables are **composite** (include `TenantID`)

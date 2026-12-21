@@ -4,7 +4,7 @@ tags: [design, ui, ux]
 
 # Dark Theme Design System
 
-Source: `CLAUDE.md`, `docs/PMS Rules.md` (Styling Guidelines), `docs/product_management_styling.md`, `TEMPLATE-REFERENCE.md`. All PMS UI follows a dark, minimalist, Square/Clover-POS-inspired look. This governs [[Frontend Architecture]] styling decisions.
+Source: `CLAUDE.md`, `docs/PMS Rules.md` (Styling Guidelines), `docs/archive/product_management_styling.md`. All PMS UI follows a dark, minimalist, Square/Clover-POS-inspired look. This governs [[Frontend Architecture]] styling decisions.
 
 ## Color palette
 | Token | Value |
@@ -78,8 +78,8 @@ The whole UI mirrors in Arabic (`<html dir="rtl">`). Rules for every new screen:
 - Labels can be ~30% longer in either language — don't size buttons/pills to English text.
 See [[Localization]].
 
-## Note on `TEMPLATE-REFERENCE.md` and `figma-assets/`
-`TEMPLATE-REFERENCE.md` and the SVGs in `figma-assets/` are a **generic one-page-scroller template** (originally for a different project, "ExamAI") reused as a starting design reference — they share the same color/typography tokens as above but describe a marketing-site layout (hero + particle canvas + dashboard scroller), not the actual PMS app shell. Useful for the token values and component patterns (cards, buttons, sidebar); not a literal spec for PMS screens. The actual dashboard shell is `shared/components/shell/`, `sidebar/`, `topbar/` in the Angular app — see [[Frontend Architecture]].
+## Note on `figma-assets/`
+The SVGs in `figma-assets/` come from a **generic one-page-scroller template** (originally for a different project, "ExamAI"; its `TEMPLATE-REFERENCE.md` was removed 2026-12-21). They share the color/typography tokens above but describe a marketing-site layout, not the PMS app shell. The actual shell is `shared/components/shell/`, `sidebar/`, `topbar/` in the Angular app — see [[Frontend Architecture]].
 
 ## Related
 [[Frontend Architecture]] · [[Localization]] · [[Core User Flows]] · [[POS & Checkout]]

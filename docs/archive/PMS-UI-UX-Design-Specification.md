@@ -1,5 +1,7 @@
 # PMS — Complete Figma-Ready UI/UX Design Specification
 
+> **Archived — original specification, not the current system.** Written before or early in development (2023–2026). The code, `CLAUDE.md`, the `PMS_Memory/` vault and `docs/user-guide/` describe PMS as it is built; where this file disagrees with them, it is out of date.
+
 **Product Management System (PMS)**
 **Version:** 1.0
 **Date:** 2026-02-27

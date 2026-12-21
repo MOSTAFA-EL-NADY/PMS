@@ -70,7 +70,7 @@ Key entities (all inherit `AuditableEntity` + implement `ITenantScoped`, all use
 - Enums: `OrderStatus`, `ProductStatus`, `InventoryTransactionType`
 - ValueObjects: `Money` (present); `DiscountRule` described in docs but not yet in code
 
-**Implementation deviates from the schema doc's PK convention**: the schema doc (`product_management_schema.md`) specifies `bigint` identity PKs for master data and UUID PKs only for sync-affected tables (Sales, Payments, Returns, InventoryAuditLog). The actual code uses **`Guid` PKs everywhere** (`Product.CategoryId`, `InventoryStock.VariantId`/`StoreId`, etc.) — treat the code as ground truth over the schema doc on this point.
+**Implementation deviates from the schema doc's PK convention**: the schema doc (`docs/archive/product_management_schema.md`) specifies `bigint` identity PKs for master data and UUID PKs only for sync-affected tables (Sales, Payments, Returns, InventoryAuditLog). The actual code uses **`Guid` PKs everywhere** (`Product.CategoryId`, `InventoryStock.VariantId`/`StoreId`, etc.) — treat the code as ground truth over the schema doc on this point.
 
 ### PMS.Infrastructure — persistence & services
 - `Persistence/ApplicationDbContext` + `Persistence/ApplicationDbContextFactory` (design-time factory for migrations)

@@ -42,7 +42,7 @@ shared/
 ```
 Also: `public/i18n/{en,ar}.json` (translations), `scripts/check-i18n.mjs`, `e2e/` + `playwright.config.ts` (Playwright suite).
 
-This is flatter than the docs describe (`docs/product_management_structure.md` envisions `pos/components/{CheckoutView,PaymentComponent,ScannerInput}`, `inventory/{stock-adjustment,stock-transfer}`, `catalog/{product-editor,variant-matrix}`, `shared/ui-components/{BigButtons,TouchKeypad,ScannerFeedback}`) — those subcomponent breakdowns haven't been built out yet; each feature is currently a single top-level component.
+This is flatter than the docs describe (`docs/archive/product_management_structure.md` envisions `pos/components/{CheckoutView,PaymentComponent,ScannerInput}`, `inventory/{stock-adjustment,stock-transfer}`, `catalog/{product-editor,variant-matrix}`, `shared/ui-components/{BigButtons,TouchKeypad,ScannerFeedback}`) — those subcomponent breakdowns haven't been built out yet; each feature is currently a single top-level component.
 
 ## Error logging (2026-12-21)
 `core/logging/`: `GlobalErrorHandler` (Angular `ErrorHandler`, still prints to the console) and `window` error / unhandled-rejection listeners feed `ClientLogService`, which sends browser errors to `POST /api/client-logs` for a signed-in user without a temporary password only: gathered 2 s, the same error on the same screen once a minute with a count, at most 20 a minute, up to 20 kept offline. The route is sent without its query string. Limits in `CLIENT_LOGS` (`app-constants.ts`, mirrors the backend's `LogLimits`). `ApiRequestError.traceId` holds the request's correlation id; `ErrorMessageService` shows `errors.COMMON.UNEXPECTED_WITH_REFERENCE` (with the reference) for an unexpected server error.
