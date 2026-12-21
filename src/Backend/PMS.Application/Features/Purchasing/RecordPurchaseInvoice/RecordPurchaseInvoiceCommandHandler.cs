@@ -122,9 +122,14 @@ public class RecordPurchaseInvoiceCommandHandler : IRequestHandler<RecordPurchas
     {
         if (updates.Count == 0) return;
         var ids = updates.Select(u => u.VariantId).ToList();
-        var variants = await _variants.QueryTracked().Where(v => ids.Contains(v.Id)).ToDictionaryAsync(v => v.Id, ct);
+        var variants = await _variants.QueryTracked().Include(v => v.Product)
+            .Where(v => ids.Contains(v.Id)).ToDictionaryAsync(v => v.Id, ct);
         foreach (var update in updates)
             if (variants.TryGetValue(update.VariantId, out var variant))
+            {
                 variant.SellingPrice = update.SellingPrice;
+                // The product's own price follows its primary variant, as its cost does (InventoryCostAveraging).
+                if (variant.IsPrimary && variant.Product is { } product) product.BasePrice = update.SellingPrice;
+            }
     }
 }
