@@ -16,6 +16,7 @@ import { findUntranslated, watchConsole } from './support/scanner';
 const run = Date.now().toString(36);
 const MAIN = 'الفرع الرئيسي';
 const BRANCH = 'فرع المعادى';
+const CATEGORY = 'ملابس';
 
 interface Shop {
   org: string; session: Session; api: APIRequestContext;
@@ -45,13 +46,13 @@ async function seed(lang: Lang): Promise<Shop> {
   const org = `ملصقات المنتجات ${tag}`;
   const session = await registerTenant({ lang, organizationName: org, storeName: MAIN });
   const api = await apiContext(session.token);
-  await ok(api.post('category', { data: { name: 'ملابس' } }));
+  await ok(api.post('category', { data: { name: CATEGORY } }));
   const shirt = { name: 'قميص قطن أبيض', sku: `SHIRT-${tag}`, barcode: '6221234567891' };
   const bag = { name: 'شنطة جلد بني', sku: `BAG-${tag}` };
   const scarf = { name: 'كوفية صوف', sku: `SCARF-${tag}` };
-  await ok(api.post('product', { data: { name: shirt.name, category: 'ملابس', sku: shirt.sku, barcode: shirt.barcode, price: 100, cost: 50, status: 'active' } }));
-  await ok(api.post('product', { data: { name: bag.name, category: 'ملابس', sku: bag.sku, price: 80, cost: 40, status: 'active' } }));
-  await ok(api.post('product', { data: { name: scarf.name, category: 'ملابس', sku: scarf.sku, price: 60, cost: 25, status: 'active' } }));
+  await ok(api.post('product', { data: { name: shirt.name, category: CATEGORY, sku: shirt.sku, barcode: shirt.barcode, price: 100, cost: 50, status: 'active' } }));
+  await ok(api.post('product', { data: { name: bag.name, category: CATEGORY, sku: bag.sku, price: 80, cost: 40, status: 'active' } }));
+  await ok(api.post('product', { data: { name: scarf.name, category: CATEGORY, sku: scarf.sku, price: 60, cost: 25, status: 'active' } }));
   await ok(api.post('store', { data: { name: BRANCH, isWarehouse: false, isActive: true } }));
   const stores = (await ok<{ items: { id: string; name: string }[] }>(api.get('store'))).items;
   const main = stores.find(s => s.name === MAIN)!;
@@ -128,7 +129,7 @@ for (const lang of ['ar', 'en'] as const) {
     // The shirt's old price is shown beside the new one.
     await expect(labels.locator('tr', { hasText: shop.shirt.name }).getByTestId('was-price')).toContainText('100.00');
     expect(await findUntranslated(page, lang, {
-      data: [shop.org, MAIN, BRANCH, shop.shirt.name, shop.shirt.sku, shop.bag.name, shop.bag.sku, shop.scarf.name, shop.scarf.sku],
+      data: [shop.org, MAIN, BRANCH, CATEGORY, shop.shirt.name, shop.shirt.sku, shop.bag.name, shop.bag.sku, shop.scarf.name, shop.scarf.sku],
     })).toEqual([]);
 
     // Another branch: the counts follow its stock.
