@@ -1,5 +1,6 @@
-import { Component, ElementRef, computed, inject, input } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, input } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
+import { ReceiptSettingsService } from '../../../core/settings/receipt-settings.service';
 import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
 import { TimeZoneService } from '../../../core/time/time-zone.service';
 import { PaymentMethodCode, SalesOrder, SalesOrderLine } from '../../../core/models/pos.models';
@@ -22,8 +23,11 @@ import { RECEIPT_METHOD_LABELS, printReceipt } from './print-receipt';
   template: `
     @if (order(); as o) {
       <div class="receipt-print" lang="en" dir="ltr">
-        <div class="r-center r-strong">{{ tenantName() }}</div>
-        <div class="r-center">{{ o.store }}</div>
+        <div class="r-center r-strong r-data">{{ tenantName() }}</div>
+        @if (receipt().headerNote; as note) { <div class="r-center r-data">{{ note }}</div> }
+        <div class="r-center r-data">{{ o.store }}</div>
+        @if (receipt().showStoreAddress && o.storeAddress) { <div class="r-center r-data">{{ o.storeAddress }}</div> }
+        @if (receipt().showBusinessPhone && receipt().businessPhone) { <div class="r-center">Tel {{ receipt().businessPhone }}</div> }
         <div class="r-rule"></div>
         @if (o.status === 'PendingSync') {
           <div class="r-row"><span>Offline ref</span><span>{{ o.number }}</span></div>
@@ -87,7 +91,7 @@ import { RECEIPT_METHOD_LABELS, printReceipt } from './print-receipt';
         @if (o.refundedTotal > 0) {
           <div class="r-row"><span>Refunded</span><span>-{{ format.receiptMoney(o.refundedTotal) }}</span></div>
         }
-        @if (o.customerId && o.status !== 'PendingSync' && (o.pointsEarned > 0 || o.customerPointsBalance != null)) {
+        @if (receipt().showPoints && o.customerId && o.status !== 'PendingSync' && (o.pointsEarned > 0 || o.customerPointsBalance != null)) {
           <div class="r-rule"></div>
           @if (o.pointsEarned > 0) {
             <div class="r-row"><span>Points earned</span><span>{{ o.pointsEarned }}</span></div>
@@ -98,19 +102,24 @@ import { RECEIPT_METHOD_LABELS, printReceipt } from './print-receipt';
         }
         <div class="r-rule"></div>
         <div class="r-center">Items: {{ itemCount() }}</div>
-        <div class="r-center">Thank you for your purchase!</div>
+        @if (receipt().footerMessage; as footer) { <div class="r-center r-data">{{ footer }}</div> }
       </div>
     }
   `,
 })
-export class ReceiptComponent {
+export class ReceiptComponent implements OnInit {
   readonly format = inject(LocaleFormatService);
   /** The receipt shows the branch's time, also on a till that's offline (zones are kept on the device). */
   readonly zones = inject(TimeZoneService);
   private auth = inject(AuthService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private receiptSettings = inject(ReceiptSettingsService);
+  /** Settings → Receipts (kept on the device, so an offline till prints them too). */
+  readonly receipt = this.receiptSettings.settings;
 
   order = input<SalesOrder | null>(null);
+
+  ngOnInit(): void { this.receiptSettings.ensureLoaded(); }
 
   readonly tenantName = computed(() => this.auth.user()?.tenantName ?? '');
   readonly itemCount = computed(() => (this.order()?.lines ?? []).reduce((sum, l) => sum + l.quantity, 0));

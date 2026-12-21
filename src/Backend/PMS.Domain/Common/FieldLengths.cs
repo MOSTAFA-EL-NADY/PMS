@@ -54,6 +54,10 @@ public static class FieldLengths
     // Sales
     public const int TaxRateName = 100;
     public const int PaymentReference = 100;
+    /// <summary>Settings → Receipts: the extra line under the business name.</summary>
+    public const int ReceiptHeaderNote = 200;
+    /// <summary>Settings → Receipts: the message at the bottom of the receipt.</summary>
+    public const int ReceiptFooterMessage = 300;
     public const int VoidReason = 200;
     public const int ReturnNote = 500;
 

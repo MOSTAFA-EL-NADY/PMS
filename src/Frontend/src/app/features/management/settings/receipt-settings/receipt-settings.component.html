@@ -1,0 +1,84 @@
+<ng-container *transloco="let t">
+  @if (loadError()) {
+    <div class="error-msg" role="alert">{{ loadError() }}</div>
+  } @else {
+    <div class="receipt-layout">
+      <form class="receipt-form" novalidate (ngSubmit)="save()">
+        <p class="td-muted intro">{{ t('settings.receipts.intro') }}</p>
+
+        <div class="form-group">
+          <label class="form-label" for="receipt-header-note">{{ t('settings.receipts.headerNote') }}</label>
+          <input id="receipt-header-note" name="headerNote" class="form-input data" dir="auto"
+                 [ngModel]="headerNote()" (ngModelChange)="headerNote.set($event)" [maxlength]="fieldLengths.receiptHeaderNote"
+                 [placeholder]="t('settings.receipts.headerNotePlaceholder')" [disabled]="!loaded()" aria-describedby="receipt-header-hint">
+          <div id="receipt-header-hint" class="td-muted field-hint">{{ t('settings.receipts.headerNoteHint') }}</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="receipt-footer">{{ t('settings.receipts.footer') }}</label>
+          <textarea id="receipt-footer" name="footerMessage" class="form-input data" dir="auto" rows="2"
+                    [ngModel]="footerMessage()" (ngModelChange)="footerMessage.set($event)" [maxlength]="fieldLengths.receiptFooterMessage"
+                    [disabled]="!loaded()" aria-describedby="receipt-footer-hint"></textarea>
+          <div id="receipt-footer-hint" class="td-muted field-hint">
+            {{ t('settings.receipts.footerHint') }}
+            <button type="button" class="link-btn" (click)="useDefaultFooter()" [disabled]="!loaded()">{{ t('settings.receipts.useDefaultFooter') }}</button>
+          </div>
+        </div>
+
+        <fieldset class="toggles" [disabled]="!loaded()">
+          <legend class="form-label">{{ t('settings.receipts.showTitle') }}</legend>
+          <label class="toggle-row">
+            <input type="checkbox" id="receipt-show-address" name="showStoreAddress" [ngModel]="showStoreAddress()" (ngModelChange)="showStoreAddress.set($event)">
+            <span>{{ t('settings.receipts.showStoreAddress') }}</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="receipt-show-phone" name="showBusinessPhone" [ngModel]="showBusinessPhone()" (ngModelChange)="showBusinessPhone.set($event)">
+            <span>
+              {{ t('settings.receipts.showBusinessPhone') }}
+              @if (!businessPhone()) { <span class="td-muted toggle-hint">{{ t('settings.receipts.noPhone') }}</span> }
+            </span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="receipt-show-points" name="showPoints" [ngModel]="showPoints()" (ngModelChange)="showPoints.set($event)">
+            <span>{{ t('settings.receipts.showPoints') }}</span>
+          </label>
+        </fieldset>
+
+        @if (error()) { <div class="error-msg" role="alert">{{ error() }}</div> }
+        @if (saved()) { <div class="saved-msg" role="status">{{ t('settings.receipts.saved') }}</div> }
+        <div>
+          <!-- Disabled until the current settings have loaded, so a save can't blank them. -->
+          <button type="submit" class="btn-primary" id="save-receipt" [disabled]="saving() || !loaded()">{{ saving() ? t('common.saving') : t('common.save') }}</button>
+        </div>
+      </form>
+
+      <figure class="preview" [attr.aria-label]="t('settings.receipts.previewLabel')">
+        <figcaption class="td-muted preview-caption">{{ t('settings.receipts.previewCaption') }}</figcaption>
+        <!-- Printed receipts are English-only (product decision); the notes and names are data. -->
+        @if (preview(); as p) {
+          <div class="paper" lang="en" dir="ltr" data-english-only data-testid="receipt-preview">
+            <div class="p-center p-strong p-data">{{ p.business }}</div>
+            @if (p.headerNote) { <div class="p-center p-data" data-testid="preview-header">{{ p.headerNote }}</div> }
+            <div class="p-center p-data">{{ p.store }}</div>
+            @if (p.address) { <div class="p-center p-data" data-testid="preview-address">{{ p.address }}</div> }
+            @if (p.phone) { <div class="p-center" data-testid="preview-phone">Tel {{ p.phone }}</div> }
+            <div class="p-rule"></div>
+            <div class="p-row"><span>Receipt</span><span>#1</span></div>
+            <div class="p-rule"></div>
+            <div>Sample item</div>
+            <div class="p-row p-muted"><span>ITEM-1 · 1 x {{ format.receiptMoney(sample.price) }}</span><span>{{ format.receiptMoney(sample.price) }}</span></div>
+            <div class="p-rule"></div>
+            <div class="p-row p-strong"><span>TOTAL</span><span>{{ format.receiptMoney(sample.total) }}</span></div>
+            @if (p.showPoints) {
+              <div class="p-rule"></div>
+              <div class="p-row" data-testid="preview-points"><span>Points earned</span><span>1</span></div>
+            }
+            <div class="p-rule"></div>
+            <div class="p-center">Items: 1</div>
+            @if (p.footer) { <div class="p-center p-data" data-testid="preview-footer">{{ p.footer }}</div> }
+          </div>
+        }
+      </figure>
+    </div>
+  }
+</ng-container>

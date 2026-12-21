@@ -1,0 +1,38 @@
+// Form on one side, the slip as it prints on the other; stacked on narrow screens.
+.receipt-layout { display: grid; grid-template-columns: minmax(0, 480px) minmax(260px, 320px); gap: 40px; align-items: start; }
+.receipt-form { display: flex; flex-direction: column; gap: 18px; }
+.intro { font-size: 13px; margin: 0; }
+.form-group { margin-block-end: 0; }
+.field-hint { display: block; font-size: 12px; margin-block-start: 4px; }
+textarea.form-input { resize: vertical; min-block-size: 64px; font-family: inherit; }
+.link-btn { background: none; border: 0; padding: 0; margin-inline-start: 6px; color: var(--color-primary-light); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
+  &:disabled { opacity: .5; cursor: default; }
+  &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 2px; } }
+.toggles { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.toggle-row { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; input { margin-block-start: 3px; } }
+.toggle-hint { display: block; font-size: 12px; }
+.saved-msg { color: var(--color-success); font-size: 13px; }
+
+// The preview is the one thing on this page that isn't the app's dark UI: it is the paper.
+.preview { margin: 0; position: sticky; inset-block-start: 16px; }
+.preview-caption { font-size: 12px; margin-block-end: 10px; }
+.paper {
+  --tooth: 8px;
+  background: #fff; color: #000;
+  font: 12px/1.5 'Courier New', monospace;
+  padding: 18px 16px calc(18px + var(--tooth));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  // Torn bottom edge, like a slip pulled off the printer.
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(var(--tooth) * 2) 100%;
+}
+.p-center { text-align: center; }
+.p-strong { font-weight: 700; }
+.p-muted { color: #333; }
+.p-data { unicode-bidi: plaintext; overflow-wrap: anywhere; }
+.p-rule { border-block-start: 1px dashed #000; margin: 6px 0; }
+.p-row { display: flex; justify-content: space-between; gap: 8px; > span:last-child { white-space: nowrap; } }
+
+@media (max-width: 1100px) {
+  .receipt-layout { grid-template-columns: minmax(0, 1fr); }
+  .preview { position: static; max-inline-size: 320px; }
+}

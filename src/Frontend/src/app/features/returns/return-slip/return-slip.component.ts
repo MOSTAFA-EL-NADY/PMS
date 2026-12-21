@@ -1,5 +1,6 @@
-import { Component, ElementRef, computed, inject, input } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, input } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
+import { ReceiptSettingsService } from '../../../core/settings/receipt-settings.service';
 import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
 import { PaymentMethodCode } from '../../../core/models/pos.models';
 import { ReturnConditionCode, ReturnReasonCode, SalesReturn } from '../../../core/models/return.models';
@@ -26,8 +27,11 @@ const CONDITION_LABELS: Record<ReturnConditionCode, string> = {
   template: `
     @if (salesReturn(); as r) {
       <div class="receipt-print" lang="en" dir="ltr">
-        <div class="r-center r-strong">{{ tenantName() }}</div>
-        <div class="r-center">{{ r.store }}</div>
+        <div class="r-center r-strong r-data">{{ tenantName() }}</div>
+        @if (receipt().headerNote; as note) { <div class="r-center r-data">{{ note }}</div> }
+        <div class="r-center r-data">{{ r.store }}</div>
+        @if (receipt().showStoreAddress && r.storeAddress) { <div class="r-center r-data">{{ r.storeAddress }}</div> }
+        @if (receipt().showBusinessPhone && receipt().businessPhone) { <div class="r-center">Tel {{ receipt().businessPhone }}</div> }
         <div class="r-rule"></div>
         <div class="r-center r-strong">*** RETURN ***</div>
         <div class="r-row"><span>Return</span><span>R-{{ r.number }}</span></div>
@@ -68,16 +72,22 @@ const CONDITION_LABELS: Record<ReturnConditionCode, string> = {
         }
         <div class="r-rule"></div>
         <div class="r-center">Items returned: {{ itemCount() }}</div>
+        @if (receipt().footerMessage; as footer) { <div class="r-center r-data">{{ footer }}</div> }
       </div>
     }
   `,
 })
-export class ReturnSlipComponent {
+export class ReturnSlipComponent implements OnInit {
   readonly format = inject(LocaleFormatService);
   private auth = inject(AuthService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private receiptSettings = inject(ReceiptSettingsService);
+  /** Settings → Receipts: the same header and footer as sale receipts. */
+  readonly receipt = this.receiptSettings.settings;
 
   salesReturn = input<SalesReturn | null>(null);
+
+  ngOnInit(): void { this.receiptSettings.ensureLoaded(); }
 
   readonly tenantName = computed(() => this.auth.user()?.tenantName ?? '');
   readonly itemCount = computed(() => (this.salesReturn()?.lines ?? []).reduce((sum, l) => sum + l.quantity, 0));

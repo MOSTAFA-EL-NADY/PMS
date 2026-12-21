@@ -47,6 +47,7 @@ export function offlineOrder(sale: OfflineSale): SalesOrder {
     number: OfflineSalesService.reference(sale.id),
     storeId: sale.storeId,
     store: sale.store,
+    storeAddress: sale.storeAddress ?? null,
     cashier: sale.cashier,
     transactionDateTime: sale.transactionDateTime,
     status: 'PendingSync',

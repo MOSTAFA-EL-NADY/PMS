@@ -64,6 +64,8 @@ public class SalesOrderDto
     public string Number { get; set; } = string.Empty;
     public Guid StoreId { get; set; }
     public string Store { get; set; } = string.Empty;
+    /// <summary>The branch's address (data), printed when Settings → Receipts asks for it.</summary>
+    public string? StoreAddress { get; set; }
     public string Cashier { get; set; } = string.Empty;
     public Guid? CustomerId { get; set; }
     /// <summary>The customer's name (data, any language); null for a sale without a customer.</summary>

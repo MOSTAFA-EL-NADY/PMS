@@ -1777,7 +1777,6 @@
       "saved": "Tax rate saved.",
       "rateRequired": "Enter a tax rate (0 for no tax)."
     },
-    "comingSoon": "{{ section }} settings are coming soon.",
     "loyalty": {
       "enabled": "Customers earn points on sales",
       "enabledHint": "When off, sales earn nothing; existing balances are kept.",
@@ -1810,6 +1809,23 @@
       "walletHint": "E-wallet payments, such as mobile wallets, at the till, when collecting and for refunds.",
       "pointsHint": "Paying with loyalty points is turned on or off under Loyalty.",
       "saved": "Payment methods saved."
+    },
+    "receipts": {
+      "intro": "Applies to sale receipts and return slips. Printed labels stay in English; what you type here prints exactly as typed.",
+      "headerNote": "Line under the business name",
+      "headerNotePlaceholder": "e.g. Exchanges within 14 days with the receipt",
+      "headerNoteHint": "Optional. Leave empty for none.",
+      "footer": "Closing message",
+      "footerHint": "Printed at the bottom. Leave empty for none.",
+      "useDefaultFooter": "Use the default",
+      "showTitle": "Also print",
+      "showStoreAddress": "Branch address",
+      "showBusinessPhone": "Business phone",
+      "noPhone": "No phone yet: add it in General.",
+      "showPoints": "Customer points (earned and balance)",
+      "saved": "Receipt settings saved.",
+      "previewLabel": "Receipt preview",
+      "previewCaption": "How the receipt prints"
     }
   },
   "pos": {
