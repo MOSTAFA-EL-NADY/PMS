@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Common.Pagination;
+using PMS.Application.Common.Security;
 using PMS.Application.Features.Returns.Common;
 using PMS.Application.Features.SalesAndPos.Common;
 using PMS.Domain.Entities;
@@ -15,16 +16,18 @@ public class GetReturnsQueryHandler : IRequestHandler<GetReturnsQuery, PagedResu
 {
     private readonly IGenericRepository<SalesReturn> _returns;
     private readonly IPaginator _paginator;
+    private readonly ICurrentUserPermissions _permissions;
 
-    public GetReturnsQueryHandler(IGenericRepository<SalesReturn> returns, IPaginator paginator)
+    public GetReturnsQueryHandler(IGenericRepository<SalesReturn> returns, IPaginator paginator, ICurrentUserPermissions permissions)
     {
         _returns = returns;
         _paginator = paginator;
+        _permissions = permissions;
     }
 
-    public Task<PagedResult<ReturnSummaryDto>> Handle(GetReturnsQuery request, CancellationToken ct)
+    public async Task<PagedResult<ReturnSummaryDto>> Handle(GetReturnsQuery request, CancellationToken ct)
     {
-        var rows = _returns.Query()
+        var rows = (await _returns.Query().VisibleToAsync(_permissions, ct))
             .Apply(request.StoreId, request.From, request.To, request.Search)
             .OrderByDescending(r => r.ReturnDateTime)
             .Select(r => new
@@ -43,7 +46,7 @@ public class GetReturnsQueryHandler : IRequestHandler<GetReturnsQuery, PagedResu
                 r.RefundTotal
             });
 
-        return _paginator.PaginateAsync(rows, request,
+        return await _paginator.PaginateAsync(rows, request,
             async (page, token) => (await page.ToListAsync(token)).Select(r => new ReturnSummaryDto
         {
             Id = r.Id,

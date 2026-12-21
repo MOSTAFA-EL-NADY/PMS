@@ -4,6 +4,7 @@ using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Common.Inventory;
 using PMS.Application.Common.Loyalty;
+using PMS.Application.Common.Security;
 using PMS.Application.Features.Returns.Common;
 using PMS.Application.Features.SalesAndPos.Common;
 using PMS.Application.Interfaces;
@@ -37,15 +38,17 @@ public class CreateReturnCommandHandler : IRequestHandler<CreateReturnCommand, R
     private readonly SaleLoyalty _loyalty;
     private readonly InventoryCostAveraging _costs;
     private readonly IUnitOfWork _uow;
+    private readonly ICurrentUserPermissions _permissions;
 
     public CreateReturnCommandHandler(
         IGenericRepository<SalesOrder> orders, IGenericRepository<SalesReturn> returns,
         IGenericRepository<InventoryStock> stock, IGenericRepository<InventoryAuditLog> audit,
         IGenericRepository<Store> stores, IGenericRepository<PosSettings> posSettings, IReceiptNumberAllocator numbers, SaleLoyalty loyalty,
-        InventoryCostAveraging costs, IUnitOfWork uow)
+        InventoryCostAveraging costs, IUnitOfWork uow, ICurrentUserPermissions permissions)
     {
         _orders = orders; _returns = returns; _stock = stock; _audit = audit;
         _stores = stores; _posSettings = posSettings; _numbers = numbers; _loyalty = loyalty; _costs = costs; _uow = uow;
+        _permissions = permissions;
     }
 
     public async Task<ReturnDto> Handle(CreateReturnCommand command, CancellationToken ct)
@@ -57,6 +60,9 @@ public class CreateReturnCommandHandler : IRequestHandler<CreateReturnCommand, R
             return (await _returns.Query().FindDtoAsync(existingId, ct))!;
 
         await PosStores.EnsureSellingStoreAsync(_stores, r.StoreId, ct);
+        // Taking goods back and paying money out is the till's work, so a cashier does it at their
+        // own branch only, as for a sale or collecting a balance (403 AUTH.STORE_NOT_ALLOWED).
+        SaleRights.Of(await _permissions.GetAccessAsync(ct)).EnsureStore(r.StoreId);
 
         // Codes were checked by the validator.
         ReturnCodes.TryParse<ReturnReason>(r.Reason, out var reason);

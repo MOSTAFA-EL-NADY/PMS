@@ -186,6 +186,51 @@ public class CashierLimitsTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(2, (await OkAsync<PagedResult<SalesOrderSummaryDto>>(await shop.Manager.GetAsync("/api/pos/orders"))).TotalCount);
     }
 
+    /// <summary>One TEE-S of <paramref name="order"/> back to <paramref name="storeId"/>, refunded in cash and restocked.</summary>
+    private static CreateReturnRequest ReturnOne(SalesOrderDto order, Guid storeId) => new()
+    {
+        OrderId = order.Id, StoreId = storeId, Reason = "wrongSize", RefundMethod = "cash",
+        Lines = { new CreateReturnLineRequest { OrderLineId = order.Lines.Single().Id, Quantity = 1, Condition = "good", Restock = true } },
+    };
+
+    [Fact]
+    public async Task Cashier_TakesReturnsAtTheirOwnBranchOnly()
+    {
+        var shop = await SeedAsync();
+        var sale = await OkAsync<SalesOrderDto>(await SellAsync(shop.Cashier, Cart(shop, shop.MainStore), 100));
+
+        var error = await FailsAsync(await shop.Cashier.PostAsJsonAsync("/api/returns", ReturnOne(sale, shop.OtherStore)),
+            HttpStatusCode.Forbidden, ErrorCodes.Auth.StoreNotAllowed);
+        Assert.Equal(shop.OtherStore.ToString(), error.Params!["storeId"]!.ToString());
+        Assert.Equal(50, await PosTestData.OnHandAsync(shop.Owner, "TEE-S", shop.OtherStore));
+
+        await OkAsync<ReturnDto>(await shop.Cashier.PostAsJsonAsync("/api/returns", ReturnOne(sale, shop.MainStore)));
+        // A manager takes a return at any branch.
+        var other = await OkAsync<SalesOrderDto>(await SellAsync(shop.Cashier, Cart(shop, shop.MainStore), 100));
+        await OkAsync<ReturnDto>(await shop.Manager.PostAsJsonAsync("/api/returns", ReturnOne(other, shop.OtherStore)));
+    }
+
+    [Fact]
+    public async Task Cashier_SeesTheReturnsTheyTook_Only()
+    {
+        var shop = await SeedAsync();
+        var first = await OkAsync<SalesOrderDto>(await SellAsync(shop.Cashier, Cart(shop, shop.MainStore), 100));
+        var second = await OkAsync<SalesOrderDto>(await SellAsync(shop.Cashier, Cart(shop, shop.MainStore), 100));
+        var mine = await OkAsync<ReturnDto>(await shop.Cashier.PostAsJsonAsync("/api/returns", ReturnOne(first, shop.MainStore)));
+        var managers = await OkAsync<ReturnDto>(await shop.Manager.PostAsJsonAsync("/api/returns", ReturnOne(second, shop.MainStore)));
+
+        var list = await OkAsync<PagedResult<ReturnSummaryDto>>(await shop.Cashier.GetAsync("/api/returns"));
+        Assert.Equal(mine.Id, list.Items.Single().Id);
+        var totals = await OkAsync<ReturnTotalsDto>(await shop.Cashier.GetAsync("/api/returns/totals"));
+        Assert.Equal(1, totals.ReturnCount);
+        Assert.Equal(HttpStatusCode.NotFound, (await shop.Cashier.GetAsync($"/api/returns/{managers.Id}")).StatusCode);
+        Assert.True((await shop.Cashier.GetAsync($"/api/returns/{mine.Id}")).IsSuccessStatusCode);
+
+        // The owner and the manager see both.
+        Assert.Equal(2, (await OkAsync<ReturnTotalsDto>(await shop.Owner.GetAsync("/api/returns/totals"))).ReturnCount);
+        Assert.Equal(2, (await OkAsync<PagedResult<ReturnSummaryDto>>(await shop.Manager.GetAsync("/api/returns"))).TotalCount);
+    }
+
     [Fact]
     public async Task Cashier_GetsNoCostFigures_OnTheStockOverview()
     {

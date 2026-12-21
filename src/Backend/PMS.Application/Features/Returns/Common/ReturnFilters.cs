@@ -1,5 +1,7 @@
 using System.Globalization;
+using PMS.Application.Common.Security;
 using PMS.Domain.Entities;
+using PMS.SharedKernel.Security;
 
 namespace PMS.Application.Features.Returns.Common;
 
@@ -15,6 +17,19 @@ internal static class ReturnFilters
     /// <paramref name="search"/>: "R-12" is return 12, "#42" the returns of receipt 42; a bare whole
     /// number is either of them or part of a product name / SKU; other text matches product or SKU.
     /// </summary>
+    /// <summary>
+    /// Without <c>sales.view.all</c> a user sees the returns they took themselves, as the sales list
+    /// shows a cashier their own sales.
+    /// </summary>
+    public static async Task<IQueryable<SalesReturn>> VisibleToAsync(
+        this IQueryable<SalesReturn> query, ICurrentUserPermissions permissions, CancellationToken ct)
+    {
+        var access = await permissions.GetAccessAsync(ct);
+        if (access.Has(Permissions.Sales.ViewAll)) return query;
+        var me = access.UserId;
+        return query.Where(r => r.UserId == me);
+    }
+
     public static IQueryable<SalesReturn> Apply(
         this IQueryable<SalesReturn> query, Guid? storeId, DateTime? from, DateTime? to, string? search)
     {
