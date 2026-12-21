@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Common.Security;
@@ -13,15 +14,16 @@ namespace PMS.Application.Features.Identity.ResetUserPassword;
 
 public class ResetUserPasswordCommandHandler : IRequestHandler<ResetUserPasswordCommand, UserSummaryDto>
 {
+    private readonly ILogger<ResetUserPasswordCommandHandler> _logger;
     private readonly IGenericRepository<User> _users;
     private readonly ICurrentUserPermissions _actor;
     private readonly IPasswordHasher _hasher;
     private readonly IUnitOfWork _uow;
 
     public ResetUserPasswordCommandHandler(
-        IGenericRepository<User> users, ICurrentUserPermissions actor, IPasswordHasher hasher, IUnitOfWork uow)
+        IGenericRepository<User> users, ICurrentUserPermissions actor, IPasswordHasher hasher, IUnitOfWork uow, ILogger<ResetUserPasswordCommandHandler> logger)
     {
-        _users = users; _actor = actor; _hasher = hasher; _uow = uow;
+        _users = users; _actor = actor; _hasher = hasher; _uow = uow; _logger = logger;
     }
 
     public async Task<UserSummaryDto> Handle(ResetUserPasswordCommand request, CancellationToken ct)
@@ -35,6 +37,7 @@ public class ResetUserPasswordCommandHandler : IRequestHandler<ResetUserPassword
         user.MustChangePassword = true;
         user.SessionVersion++;
         await _uow.SaveChangesAsync(ct);
+        _logger.LogInformation("User {ActorId} gave user {UserId} a temporary password", actor.UserId, user.Id);
         return await _users.Query().SummaryAsync(user.Id, actor.RoleCode, ct);
     }
 }

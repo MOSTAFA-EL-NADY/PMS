@@ -281,3 +281,26 @@ export const LABEL_PRINTING = {
   /** An A4 sheet of 3 × 8 stickers, 70 × 37 mm each (the common 24-up sheet). */
   a4: { columns: 3, rows: 8, widthMm: 70, heightMm: 37 },
 } as const;
+
+/**
+ * Browser errors sent to the server log (`POST /api/client-logs`, see `core/logging/`). The size
+ * limits mirror the backend's `LogLimits` (Application/Common/Logging): change both together.
+ */
+export const CLIENT_LOGS = {
+  /** Most errors in one report (`LogLimits.ClientErrorsPerBatch`). */
+  maxPerBatch: 20,
+  /** `LogLimits.ClientErrorMessageLength` / `ClientErrorStackLength` / `ClientErrorRouteLength` / `ClientErrorUserAgentLength`. */
+  maxMessageLength: 1000,
+  maxStackLength: 4000,
+  maxRouteLength: 200,
+  maxUserAgentLength: 300,
+  /** Errors are gathered this long before one report goes out. */
+  flushDelayMs: 2000,
+  /** The same error (message + screen) is sent at most once in this window; repeats are counted. */
+  dedupeWindowMs: 60_000,
+  /** Most errors sent per `rateWindowMs`; more are dropped (a broken screen can throw in a loop). */
+  maxPerMinute: 20,
+  rateWindowMs: 60_000,
+  /** Most errors kept while offline, sent when the server is back. */
+  maxQueued: 20,
+} as const;

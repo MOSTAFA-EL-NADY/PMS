@@ -1,6 +1,19 @@
 # خطة اللوجز (PMS)
 
-تاريخ: 2026-12-21 · الحالة: **مستنية موافقة مصطفى** (مفيش كود اتكتب لسه).
+تاريخ: 2026-12-21 · الحالة: **اتوافق عليها 2026-12-21** (مصطفى: "موافق على الخطة كلها": ملفات + Seq، أخطاء ما قبل الدخول متتبعتش، رقم المشكلة للمستخدم، 30 يوم، عتبة 2 ثانية) · **اتنفذت** على branch `claude/project-thread-oedr9x`.
+
+## اتنفذ إزاى (فروق عن الخطة)
+- `StoreId` مش على كل سطر: التوكن مفيهوش الفرع (بيتقرا من الداتابيز)، فالفرع بيظهر فى أسطر البيع والمزامنة بس. `TenantId` و `UserId` و `Role` على كل سطر.
+- أخطاء المتصفح وهو بباسورد مؤقت متتبعتش (زى قبل الدخول)، عشان قاعدة "الباسورد المؤقت بيفتح 3 طلبات بس" تفضل زى ما هى.
+- رسالة الخطأ للمستخدم مفتاح جديد `errors.COMMON.UNEXPECTED_WITH_REFERENCE` بدل param على `UNEXPECTED`، عشان من غير رقم الرسالة القديمة تفضل زى ما هى.
+- مشكلة كانت موجودة واتصلحت: الـ middleware كان بيسجل رسالة الاستثناء، ودى فى أخطاء العملا فيها التليفون والإيميل (`CUSTOMER.PHONE_TAKEN`). دلوقتى بيتسجل الكود بس.
+- الـ rate limiter بقى بعد الـ authentication (عشان حد البلاغات يبقى لكل مستخدم)؛ حد الدخول لسه لكل IP زى ما كان.
+
+## إزاى تقرا اللوجز
+- **من غير أى إعداد:** الكونسول + `src/Backend/PMS.Api/App_Data/logs/pms-YYYYMMDD.json` (سطر JSON لكل حدث).
+- **Seq محلياً:** `docker run -d --name seq -e ACCEPT_EULA=Y -e SEQ_FIRSTRUN_NOAUTHENTICATION=true -p 5341:80 datalust/seq` وبعدين `dotnet user-secrets set "Diagnostics:SeqUrl" "http://localhost:5341" --project src/Backend/PMS.Api` وافتح http://localhost:5341.
+- **على البرودكشن:** نفس الإعداد بـ env vars (`Diagnostics__SeqUrl`, `Diagnostics__SeqApiKey`)، وSeq بباسورد أدمن (`SEQ_FIRSTRUN_ADMINPASSWORD`) مش من غير authentication.
+- **بحث:** `CorrelationId = 'ab12cd34ef56'` (الرقم اللى المستخدم بعته) · `TenantId = '...'` · `@Level = 'Error'` · `StatusCode >= 500` · `Elapsed > 2000`.
 
 الهدف: لما حاجة تبوظ على البرودكشن نعرف **إيه حصل، لمين، فى أنهى فرع، وإمتى**، من غير ما نسجل باسوردات أو توكنات أو بيانات العملا. كل الأدوات مجانية.
 

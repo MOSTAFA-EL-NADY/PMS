@@ -4,6 +4,7 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 
 ## Implemented so far
 - **Phase 0 — Foundations**: Clean Architecture, EF Core, DI, `ApiResponse`, CORS, exception middleware, validation pipeline, centralized pagination
+- **Logging** (2026-12-21, `docs/logging-plan.md`): Serilog to console + rolling JSON file (30 days) + Seq when configured; correlation id on every line and on error responses (shown to the user as a reference); tenant/user on every line; slow requests, sign-in and permission refusals, offline-sync rejections and browser errors logged; no passwords, tokens or personal data. **Left:** a production host and Seq on it (no CD yet), alerts, an "export logs" button for the desktop edition
 - **Phase 1 — Catalog**: Products + Categories/Attributes (full CRUD, seeded), variant matrix (size × color…) with per-variant SKU/barcode/pricing, product media upload
 - **Phase 2 — Auth & multi-tenancy**: register, login, `/me`, JWT, route guard, tenant isolation (composite tenant FKs enforced at DB level)
 - **Phase 3 — Inventory**: stock list, KPIs, adjust, audit log, optimistic concurrency, reorder-point editing

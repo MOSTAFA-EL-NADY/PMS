@@ -3,6 +3,7 @@ using PMS.Application.Common.Pricing;
 using System.Globalization;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Common.Loyalty;
@@ -32,6 +33,7 @@ namespace PMS.Application.Features.SalesAndPos.SyncOfflineSales;
 /// </summary>
 public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCommand, SyncOfflineSalesResultDto>
 {
+    private readonly ILogger<SyncOfflineSalesCommandHandler> _logger;
     private readonly IGenericRepository<SalesOrder> _orders;
     private readonly IGenericRepository<ProductVariant> _variants;
     private readonly IGenericRepository<InventoryStock> _stock;
@@ -51,19 +53,47 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
         IGenericRepository<InventoryStock> stock, IGenericRepository<InventoryAuditLog> audit,
         IGenericRepository<TaxRate> taxRates, IGenericRepository<Store> stores, IGenericRepository<User> users, IGenericRepository<Promotion> promotions,
         IReceiptNumberAllocator receiptNumbers, SaleLoyalty loyalty, IGenericRepository<RolePermission> rolePermissions,
-        IGenericRepository<PosSettings> posSettings, IUnitOfWork uow)
+        IGenericRepository<PosSettings> posSettings, IUnitOfWork uow,
+        ILogger<SyncOfflineSalesCommandHandler> logger)
     {
         _orders = orders; _variants = variants; _stock = stock; _audit = audit; _taxRates = taxRates;
         _stores = stores; _users = users; _promotions = promotions; _receiptNumbers = receiptNumbers; _loyalty = loyalty;
-        _rolePermissions = rolePermissions; _posSettings = posSettings; _uow = uow;
+        _rolePermissions = rolePermissions; _posSettings = posSettings; _uow = uow; _logger = logger;
     }
 
     public async Task<SyncOfflineSalesResultDto> Handle(SyncOfflineSalesCommand command, CancellationToken ct)
     {
         var result = new SyncOfflineSalesResultDto();
         foreach (var sale in command.Request.Sales.OrderBy(s => AsUtc(s.TransactionDateTime)))
-            result.Results.Add(await SyncAsync(sale, command.UserId, ct));
+        {
+            var outcome = await SyncAsync(sale, command.UserId, ct);
+            result.Results.Add(outcome);
+            LogOutcome(sale, outcome);
+        }
+        _logger.LogInformation(
+            "Offline sync: {SaleCount} sales, {Synced} synced, {Duplicates} already known, {Rejected} rejected, {Flagged} flagged for review",
+            result.Results.Count,
+            result.Results.Count(r => r.Status == OfflineSaleStatuses.Synced),
+            result.Results.Count(r => r.Status == OfflineSaleStatuses.Duplicate),
+            result.Results.Count(r => r.Status == OfflineSaleStatuses.Rejected),
+            result.Results.Count(r => r.ReviewReasons is { Count: > 0 }));
         return result;
+    }
+
+    /// <summary>
+    /// A rejected sale is a warning (the till keeps it and someone has to look); a sale recorded but
+    /// flagged for review, or with a stock shortfall or an unknown customer, is information.
+    /// </summary>
+    private void LogOutcome(OfflineSaleRequest sale, OfflineSaleResultDto outcome)
+    {
+        if (outcome.Status == OfflineSaleStatuses.Rejected)
+            _logger.LogWarning("Offline sale {SaleId} at store {StoreId} rejected: {ErrorCode}",
+                sale.Id, sale.StoreId, outcome.Error?.Code);
+        else if (outcome.Status == OfflineSaleStatuses.Synced
+                 && (outcome.ReviewReasons is { Count: > 0 } || outcome.StockShortfalls is { Count: > 0 } || outcome.CustomerWarning is not null))
+            _logger.LogInformation(
+                "Offline sale {SaleId} at store {StoreId} recorded as receipt {ReceiptNumber}; review: {ReviewReasons}, stock short: {StockShortfallCount}, customer: {CustomerWarning}",
+                sale.Id, sale.StoreId, outcome.Number, outcome.ReviewReasons, outcome.StockShortfalls?.Count ?? 0, outcome.CustomerWarning);
     }
 
     private async Task<OfflineSaleResultDto> SyncAsync(OfflineSaleRequest sale, Guid userId, CancellationToken ct)

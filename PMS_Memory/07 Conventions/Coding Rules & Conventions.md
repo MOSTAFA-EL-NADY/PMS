@@ -21,7 +21,7 @@ No feature, behaviour change, refactor or bug fix is implemented until the user 
 - **No business logic in Controllers** — controllers only dispatch MediatR commands/queries (see [[Backend Architecture]])
 - Centralized exception middleware — never expose stack traces in production responses; log all unhandled exceptions
 - FluentValidation for all commands (wired via a MediatR pipeline behavior)
-- Serilog + Seq for structured logging (per the docs — verify actual `Program.cs` wiring before assuming every log call reaches Seq)
+- Serilog for structured logging (console + JSON file + Seq when `Diagnostics:SeqUrl` is set, wired 2026-12-21). Log ids, codes and counts — never a password, token, email, phone, request body, query string or headers; expected refusals are Information without a stack trace (see CLAUDE.md → Logging)
 - Use database indexes deliberately — see [[Database Schema]] indexing strategy before adding a new hot-path query
 - Generic Repository pattern — don't hand-roll a one-off repository when the generic one covers the case
 

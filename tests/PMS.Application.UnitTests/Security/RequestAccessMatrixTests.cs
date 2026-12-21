@@ -59,6 +59,8 @@ public class RequestAccessMatrixTests
         ["SearchPosItemsQuery"] = "AMC",
         ["CheckoutCommand"] = "AMC",
         ["SyncOfflineSalesCommand"] = "AMC",
+        // Browser errors: anyone signed in (limited per user by the API).
+        ["ReportClientErrorsCommand"] = "AMC",
         ["GetSalesOrdersQuery"] = "AMC",
         ["GetSalesOrderQuery"] = "AMC",
         ["VoidSaleCommand"] = "AM",

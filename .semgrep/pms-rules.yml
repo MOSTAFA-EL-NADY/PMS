@@ -46,8 +46,9 @@ rules:
     languages: [csharp]
     severity: WARNING
     message: >-
-      This log call seems to include a password, secret or token. Logs are not a safe place
-      for credentials; log an id or a masked value instead.
+      This log call seems to include a password, secret, token, email or phone number, or the
+      request's body, query string or headers. Logs are not a safe place for credentials or
+      personal data (docs/logging-plan.md); log an id instead.
     patterns:
       - pattern: $LOGGER.$LOG(..., $ARG, ...)
       - metavariable-regex:
@@ -55,4 +56,4 @@ rules:
           regex: ^Log(Trace|Debug|Information|Warning|Error|Critical)$
       - metavariable-regex:
           metavariable: $ARG
-          regex: (?i)^[a-z_.]*(password|passwd|secret|token)[a-z_.]*$
+          regex: (?i)^[a-z_.]*(password|passwd|secret|token|email|phone|querystring|headers|body)[a-z_.]*$

@@ -63,6 +63,8 @@ A feature isn't done until all of these hold:
 - [ ] New routes/dialogs are added to `e2e/localization.spec.ts`; the feature's happy path + one error path go in `e2e/features.spec.ts` with Arabic data.
 - [ ] `npm run e2e` and `dotnet test` pass.
 
+- **Error reference (2026-12-21):** an unexpected server error (`COMMON.UNEXPECTED` with a `traceId`) is shown as `errors.COMMON.UNEXPECTED_WITH_REFERENCE` with `{{ reference }}` (passed through `isolate()`), so the user can quote it; without a reference the old message stays. Log lines are English and hold codes and ids, never translated text.
+
 ## Feature-specific localization notes (for upcoming work)
 - [[POS & Checkout]] — on-screen POS + Sales history fully localized; **printed receipts English-only** (built); amounts via `money`; payment methods as codes (`cash`/`card`/`wallet`); order status as codes (`sales.status.*`); void errors `SALE.NOT_VOIDABLE`, `SALE.VOID_WINDOW_EXPIRED` (param `hours`). The e2e scanner ignores text under hidden ancestors (`checkVisibility`) and treats 8-hex sale numbers as technical tokens.
 - [[Reports & Analytics]] — reports render in the user's language; server-generated exports (PDF/Excel) need their own translation strategy because the "codes only" rule has no UI to resolve codes.
