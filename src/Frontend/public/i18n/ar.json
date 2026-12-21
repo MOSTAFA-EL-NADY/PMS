@@ -1316,7 +1316,7 @@
       },
       "attributes": "الخصائص",
       "attributeName": "الاسم (مثل: الحجم)",
-      "attributeValue": "القيمة (مثل: ١ لتر)",
+      "attributeValue": "القيمة (مثل: 1 لتر)",
       "attributeNameN": "اسم الخاصية {{ n }}",
       "attributeValueN": "قيمة الخاصية {{ n }}",
       "removeAttribute": "إزالة الخاصية {{ n }}",

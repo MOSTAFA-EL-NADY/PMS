@@ -2,6 +2,7 @@ import { Component, ElementRef, OnInit, computed, inject, input } from '@angular
 import { AuthService } from '../../../core/auth/auth.service';
 import { ReceiptSettingsService } from '../../../core/settings/receipt-settings.service';
 import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
+import { TimeZoneService } from '../../../core/time/time-zone.service';
 import { PaymentMethodCode } from '../../../core/models/pos.models';
 import { ReturnConditionCode, ReturnReasonCode, SalesReturn } from '../../../core/models/return.models';
 import { RECEIPT_METHOD_LABELS, printReceipt } from '../../pos/receipt/print-receipt';
@@ -35,13 +36,13 @@ const CONDITION_LABELS: Record<ReturnConditionCode, string> = {
         <div class="r-rule"></div>
         <div class="r-center r-strong">*** RETURN ***</div>
         <div class="r-row"><span>Return</span><span>R-{{ r.number }}</span></div>
-        <div class="r-row"><span>Date</span><span>{{ format.receiptDate(r.returnDateTime) }}</span></div>
+        <div class="r-row"><span>Date</span><span>{{ format.receiptDate(r.returnDateTime, zones.forStore(r.storeId)) }}</span></div>
         <div class="r-row"><span>Processed by</span><span>{{ r.user }}</span></div>
         <div class="r-row"><span>Original receipt</span><span>#{{ r.orderNumber }}</span></div>
         @if (r.orderStore !== r.store) {
           <div class="r-row"><span>Sold at</span><span class="r-data">{{ r.orderStore }}</span></div>
         }
-        <div class="r-row"><span>Sale date</span><span>{{ format.receiptDate(r.orderDateTime) }}</span></div>
+        <div class="r-row"><span>Sale date</span><span>{{ format.receiptDate(r.orderDateTime, zones.forStore(r.orderStoreId)) }}</span></div>
         <div class="r-row"><span>Reason</span><span>{{ reasonLabel(r.reason) }}</span></div>
         @if (r.note) { <div class="r-row"><span>Note</span><span class="r-data">{{ r.note }}</span></div> }
         <div class="r-rule"></div>
@@ -79,6 +80,8 @@ const CONDITION_LABELS: Record<ReturnConditionCode, string> = {
 })
 export class ReturnSlipComponent implements OnInit {
   readonly format = inject(LocaleFormatService);
+  /** Each date in its branch's time zone, as on the sale's receipt. */
+  readonly zones = inject(TimeZoneService);
   private auth = inject(AuthService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private receiptSettings = inject(ReceiptSettingsService);

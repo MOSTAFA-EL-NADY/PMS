@@ -8,7 +8,7 @@ using PMS.SharedKernel.Security;
 namespace PMS.Application.Features.SalesAndPos.GetSalesOrders;
 
 /// <summary>
-/// Sales history, newest first. <paramref name="Search"/> matches the order number (prefix), or a
+/// Sales history, newest first. <paramref name="Search"/> matches the order number (exactly; "#42" or "42"), or a
 /// product name / SKU on any line, in any language. <paramref name="From"/>/<paramref name="To"/> are UTC instants.
 /// <paramref name="CustomerId"/> narrows it to one customer's purchases; <paramref name="NeedsReview"/> true keeps
 /// the offline sales still waiting for a manager; <paramref name="PaymentStatus"/> (`Paid` / `PartiallyPaid`) keeps

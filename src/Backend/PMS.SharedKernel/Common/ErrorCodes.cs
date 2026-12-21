@@ -248,7 +248,7 @@ public static class ErrorCodes
         public const string AmountPerPointInvalid = "LOYALTY.AMOUNT_PER_POINT_INVALID";
         /// <summary>Tier thresholds must rise: 0 &lt; silver &lt; gold &lt; platinum ≤ the limit. Param: max.</summary>
         public const string ThresholdsOrder = "LOYALTY.THRESHOLDS_ORDER";
-        /// <summary>Money per point must be above zero and at most the limit, 4 decimals. Param: max.</summary>
+        /// <summary>The money value of one point must be above zero and at most the limit, 4 decimals. Param: max.</summary>
         public const string PointValueInvalid = "LOYALTY.POINT_VALUE_INVALID";
         /// <summary>The fewest points per sale must be 1 or more, at most the limit. Param: max.</summary>
         public const string MinRedeemInvalid = "LOYALTY.MIN_REDEEM_INVALID";

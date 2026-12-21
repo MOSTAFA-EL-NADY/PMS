@@ -21,12 +21,12 @@ export class ReportsApi {
     return this.api.get<SalesSummary>('report/summary', { ...range });
   }
 
-  /** Net sales per day, days counted in the browser's own time zone. */
+  /** Net sales per day, days counted in the branch's time zone (the main one for all branches), on the server. */
   salesTrend(range: ReportRange): Observable<SalesTrend> {
     return this.api.get<SalesTrend>('report/sales-trend', { ...range });
   }
 
-  /** Profit and loss: gross profit − expenses = net profit, expense days in the browser's time zone. */
+  /** Profit and loss: gross profit − expenses = net profit, expense days in the business's time zone, on the server. */
   profit(range: ReportRange): Observable<ProfitReport> {
     return this.api.get<ProfitReport>('report/profit', { ...range });
   }
@@ -68,7 +68,7 @@ export class ReportsApi {
 
   // ---- suppliers ----
 
-  /** Per supplier over the range; payment days in the browser's time zone. */
+  /** Per supplier over the range; payment days in the business's time zone, on the server. */
   suppliers(range: ReportRange, paging: Paging = {}): Observable<PagedResult<SupplierReportRow>> {
     return this.api.get<PagedResult<SupplierReportRow>>('report/suppliers', { ...range, ...this.paging(paging) });
   }

@@ -224,7 +224,9 @@ public class CashierLimitsTests : IClassFixture<CustomWebApplicationFactory>
         var totals = await OkAsync<ReturnTotalsDto>(await shop.Cashier.GetAsync("/api/returns/totals"));
         Assert.Equal(1, totals.ReturnCount);
         Assert.Equal(HttpStatusCode.NotFound, (await shop.Cashier.GetAsync($"/api/returns/{managers.Id}")).StatusCode);
-        Assert.True((await shop.Cashier.GetAsync($"/api/returns/{mine.Id}")).IsSuccessStatusCode);
+        var detail = await OkAsync<ReturnDto>(await shop.Cashier.GetAsync($"/api/returns/{mine.Id}"));
+        // The original sale's branch comes along, so its time shows in that branch's zone.
+        Assert.Equal(shop.MainStore, detail.OrderStoreId);
 
         // The owner and the manager see both.
         Assert.Equal(2, (await OkAsync<ReturnTotalsDto>(await shop.Owner.GetAsync("/api/returns/totals"))).ReturnCount);
