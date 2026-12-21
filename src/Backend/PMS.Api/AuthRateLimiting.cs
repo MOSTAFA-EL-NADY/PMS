@@ -42,7 +42,10 @@ public static class AuthRateLimiting
                 var http = context.HttpContext;
                 var seconds = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter)
                     ? (int)Math.Ceiling(retryAfter.TotalSeconds)
-                    : settings.AuthWindowSeconds;
+                    // Without metadata, the window of the policy that refused the request.
+                    : http.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName == RateLimitSettings.ClientLogPolicy
+                        ? settings.ClientLogWindowSeconds
+                        : settings.AuthWindowSeconds;
                 http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(AuthRateLimiting))
                     .LogWarning("Too many requests to {RequestPath} from {ClientIp}; retry after {RetryAfterSeconds} s",
                         http.Request.Path.Value, ClientAddress(http), seconds);

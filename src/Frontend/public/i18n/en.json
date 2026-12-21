@@ -115,7 +115,8 @@
       "BARCODE_DUPLICATE_IN_REQUEST": "Barcode \"{{ barcode }}\" is used by more than one variant.",
       "SKU_TAKEN": "SKU \"{{ sku }}\" already exists.",
       "BARCODE_TAKEN": "Barcode \"{{ barcode }}\" already exists.",
-      "BARCODE_GENERATION_FAILED": "Couldn't find a free internal barcode. Try again, or type one."
+      "BARCODE_GENERATION_FAILED": "Couldn't find a free internal barcode. Try again, or type one.",
+      "INVALID_STATUS": "A product is either Active or Draft."
     },
     "MEDIA": {
       "NOT_FOUND": "Image not found.",

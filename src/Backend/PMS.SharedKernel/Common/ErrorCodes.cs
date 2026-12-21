@@ -109,6 +109,8 @@ public static class ErrorCodes
         public const string BarcodeTaken = "PRODUCT.BARCODE_TAKEN";
         /// <summary>No free internal barcode could be issued (every candidate was taken, or the sequence ran out).</summary>
         public const string BarcodeGenerationFailed = "PRODUCT.BARCODE_GENERATION_FAILED";
+        /// <summary>A product's status is "active" or "draft". Param: status.</summary>
+        public const string InvalidStatus = "PRODUCT.INVALID_STATUS";
     }
 
     public static class Media
