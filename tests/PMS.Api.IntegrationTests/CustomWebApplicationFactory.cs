@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using PMS.Infrastructure.Persistence;
+using Serilog.Core;
 using Testcontainers.PostgreSql;
 
 namespace PMS.Api.IntegrationTests;
@@ -35,6 +37,12 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
     /// <summary>Where this factory's emails land (no SMTP in tests): one JSON file per email.</summary>
     public string MailDirectory { get; } = Path.Combine(Path.GetTempPath(), $"pms-mail-{Guid.NewGuid():N}");
 
+    /// <summary>Every log event the API wrote (an extra Serilog sink, next to console and file).</summary>
+    public CapturedLogs Logs { get; } = new();
+
+    /// <summary>Where this factory's rolling log file is written.</summary>
+    public string LogDirectory { get; } = Path.Combine(Path.GetTempPath(), $"pms-logs-{Guid.NewGuid():N}");
+
     /// <summary>The web app address the tests' email links point to.</summary>
     public const string PublicUrl = "http://pms.test";
 
@@ -61,7 +69,13 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
         builder.UseSetting("App:PublicUrl", PublicUrl);
         builder.UseSetting("Email:PickupDirectory", MailDirectory);
         builder.UseSetting("RateLimiting:AuthPermitLimit", AuthPermitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        builder.UseSetting("Diagnostics:FilePath", Path.Combine(LogDirectory, "pms-.json"));
+        builder.ConfigureTestServices(services => services.AddSingleton<ILogEventSink>(Logs));
+        ConfigureTestServices(builder);
     }
+
+    /// <summary>Lets a derived factory replace services (e.g. one that fails on purpose).</summary>
+    protected virtual void ConfigureTestServices(IWebHostBuilder builder) { }
 
     async Task IAsyncLifetime.DisposeAsync()
     {
@@ -69,6 +83,14 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
             await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.EnsureDeletedAsync();
         if (Directory.Exists(MailDirectory)) Directory.Delete(MailDirectory, recursive: true);
         await base.DisposeAsync();
+        try
+        {
+            if (Directory.Exists(LogDirectory)) Directory.Delete(LogDirectory, recursive: true);
+        }
+        catch (IOException)
+        {
+            // The file sink may still hold the file for a moment; it is only a temp folder.
+        }
     }
 
     private static async Task<string> StartServerAsync()

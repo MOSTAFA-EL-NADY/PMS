@@ -50,6 +50,7 @@
   "errors": {
     "COMMON": {
       "UNEXPECTED": "Something went wrong. Please try again.",
+      "UNEXPECTED_WITH_REFERENCE": "Something went wrong. Please try again. If it keeps happening, send this reference to support: {{ reference }}",
       "NETWORK": "Can't reach the server. Check your connection and try again.",
       "CONCURRENCY_CONFLICT": "This record was changed by someone else. Reload and try again.",
       "MALFORMED_REQUEST": "Some of the information sent was not in the expected format.",

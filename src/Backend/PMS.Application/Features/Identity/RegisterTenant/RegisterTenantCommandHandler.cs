@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Common.Security;
@@ -16,6 +17,7 @@ namespace PMS.Application.Features.Identity.RegisterTenant;
 
 public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantCommand, AuthResultDto>
 {
+    private readonly ILogger<RegisterTenantCommandHandler> _logger;
     private readonly IGenericRepository<Tenant> _tenants;
     private readonly IGenericRepository<Store> _stores;
     private readonly IGenericRepository<Role> _roles;
@@ -27,10 +29,10 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
     public RegisterTenantCommandHandler(
         IGenericRepository<Tenant> tenants, IGenericRepository<Store> stores,
         IGenericRepository<Role> roles, IGenericRepository<User> users,
-        IPasswordHasher hasher, IJwtTokenGenerator jwt, IUnitOfWork uow)
+        IPasswordHasher hasher, IJwtTokenGenerator jwt, IUnitOfWork uow, ILogger<RegisterTenantCommandHandler> logger)
     {
         _tenants = tenants; _stores = stores; _roles = roles; _users = users;
-        _hasher = hasher; _jwt = jwt; _uow = uow;
+        _hasher = hasher; _jwt = jwt; _uow = uow; _logger = logger;
     }
 
     public async Task<AuthResultDto> Handle(RegisterTenantCommand request, CancellationToken ct)
@@ -89,6 +91,7 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
 
         // Single SaveChanges = one atomic transaction (Tenant + Roles + Store + User).
         await _uow.SaveChangesAsync(ct);
+        _logger.LogInformation("Tenant {TenantId} registered with admin user {UserId}", user.TenantID, user.Id);
 
         var token = _jwt.Generate(user, adminRole.Code);
         return new AuthResultDto

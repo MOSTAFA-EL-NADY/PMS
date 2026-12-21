@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using PMS.Api;
+using PMS.Api.Logging;
 using PMS.Api.Middleware;
 using PMS.Api.Services;
 using PMS.Application;
@@ -19,7 +20,8 @@ const string FrontendCors = "frontend";
 // Secrets (Jwt:Key, ConnectionStrings:Postgres) are never committed: user-secrets locally, env vars elsewhere.
 var jwtSettings = builder.ReadJwtSettings();
 
-builder.ConfigureSerilog();
+// Logs: console + rolling JSON file + Seq when Diagnostics:SeqUrl is set (Logging/LoggingSetup).
+var diagnosticsSettings = builder.ConfigureLogging();
 builder.Services.AddCorsPolicy(FrontendCors);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, jwtSettings);
@@ -60,7 +62,8 @@ builder.Services.AddAuthorization();
 builder.Services.AddControllers()
     // Malformed bodies are rejected before any validator runs; keep them in the same coded envelope.
     .ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = context =>
-        new BadRequestObjectResult(ApiResponse<object>.Fail(ValidationErrorMapper.Map(context.ModelState))));
+        new BadRequestObjectResult(ApiResponse<object>.Fail(ValidationErrorMapper.Map(context.ModelState))
+            .WithTraceId(context.HttpContext.TraceIdentifier)));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -70,6 +73,9 @@ if (!emailSettings.SmtpConfigured && !app.Environment.IsDevelopment())
     app.Logger.LogWarning("Email:Smtp:Host is not set: password-reset emails are written to {Directory} instead of sent.",
         emailSettings.PickupDirectory);
 
+// Correlation id first, so every line of the request (the summary line too) carries it.
+app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseRequestLogging(diagnosticsSettings);
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
@@ -86,8 +92,11 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseCors(FrontendCors);
-app.UseRateLimiter();
 app.UseAuthentication();
+// Tenant, user and role on every log line from here on.
+app.UseMiddleware<RequestLogContextMiddleware>();
+// After authentication, so a limit can be per signed-in user (browser error reports).
+app.UseRateLimiter();
 app.UseAuthorization();
 app.MapControllers();
 

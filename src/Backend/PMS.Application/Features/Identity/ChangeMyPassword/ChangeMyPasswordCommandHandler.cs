@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Interfaces;
@@ -11,14 +12,15 @@ namespace PMS.Application.Features.Identity.ChangeMyPassword;
 
 public class ChangeMyPasswordCommandHandler : IRequestHandler<ChangeMyPasswordCommand, AuthResultDto>
 {
+    private readonly ILogger<ChangeMyPasswordCommandHandler> _logger;
     private readonly IGenericRepository<User> _users;
     private readonly IPasswordHasher _hasher;
     private readonly IJwtTokenGenerator _jwt;
     private readonly IUnitOfWork _uow;
 
-    public ChangeMyPasswordCommandHandler(IGenericRepository<User> users, IPasswordHasher hasher, IJwtTokenGenerator jwt, IUnitOfWork uow)
+    public ChangeMyPasswordCommandHandler(IGenericRepository<User> users, IPasswordHasher hasher, IJwtTokenGenerator jwt, IUnitOfWork uow, ILogger<ChangeMyPasswordCommandHandler> logger)
     {
-        _users = users; _hasher = hasher; _jwt = jwt; _uow = uow;
+        _users = users; _hasher = hasher; _jwt = jwt; _uow = uow; _logger = logger;
     }
 
     public async Task<AuthResultDto> Handle(ChangeMyPasswordCommand request, CancellationToken ct)
@@ -36,6 +38,7 @@ public class ChangeMyPasswordCommandHandler : IRequestHandler<ChangeMyPasswordCo
         user.MustChangePassword = false;
         user.SessionVersion++;
         await _uow.SaveChangesAsync(ct);
+        _logger.LogInformation("User {UserId} changed their password", user.Id);
 
         var token = _jwt.Generate(user, user.Role!.Code);
         return new AuthResultDto

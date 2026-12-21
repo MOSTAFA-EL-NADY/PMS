@@ -36,7 +36,7 @@ Every feature, behaviour change, refactor or bug fix starts with a written propo
 - AutoMapper — DTO mapping
 - ASP.NET Core Identity / JWT — RBAC authentication
 - fluent validation 
-- Serilog - Seq for structured logging.
+- Serilog - Seq for structured logging (wired 2026-12-21: console + JSON file + Seq when configured; see docs/logging-plan.md).
 - Follow SOLID principles strictly -clean readable simple code 
 - Generic Repository pattern.
 - Use Global Exception Handling Middleware

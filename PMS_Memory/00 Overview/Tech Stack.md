@@ -12,7 +12,7 @@ Source: `docs/product_management_tech_stack.md`, `CLAUDE.md`.
 - **AutoMapper** — DTO mapping (recommended; check current usage before relying on it everywhere)
 - **FluentValidation** — validates all commands, wired via a MediatR `ValidationBehavior` pipeline
 - **ASP.NET Core Identity / JWT** — authentication, RBAC, tenant resolution from JWT claim
-- **Serilog + Seq** — structured logging (per [[Coding Rules & Conventions]]; verify actual wiring in `Program.cs` before assuming it's live)
+- **Serilog** — structured logging, wired 2026-12-21: console + rolling JSON file (`App_Data/logs`, 30 days) + **Seq** (free for one user, self-hosted) when `Diagnostics:SeqUrl` is set; correlation id, tenant and user on every line; browser errors sent to the server (see [[Backend Architecture]] → Logging, `docs/logging-plan.md`)
 - Generic Repository pattern + Unit of Work (`IGenericRepository`, `IUnitOfWork` in `PMS.Application`)
 - Deployment target: IIS, Azure App Service, or Linux containers (AWS EC2) — cloud-agnostic by design
 

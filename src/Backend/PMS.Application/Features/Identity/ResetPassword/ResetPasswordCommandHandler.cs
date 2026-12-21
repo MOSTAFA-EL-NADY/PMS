@@ -1,4 +1,5 @@
 using MediatR;
+using Microsoft.Extensions.Logging;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Features.Identity.Common;
@@ -16,13 +17,14 @@ namespace PMS.Application.Features.Identity.ResetPassword;
 /// </summary>
 public class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordCommand>
 {
+    private readonly ILogger<ResetPasswordCommandHandler> _logger;
     private readonly IGenericRepository<PasswordResetToken> _tokens;
     private readonly IPasswordHasher _hasher;
     private readonly IUnitOfWork _uow;
 
-    public ResetPasswordCommandHandler(IGenericRepository<PasswordResetToken> tokens, IPasswordHasher hasher, IUnitOfWork uow)
+    public ResetPasswordCommandHandler(IGenericRepository<PasswordResetToken> tokens, IPasswordHasher hasher, IUnitOfWork uow, ILogger<ResetPasswordCommandHandler> logger)
     {
-        _tokens = tokens; _hasher = hasher; _uow = uow;
+        _tokens = tokens; _hasher = hasher; _uow = uow; _logger = logger;
     }
 
     public async Task Handle(ResetPasswordCommand command, CancellationToken ct)
@@ -40,5 +42,6 @@ public class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordCommand>
         user.MustChangePassword = false;
         user.SessionVersion++;
         await _uow.SaveChangesAsync(ct);
+        _logger.LogInformation("Password reset by link for user {UserId} of tenant {TenantId}", user.Id, user.TenantID);
     }
 }

@@ -21,7 +21,12 @@ export interface ApiResponse<T> {
   success: boolean;
   data: T;
   errors?: ApiError[];
+  /** On a failure: the request's correlation id, the reference that finds it in the server log. */
+  traceId?: string;
 }
+
+/** Response header with the request's correlation id (the API exposes it to the browser). */
+export const CORRELATION_ID_HEADER = 'X-Correlation-Id';
 
 /** Client-side codes (no server response to carry one). Translated like server codes. */
 export const CLIENT_ERROR_CODES = { network: 'COMMON.NETWORK', unexpected: 'COMMON.UNEXPECTED' } as const;
@@ -31,7 +36,8 @@ export const CLIENT_ERROR_CODES = { network: 'COMMON.NETWORK', unexpected: 'COMM
  * the request never reached it. Resolve `errors` to text with ErrorMessageService — never show `message`.
  */
 export class ApiRequestError extends Error {
-  constructor(readonly errors: ApiError[], readonly status: number) {
+  /** @param traceId the request's correlation id when the server answered (quote it to find the log lines). */
+  constructor(readonly errors: ApiError[], readonly status: number, readonly traceId?: string) {
     super(errors.map(e => e.devMessage).join(', ') || 'Request failed');
     this.name = 'ApiRequestError';
   }
@@ -83,12 +89,16 @@ export class ApiService {
     return `${this.base}/${path.replace(/^\//, '')}`;
   }
 
+  /** Correlation id of the last API call that failed with a server answer; browser error reports carry it. */
+  lastFailedTraceId: string | undefined;
+
   private handle<T>(): OperatorFunction<ApiResponse<T>, T> {
     return source => source.pipe(
       catchError((error: unknown) => throwError(() => this.toApiError(error))),
       map(response => {
         if (!response?.success) {
-          throw new ApiRequestError(response?.errors ?? [{ code: CLIENT_ERROR_CODES.unexpected, devMessage: 'Request failed' }], 200);
+          this.lastFailedTraceId = response?.traceId ?? this.lastFailedTraceId;
+          throw new ApiRequestError(response?.errors ?? [{ code: CLIENT_ERROR_CODES.unexpected, devMessage: 'Request failed' }], 200, response?.traceId);
         }
         return response.data;
       })
@@ -100,11 +110,14 @@ export class ApiService {
       return new ApiRequestError([{ code: CLIENT_ERROR_CODES.unexpected, devMessage: String(error) }], 0);
     }
     const body = error.error as Partial<ApiResponse<unknown>> | null;
+    const traceId = (typeof body?.traceId === 'string' ? body.traceId : null)
+      ?? error.headers?.get(CORRELATION_ID_HEADER) ?? undefined;
+    if (traceId) this.lastFailedTraceId = traceId;
     if (Array.isArray(body?.errors) && body.errors.length > 0) {
-      return new ApiRequestError(body.errors, error.status);
+      return new ApiRequestError(body.errors, error.status, traceId);
     }
     const code = error.status === 0 ? CLIENT_ERROR_CODES.network : CLIENT_ERROR_CODES.unexpected;
-    return new ApiRequestError([{ code, devMessage: error.message }], error.status);
+    return new ApiRequestError([{ code, devMessage: error.message }], error.status, traceId);
   }
 
   private toParams(params?: Record<string, string | number | boolean | undefined>): HttpParams {
