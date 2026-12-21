@@ -232,7 +232,7 @@ ROWS = [
  ("Platform & Ops", "CD (deployment pipeline)", N, N, NA, "P2", "", "No deploy target defined yet."),
  ("Platform & Ops", "Secrets management", P, NA, NA, "P0", "CD / hosting target", "Dev done 2026-12-16: DB password and JWT key out of appsettings - user-secrets locally, env vars in CI, fail-fast if missing. Production secret store comes with CD; rotate the old DB password (still in git history)."),
  ("Platform & Ops", "Backend module READMEs (endpoints, tables, rules)", D, NA, NA, "P3", "", "2026-12-21: one README per module in src/Backend/PMS.Application/Features/<Module>/ (12): endpoints with their permission, use cases, tables, business rules with error codes, calculations."),
- ("Platform & Ops", "User guide (every screen + 12 workflows, Arabic + English)", NA, P, "Yes", "P2", "Screenshots from the first CI run", "2026-12-21 (docs/documentation-plan.md): docs/user-guide/{ar,en}: 18 screen pages (every field and button, how each figure is calculated, messages) and 12 workflows with Mermaid diagrams; root README.md; old specs moved to docs/archive/; scripts/check-user-guide.mjs in CI. Left: the screenshots (e2e/user-guide.spec.ts, workflow User guide screenshots)."),
+ ("Platform & Ops", "User guide (every screen + 12 workflows, Arabic + English)", NA, D, "Yes", "P2", "", "2026-12-21: kept outside the repository by the owner's choice (Arabic and English, every screen with every field and button and how each figure is calculated, 12 workflows). Screenshots: e2e/user-guide.spec.ts, workflow User guide screenshots, uploaded as a download only."),
  ("Platform & Ops", "Blob / cloud file storage", N, NA, NA, "P2", "", "Local disk is a deliberate offline-first choice."),
 ]
 

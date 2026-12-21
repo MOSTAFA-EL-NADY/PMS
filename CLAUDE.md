@@ -260,12 +260,9 @@ POS screens: large totals (32px bold), auto-focus barcode input, fast tap feedba
 
 Each backend module has a README (`src/Backend/PMS.Application/Features/<Module>/README.md`) covering: endpoints (with the permission each needs), use cases, database tables used, business rules enforced (with their error codes) and calculations. A change to a module's endpoints, tables or rules updates its README in the same change.
 
-## User guide (docs/user-guide) — update with every screen change
+## User guide screenshots
 
-`docs/user-guide/{ar,en}/` is the guide for the people who use PMS: one page per screen (`NN-<screen>.md`, every field and button, **how every figure is calculated**, the messages a user can see) and the workflows in `flows/`. Arabic and English pages have the same files and structure; labels are quoted exactly from `ar.json` / `en.json` (Admin = مدير النظام, Manager = مدير, Cashier = كاشير). Plan: `docs/documentation-plan.md`.
-- A change to a screen (a field, button, rule, message or figure) updates its page **in both languages** in the same change; a new screen (a new key in `SCREEN_PERMISSIONS`) needs a new page. `node scripts/check-user-guide.mjs` (CI, frontend job) fails when a screen has no page in both languages, the two folders differ, or a link is broken.
-- Formulas in the guide come from the server code, never from the screen or the old specs in `docs/archive/` (kept for history, not maintained).
-- Screenshots live in `docs/user-guide/images/{ar,en}/` and are taken by `src/Frontend/e2e/user-guide.spec.ts` on a seeded demo business (`playwright.guide.config.ts`, workflow `.github/workflows/user-guide-screens.yml`, on demand or when the spec changes; it uploads the images as an artifact to commit). A changed screen gets its shots retaken. The normal e2e run skips this spec (`GUIDE_SHOTS`).
+The user guide is kept outside this repository; nothing of it is committed. `src/Frontend/e2e/user-guide.spec.ts` (config `playwright.guide.config.ts`, workflow `.github/workflows/user-guide-screens.yml`, on demand or when the spec changes) seeds a demo business and saves one picture per screen state to `docs/user-guide/images/{ar,en}/`, which is git-ignored; the workflow uploads them as the `user-guide-images` artifact. The normal e2e run skips this spec (`GUIDE_SHOTS`). A changed screen gets its shots retaken.
 
 ---
 
@@ -283,7 +280,6 @@ Each backend module has a README (`src/Backend/PMS.Application/Features/<Module>
 | Changed multi-tenancy behavior (query filters, interceptor, composite FKs) | `01 Architecture/Multi-Tenancy.md` |
 | Added a controller, changed the Clean Architecture layout, added a feature folder | `01 Architecture/Backend Architecture.md` |
 | Changed routing, added a real NgRx store, restructured `features/` | `01 Architecture/Frontend Architecture.md` |
-| Changed a screen (field, button, rule, message, figure) or added one | `docs/user-guide/{ar,en}/NN-<screen>.md` and any `flows/` page that walks through it (see *User guide* above) |
 | Added error codes, translation namespaces, locale/RTL conventions, or changed language behavior | `01 Architecture/Localization.md` (and the feature's **Localization** section in `03 Features/<Feature>.md`) |
 | Any of the above | Always check off / correct the row in `06 Status/Implementation Status.md` — it's the single source of truth for "is this actually done" |
 | **Any of the above** | **Also update `PMS-Project-Status.xlsx` — edit `ROWS` in `scripts/build-project-status.py`, then run `python scripts/build-project-status.py`. See the section below; this is not optional.** |

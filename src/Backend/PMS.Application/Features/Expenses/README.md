@@ -77,7 +77,6 @@ Other rules:
 
 ## Related
 
-- User guide: `docs/user-guide/en/14-expenses.md`, `docs/user-guide/en/13-reports.md` (Profit tab), `docs/user-guide/en/flows/10-end-of-day.md`
 - Vault: `PMS_Memory/03 Features/Expenses.md`
 - Plans: `docs/rbac-plan.md` (`expenses.manage` is Admin only by default)
 - Shared code: `Common/ExpenseRules.cs` (`StoreOrNull` is also used by Reporting), `Common/ExpenseFilters.cs`; domain `Expense`, `RecurringExpense`, `ExpenseFrequency`; `Common/Time/IBusinessTimeZones`

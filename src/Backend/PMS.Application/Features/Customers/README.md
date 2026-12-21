@@ -94,7 +94,6 @@ Other rules:
 
 ## Related
 
-- User guide: `docs/user-guide/en/09-customers.md`, `docs/user-guide/en/17-settings.md` (Loyalty section), `docs/user-guide/en/03-pos.md` (customer at the till, paying with points), `docs/user-guide/en/05-returns.md`, `docs/user-guide/en/flows/02-sale.md`
 - Vault: `PMS_Memory/03 Features/CRM & Loyalty.md`
 - Plans: `docs/rbac-plan.md` (permissions), `docs/partial-payment-plan.md` (points on collected balances)
 - Shared code: `Application/Common/Loyalty/SaleLoyalty.cs`, `LoyaltySettingsQueries.cs`; `Infrastructure/Services/LoyaltyLedger.cs`; domain `Customer`, `LoyaltyTransaction`, `LoyaltySettings`

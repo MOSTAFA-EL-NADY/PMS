@@ -2,7 +2,8 @@ name: User guide screenshots
 
 # Not a quality gate: registers a demo business in each language (ar, en) through the API, fills it
 # with realistic data and saves one JPEG per screen state the user guide shows
-# (docs/user-guide/images/<lang>/). The images are uploaded as an artifact to review and commit.
+# (docs/user-guide/images/<lang>/, git-ignored). The images are uploaded as an artifact to download;
+# they are never committed (the guide is kept outside this repository).
 on:
   workflow_dispatch:
   pull_request:

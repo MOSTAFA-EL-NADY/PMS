@@ -63,7 +63,6 @@ None. Days are decided elsewhere from these zones: a branch's `Stores.TimeZone`,
 
 ## Related
 
-- User guide: `docs/user-guide/en/15-stores.md`, `docs/user-guide/en/17-settings.md` (General, Receipts); flow `docs/user-guide/en/flows/01-first-setup.md`
 - Vault: `PMS_Memory/03 Features/Multi-Store & RBAC.md`, `PMS_Memory/01 Architecture/Multi-Tenancy.md`
 - Plans: `docs/rbac-plan.md` (`stores.manage`, `settings.manage`); the Settings completion plan (`docs/settings-completion-plan.md`) is kept in the project folder, not in the repo
 - Code outside the module: `Common/Time/` (`IBusinessTimeZones`, `TimeZoneRules`), `PMS.Domain/Common/TimeZones.cs`, `PMS.Infrastructure/Services/ReceiptNumberAllocator.cs`

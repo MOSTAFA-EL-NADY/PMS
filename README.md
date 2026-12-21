@@ -19,8 +19,6 @@ The whole app is **bilingual: English and Arabic (right-to-left)**. Each user pi
 | Reports | Dashboard, sales, products, cashiers, profit, suppliers, stock value, expenses and net profit; Excel/PDF export |
 | Admin | Users with Admin / Manager / Cashier roles and permissions, branches with their own time zones, settings (taxes, payment methods, discounts, loyalty, receipts) |
 
-How to use each screen: [`docs/user-guide/`](docs/user-guide/) (Arabic and English).
-
 ## Run it locally
 
 You need the .NET 10 SDK, Node.js 24 and PostgreSQL.
@@ -59,7 +57,7 @@ CI (GitHub Actions) runs all of these on every pull request, plus a secret scan,
 src/Backend/    PMS.Domain · PMS.Application (Features/<Feature>/<UseCase>/) · PMS.Infrastructure · PMS.SharedKernel · PMS.Api
 src/Frontend/   Angular app (core/, features/, shared/), translations in public/i18n/{en,ar}.json, e2e/ Playwright suite
 tests/          PMS.Application.UnitTests · PMS.Api.IntegrationTests · PMS.ArchitectureTests
-docs/           user guide, feature plans, what's left (PMS_Unimplemented_Features.md), archive/ (original specs)
+docs/           feature plans, what's left (PMS_Unimplemented_Features.md), archive/ (original specs)
 PMS_Memory/     Obsidian vault: architecture, database, every feature and its implementation status
 scripts/        CI checks and the project status workbook generator
 ```
@@ -68,7 +66,6 @@ scripts/        CI checks and the project status workbook generator
 
 - [`CLAUDE.md`](CLAUDE.md) — the project's rules: architecture, multi-tenancy, localization, permissions, numbers, quality gates
 - [`PMS_Memory/Home.md`](PMS_Memory/Home.md) — the knowledge base; [`Implementation Status`](PMS_Memory/06%20Status/Implementation%20Status.md) says what is built
-- [`docs/user-guide/`](docs/user-guide/) — how to use every screen, and the main user flows
 - [`docs/PMS_Unimplemented_Features.md`](docs/PMS_Unimplemented_Features.md) — what is left
 - [`SECURITY.md`](SECURITY.md) — how to report a vulnerability
 

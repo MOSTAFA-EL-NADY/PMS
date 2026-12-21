@@ -158,7 +158,6 @@ Cost changes: `ChangePercent = (NewCost − PreviousCost) ÷ PreviousCost × 100
 
 ## Related
 
-- User guide: `docs/user-guide/en/13-reports.md`, `docs/user-guide/en/02-dashboard.md`, `docs/user-guide/en/flows/10-end-of-day.md` (cashier report, expected cash)
 - Vault: `PMS_Memory/03 Features/Reports & Analytics.md`
 - Plans: `docs/cashier-report-plan.md`, `docs/partial-payment-plan.md` (payment mix on the collection day, outstanding balance), `docs/rbac-plan.md` (who sees which tab)
 - Tests that prove totals cover more rows than one page: see the "Totals come from the server" rule in `CLAUDE.md`

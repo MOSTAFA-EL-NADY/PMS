@@ -83,7 +83,6 @@ None of money. Slug: lower-cased name, runs of non-letter/digit (`[^\p{L}\p{M}\p
 
 ## Related
 
-- User guide: `docs/user-guide/en/01-sign-in.md`, `docs/user-guide/en/16-users.md`; flows `docs/user-guide/en/flows/01-first-setup.md`, `docs/user-guide/en/flows/11-users-and-passwords.md`
 - Vault: `PMS_Memory/03 Features/Multi-Store & RBAC.md`, `PMS_Memory/01 Architecture/Multi-Tenancy.md`
 - Plans: `docs/rbac-plan.md` (roles, decisions 2/6/7), `docs/logging-plan.md` (what is never logged)
 - Code outside the module: `Common/Security/` (`AuthorizationBehavior`, `CurrentUserPermissions`, `DefaultRolePermissions`), `PMS.SharedKernel/Security/Permissions.cs`, `PMS.Api/AuthRateLimiting.cs`

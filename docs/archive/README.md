@@ -5,7 +5,6 @@ The original specification documents, kept for history. They describe the system
 For PMS as it is built, read:
 - `README.md` (repo root) and `CLAUDE.md` — the stack, how to run it, the project rules
 - `PMS_Memory/` — architecture, database, every feature, and what is implemented
-- `docs/user-guide/` — how to use every screen (Arabic and English)
 - `docs/PMS_Unimplemented_Features.md` — what is left
 
 | File | What it was |

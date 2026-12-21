@@ -101,7 +101,6 @@ Every table is tenant-scoped (`ITenantScoped`, global query filter) and every FK
 
 ## Related
 
-- User guide: [06-products](../../../../../docs/user-guide/en/06-products.md), [07-categories](../../../../../docs/user-guide/en/07-categories.md); flow [01-first-setup](../../../../../docs/user-guide/en/flows/01-first-setup.md)
 - Vault: [Product Catalog](<../../../../../PMS_Memory/03 Features/Product Catalog.md>)
 - Plans: [rbac-plan](../../../../../docs/rbac-plan.md) (cost visibility, decision 3), [PMS Rules](<../../../../../docs/PMS Rules.md>)
 - Frontend: `features/catalog/products/`, `features/management/categories/`, `shared/utils/sku.ts`, `mediaSrc` pipe

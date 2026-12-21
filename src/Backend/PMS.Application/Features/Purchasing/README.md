@@ -113,7 +113,6 @@ Default roles: Admin has all three keys; Manager has `purchasing.manage` and `pu
 
 ## Related
 
-- User guide: [10-purchases](../../../../../docs/user-guide/en/10-purchases.md), [11-suppliers](../../../../../docs/user-guide/en/11-suppliers.md); flows [07-purchase-order](../../../../../docs/user-guide/en/flows/07-purchase-order.md), [08-supplier-invoice](../../../../../docs/user-guide/en/flows/08-supplier-invoice.md)
 - Vault: [Purchasing & Suppliers](<../../../../../PMS_Memory/03 Features/Purchasing & Suppliers.md>)
 - Plans: [rbac-plan](../../../../../docs/rbac-plan.md), [PMS_Unimplemented_Features](../../../../../docs/PMS_Unimplemented_Features.md) (phase 4 e-invoice JSON, phase 5 OCR)
 - Tests: `tests/PMS.Api.IntegrationTests/PurchasingTests.cs`, `PurchaseInvoiceTests.cs`, `PurchaseInvoiceImportTests.cs`; `tests/PMS.Application.UnitTests/Domain/PurchaseOrderTests.cs`, `PurchasePaymentTests.cs`, `WeightedAverageCostTests.cs`

@@ -54,7 +54,6 @@ None. The return value is `errors.Count`, the number of entries written.
 
 ## Related
 
-- User guide: none. The screen-level effect is the "reference" number shown with a server error, described in `docs/user-guide/en/00-introduction.md`.
 - Vault: `PMS_Memory/01 Architecture/Backend Architecture.md` (the **Logging** paragraph); there is no feature note of its own.
 - Plan: `docs/logging-plan.md` (decisions, limits, tests). `docs/desktop-offline-plan.md` phase 6 covers the desktop edition: logs go to a local file with an "export logs" zip button and are never sent to a server.
 - Tests: `tests/PMS.Api.IntegrationTests/LoggingTests.cs` (`BrowserErrors_AreLogged_ForSignedInUsersOnly`, `ABrowserReportTooBig_IsRefused`, `NoPasswordTokenOrEmail_EverReachesALogLine`) and `src/Frontend/e2e/logging.spec.ts` (a page error reaches `POST /api/client-logs`).

@@ -91,7 +91,6 @@ Rules enforced when a sale is priced (`Domain/Pricing`, raised from SalesAndPos)
 
 ## Related
 
-- User guide: [12-pricing](../../../../../docs/user-guide/en/12-pricing.md); flow [12-promotion](../../../../../docs/user-guide/en/flows/12-promotion.md)
 - Vault: [Pricing, Discounts & Promotions](<../../../../../PMS_Memory/03 Features/Pricing, Discounts & Promotions.md>)
 - Plans: [rbac-plan](../../../../../docs/rbac-plan.md) (decision 4, manual discount cap), [PMS Rules](<../../../../../docs/PMS Rules.md>)
 - Tests: `tests/PMS.Api.IntegrationTests/PricingTests.cs`; `tests/PMS.Application.UnitTests/Pricing/PricingEngineVectorTests.cs`, `PricingRulesTests.cs`, `ManualDiscountLimitTests.cs`, `BelowCostTests.cs`

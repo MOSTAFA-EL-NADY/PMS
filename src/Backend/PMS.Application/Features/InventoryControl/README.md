@@ -89,7 +89,6 @@ Value uses the variant's current (weighted-average) cost, not the cost at any pa
 
 ## Related
 
-- User guide: [08-inventory](../../../../../docs/user-guide/en/08-inventory.md); flow [09-stock-changes](../../../../../docs/user-guide/en/flows/09-stock-changes.md)
 - Vault: [Inventory Management](<../../../../../PMS_Memory/03 Features/Inventory Management.md>), [Multi-Store & RBAC](<../../../../../PMS_Memory/03 Features/Multi-Store & RBAC.md>)
 - Plans: [rbac-plan](../../../../../docs/rbac-plan.md), [PMS Rules](<../../../../../docs/PMS Rules.md>)
 - Tests: `tests/PMS.Api.IntegrationTests/InventoryOverviewTests.cs`, `tests/PMS.Application.UnitTests/Inventory/InventoryOverviewTests.cs`, `src/Frontend/e2e/inventory-overview.spec.ts`

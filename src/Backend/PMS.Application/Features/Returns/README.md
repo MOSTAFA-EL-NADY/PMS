@@ -71,7 +71,6 @@ All amounts rounded to 2 dp (`MoneyMath.Round`); refunds include tax (they are s
 
 ## Related
 
-- User guide: `docs/user-guide/en/05-returns.md`; flow `docs/user-guide/en/flows/06-return.md`
 - Vault: `PMS_Memory/03 Features/Returns & Refunds.md`
 - Plans: `docs/partial-payment-plan.md` (debt first), `docs/rbac-plan.md` (`returns.create`, decision 5)
 - Code outside the module: `PMS.Domain/Entities/SalesOrder.cs` (`Return`, `ReturnableUntil`), `Common/Loyalty/SaleLoyalty.cs`, `PMS.Domain/Entities/LoyaltySettings.cs` (`ReversalFor`), `Common/Inventory/InventoryCostAveraging.cs`, `Features/SalesAndPos/Common/` (`PaymentMethodCodes`, `PosStores`)

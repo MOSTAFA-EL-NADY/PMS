@@ -4,7 +4,7 @@ tags: [user-flows, ux]
 
 # Core User Flows
 
-Source: `docs/archive/product_management_user_flow.md`. All flows operate within a resolved tenant context (JWT → `TenantID`, see [[Multi-Tenancy]]). **These are the original design flows (2024) and are partly out of date** — every area below is built now, but some steps differ from the real screens (e.g. users live at `/users`, not under Settings; stock is received from Purchases). The flows as built are being written in `docs/user-guide/` (see `docs/documentation-plan.md`); cross-check [[Implementation Status]].
+Source: `docs/archive/product_management_user_flow.md`. All flows operate within a resolved tenant context (JWT → `TenantID`, see [[Multi-Tenancy]]). **These are the original design flows (2024) and are partly out of date** — every area below is built now, but some steps differ from the real screens (e.g. users live at `/users`, not under Settings; stock is received from Purchases). Cross-check [[Implementation Status]] and the feature notes for the flows as built.
 
 ## Flow 1 — Cashier: Fast Checkout 🛒
 Load POS (auto-focus barcode input) → scan product (variant-selection modal if needed) → add to cart (qty +/-, running total updates instantly) → optional discount/promo (validated against rules) → complete sale → choose payment (Cash/Card/Wallet, large distinct buttons) → transaction marked PAID with a Sale ID (or OFFLINE + local storage if disconnected) → receipt via Email/SMS/none → back to step 1.

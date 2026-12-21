@@ -1,6 +1,6 @@
 # Product management
 
-> **Archived — original specification, not the current system.** Written before or early in development (2023–2026). The code, `CLAUDE.md`, the `PMS_Memory/` vault and `docs/user-guide/` describe PMS as it is built; where this file disagrees with them, it is out of date.
+> **Archived — original specification, not the current system.** Written before or early in development (2023–2026). The code, `CLAUDE.md` and the `PMS_Memory/` vault describe PMS as it is built; where this file disagrees with them, it is out of date.
 
 ## Project Description
 

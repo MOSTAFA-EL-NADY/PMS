@@ -103,7 +103,6 @@ All money rounded to 2 dp, halves away from zero (`MoneyMath.Round`); prices are
 
 ## Related
 
-- User guide: `docs/user-guide/en/03-pos.md`, `docs/user-guide/en/04-sales.md`, `docs/user-guide/en/17-settings.md` (Taxes, Discounts, Payment methods); flows `docs/user-guide/en/flows/02-sale.md`, `03-offline-sale.md`, `04-partial-payment.md`, `05-void-sale.md`, `10-end-of-day.md`
 - Vault: `PMS_Memory/03 Features/POS & Checkout.md`, `PMS_Memory/03 Features/Offline Sync.md`, `PMS_Memory/03 Features/Pricing, Discounts & Promotions.md`
 - Plans: `docs/partial-payment-plan.md`, `docs/rbac-plan.md` (decisions 2, 4, 8), `docs/cashier-report-plan.md`
 - Code outside the module: `PMS.Domain/Entities/SalesOrder.cs`, `PMS.Domain/Pricing/` (`PricingEngine`, `ManualDiscountLimit`, `BelowCost`), `Common/Pricing/`, `Common/Loyalty/SaleLoyalty.cs`, `Common/Inventory/InventoryCostAveraging.cs`

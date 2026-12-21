@@ -8,7 +8,7 @@ import { Lang, tr } from './support/i18n';
 import { Cell, XLSX_TYPE, xlsxFile } from './support/import-files';
 
 /**
- * Screenshots for the user guide (docs/user-guide/{ar,en}/**.md), not a test gate. For each
+ * Screenshots for the user guide (kept outside this repository), not a test gate. For each
  * language it registers a demo clothing shop through the API (EGP, Africa/Cairo, names in that
  * language), fills it with realistic data — branches, categories with attributes, products with
  * variants, barcodes and images, stock from a supplier invoice, suppliers, customers in every tier,
