@@ -39,6 +39,9 @@ export const PAGE_SIZES = {
 
 /** Input `maxlength`s — mirror `PMS.Domain.Common.FieldLengths`. */
 export const FIELD_LENGTHS = {
+  /** Mirror `FieldLengths.ReceiptHeaderNote` / `ReceiptFooterMessage` (Settings → Receipts). */
+  receiptHeaderNote: 200,
+  receiptFooterMessage: 300,
   /** Mirror `FieldLengths.TenantName` (the business's name). */
   tenantName: 200,
   paymentReference: 100,

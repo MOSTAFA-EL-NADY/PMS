@@ -34,6 +34,8 @@ export interface OfflineSale {
   tenantId: string;
   storeId: string;
   store: string;
+  /** The branch's address when the sale was rung up, for its receipt (absent on older queued sales). */
+  storeAddress?: string | null;
   cashierUserId: string;
   cashier: string;
   /** Device clock, UTC ISO. */

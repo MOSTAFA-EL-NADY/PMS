@@ -24,3 +24,26 @@ public class UpdateBusinessProfileRequest
     /// <summary>Empty or null clears it.</summary>
     public string? ContactPhone { get; set; }
 }
+
+/// <summary>Settings → Receipts: what printed receipts and return slips show.</summary>
+public class ReceiptSettingsDto
+{
+    /// <summary>Extra line under the business name (data, any language), or null.</summary>
+    public string? HeaderNote { get; set; }
+    /// <summary>Closing message (data), or null for none.</summary>
+    public string? FooterMessage { get; set; }
+    public bool ShowStoreAddress { get; set; }
+    public bool ShowBusinessPhone { get; set; }
+    public bool ShowPoints { get; set; }
+    /// <summary>The business's phone from Settings → General (read-only here), printed when <see cref="ShowBusinessPhone"/>.</summary>
+    public string? BusinessPhone { get; set; }
+}
+
+public class UpdateReceiptSettingsRequest
+{
+    public string? HeaderNote { get; set; }
+    public string? FooterMessage { get; set; }
+    public bool ShowStoreAddress { get; set; }
+    public bool ShowBusinessPhone { get; set; }
+    public bool ShowPoints { get; set; }
+}

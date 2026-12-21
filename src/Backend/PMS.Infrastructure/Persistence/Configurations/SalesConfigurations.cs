@@ -224,6 +224,21 @@ public class SalesReturnLineConfiguration : IEntityTypeConfiguration<SalesReturn
     }
 }
 
+public class ReceiptSettingsConfiguration : IEntityTypeConfiguration<ReceiptSettings>
+{
+    public void Configure(EntityTypeBuilder<ReceiptSettings> b)
+    {
+        b.ToTable("ReceiptSettings");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.HeaderNote).HasMaxLength(FieldLengths.ReceiptHeaderNote);
+        b.Property(x => x.FooterMessage).HasMaxLength(FieldLengths.ReceiptFooterMessage);
+
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantID).OnDelete(DeleteBehavior.Cascade);
+        // One set per tenant.
+        b.HasIndex(x => x.TenantID).IsUnique();
+    }
+}
+
 public class PosSettingsConfiguration : IEntityTypeConfiguration<PosSettings>
 {
     public void Configure(EntityTypeBuilder<PosSettings> b)

@@ -1157,6 +1157,46 @@ namespace PMS.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("PMS.Domain.Entities.ReceiptSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FooterMessage")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("HeaderNote")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("ShowBusinessPhone")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowPoints")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ShowStoreAddress")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("TenantID")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantID")
+                        .IsUnique();
+
+                    b.ToTable("ReceiptSettings", (string)null);
+                });
+
             modelBuilder.Entity("PMS.Domain.Entities.RecurringExpense", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2451,6 +2491,15 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Navigation("RemovedBy");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.ReceiptSettings", b =>
+                {
+                    b.HasOne("PMS.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("PMS.Domain.Entities.RecurringExpense", b =>

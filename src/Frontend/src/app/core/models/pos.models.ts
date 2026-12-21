@@ -124,6 +124,8 @@ export interface SalesOrder {
   number: string;
   storeId: string;
   store: string;
+  /** The branch's address (data); printed when Settings → Receipts asks for it. */
+  storeAddress?: string | null;
   cashier: string;
   transactionDateTime: string;
   status: OrderStatusCode;

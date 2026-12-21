@@ -35,7 +35,8 @@ export async function findUntranslated(page: Page, lang: Lang, options: ScanOpti
     while (walker.nextNode()) {
       const node = walker.currentNode as Text;
       const parent = node.parentElement;
-      if (!parent || parent.closest('script,style,svg,noscript') || !visible(parent)) continue;
+      // A receipt preview is English by product decision (printed receipts are English-only).
+      if (!parent || parent.closest('script,style,svg,noscript,[data-english-only]') || !visible(parent)) continue;
       const text = node.textContent?.trim();
       if (text) items.push({ where: 'text', text });
     }

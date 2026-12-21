@@ -47,6 +47,8 @@ public class ReturnDto
     public DateTime OrderDateTime { get; set; }
     public Guid StoreId { get; set; }
     public string Store { get; set; } = string.Empty;
+    /// <summary>The returning branch's address (data), printed when Settings → Receipts asks for it.</summary>
+    public string? StoreAddress { get; set; }
     public string User { get; set; } = string.Empty;
     public DateTime ReturnDateTime { get; set; }
     public string Reason { get; set; } = string.Empty;

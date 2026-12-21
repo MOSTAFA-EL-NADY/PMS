@@ -115,7 +115,7 @@ public/i18n/{en,ar}.json     Translations · e2e/ Playwright suite · scripts/ch
 
 Routing is in `app.routes.ts`. All authenticated routes are children of `ShellComponent` (sidebar + topbar layout). Routes use `loadComponent()` for lazy loading. Default route → `/dashboard`.
 
-**Current state:** Auth, products/categories, inventory (branch picker + server-side overview figures), stores, the **POS** (scan, NgRx cart, checkout, split tender, printed receipt), **Sales history + void**, Settings (General: business name/phone, read-only currency, main time zone; Payment methods: card / wallet on or off; Taxes; Discounts; Loyalty; Categories; Security links) and **Users** (with temporary passwords and `/change-password`) use the real API; Settings → Receipts still shows "coming soon" (planned, `docs/settings-completion-plan.md` in the project folder). No screen reads mock data any more (`StaticDataService` was removed 2026-12-20). The **whole UI is localized (English + Arabic RTL)** — see below.
+**Current state:** Auth, products/categories, inventory (branch picker + server-side overview figures), stores, the **POS** (scan, NgRx cart, checkout, split tender, printed receipt), **Sales history + void**, Settings (General: business name/phone, read-only currency, main time zone; Payment methods: card / wallet on or off; Taxes; Discounts; Loyalty; Categories; Receipts: header line, closing message, what prints, with a live preview; Security links) and **Users** (with temporary passwords and `/change-password`) use the real API; every Settings section is real (plan `docs/settings-completion-plan.md` in the project folder). No screen reads mock data any more (`StaticDataService` was removed 2026-12-20). The **whole UI is localized (English + Arabic RTL)** — see below.
 
 ---
 
@@ -138,7 +138,7 @@ Routing is in `app.routes.ts`. All authenticated routes are children of `ShellCo
 
 PMS is bilingual. **No feature is done until it is fully localized.** Full reference and the definition-of-done checklist: `PMS_Memory/01 Architecture/Localization.md`.
 
-**Decisions:** Transloco JSON on the frontend · the API returns **error codes, never user-facing text** (`{ code, devMessage, field?, params? }`; `devMessage` is English for logs only) · **no data translation** — user data is stored/shown as typed, in **any language** · language is **per user** (`Users.PreferredLanguage`), not per tenant · printed receipts English-only · reports follow the user's language · Arabic uses Western digits.
+**Decisions:** Transloco JSON on the frontend · the API returns **error codes, never user-facing text** (`{ code, devMessage, field?, params? }`; `devMessage` is English for logs only) · **no data translation** — user data is stored/shown as typed, in **any language** · language is **per user** (`Users.PreferredLanguage`), not per tenant · printed receipts English-only (their labels; Settings → Receipts' header line and closing message are data and print as typed, `core/settings/receipt-settings.service.ts`, kept on the device for offline) · reports follow the user's language · Arabic uses Western digits.
 
 **Backend, for every new feature:**
 - Every failure path → a constant in `PMS.SharedKernel/Common/ErrorCodes.cs`, thrown as `BusinessRuleException` (400) / `NotFoundException` (404) with params (`("sku", sku)`). Custom FluentValidation rules add `.WithErrorCode(ErrorCodes.X)`. Never `InvalidOperationException` for business rules (→ 500 `COMMON.UNEXPECTED`).

@@ -710,6 +710,7 @@ export class PosComponent implements OnInit, AfterViewInit {
       tenantId: user.tenantId,
       storeId: request.storeId,
       store: this.stores().find(s => s.id === request.storeId)?.name ?? '',
+      storeAddress: this.stores().find(s => s.id === request.storeId)?.address ?? null,
       cashierUserId: user.id,
       cashier: user.username,
       transactionDateTime: new Date().toISOString(),
