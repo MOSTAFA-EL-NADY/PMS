@@ -13,7 +13,7 @@ Controllers: `ProductController` (`api/product`), `CategoryController` (`api/cat
 
 | Method | Route | Request | Permission | Returns |
 |---|---|---|---|---|
-| GET | `/api/product?search&category&status&storeId&priceCheck&priceChangedSince&page&pageSize` | `GetProductsQuery` | any of `catalog.manage`, `pricing.manage`, `purchasing.manage` | `PagedResult<ProductListItemDto>` (one row per active variant, with `PreviousPrice` / `PriceChangedAt`) |
+| GET | `/api/product?search&category&status&storeId&priceCheck&priceChangedSince&page&pageSize` | `GetProductsQuery` | any of `catalog.manage`, `pricing.manage`, `purchasing.manage` | `PagedResult<ProductListItemDto>` (one row per active variant, with `PreviousPrice` / `PriceChangedAt`; a product with no active variant keeps one row, `IsSellable` false) |
 | GET | `/api/product/below-cost-count` | `GetBelowCostCountQuery` | `catalog.cost.view` | `BelowCostCountDto` |
 | GET | `/api/product/{id}` | `GetProductByIdQuery` | any of `catalog.manage`, `pricing.manage`, `purchasing.manage` | `ProductDetailDto`, or 404 `PRODUCT.NOT_FOUND` |
 | POST | `/api/product` | `CreateProductCommand(SaveProductRequest)` | any of `catalog.manage`, `purchasing.manage` | new product id |
@@ -35,7 +35,7 @@ Controllers: `ProductController` (`api/product`), `CategoryController` (`api/cat
 
 ## Use cases
 
-- `GetProducts` — paged active variants ordered by product name, primary first, then SKU; filters: search (name or SKU, trigram-indexed), category name, status, store, `priceCheck=below-cost`. Stock per page item is read in one extra query over `StockPositions`.
+- `GetProducts` — paged active variants of products that aren't deleted, plus, for a product whose variants are all turned off, its default variant (else its first) with `IsSellable = false`, so it can still be opened and turned back on (2026-12-21); ordered by product name, primary first, then SKU; filters: search (name or SKU, trigram-indexed), category name, status, store, `priceCheck=below-cost`. Stock per page item is read in one extra query over `StockPositions`.
 - `GetProductById` — product, all its variants (active first) with attribute values, and its images.
 - `GetBelowCostCount` — count of active variants selling below cost, over the whole catalog (not paged).
 - `CreateProduct` / `UpdateProduct` — save the product and reconcile its variants through `Common/ProductVariantSynchronizer` (one `SaveChanges`, so one transaction). Update keeps existing variants (matched by id, then by SKU) and deactivates the ones the request leaves out.

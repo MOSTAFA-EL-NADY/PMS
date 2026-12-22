@@ -62,7 +62,7 @@ public class CheckoutCommandHandler : IRequestHandler<CheckoutCommand, SalesOrde
         if (r.Id is { } existingId && await _orders.Query().AnyAsync(o => o.Id == existingId, ct))
             return (await _orders.Query().FindDtoAsync(existingId, await _loyalty.IsEnabledAsync(ct), ct))!;
 
-        await PosStores.EnsureSellingStoreAsync(_stores, r.StoreId, ct);
+        await PosStores.EnsureTillStoreAsync(_stores, r.StoreId, ct);
         var rights = SaleRights.Of(await _permissions.GetAccessAsync(ct));
         rights.EnsureStore(r.StoreId);
         rights.EnsureMayDiscount(r.OrderDiscount is not null || r.Lines.Any(l => l.Discount is not null));

@@ -779,6 +779,8 @@ export class PosComponent implements OnInit, AfterViewInit {
   }
 
   private applyStores(stores: Store[]): void {
+    // A warehouse holds stock but never sells (the API refuses it too).
+    stores = stores.filter(s => !s.isWarehouse);
     // A cashier sells at their own branch only (the API refuses any other).
     const bound = this.auth.boundStoreId();
     if (bound) stores = stores.filter(s => s.id === bound);
@@ -786,7 +788,7 @@ export class PosComponent implements OnInit, AfterViewInit {
     const current = this.cart.storeId();
     if (!stores.some(s => s.id === current)) {
       const preferred = stores.find(s => s.id === this.auth.user()?.storeId)
-        ?? stores.find(s => !s.isWarehouse) ?? stores[0];
+        ?? stores[0];
       if (preferred) this.cart.selectStore(preferred.id);
     }
     this.refreshItems();

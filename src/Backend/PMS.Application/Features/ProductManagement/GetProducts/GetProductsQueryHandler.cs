@@ -62,8 +62,17 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
         if (belowCostOnly && !costVisible)
             throw new ForbiddenException(ErrorCodes.Auth.Forbidden, "The below-cost filter needs catalog.cost.view.");
 
-        // Deactivated variants are the "deleted" state and never appear in the catalog.
-        var query = _variants.Query().Where(v => v.IsActive)
+        // A variant turned off (not sellable, or removed from its product) stays out of the list,
+        // except for a product with no sellable variant left: its default variant (else its first)
+        // still shows, marked not for sale, so the product can be opened and turned back on.
+        // A deleted product (Products.IsActive false) never shows.
+        var query = _variants.Query()
+            .Where(v => v.Product!.IsActive)
+            .Where(v => v.IsActive
+                || (!v.Product!.Variants.Any(x => x.IsActive)
+                    && v.Id == v.Product!.Variants
+                        .OrderByDescending(x => x.IsPrimary).ThenBy(x => x.Sku)
+                        .Select(x => x.Id).First()))
             .MatchingSearch(_variants.Query(), request.Search, includeBarcode: false);
 
         if (ListFilters.IsSet(request.Category))
@@ -103,6 +112,7 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
                 v.PriceChangedAt,
                 v.CostPrice,
                 v.IsPrimary,
+                v.IsActive,
                 Status = v.Product!.Status,
                 VariantCount = v.Product!.Variants.Count(s => s.IsActive),
                 // Ordered by attribute Label, matching GetCategoriesQueryHandler — otherwise each
@@ -137,6 +147,7 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
                 ? ReportMath.MarginPercent(r.SellingPrice - r.CostPrice, r.SellingPrice) : null,
             BelowCost = costVisible ? BelowCost.IsBelowCost(r.SellingPrice, r.CostPrice) : null,
             IsPrimary = r.IsPrimary,
+            IsSellable = r.IsActive,
             VariantCount = r.VariantCount,
             Status = r.Status == ProductStatus.Active ? "active" : "draft",
             AttributeValues = r.Attrs

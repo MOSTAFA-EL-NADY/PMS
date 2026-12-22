@@ -1,8 +1,8 @@
-import { Component, OnInit, computed, signal, inject } from '@angular/core';
+import { Component, OnInit, signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { StoresApi } from '../../../core/api/organization.api';
-import { SaveStoreRequest, Store } from '../../../core/models/inventory.models';
+import { SaveStoreRequest, Store, StoreTotals } from '../../../core/models/inventory.models';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { AppNumberPipe } from '../../../shared/pipes/locale-format.pipes';
 import { DialogDirective } from '../../../shared/directives/dialog.directive';
@@ -44,9 +44,8 @@ export class StoresComponent implements OnInit {
   showModal = false;
   editing: StoreForm | null = null;
 
-  readonly activeCount = computed(() => this.stores().filter(s => s.isActive).length);
-  /** Active warehouses only (labelled "Active warehouses"). */
-  readonly warehouseCount = computed(() => this.stores().filter(s => s.isWarehouse && s.isActive).length);
+  /** The cards above the table, counted by the server over every branch (null until they load). */
+  totals = signal<StoreTotals | null>(null);
 
   constructor(private api: StoresApi) {}
 
@@ -60,6 +59,10 @@ export class StoresComponent implements OnInit {
     this.api.list(true).subscribe({
       next: stores => { this.stores.set(stores); this.loading.set(false); },
       error: e => { this.error.set(this.errors.message(e)); this.loading.set(false); },
+    });
+    this.api.totals().subscribe({
+      next: totals => this.totals.set(totals),
+      error: () => this.totals.set(null),
     });
   }
 

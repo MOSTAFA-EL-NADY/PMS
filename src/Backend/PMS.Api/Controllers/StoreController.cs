@@ -5,6 +5,7 @@ using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 using PMS.Application.Common.Pagination;
 using PMS.Application.Features.Organization.CreateStore;
+using PMS.Application.Features.Organization.GetStoreTotals;
 using PMS.Application.Features.Organization.GetStores;
 using PMS.Application.Features.Organization.UpdateStore;
 
@@ -26,6 +27,11 @@ public class StoreController : ControllerBase
         CancellationToken ct = default)
         => Ok(ApiResponse<PagedResult<StoreDto>>.Ok(
             await _sender.Send(new GetStoresQuery(includeInactive, page, pageSize), ct)));
+
+    /// <summary>The stores screen's cards, counted over every branch by the server.</summary>
+    [HttpGet("totals")]
+    public async Task<ActionResult<ApiResponse<StoreTotalsDto>>> Totals(CancellationToken ct)
+        => Ok(ApiResponse<StoreTotalsDto>.Ok(await _sender.Send(new GetStoreTotalsQuery(), ct)));
 
     [HttpPost]
     public async Task<ActionResult<ApiResponse<Guid>>> Create([FromBody] SaveStoreRequest request, CancellationToken ct)

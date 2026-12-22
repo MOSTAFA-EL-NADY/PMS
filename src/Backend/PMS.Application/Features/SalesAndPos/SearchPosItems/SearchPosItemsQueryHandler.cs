@@ -31,7 +31,7 @@ public class SearchPosItemsQueryHandler : IRequestHandler<SearchPosItemsQuery, P
 
     public async Task<PagedResult<PosItemDto>> Handle(SearchPosItemsQuery request, CancellationToken ct)
     {
-        await PosStores.EnsureSellingStoreAsync(_stores, request.StoreId, ct);
+        await PosStores.EnsureTillStoreAsync(_stores, request.StoreId, ct);
 
         var query = _variants.Query().Sellable()
             .MatchingSearch(_variants.Query(), request.Search, includeBarcode: true);

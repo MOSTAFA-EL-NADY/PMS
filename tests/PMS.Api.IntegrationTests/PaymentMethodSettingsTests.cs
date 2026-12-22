@@ -66,12 +66,12 @@ public class PaymentMethodSettingsTests : IClassFixture<CustomWebApplicationFact
         var initial = await OkAsync<PosSettingsDto>(await shop.Client.GetAsync("/api/pos/settings"));
         Assert.True(initial.CardEnabled && initial.WalletEnabled);
 
-        await OkAsync<PosSettingsDto>(await shop.Client.PutAsJsonAsync("/api/pos/settings", new PosSettingsDto { MaxManualDiscountPercent = 15 }));
+        await OkAsync<PosSettingsDto>(await shop.Client.PutAsJsonAsync("/api/pos/settings", new UpdatePosSettingsRequest { MaxManualDiscountPercent = 15 }));
         var saved = await OkAsync<PosSettingsDto>(await SetAsync(shop, card: false, wallet: true));
         Assert.Equal((false, true, 15m), (saved.CardEnabled, saved.WalletEnabled, saved.MaxManualDiscountPercent));
 
         // Saving the discount limit leaves the switches alone.
-        await OkAsync<PosSettingsDto>(await shop.Client.PutAsJsonAsync("/api/pos/settings", new PosSettingsDto { MaxManualDiscountPercent = 12 }));
+        await OkAsync<PosSettingsDto>(await shop.Client.PutAsJsonAsync("/api/pos/settings", new UpdatePosSettingsRequest { MaxManualDiscountPercent = 12 }));
         var read = await OkAsync<PosSettingsDto>(await shop.Client.GetAsync("/api/pos/settings"));
         Assert.Equal((false, true, 12m), (read.CardEnabled, read.WalletEnabled, read.MaxManualDiscountPercent));
 

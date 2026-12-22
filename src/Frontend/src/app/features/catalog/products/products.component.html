@@ -146,7 +146,10 @@
                 }
               }
             </td>
-            <td><span class="badge" [class]="p.status==='active'?'badge-success':'badge-primary'">{{ t('products.status.' + p.status) }}</span></td>
+            <td>
+              <span class="badge" [class]="p.status==='active'?'badge-success':'badge-primary'">{{ t('products.status.' + p.status) }}</span>
+              @if (!p.isSellable) { <span class="badge badge-warning not-for-sale" data-testid="not-for-sale" [title]="t('products.notForSaleHint')">{{ t('products.notForSale') }}</span> }
+            </td>
             <td>
               <div class="action-btns">
                 <button class="btn-ghost btn-sm" (click)="openEdit(p)">{{ t('common.edit') }}</button>

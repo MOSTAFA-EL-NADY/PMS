@@ -350,6 +350,8 @@ public static class ErrorCodes
         public const string NotFound = "STORE.NOT_FOUND";
         public const string NameTaken = "STORE.NAME_TAKEN";
         public const string LastActiveStore = "STORE.LAST_ACTIVE_STORE";
+        /// <summary>A warehouse holds stock but doesn't sell: the till, its search and its scan refuse it.</summary>
+        public const string WarehouseCannotSell = "STORE.WAREHOUSE_CANNOT_SELL";
     }
 
     public static class Report

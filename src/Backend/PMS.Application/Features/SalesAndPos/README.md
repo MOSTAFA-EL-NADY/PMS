@@ -16,7 +16,7 @@ The till and its sales. Finds items to sell (grid search and barcode/SKU scan at
 | POST | `/api/pos/orders/{id}/collect` | `CollectSaleBalanceCommand` | `sales.collect` | `SalesOrderDto` |
 | POST | `/api/pos/orders/{id}/reviewed` | `MarkSaleReviewedCommand` | `sales.void` | `SalesOrderDto` |
 | GET | `/api/pos/settings` | `GetPosSettingsQuery` | any of `pos.sell`, `settings.manage` | `PosSettingsDto` |
-| PUT | `/api/pos/settings` | `UpdatePosSettingsCommand` | `settings.manage` | `PosSettingsDto` (only `MaxManualDiscountPercent` is saved) |
+| PUT | `/api/pos/settings` | `UpdatePosSettingsCommand(UpdatePosSettingsRequest)` | `settings.manage` | `PosSettingsDto`; the request holds `MaxManualDiscountPercent` only (card and wallet go through `payment-methods`, 2026-12-21) |
 | PUT | `/api/pos/settings/payment-methods` | `UpdatePaymentMethodsCommand` | `settings.manage` | `PosSettingsDto` |
 | GET | `/api/tax-rate/default` | `GetDefaultTaxRateQuery` | `AnyAuthenticatedUser` | `TaxRateDto` or `null` (untaxed) |
 | PUT | `/api/tax-rate/default` | `SetDefaultTaxRateCommand` | `settings.manage` | `TaxRateDto` |
@@ -66,6 +66,7 @@ Checkout, sync, collect, void and reviewed take the acting user from the token (
 | Pay-later needs a customer (offline: recorded, flagged `partial-without-customer`) | `PAYMENT.PARTIAL_NEEDS_CUSTOMER` | validator + domain |
 | Customer must exist and be active (online) | `CUSTOMER.NOT_FOUND` / `CUSTOMER.INACTIVE` | `SaleLoyalty.EnsureCanBuyAsync` |
 | Store exists and is active (online sell, scan, search) | `STORE.NOT_FOUND` (404) | `PosStores.EnsureSellingStoreAsync` |
+| A warehouse never sells (online sell, scan, search); the till doesn't list warehouses | `STORE.WAREHOUSE_CANNOT_SELL` (400) | `PosStores.EnsureTillStoreAsync`; `pos.component.ts` `applyStores` |
 | A cashier sells and collects at their own branch only | `AUTH.STORE_NOT_ALLOWED` (403) | `SaleRights.EnsureStore` (`StoreBinding`) |
 | Typing a discount needs `pos.discount.manual` | `AUTH.FORBIDDEN` (403) | `SaleRights.EnsureMayDiscount` |
 | Manual discount ≤ `MaxManualDiscountPercent` of what it comes off, unless `pos.discount.unlimited` | `DISCOUNT.ABOVE_LIMIT` (param `max`) | domain `ManualDiscountLimit` via `SaleRights.EnsureWithinLimit` |
@@ -76,7 +77,7 @@ Checkout, sync, collect, void and reviewed take the acting user from the token (
 | Enough stock at the branch (online); offline may go negative | `SALE.INSUFFICIENT_STOCK` (params `sku`, `available`, `requested`) | Checkout handler, then `InventoryStock.Remove` |
 | Offline: batch ≤ 100, ids unique, time ≤ now + 5 min, unit price ≥ 0, tax 0–100 % | `SALE.SYNC_BATCH_TOO_LARGE`; `SALE.SYNC_DUPLICATE_ID`; `VALIDATION.*` | `SyncOfflineSalesCommandValidator` (fails the whole batch) |
 | Offline: unknown item / cashier / store rejects that sale only | `SALE.UNKNOWN_ITEM`; `SALE.UNKNOWN_CASHIER`; `STORE.NOT_FOUND` | Sync handler |
-| Offline review flags: `cannot-sell`, `discount-not-allowed`, `discount-above-limit`, `store-not-allowed`, `payment-method-disabled`, `partial-without-customer` | — (recorded, never refused) | `SaleRights.ReviewReasons`, Sync handler |
+| Offline review flags: `cannot-sell`, `discount-not-allowed`, `discount-above-limit`, `store-not-allowed`, `payment-method-disabled`, `partial-without-customer`, `warehouse-sale` (sold at a warehouse) | — (recorded, never refused) | `SaleRights.ReviewReasons`, Sync handler |
 | Void only a `Completed` sale (not returned in part), within 24 h | `SALE.NOT_VOIDABLE`; `SALE.VOID_WINDOW_EXPIRED` | domain `SalesOrder.Void` |
 | Void reason required, ≤ 200 | `VALIDATION.*` | `VoidSaleCommandValidator` |
 | Collect only a Completed/PartiallyReturned sale that owes; not in points; cash ≥ due | `SALE.NOT_COLLECTABLE`; `SALE.ALREADY_PAID`; `PAYMENT.POINTS_NOT_COLLECT_METHOD`; `PAYMENT.TENDER_TOO_LOW` | domain `SalesOrder.CollectBalance` (+ validator) |

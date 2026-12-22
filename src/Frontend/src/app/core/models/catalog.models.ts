@@ -43,6 +43,8 @@ export interface ProductListItem {
   /** The server's verdict: the price is below the cost. Null without cost view. */
   belowCost: boolean | null;
   isPrimary: boolean;
+  /** False only on the row of a product with no sellable variant left (listed so it can be opened and turned back on). */
+  isSellable: boolean;
   /** Active variants on the parent product — context for a repeated name. */
   variantCount: number;
   barcode?: string;
