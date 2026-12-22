@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"$GITHUB_ACTIONS\" ] || node \"$CLAUDE_PROJECT_DIR/.claude/hooks/i18n-stop.mjs\""
+          }
+        ]
+      }
+    ]
+  }
+}

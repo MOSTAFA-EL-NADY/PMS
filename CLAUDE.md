@@ -221,6 +221,8 @@ All free; nothing here needs an API key. The repository is **public** (since 202
 
 **Local review with Claude Code:** `/pms-review [base]` runs three subagents in parallel — `pms-code-reviewer`, `pms-security-reviewer` (both read-only) and `pms-test-writer` (proposes tests; writes them only after a yes) — and merges their findings into one table. Agents live in `.claude/agents/`.
 
+**Translation check hook:** `.claude/settings.json` runs `.claude/hooks/i18n-stop.mjs` when Claude finishes a turn; a failing `i18n:check` goes back to Claude. Skipped on GitHub Actions.
+
 **`@claude` on GitHub (optional, `.github/workflows/claude.yml`):** comments only (no pushes, and no `dotnet build`/`dotnet test`, which would run a fork PR's code next to the secret), only the repo owner can trigger it, and it runs on the owner's Claude subscription through the `CLAUDE_CODE_OAUTH_TOKEN` secret (from `claude setup-token`) plus the Claude GitHub App. Without that secret the workflow just fails when triggered; nothing else depends on it.
 
 **Repository protection (public repo).** Only the owner can push; everyone else can only fork and open a pull request, which only the owner merges. The settings below are clicked in GitHub's UI (the cloud agent's API access can't change repository settings), and `SECURITY.md` describes them for outsiders:
@@ -305,6 +307,8 @@ The user guide is kept outside this repository; nothing of it is committed. `src
 | **Any of the above** | **Also update `PMS-Project-Status.xlsx` — edit `ROWS` in `scripts/build-project-status.py`, then run `python scripts/build-project-status.py`. See the section below; this is not optional.** |
 
 Keep edits small and factual (status flips, new endpoints/tables, corrected gaps) — don't rewrite a note's structure unless it's actually stale. If a change doesn't fit any existing note, it's fine to leave the vault alone rather than force a new file for something minor.
+
+The `/pms-docs-sync` skill (`.claude/skills/pms-docs-sync/`) is the step-by-step procedure for the vault, the module READMEs and the status workbook.
 
 ---
 
