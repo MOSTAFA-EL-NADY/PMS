@@ -74,7 +74,8 @@ export class PosApi {
     return this.api.get<PosSettings>('pos/settings');
   }
 
-  saveSettings(settings: PosSettings): Observable<PosSettings> {
+  /** Settings → Discounts: saves the manual discount limit only (card and wallet: `savePaymentMethods`). */
+  saveSettings(settings: { maxManualDiscountPercent: number }): Observable<PosSettings> {
     return this.api.put<PosSettings>('pos/settings', settings);
   }
 

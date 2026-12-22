@@ -187,7 +187,7 @@ export interface SalesOrderSummary {
 }
 
 /** Mirrors `SaleReviewReasons` (SharedKernel/Dtos/SalesDtos.cs); translated under `sales.review.reasons.*`. */
-export const SALE_REVIEW_REASONS = ['cannot-sell', 'discount-not-allowed', 'discount-above-limit', 'store-not-allowed', 'partial-without-customer', 'payment-method-disabled'] as const;
+export const SALE_REVIEW_REASONS = ['cannot-sell', 'discount-not-allowed', 'discount-above-limit', 'store-not-allowed', 'partial-without-customer', 'payment-method-disabled', 'warehouse-sale'] as const;
 export type SaleReviewReason = typeof SALE_REVIEW_REASONS[number];
 
 /** The tenant's till rules (Settings → Discounts and Payment methods). */

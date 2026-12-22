@@ -38,6 +38,17 @@ public class SetReorderPointRequest
     public int ReorderPoint { get; set; }
 }
 
+/// <summary>The stores screen's summary cards, counted by the server over every branch.</summary>
+public class StoreTotalsDto
+{
+    /// <summary>Every branch, active or not.</summary>
+    public int Total { get; set; }
+    /// <summary>Active branches, warehouses included.</summary>
+    public int Active { get; set; }
+    /// <summary>Active warehouses.</summary>
+    public int ActiveWarehouses { get; set; }
+}
+
 public class StoreDto
 {
     public Guid Id { get; set; }

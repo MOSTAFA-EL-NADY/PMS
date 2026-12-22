@@ -21,6 +21,8 @@ export const PAGE_SIZES = {
   purchaseOrders: 25,
   /** Rows the purchase order item picker shows for a search. */
   purchasePicker: 20,
+  /** Rows the inventory Adjust / Transfer item picker shows for a search (searched on the server). */
+  inventoryPicker: 20,
   /** Report tables — mirrors `Paging.ReportPageSize`. */
   reports: 25,
   /** Rows on each dashboard card (top products, recent sales, low stock). */

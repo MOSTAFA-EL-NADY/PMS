@@ -69,6 +69,17 @@ export class InventoryComponent implements OnInit {
   loading = signal(false);
   error = signal<string | null>(null);
 
+  /**
+   * The Adjust / Transfer dialogs' item list: a server search over every item in the page's branch
+   * scope, not the table's page. The item the dialog was opened on stays in it.
+   */
+  pickerQuery = '';
+  pickerItems = signal<InventoryItem[]>([]);
+  pickerLoading = signal(false);
+  private picker$ = new Subject<string>();
+  /** Which dialog the picker serves, so a result fills the right default. */
+  private pickerFor: 'adjust' | 'transfer' = 'adjust';
+
   // Adjust modal
   adjustOpen = signal(false);
   adjustItemId = '';
@@ -161,6 +172,32 @@ export class InventoryComponent implements OnInit {
       this.overview.set(result);
     });
 
+    this.picker$.pipe(
+      debounceTime(UI_TIMINGS.listReloadDebounceMs),
+      switchMap(query => {
+        this.pickerLoading.set(true);
+        return this.inventoryApi.list({
+          search: query.trim() || undefined,
+          storeId: this.storeFilter || undefined,
+          page: 1,
+          pageSize: PAGE_SIZES.inventoryPicker,
+        }).pipe(catchError(e => { this.modalError.set(this.errors.message(e)); return of(null); }));
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(result => {
+      this.pickerLoading.set(false);
+      if (!result) return;
+      const selectedKey = this.pickerFor === 'adjust' ? this.adjustItemId : this.transferItemId;
+      const selected = this.pickerItems().find(i => positionKey(i) === selectedKey);
+      const found = result.items;
+      // The chosen item stays listed (and chosen) even when the new search doesn't match it.
+      this.pickerItems.set(selected && !found.some(i => positionKey(i) === selectedKey) ? [selected, ...found] : found);
+      if (!selected && found.length) {
+        if (this.pickerFor === 'adjust') this.adjustItemId = positionKey(found[0]);
+        else { this.transferItemId = positionKey(found[0]); this.onTransferItemChange(); }
+      }
+    });
+
     this.load();
     // Inactive branches still hold stock rows, so they can be looked at too.
     this.storesApi.list(true).subscribe({
@@ -218,9 +255,21 @@ export class InventoryComponent implements OnInit {
     return Object.entries(item.attributeValues).filter(([, value]) => !!value);
   }
 
+  /** Starts the dialog's item list: the item it was opened on, then a server search. */
+  private startPicker(target: 'adjust' | 'transfer', item?: InventoryItem) {
+    this.pickerFor = target;
+    this.pickerQuery = '';
+    this.pickerItems.set(item ? [item] : []);
+    this.picker$.next('');
+  }
+
+  /** The picker's search box changed: search every item on the server. */
+  searchPicker() { this.picker$.next(this.pickerQuery); }
+
   // ---- Adjust ----
   openAdjust(item?: InventoryItem) {
-    this.adjustItemId = (item ?? this.items()[0]) ? positionKey((item ?? this.items()[0])!) : '';
+    this.startPicker('adjust', item);
+    this.adjustItemId = item ? positionKey(item) : '';
     this.adjustDirection = 'add';
     this.adjustQuantity = 1;
     this.adjustReason = '';
@@ -233,7 +282,7 @@ export class InventoryComponent implements OnInit {
   dismissAdjust() { this.formGuard.dismiss(() => this.closeAdjust()); }
 
   get adjustItem(): InventoryItem | undefined {
-    return this.items().find(i => positionKey(i) === this.adjustItemId);
+    return this.pickerItems().find(i => positionKey(i) === this.adjustItemId);
   }
 
   submitAdjust() {
@@ -254,11 +303,11 @@ export class InventoryComponent implements OnInit {
 
   // ---- Transfer ----
   openTransfer(item?: InventoryItem) {
-    this.transferItemId = (item ?? this.items()[0]) ? positionKey((item ?? this.items()[0])!) : '';
+    this.startPicker('transfer', item);
+    this.transferItemId = item ? positionKey(item) : '';
     this.transferQuantity = 1;
     this.transferNotes = '';
-    const src = this.items().find(i => positionKey(i) === this.transferItemId);
-    this.transferDestStoreId = this.stores().find(s => s.id !== src?.storeId)?.id ?? '';
+    this.transferDestStoreId = this.stores().find(s => s.id !== item?.storeId)?.id ?? '';
     this.modalError.set(null);
     this.transferOpen.set(true);
     this.formGuard.mark();
@@ -268,7 +317,7 @@ export class InventoryComponent implements OnInit {
   dismissTransfer() { this.formGuard.dismiss(() => this.closeTransfer()); }
 
   get transferItem(): InventoryItem | undefined {
-    return this.items().find(i => positionKey(i) === this.transferItemId);
+    return this.pickerItems().find(i => positionKey(i) === this.transferItemId);
   }
 
   get destStores(): Store[] {

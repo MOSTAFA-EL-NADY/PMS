@@ -140,7 +140,8 @@
     "STORE": {
       "NOT_FOUND": "Store not found.",
       "NAME_TAKEN": "A store named \"{{ name }}\" already exists.",
-      "LAST_ACTIVE_STORE": "You can't deactivate your only active store."
+      "LAST_ACTIVE_STORE": "You can't deactivate your only active store.",
+      "WAREHOUSE_CANNOT_SELL": "A warehouse can't sell. Choose a branch that sells."
     },
     "POS": {
       "ITEM_NOT_FOUND": "No product matches \"{{ code }}\"."
@@ -607,7 +608,11 @@
       "quantityPositive": "Quantity must be greater than zero.",
       "reorderWholeNumber": "Reorder point must be zero or a positive whole number."
     },
-    "atStore": "at {{ store }}"
+    "atStore": "at {{ store }}",
+    "picker": {
+      "search": "Search by name, SKU or barcode",
+      "noMatch": "No item matches this search."
+    }
   },
   "products": {
     "title": "Products & Catalog",
@@ -693,7 +698,9 @@
     "priceChangedSince": "Price changed since",
     "clearPriceChanged": "Clear the price-change filter",
     "priceChangedOn": "Price changed on {{ date }}",
-    "wasPrice": "was {{ price }}"
+    "wasPrice": "was {{ price }}",
+    "notForSale": "Not for sale",
+    "notForSaleHint": "None of this product's variants is sellable. Open it and tick Sellable on a variant to sell it again."
   },
   "roles": {
     "Admin": "Admin",
@@ -805,7 +812,8 @@
         "discount-above-limit": "The cashier's discount was above the limit in Settings.",
         "store-not-allowed": "The sale was at a branch other than the cashier's own.",
         "partial-without-customer": "It was paid in part, but reached the server without a known customer to owe the rest.",
-        "payment-method-disabled": "Paid by a payment method that was turned off"
+        "payment-method-disabled": "Paid by a payment method that was turned off",
+        "warehouse-sale": "The sale was at a warehouse, which doesn't sell."
       }
     },
     "paymentStatus": {

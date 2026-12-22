@@ -7,6 +7,7 @@ The business itself and its branches. Holds the tenant-level settings behind Set
 | Method | Route | Request | Permission | Returns |
 |---|---|---|---|---|
 | GET | `/api/store?includeInactive&page&pageSize` | `GetStoresQuery` | `AnyAuthenticatedUser` | `PagedResult<StoreDto>` (active only unless `includeInactive=true`) |
+| GET | `/api/store/totals` | `GetStoreTotalsQuery` | `stores.manage` | `StoreTotalsDto` (all, active, active warehouses — the stores screen's cards) |
 | POST | `/api/store` | `CreateStoreCommand` | `stores.manage` | new store id (`Guid`) |
 | PUT | `/api/store/{id}` | `UpdateStoreCommand` | `stores.manage` | `true`; 404 `STORE.NOT_FOUND` (from the controller when the handler returns false) |
 | GET | `/api/settings/general` | `GetGeneralSettingsQuery` | `AnyAuthenticatedUser` | `GeneralSettingsDto` |
@@ -19,6 +20,7 @@ All controllers are `[Authorize]`; the permission is checked by `AuthorizationBe
 
 ## Use cases
 
+- **GetStoreTotals** — the stores screen's cards, counted in one grouped query over every branch of the tenant (2026-12-21; the screen used to count the rows it had loaded).
 - **GetStores** — paged, ordered by name; `includeInactive` for the management screen (pickers ask for active ones and walk the pages with `ApiService.getAll()`).
 - **CreateStore** — trims name/address; time zone from the form or, if none, the tenant's main zone (`IBusinessTimeZones.TenantAsync`). Receipt and return counters start at 0.
 - **UpdateStore** — rename, address, warehouse, active, time zone (`null` time zone leaves it unchanged). Stores are never deleted, only deactivated (sales, stock and users keep restrict FKs to them).
@@ -47,6 +49,7 @@ Read by others: `Stores` is the FK target of `Users`, `SalesOrders`, `Returns`, 
 | Store name required, ≤ `FieldLengths.StoreName`; address ≤ `FieldLengths.Address` | `VALIDATION.*` | Create/UpdateStore validators |
 | Store name unique per tenant, case-insensitive (it's how staff pick a branch) | `STORE.NAME_TAKEN` (param `name`) | Create/UpdateStore handlers |
 | The last active store can't be deactivated | `STORE.LAST_ACTIVE_STORE` | `UpdateStoreCommandHandler` |
+| A warehouse holds stock and sends it on but never sells: the till, its search and its scan refuse it | `STORE.WAREHOUSE_CANNOT_SELL` | `SalesAndPos/Common/PosStores.EnsureTillStoreAsync` |
 | Time zone must be a known IANA id (`TimeZones.IsKnown`) | `COMMON.INVALID_TIMEZONE` (param `timeZone`) | `TimeZoneRules.KnownTimeZone` in the store and time-zone validators |
 | Main time zone required | `VALIDATION.REQUIRED` | `SetTenantTimeZoneCommandValidator` |
 | Business name required (spaces only refused), ≤ `FieldLengths.TenantName`; phone ≤ `FieldLengths.Phone` | `VALIDATION.*` | `UpdateBusinessProfileCommandValidator` |
@@ -59,7 +62,7 @@ Tenant not found in the settings handlers → 404 with `COMMON.UNEXPECTED` (shou
 
 ## Calculations
 
-None. Days are decided elsewhere from these zones: a branch's `Stores.TimeZone`, else the main `Tenants.TimeZone` (`Common/Time/IBusinessTimeZones.ForStoreAsync`).
+Store totals: `Total` = every branch, `Active` = active branches (warehouses included), `ActiveWarehouses` = active branches marked warehouse. Days are decided elsewhere from these zones: a branch's `Stores.TimeZone`, else the main `Tenants.TimeZone` (`Common/Time/IBusinessTimeZones.ForStoreAsync`).
 
 ## Related
 

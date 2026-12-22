@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { ApiService } from './api.service';
-import { SaveStoreRequest, Store } from '../models/inventory.models';
+import { SaveStoreRequest, Store, StoreTotals } from '../models/inventory.models';
 import { TimeZoneService } from '../time/time-zone.service';
 
 @Injectable({ providedIn: 'root' })
@@ -12,6 +12,11 @@ export class StoresApi {
   /** Active stores only unless includeInactive is set — pickers should never offer a closed store. */
   list(includeInactive = false): Observable<Store[]> {
     return this.api.getAll<Store>('store', { includeInactive }).pipe(tap(stores => this.zones.remember(stores)));
+  }
+
+  /** The stores screen's cards: counted by the server, never from the rows the screen holds. */
+  totals(): Observable<StoreTotals> {
+    return this.api.get<StoreTotals>('store/totals');
   }
 
   create(request: SaveStoreRequest): Observable<string> {

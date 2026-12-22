@@ -78,6 +78,13 @@ export interface Store {
   timeZone: string;
 }
 
+/** The stores screen's cards, counted by the server over every branch (`GET /api/store/totals`). */
+export interface StoreTotals {
+  total: number;
+  active: number;
+  activeWarehouses: number;
+}
+
 export interface SaveStoreRequest {
   name: string;
   address?: string;
