@@ -5,7 +5,7 @@ using PMS.SharedKernel.Licensing;
 // The seller's license tool for the PMS desktop edition. Runs on the seller's own PC only: it holds
 // the private key, which never goes into the repository or to a customer.
 //
-//   pms-license keygen --out <folder>
+//   pms-license keygen --out <folder> --new-key-pair yes   (only to change keys; see below)
 //   pms-license issue  --key <private.pem> --code <PMS1-…> --customer "<shop>" [--expires yyyy-MM-dd] --out <file.lic>
 //   pms-license verify [--public <public.pem>] --license <file.lic> [--code <PMS1-…>]
 
@@ -22,7 +22,7 @@ static int Usage()
     Console.WriteLine("""
         PMS desktop license tool
 
-          pms-license keygen --out <folder>
+          pms-license keygen --out <folder> --new-key-pair yes   (only to change keys; see below)
               Makes a new key pair: private key (keep it safe, never share it) and public key
               (paste it into EmbeddedLicensePublicKey.Pem and rebuild the app).
 
@@ -51,6 +51,17 @@ static string Require(Dictionary<string, string> options, string name)
 
 static int KeyGen(Dictionary<string, string> options)
 {
+    // A new pair is almost never what's wanted: every installed PMS trusts only the key compiled
+    // into it (PmsLicenseKey.PublicPem), so licenses from a new pair are refused until PMS is
+    // rebuilt with it and reinstalled on every shop's PC. Ask for that in so many words.
+    if (!options.ContainsKey("new-key-pair"))
+    {
+        Console.Error.WriteLine("keygen makes a NEW key pair. PMS refuses licenses from it until its public key replaces");
+        Console.Error.WriteLine("PmsLicenseKey.PublicPem and PMS is rebuilt and reinstalled on every PC.");
+        Console.Error.WriteLine("To make licenses, use 'issue' with the PMS private key you already have.");
+        Console.Error.WriteLine("If you really mean to change keys: keygen --out <folder> --new-key-pair yes");
+        return 2;
+    }
     var folder = Require(options, "out");
     Directory.CreateDirectory(folder);
     using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);

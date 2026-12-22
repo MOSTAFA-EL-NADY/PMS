@@ -68,6 +68,13 @@ The trial starts from `Tenants.CreatedAt`.
 | License past its end date | `LICENSE.EXPIRED` | `LicenseService` |
 | Field lengths: license file 8,000, folder path 1,000, backup name 120 | `VALIDATION.MAX_LENGTH` | Validators (`DesktopLimits`) |
 
+## The license tool
+
+`tools/PMS.LicenseTool` runs on the seller's PC with the PMS private key, which is never in the repository:
+- `issue --key <private.pem> --code <PMS1-…> --customer "<shop>" [--expires yyyy-MM-dd] --out <file.lic>` makes the license. With no `--expires` it never expires. It refuses a private key that isn't PMS's (`PmsLicenseKey`) and reads the file back before it reports success.
+- `verify --license <file.lic> [--code <PMS1-…>]` checks a file against PMS's own key, or the key given with `--public`.
+- `keygen --out <folder> --new-key-pair yes` makes a new pair, and only with that flag. It writes only into `<folder>`, never into the repository, and refuses to overwrite a private key. PMS accepts licenses from the new pair only after `PmsLicenseKey.PublicPem` is changed and PMS is rebuilt and reinstalled.
+
 ## Calculations
 
 - **Reading a license:** `LicenseFile.Clean` first drops a byte-order mark, NULs (UTF-16 read as UTF-8), all whitespace and line breaks, and anything outside the outer `{…}`, so a file saved by Notepad, wrapped by email or pasted from a chat still reads. The Settings screen decodes a chosen file as UTF-16 when it starts with a UTF-16 byte-order mark, else as UTF-8.
