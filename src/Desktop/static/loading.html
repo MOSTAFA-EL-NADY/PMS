@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+  <title>PMS</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0a0a0f; color: #e5e7eb; font: 15px/1.6 'Segoe UI', Tahoma, Arial, sans-serif; }
+    body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; user-select: none; }
+    .logo { font-size: 30px; font-weight: 700; color: #a78bfa; letter-spacing: 2px; }
+    .bar { width: 220px; height: 4px; border-radius: 4px; background: rgba(124, 58, 237, 0.2); overflow: hidden; }
+    .bar::after { content: ''; display: block; width: 40%; height: 100%; background: #7c3aed; animation: move 1.2s ease-in-out infinite; }
+    @keyframes move { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+    .ar { direction: rtl; }
+  </style>
+</head>
+<body>
+  <div class="logo">PMS</div>
+  <div class="bar"></div>
+  <div>Starting…</div>
+  <div class="ar">جارٍ التشغيل…</div>
+</body>
+</html>

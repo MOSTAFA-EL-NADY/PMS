@@ -1,0 +1,37 @@
+# PMS desktop installer (electron-builder + NSIS, free). Built by scripts/desktop/build-desktop.ps1,
+# which first puts the published API (with the Angular app in api/wwwroot) and PostgreSQL in
+# ../../build/desktop. The shop's data is never under the install folder: it lives in
+# %ProgramData%\PMS, so updating or uninstalling the program leaves it alone (see build/installer.nsh).
+appId: com.pms.desktop
+productName: PMS
+copyright: PMS
+directories:
+  output: ../../build/desktop/installer
+  buildResources: build
+files:
+  - dist/**/*
+  - static/**/*
+  - package.json
+extraResources:
+  - from: ../../build/desktop/api
+    to: api
+  - from: ../../build/desktop/pgsql
+    to: pgsql
+asar: true
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  # No code-signing certificate (decision 7): Windows SmartScreen asks "Run anyway" the first time.
+  signAndEditExecutable: true
+nsis:
+  oneClick: false
+  perMachine: true
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: PMS
+  deleteAppDataOnUninstall: false
+  include: build/installer.nsh
+  artifactName: PMS-Setup-${version}.${ext}

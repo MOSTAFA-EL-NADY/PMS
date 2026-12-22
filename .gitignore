@@ -43,3 +43,8 @@ src/Backend/PMS.Api/App_Data/
 
 # User guide: kept outside this repository; screenshots taken locally go here
 docs/user-guide/
+
+# Desktop edition build output (scripts/desktop/build-desktop.ps1)
+/build/
+src/Desktop/smoke-report/
+src/Frontend/e2e-desktop-report/

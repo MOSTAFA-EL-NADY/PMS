@@ -38,6 +38,11 @@ jobs:
       - name: Build
         run: dotnet build --no-restore --configuration Release
 
+      # The desktop edition's tests run PostgreSQL's own tools (initdb, pg_ctl, pg_dump, pg_restore):
+      # version 17, like the Testcontainers server and the PostgreSQL bundled with the desktop app.
+      - name: Install PostgreSQL 17 tools (desktop tests)
+        run: bash scripts/ci/install-postgres-17.sh
+
       # Integration tests start a throwaway PostgreSQL via Testcontainers (Docker is on the runner).
       # Includes the architecture tests (tests/PMS.ArchitectureTests) and collects coverage.
       # DOCKER_CONFIG points at an empty folder so image pulls are anonymous: some runner images
@@ -45,6 +50,7 @@ jobs:
       - name: Test
         env:
           DOCKER_CONFIG: ${{ runner.temp }}/docker-config
+          PMS_TEST_PG_BIN: /usr/lib/postgresql/17/bin
         run: >-
           mkdir -p "$DOCKER_CONFIG" &&
           dotnet test --no-build --configuration Release --verbosity normal
@@ -104,6 +110,10 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+      # The desktop edition's build of the same code (environment.desktop.ts, no external fonts).
+      - name: Desktop build
+        run: npm run build:desktop
 
       # Report-only for now: runtime dependencies with High/Critical advisories.
       - name: npm audit (report-only)
@@ -235,4 +245,107 @@ jobs:
           path: |
             src/Frontend/e2e-report
             src/Frontend/test-results
+          retention-days: 7
+
+  e2e-desktop:
+    name: E2E desktop edition (Playwright, en + ar)
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    defaults:
+      run:
+        working-directory: src/Frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: src/Frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      # The API in desktop mode starts its own PostgreSQL from these binaries, as on a shop's PC.
+      - name: Install PostgreSQL 17
+        run: bash ../../scripts/ci/install-postgres-17.sh
+
+      - name: Build API
+        run: dotnet build ../Backend/PMS.Api
+
+      - name: Desktop build
+        run: npm run build:desktop
+
+      - name: Run desktop e2e
+        env:
+          PMS_DESKTOP_PG_BIN: /usr/lib/postgresql/17/bin
+        run: npm run e2e:desktop
+
+      - name: Print the page state of failed tests
+        if: failure()
+        run: |
+          find test-results -name error-context.md | while read -r f; do
+            echo "::group::$f"; head -c 12000 "$f"; echo; echo "::endgroup::"
+          done
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-desktop-report
+          path: |
+            src/Frontend/e2e-desktop-report
+            src/Frontend/test-results
+          retention-days: 7
+
+  desktop-package:
+    name: Desktop installer (Windows) + smoke test
+    runs-on: windows-latest
+    needs: [backend, frontend]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # API (self-contained), desktop build, PostgreSQL 17 (pinned SHA-256), Electron + NSIS.
+      - name: Build the installer
+        shell: pwsh
+        run: ./scripts/desktop/build-desktop.ps1 -AllowUnpinnedPostgres
+
+      # PMS.exe as installed: first-run setup, a backup, and the shop still there after reopening.
+      - name: Smoke test the app
+        shell: pwsh
+        working-directory: src/Desktop
+        run: npm run smoke
+
+      # For testing only: real releases are built and handed out by the owner (desktop plan, decision 6).
+      - name: Upload the installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: pms-desktop-installer
+          path: build/desktop/installer/PMS-Setup-*.exe
+          retention-days: 7
+
+      - name: Upload the smoke test report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-smoke-report
+          path: |
+            src/Desktop/smoke-report
+            src/Desktop/test-results
           retention-days: 7

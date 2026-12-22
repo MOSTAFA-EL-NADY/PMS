@@ -78,7 +78,8 @@ var app = builder.Build();
 if (desktop is not null)
     await app.PrepareDesktopDatabaseAsync();
 
-if (!emailSettings.SmtpConfigured && !app.Environment.IsDevelopment())
+// The desktop edition has no email at all (the owner resets with the recovery key).
+if (desktop is null && !emailSettings.SmtpConfigured && !app.Environment.IsDevelopment())
     app.Logger.LogWarning("Email:Smtp:Host is not set: password-reset emails are written to {Directory} instead of sent.",
         emailSettings.PickupDirectory);
 

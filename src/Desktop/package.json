@@ -1,0 +1,27 @@
+{
+  "name": "pms-desktop",
+  "productName": "PMS",
+  "version": "1.0.0",
+  "description": "PMS desktop edition: one shop, one PC, no network.",
+  "private": true,
+  "main": "dist/main.js",
+  "author": "PMS",
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "npm run build && electron .",
+    "dist": "npm run build && electron-builder --win --publish never",
+    "smoke": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.8",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "typescript": "5.8.3"
+  },
+  "overrides": {
+    "tar": "8.1.12",
+    "semver": "7.8.6"
+  }
+}

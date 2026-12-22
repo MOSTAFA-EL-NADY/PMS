@@ -52,7 +52,8 @@ public static class DesktopEdition
         LocalPostgres? postgres = null;
         if (settings.ManagedPostgres)
         {
-            using var loggerFactory = LoggerFactory.Create(logging => logging.AddConsole());
+            // Kept for the process lifetime: the database logs its stop at shutdown through it.
+            var loggerFactory = LoggerFactory.Create(logging => logging.AddConsole());
             postgres = new LocalPostgres(settings, secrets, loggerFactory.CreateLogger<LocalPostgres>());
             overrides["ConnectionStrings:Postgres"] = postgres.EnsureStartedAsync(CancellationToken.None).GetAwaiter().GetResult();
         }
