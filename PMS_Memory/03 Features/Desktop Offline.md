@@ -1,11 +1,11 @@
 ---
 tags: [feature, desktop, offline]
-status: in-review
+status: built
 ---
 
 # Desktop Offline
 
-**Built, in review (PR #75, 2026-12-22, not merged).** One shop on one Windows PC, with no internet and no network. Plan: `docs/desktop-implementation-plan.md` (approved 2026-12-22, with all 10 decisions as recommended). Module README: `src/Backend/PMS.Application/Features/DesktopSystem/README.md`. Rules in `CLAUDE.md` → *Desktop offline edition*.
+**Built (PR #75, merged 2026-12-22).** One shop on one Windows PC, with no internet and no network. Plan: `docs/desktop-implementation-plan.md` (approved 2026-12-22, with all 10 decisions as recommended). Module README: `src/Backend/PMS.Application/Features/DesktopSystem/README.md`. Rules in `CLAUDE.md` → *Desktop offline edition*.
 
 - **Approach:** the same code with a flag. The backend uses `Hosting:Mode=Desktop` (`appsettings.Desktop.json`) and the frontend the `desktop` build configuration. There is no fork and no `#if`. Only `IEditionInfo` and `IS_DESKTOP` say which edition is running, and `EditionIsolationTests` keeps it that way.
 - **Stack:** Electron 45 (`src/Desktop`) and portable PostgreSQL 17, which the API starts and stops. The API listens on `127.0.0.1:5180` and serves the Angular build with a strict CSP.
@@ -23,7 +23,6 @@ status: in-review
   - Playwright `e2e/desktop/desktop.spec.ts` (en + ar), which runs in CI only;
   - an Electron smoke test on the packaged app, in the Windows CI job.
 - **Left:**
-  - review and merge PR #75;
   - test on a clean Windows PC and a real thermal printer;
   - add the two new CI checks to the ruleset;
   - code signing, later.
