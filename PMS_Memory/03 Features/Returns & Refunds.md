@@ -64,3 +64,7 @@ status: done
 
 ## Related
 [[POS & Checkout]] · [[Inventory Management]] · [[CRM & Loyalty]] · [[Database Schema]] · [[Localization]] · [[Implementation Status]]
+
+## Regression fixes (2026-12-22)
+
+- **Regression B07 (2026-12-22):** a cashier's New return starts at their own branch (receipt numbers repeat per branch, so another branch's #42 is another sale). Cross-branch returns stay allowed by design.

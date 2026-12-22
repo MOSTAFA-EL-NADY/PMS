@@ -52,3 +52,7 @@ status: built
 
 ## Related
 [[Database Schema]] · [[Backend Architecture]] · [[Core User Flows]] (Flow 4 — Stock Receiving) · [[Purchasing & Suppliers]] · [[Localization]] · [[Implementation Status]]
+
+## Regression fixes (2026-12-22)
+
+- **Regression B14 (2026-12-22):** Add item is a server search (`/api/inventory/stockable?search=`, one page of 20) like Adjust/Transfer, instead of a select of every unstocked item. The overview's slow-mover count uses NOT EXISTS too.

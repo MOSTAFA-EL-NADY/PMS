@@ -15,6 +15,8 @@ using PMS.Application.Features.Reporting.GetProfitReport;
 using PMS.Application.Features.Reporting.GetSalesSummary;
 using PMS.Application.Features.Reporting.GetSalesTrend;
 using PMS.Application.Features.Reporting.GetSlowMovers;
+using PMS.Application.Features.Reporting.GetSlowMoversBulk;
+using PMS.Application.Features.Reporting.GetInventoryValuationBulk;
 using PMS.Application.Features.Reporting.GetStoreSales;
 using PMS.Application.Features.Reporting.GetSupplierAging;
 using PMS.Application.Features.Reporting.GetSupplierReport;
@@ -114,6 +116,14 @@ public class ReportController : ControllerBase
         => Ok(ApiResponse<PagedResult<InventoryValuationRowDto>>.Ok(
             await _sender.Send(new GetInventoryValuationQuery(storeId, page, pageSize), ct)));
 
+    /// <summary>Every row of the stock valuation in bulk pages (the export): <c>cursor</c> from the previous page's <c>next</c>.</summary>
+    [HttpGet("inventory-valuation/bulk")]
+    public async Task<ActionResult<ApiResponse<CursorPage<InventoryValuationRowDto>>>> InventoryValuationBulk(
+        [FromQuery] Guid? storeId, [FromQuery] string? cursor,
+        [FromQuery] int limit = Paging.MaxBulkPageSize, CancellationToken ct = default)
+        => Ok(ApiResponse<CursorPage<InventoryValuationRowDto>>.Ok(
+            await _sender.Send(new GetInventoryValuationBulkQuery(storeId, cursor, limit), ct)));
+
     /// <summary>What all the stock on hand is worth.</summary>
     [HttpGet("inventory-valuation/totals")]
     public async Task<ActionResult<ApiResponse<InventoryValuationTotalsDto>>> InventoryValuationTotals(
@@ -127,6 +137,14 @@ public class ReportController : ControllerBase
         [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.ReportPageSize, CancellationToken ct = default)
         => Ok(ApiResponse<PagedResult<SlowMoverDto>>.Ok(
             await _sender.Send(new GetSlowMoversQuery(storeId, days, page, pageSize), ct)));
+
+    /// <summary>Every slow mover in bulk pages (the export): <c>cursor</c> from the previous page's <c>next</c>.</summary>
+    [HttpGet("slow-movers/bulk")]
+    public async Task<ActionResult<ApiResponse<CursorPage<SlowMoverDto>>>> SlowMoversBulk(
+        [FromQuery] Guid? storeId, [FromQuery] int days = ReportLimits.DefaultSlowMoverDays, [FromQuery] string? cursor = null,
+        [FromQuery] int limit = Paging.MaxBulkPageSize, CancellationToken ct = default)
+        => Ok(ApiResponse<CursorPage<SlowMoverDto>>.Ok(
+            await _sender.Send(new GetSlowMoversBulkQuery(storeId, days, cursor, limit), ct)));
 
     // ---- suppliers ----
 

@@ -43,9 +43,14 @@ export class ProductsApi {
     });
   }
 
-  /** Every variant the filters match, all pages (the server filters; e.g. for printing their labels). */
+  /**
+   * Every variant the filters match (the server filters), in bulk pages one at a time, in the list's
+   * order: by product name, its default variant first, then SKU. E.g. for printing their labels.
+   */
   listAll(filters: ProductListFilters = {}): Observable<ProductListItem[]> {
-    return this.api.getAll<ProductListItem>('product', filterParams(filters));
+    return this.api.getAllByCursor<ProductListItem>('product/bulk', filterParams(filters)).pipe(
+      map(items => items.sort((a, b) => a.name.localeCompare(b.name)
+        || Number(b.isPrimary) - Number(a.isPrimary) || a.sku.localeCompare(b.sku))));
   }
 
   /** How many active items sell below their cost, over the whole catalog (needs `catalog.cost.view`). */

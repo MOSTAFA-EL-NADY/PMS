@@ -16,7 +16,7 @@ Controller: `InventoryController` (`api/inventory`, `[Authorize]`).
 |---|---|---|---|---|
 | GET | `/api/inventory?search&category&status&storeId&page&pageSize` | `GetInventoryQuery` (default page size `Paging.InventoryPageSize` = 100) | `inventory.view` | `PagedResult<InventoryItemDto>` (one row per item per branch) |
 | GET | `/api/inventory/overview?storeId` | `GetInventoryOverviewQuery` | `inventory.view` | `InventoryOverviewDto` |
-| GET | `/api/inventory/stockable?storeId&page&pageSize` | `GetStockableVariantsQuery` | any of `inventory.adjust`, `inventory.transfer` | `PagedResult<StockableVariantDto>` (active items with no stock row at that store) |
+| GET | `/api/inventory/stockable?storeId&search&page&pageSize` | `GetStockableVariantsQuery` | any of `inventory.adjust`, `inventory.transfer` | `PagedResult<StockableVariantDto>` (active items with no stock row at that store; `search` matches name, SKU or barcode — the Add item picker shows one page of 20) |
 | POST | `/api/inventory/adjust` | `AdjustStockCommand(AdjustStockRequest)` | `inventory.adjust` | new on-hand quantity |
 | POST | `/api/inventory/transfer` | `CreateStockTransferCommand(CreateTransferRequest)` | `inventory.transfer` | transfer id |
 | GET | `/api/inventory/transfers?storeId&page&pageSize` | `GetStockTransfersQuery` | `inventory.view` | `PagedResult<StockTransferDto>` (newest first; `storeId` matches source or destination) |

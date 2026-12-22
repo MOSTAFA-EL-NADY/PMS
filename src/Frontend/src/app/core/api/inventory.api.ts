@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { ApiService } from './api.service';
 import { PagedResult } from '../models/catalog.models';
 import {
@@ -51,7 +51,10 @@ export class InventoryApi {
     return this.api.put<number>('inventory/reorder-point', request);
   }
 
-  stockableVariants(storeId: string): Observable<StockableVariant[]> {
-    return this.api.getAll<StockableVariant>('inventory/stockable', { storeId });
+  /** Items not yet stocked at the store matching `search` (name, SKU or barcode; searched on the server): one page. */
+  stockableVariants(storeId: string, search?: string): Observable<StockableVariant[]> {
+    return this.api.get<PagedResult<StockableVariant>>('inventory/stockable', {
+      storeId, search: search?.trim() || undefined, page: 1, pageSize: PAGE_SIZES.inventoryPicker,
+    }).pipe(map(r => r.items));
   }
 }

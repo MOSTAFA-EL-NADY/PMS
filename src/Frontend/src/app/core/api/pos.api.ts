@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ApiService } from './api.service';
 import { PagedResult } from '../models/catalog.models';
-import { CheckoutRequest, CollectBalanceRequest, OfflineSaleRequest, OfflineSaleResult, PosItem, PosSettings, SalesOrder, SalesOrderFilter, SalesOrderSummary, TaxRate } from '../models/pos.models';
+import { CheckoutRequest, CollectBalanceRequest, OfflineSaleRequest, OfflineSaleResult, PosItem, PosItemsSnapshotPage, PosSettings, SalesOrder, SalesOrderFilter, SalesOrderSummary, TaxRate } from '../models/pos.models';
 import { PAGE_SIZES } from '../config/app-constants';
 
 @Injectable({ providedIn: 'root' })
@@ -25,11 +25,14 @@ export class PosApi {
     });
   }
 
-  /** Every sellable item with its stock at the store — the snapshot the till sells from offline. */
-  allItems(storeId: string): Observable<PosItem[]> {
-    // Every sellable item, sold-out ones too: offline, a scan of a sold-out code must still find it
-    // and say it is out of stock, and the grid hides it itself (`PosOfflineCatalog.search`).
-    return this.api.getAll<PosItem>('pos/items', { storeId, inStockOnly: false });
+  /**
+   * The till's offline copy, one bulk page after another (one request at a time). Without
+   * `changedSince`: every sellable item at the store, sold-out ones too (offline, a scan of a sold-out
+   * code must still find it and say it is out of stock; the grid hides it itself). With it (the
+   * `asOf` of the last copy): only what changed since then, and the ids that no longer sell.
+   */
+  snapshotPages(storeId: string, changedSince?: string): Observable<PosItemsSnapshotPage> {
+    return this.api.cursorPages<PosItemsSnapshotPage>('pos/items/snapshot', { storeId, changedSince });
   }
 
   checkout(request: CheckoutRequest): Observable<SalesOrder> {

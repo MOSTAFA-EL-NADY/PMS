@@ -32,4 +32,10 @@ public static class Paging
 
     /// <summary>Rows per page of a report table (products, categories, stores, stock).</summary>
     public const int ReportPageSize = 25;
+
+    /// <summary>
+    /// Largest page of a bulk (cursor) list — the endpoints that hand a whole set to a client that
+    /// needs all of it (the till's offline copy, labels, exports). Ordinary lists stay at <see cref="MaxPageSize"/>.
+    /// </summary>
+    public const int MaxBulkPageSize = 5000;
 }

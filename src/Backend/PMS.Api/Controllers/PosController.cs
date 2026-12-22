@@ -15,6 +15,7 @@ using PMS.Application.Features.SalesAndPos.UpdatePosSettings;
 using PMS.Application.Features.SalesAndPos.GetSalesOrders;
 using PMS.Application.Features.SalesAndPos.ScanPosItem;
 using PMS.Application.Features.SalesAndPos.SyncOfflineSales;
+using PMS.Application.Features.SalesAndPos.GetPosItemsSnapshot;
 using PMS.Application.Features.SalesAndPos.SearchPosItems;
 using PMS.Application.Features.SalesAndPos.VoidSale;
 
@@ -46,6 +47,18 @@ public class PosController : ControllerBase
         [FromQuery] bool inStockOnly = true, CancellationToken ct = default)
         => Ok(ApiResponse<PagedResult<PosItemDto>>.Ok(
             await _sender.Send(new SearchPosItemsQuery(storeId, search, category, page, pageSize, inStockOnly), ct)));
+
+    /// <summary>
+    /// The till's offline copy of the catalog at a store, in bulk pages (<c>cursor</c> from the previous
+    /// page's <c>next</c>). With <c>changedSince</c> (the <c>asOf</c> of the last copy) only what changed
+    /// since then, plus the ids that no longer sell, so the till updates its copy in place.
+    /// </summary>
+    [HttpGet("items/snapshot")]
+    public async Task<ActionResult<ApiResponse<PosItemsSnapshotPageDto>>> Snapshot(
+        [FromQuery] Guid storeId, [FromQuery] DateTime? changedSince, [FromQuery] string? cursor,
+        [FromQuery] int limit = Paging.MaxBulkPageSize, CancellationToken ct = default)
+        => Ok(ApiResponse<PosItemsSnapshotPageDto>.Ok(
+            await _sender.Send(new GetPosItemsSnapshotQuery(storeId, changedSince, cursor, limit), ct)));
 
     /// <summary>
     /// Completes a sale for the signed-in cashier (one transaction: order, payments, stock, audit).

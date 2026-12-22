@@ -16,6 +16,8 @@ public static class ErrorCodes
         public const string TooManyRequests = "COMMON.TOO_MANY_REQUESTS";
         /// <summary>Not an IANA time zone id this server knows (e.g. "Africa/Cairo"). Param: timeZone.</summary>
         public const string InvalidTimeZone = "COMMON.INVALID_TIMEZONE";
+        /// <summary>A bulk list's <c>cursor</c> is not one the API handed out (400).</summary>
+        public const string InvalidCursor = "COMMON.INVALID_CURSOR";
     }
 
     /// <summary>Generic field rules produced by FluentValidation's built-in validators.</summary>

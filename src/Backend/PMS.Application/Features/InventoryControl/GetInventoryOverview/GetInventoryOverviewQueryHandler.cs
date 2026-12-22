@@ -86,9 +86,9 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
             soldLines = soldLines.Where(l => l.Order!.StoreId == window);
 
         // Slow movers: in stock in scope, and not sold in scope over the window (as the report has it).
-        var soldVariants = soldLines.Select(l => l.VariantId);
+        // NOT EXISTS, never NOT IN (see StockValueRows.SlowMovers): NOT IN times out on a busy shop.
         var slow = await inStock
-            .Where(r => !soldVariants.Contains(r.VariantId))
+            .Where(r => !soldLines.Any(l => l.VariantId == r.VariantId))
             .GroupBy(_ => 1)
             .Select(g => new { Count = g.Select(r => r.VariantId).Distinct().Count(), Cost = g.Sum(r => r.OnHand * r.CostPrice) })
             .FirstOrDefaultAsync(ct);

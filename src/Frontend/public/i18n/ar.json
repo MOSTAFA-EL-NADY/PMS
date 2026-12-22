@@ -55,7 +55,8 @@
       "CONCURRENCY_CONFLICT": "قام شخص آخر بتعديل هذا السجل. أعد التحميل وحاول مرة أخرى.",
       "MALFORMED_REQUEST": "بعض البيانات المرسلة ليست بالصيغة المتوقعة.",
       "TOO_MANY_REQUESTS": "محاولات كثيرة من هذا الجهاز. حاول مرة أخرى بعد {{ seconds }} ثانية.",
-      "INVALID_TIMEZONE": "المنطقة الزمنية \"{{ timeZone }}\" غير معروفة. اختر منطقة من القائمة."
+      "INVALID_TIMEZONE": "المنطقة الزمنية \"{{ timeZone }}\" غير معروفة. اختر منطقة من القائمة.",
+      "INVALID_CURSOR": "تعذر قراءة هذه القائمة. حدّث الصفحة وحاول مرة أخرى."
     },
     "VALIDATION": {
       "REQUIRED": "{{ field }} مطلوب.",
@@ -1541,7 +1542,9 @@
     "scopeFiltered": "الأصناف اللي في الفلتر",
     "scopeChanged": "الأصناف اللي سعرها اتغير من {{ date }}",
     "wasPrice": "كان {{ price }}",
-    "fileTitle": "products"
+    "fileTitle": "products",
+    "manyConfirm": "يوجد {{ count }} صنف. تجهيز ملصقاتها كلها يستغرق بعض الوقت.",
+    "manyConfirmAction": "جهّز كل الملصقات"
   },
   "suppliers": {
     "add": "إضافة مورد",

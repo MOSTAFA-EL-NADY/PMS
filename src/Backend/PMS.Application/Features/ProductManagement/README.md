@@ -14,6 +14,7 @@ Controllers: `ProductController` (`api/product`), `CategoryController` (`api/cat
 | Method | Route | Request | Permission | Returns |
 |---|---|---|---|---|
 | GET | `/api/product?search&category&status&storeId&priceCheck&priceChangedSince&page&pageSize` | `GetProductsQuery` | any of `catalog.manage`, `pricing.manage`, `purchasing.manage` | `PagedResult<ProductListItemDto>` (one row per active variant, with `PreviousPrice` / `PriceChangedAt`; a product with no active variant keeps one row, `IsSellable` false) |
+| GET | `/api/product/bulk?search&category&status&storeId&priceCheck&priceChangedSince&cursor&limit` | `GetProductsBulkQuery` | same as the list | `CursorPage<ProductListItemDto>` — the list's rows and filters (`Common/ProductListing`), in bulk pages by variant id, no count (shelf labels) |
 | GET | `/api/product/below-cost-count` | `GetBelowCostCountQuery` | `catalog.cost.view` | `BelowCostCountDto` |
 | GET | `/api/product/{id}` | `GetProductByIdQuery` | any of `catalog.manage`, `pricing.manage`, `purchasing.manage` | `ProductDetailDto`, or 404 `PRODUCT.NOT_FOUND` |
 | POST | `/api/product` | `CreateProductCommand(SaveProductRequest)` | any of `catalog.manage`, `purchasing.manage` | new product id |

@@ -29,3 +29,23 @@ public class PosItemDto
     public Dictionary<string, string> AttributeValues { get; set; } = new();
     public string? ImageUrl { get; set; }
 }
+
+/// <summary>
+/// One page of the till's offline copy (<c>GET /api/pos/items/snapshot</c>). A full copy lists every
+/// sellable item; a refresh (<c>changedSince</c>) lists only what changed since then: changed items
+/// that still sell in <see cref="Items"/>, and the ones that no longer sell in <see cref="RemovedIds"/>.
+/// </summary>
+public class PosItemsSnapshotPageDto
+{
+    public IReadOnlyList<PosItemDto> Items { get; set; } = Array.Empty<PosItemDto>();
+    public IReadOnlyList<Guid> RemovedIds { get; set; } = Array.Empty<Guid>();
+
+    /// <summary>Pass back as <c>cursor</c> for the next page; null on the last page.</summary>
+    public string? Next { get; set; }
+
+    /// <summary>
+    /// The server's time when this page was read. The client keeps the first page's value of a run
+    /// and sends it as <c>changedSince</c> next time, so changes made during the download aren't missed.
+    /// </summary>
+    public DateTime AsOf { get; set; }
+}

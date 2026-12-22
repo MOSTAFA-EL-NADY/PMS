@@ -13,6 +13,7 @@ using PMS.Application.Features.ProductManagement.GetBelowCostCount;
 using PMS.Application.Features.ProductManagement.GetProductById;
 using PMS.Application.Features.ProductManagement.GetProductMedia;
 using PMS.Application.Features.ProductManagement.GetProducts;
+using PMS.Application.Features.ProductManagement.GetProductsBulk;
 using PMS.Application.Features.ProductManagement.SetPrimaryProductMedia;
 using PMS.Application.Features.ProductManagement.UpdateProduct;
 using PMS.Application.Features.ProductManagement.UploadProductMedia;
@@ -39,6 +40,19 @@ public class ProductController : ControllerBase
             new GetProductsQuery(search, category, status, page, pageSize, storeId, priceCheck, priceChangedSince), ct);
         return Ok(ApiResponse<PagedResult<ProductListItemDto>>.Ok(result));
     }
+
+    /// <summary>
+    /// The same rows and filters as the list, in bulk pages for a client that needs every one (shelf
+    /// labels): <c>cursor</c> from the previous page's <c>next</c>, ordered by variant id, no count.
+    /// </summary>
+    [HttpGet("bulk")]
+    public async Task<ActionResult<ApiResponse<CursorPage<ProductListItemDto>>>> GetBulk(
+        [FromQuery] string? search, [FromQuery] string? category, [FromQuery] string? status,
+        [FromQuery] Guid? storeId = null, [FromQuery] string? priceCheck = null,
+        [FromQuery] DateTime? priceChangedSince = null, [FromQuery] string? cursor = null,
+        [FromQuery] int limit = Paging.MaxBulkPageSize, CancellationToken ct = default)
+        => Ok(ApiResponse<CursorPage<ProductListItemDto>>.Ok(await _sender.Send(
+            new GetProductsBulkQuery(search, category, status, storeId, priceCheck, priceChangedSince, cursor, limit), ct)));
 
     /// <summary>How many active items sell below their cost (needs catalog.cost.view).</summary>
     [HttpGet("below-cost-count")]

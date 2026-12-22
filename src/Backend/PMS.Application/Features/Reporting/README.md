@@ -23,8 +23,10 @@ Controller: `Api/Controllers/ReportController.cs` (`api/report`). `from` / `to` 
 | GET | `/cashiers/totals?from&to&storeId` | `GetCashierReportTotalsQuery` | same as above | `CashierReportTotalsDto` |
 | GET | `/products?from&to&storeId&sort&page&pageSize` | `GetProductPerformanceQuery` | `reports.sales` | `PagedResult<ProductPerformanceDto>` |
 | GET | `/inventory-valuation?storeId&page&pageSize` | `GetInventoryValuationQuery` | `reports.profit` | `PagedResult<InventoryValuationRowDto>` |
+| GET | `/inventory-valuation/bulk?storeId&cursor&limit` | `GetInventoryValuationBulkQuery` | `reports.profit` | `CursorPage<InventoryValuationRowDto>` — every row, in the screen's order (most money tied up first, then variant id descending), for the export |
 | GET | `/inventory-valuation/totals?storeId` | `GetInventoryValuationTotalsQuery` | `reports.profit` | `InventoryValuationTotalsDto` |
 | GET | `/slow-movers?storeId&days&page&pageSize` | `GetSlowMoversQuery` | `reports.sales` | `PagedResult<SlowMoverDto>` |
+| GET | `/slow-movers/bulk?storeId&days&cursor&limit` | `GetSlowMoversBulkQuery` | `reports.sales` | `CursorPage<SlowMoverDto>` — every slow mover, in the screen's order, for the export |
 | GET | `/suppliers?from&to&storeId&page&pageSize` | `GetSupplierReportQuery` | `reports.profit` | `PagedResult<SupplierReportRowDto>` |
 | GET | `/suppliers/totals?from&to&storeId` | `GetSupplierReportTotalsQuery` | `reports.profit` | `SupplierReportTotalsDto` |
 | GET | `/suppliers/aging?storeId&page&pageSize` | `GetSupplierAgingQuery` | `reports.profit` | `PagedResult<SupplierAgingRowDto>` |
@@ -142,7 +144,7 @@ Cashier report (`CashierFacts.Fill`):
 Stock:
 - `CostValue` = Σ `QuantityOnHand × variant.CostPrice`; `RetailValue` = Σ `QuantityOnHand × variant.SellingPrice` (rows with `QuantityOnHand > 0` only, rounded to 2 decimals).
 - Totals: `ItemCount` = distinct variants in stock, `Units` = Σ on hand.
-- Slow mover = in stock and no non-voided sale line with `TransactionDateTime ≥ now − days`.
+- Slow mover = in stock and no non-voided sale line with `TransactionDateTime ≥ now − days` — a NOT EXISTS anti-join (`Common/StockValueRows.SlowMovers`), never `NOT IN`, which times out on a busy shop at 180 days. Stock is valued per item after its units are added up (`StockValueRows.Valuation`). The screen and the export share these queries and their order.
 
 Suppliers (`Common/SupplierFacts.cs`, `SupplierAging.cs`):
 - Owed per order:

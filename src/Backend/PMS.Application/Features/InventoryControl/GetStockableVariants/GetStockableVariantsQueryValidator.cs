@@ -1,3 +1,4 @@
+using PMS.Domain.Common;
 using FluentValidation;
 using PMS.Application.Common.Pagination;
 
@@ -8,5 +9,6 @@ public class GetStockableVariantsQueryValidator : PagedQueryValidator<GetStockab
     public GetStockableVariantsQueryValidator()
     {
         RuleFor(x => x.StoreId).NotEmpty();
+        RuleFor(x => x.Search).MaximumLength(FieldLengths.SearchTerm);
     }
 }
