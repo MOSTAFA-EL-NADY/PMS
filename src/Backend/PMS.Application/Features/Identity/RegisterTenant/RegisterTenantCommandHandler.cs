@@ -95,7 +95,7 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
         await _users.AddAsync(user, ct);
 
         // Single SaveChanges = one atomic transaction (Tenant + Roles + Store + User).
-        await _uow.SaveChangesAsync(ct);
+        await _uow.SaveNewAccountAsync(_users.Query(), user.Email, ErrorCodes.Auth.EmailTaken, ct);
         _logger.LogInformation("Tenant {TenantId} registered with admin user {UserId}", user.TenantID, user.Id);
 
         var token = _jwt.Generate(user, adminRole.Code);

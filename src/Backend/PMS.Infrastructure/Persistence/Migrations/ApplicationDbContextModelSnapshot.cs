@@ -2091,9 +2091,7 @@ namespace PMS.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Email");
-
-                    b.HasIndex("TenantID", "Email")
+                    b.HasIndex("Email")
                         .IsUnique();
 
                     b.HasIndex("TenantID", "RoleId");

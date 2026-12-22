@@ -55,7 +55,7 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, UserS
             MustChangePassword = true,
         };
         await _users.AddAsync(user, ct);
-        await _uow.SaveChangesAsync(ct);
+        await _uow.SaveNewAccountAsync(_users.Query(), email, ErrorCodes.User.EmailTaken, ct, ("email", email));
 
         return await _users.Query().SummaryAsync(user.Id, actor.RoleCode, ct);
     }

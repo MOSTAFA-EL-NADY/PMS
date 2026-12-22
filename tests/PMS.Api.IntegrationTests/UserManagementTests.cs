@@ -156,6 +156,42 @@ public class UserManagementTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task SameEmailAtTheSameMoment_OnlyOneAccountGetsIt_TheOthersGetTheCode()
+    {
+        // Every request passes the "is it taken?" check before any of them saves: the unique index
+        // on Users.Email decides, and the losers get a coded 400, never a 500.
+        const int Requests = 6;
+        var orgs = await Task.WhenAll(Enumerable.Range(0, Requests).Select(_ => OrgAsync()));
+        var email = NewEmail(RoleCodes.Cashier);
+        var responses = await Task.WhenAll(orgs.Select(o => CreateAsync(o.Admin, RoleCodes.Cashier, o.StoreId, email: email)));
+
+        Assert.Single(responses, r => r.IsSuccessStatusCode);
+        foreach (var refused in responses.Where(r => !r.IsSuccessStatusCode))
+            await AssertErrorAsync(refused, HttpStatusCode.BadRequest, ErrorCodes.User.EmailTaken);
+
+        // Registration races the same way, against that account and against each other.
+        var registrations = await Task.WhenAll(Enumerable.Range(0, Requests).Select(i =>
+            _factory.CreateClient().PostAsJsonAsync("/api/auth/register", new RegisterRequest
+            {
+                OrganizationName = $"متجر {i} {Guid.NewGuid():N}", Email = $"  {email.ToUpperInvariant()} ",
+                Password = $"Reg-{Guid.NewGuid():N}", CurrencyCode = "EGP",
+            })));
+        foreach (var refused in registrations)
+            await AssertErrorAsync(refused, HttpStatusCode.BadRequest, ErrorCodes.Auth.EmailTaken);
+
+        var fresh = NewEmail(RoleCodes.Admin);
+        registrations = await Task.WhenAll(Enumerable.Range(0, Requests).Select(i =>
+            _factory.CreateClient().PostAsJsonAsync("/api/auth/register", new RegisterRequest
+            {
+                OrganizationName = $"متجر {i} {Guid.NewGuid():N}", Email = fresh,
+                Password = $"Reg-{Guid.NewGuid():N}", CurrencyCode = "EGP",
+            })));
+        Assert.Single(registrations, r => r.IsSuccessStatusCode);
+        foreach (var refused in registrations.Where(r => !r.IsSuccessStatusCode))
+            await AssertErrorAsync(refused, HttpStatusCode.BadRequest, ErrorCodes.Auth.EmailTaken);
+    }
+
+    [Fact]
     public async Task Manager_ManagesCashiersOnly()
     {
         var org = await OrgAsync();
