@@ -51,7 +51,7 @@ export class LicenseSettingsComponent implements OnInit {
 
   async openFile(event: Event): Promise<void> {
     const file = (event.target as HTMLInputElement).files?.[0];
-    if (file) this.license = (await file.text()).trim();
+    if (file) this.license = readLicenseText(await file.arrayBuffer());
   }
 
   activate(): void {
@@ -73,4 +73,16 @@ export class LicenseSettingsComponent implements OnInit {
       error: e => { this.busy.set(false); this.error.set(this.errors.message(e)); },
     });
   }
+}
+
+/**
+ * A license file's text in whatever encoding an editor saved it in: UTF-16 (Notepad's "Unicode",
+ * or PowerShell's `>`) by its byte-order mark, else UTF-8. The server cleans what's left.
+ */
+export function readLicenseText(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  const encoding = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le'
+    : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be'
+      : 'utf-8';
+  return new TextDecoder(encoding).decode(bytes).trim();
 }

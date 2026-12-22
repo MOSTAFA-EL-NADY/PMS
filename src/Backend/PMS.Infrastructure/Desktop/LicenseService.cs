@@ -18,21 +18,10 @@ public interface ILicensePublicKey
     ECDsa Key { get; }
 }
 
-/// <summary>
-/// The seller's public key, compiled in: a license file can't point the app at another key. The
-/// matching private key stays on the seller's PC and is used only by <c>tools/PMS.LicenseTool</c>.
-/// To change keys: <c>PMS.LicenseTool keygen</c>, paste the new public key here, rebuild.
-/// </summary>
+/// <summary>The seller's public key compiled into PMS (<see cref="PmsLicenseKey"/>).</summary>
 public sealed class EmbeddedLicensePublicKey : ILicensePublicKey
 {
-    public const string Pem = """
-        -----BEGIN PUBLIC KEY-----
-        MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE5VJJOUx59rCMGVXcj1qn42UDXZRx
-        RIN8rOIfHq6KSyeZMavY8dVnB/1ZS9n9rP3vdfgjRn8ZRrh0g6vPLmEYvA==
-        -----END PUBLIC KEY-----
-        """;
-
-    public ECDsa Key { get; } = LicenseFile.ImportPem(Pem);
+    public ECDsa Key { get; } = LicenseFile.ImportPem(PmsLicenseKey.PublicPem);
 }
 
 /// <summary>
@@ -73,16 +62,19 @@ public sealed class LicenseService : ILicenseService
 
     public async Task<LicenseStatusDto> ActivateAsync(string licenseText, CancellationToken ct)
     {
-        var payload = LicenseFile.Verify(licenseText.Trim(), _publicKey.Key);
+        var check = LicenseFile.Check(licenseText, _publicKey.Key);
+        if (check.Outcome == LicenseCheck.WrongKey)
+            throw new BusinessRuleException(ErrorCodes.License.WrongKey, "The license was not signed with the key built into this PMS, or it was changed after signing.");
+        var payload = check.Payload;
         if (payload is null || payload.Edition != LicenseRules.DesktopEdition)
-            throw new BusinessRuleException(ErrorCodes.License.Invalid, "Not a PMS license, or it was changed after signing.");
+            throw new BusinessRuleException(ErrorCodes.License.Invalid, "Not a PMS license file.");
         if (!LicenseRules.FitsMachine(payload, _machine.Current()))
             throw new BusinessRuleException(ErrorCodes.License.OtherMachine, "The license was issued for another PC.");
         if (payload.ExpiresAt is { } expires && Now() > expires)
             throw new BusinessRuleException(ErrorCodes.License.Expired, "The license has expired.", ("expiresAt", expires));
 
         Directory.CreateDirectory(Path.GetDirectoryName(LicensePath)!);
-        await File.WriteAllTextAsync(LicensePath, licenseText.Trim(), ct);
+        await File.WriteAllTextAsync(LicensePath, LicenseFile.Clean(licenseText)!, ct);
         _cache.Remove(CacheKey);
         return await GetStatusAsync(ct);
     }
