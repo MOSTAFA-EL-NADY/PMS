@@ -1,5 +1,5 @@
 import { ElectronApplication, Page, _electron as electron, expect, test } from '@playwright/test';
-import { mkdtempSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -12,11 +12,36 @@ const exe = process.env['PMS_DESKTOP_EXE'] ?? resolve(__dirname, '..', '..', '..
 const dataRoot = mkdtempSync(join(tmpdir(), 'pms-smoke-'));
 const owner = { email: 'owner@smoke.test', password: 'Smoke-pass-1' };
 
+/** The last lines of every log in the data folder, for a failure's message: the API's and PostgreSQL's. */
+function logTails(): string {
+  const out: string[] = [];
+  const walk = (folder: string) => {
+    if (!existsSync(folder)) return;
+    for (const name of readdirSync(folder)) {
+      const full = join(folder, name);
+      if (statSync(full).isDirectory()) walk(full);
+      else if (/\.(json|log|txt)$/i.test(name)) out.push(`--- ${full}\n` + readFileSync(full, 'utf8').split(/\r?\n/).slice(-40).join('\n'));
+    }
+  };
+  walk(join(dataRoot, 'logs'));
+  walk(join(dataRoot, 'pgdata', 'log'));
+  for (const name of ['postgres.log', 'pgdata.log']) {
+    const file = join(dataRoot, name);
+    if (existsSync(file)) out.push(`--- ${file}\n` + readFileSync(file, 'utf8').split(/\r?\n/).slice(-40).join('\n'));
+  }
+  return out.join('\n') || '(no log files)';
+}
+
 async function launch(): Promise<{ app: ElectronApplication; page: Page }> {
-  const app = await electron.launch({ executablePath: exe, env: { ...process.env, PMS_DESKTOP_DATA_ROOT: dataRoot }, timeout: 300_000 });
+  const app = await electron.launch({ executablePath: exe, env: { ...process.env, PMS_DESKTOP_DATA_ROOT: dataRoot, PMS_DESKTOP_NO_DIALOGS: '1' }, timeout: 300_000 });
+  const output: string[] = [];
+  app.process().stdout?.on('data', chunk => output.push(String(chunk)));
+  app.process().stderr?.on('data', chunk => output.push(String(chunk)));
+  let exited = false;
+  app.process().once('exit', () => { exited = true; });
   // The first window is the splash screen; the app's window loads http://127.0.0.1.
   const deadline = Date.now() + 300_000;
-  while (Date.now() < deadline) {
+  while (Date.now() < deadline && !exited) {
     const page = app.windows().find(w => w.url().startsWith('http://127.0.0.1'));
     if (page) {
       await page.waitForLoadState('domcontentloaded');
@@ -24,7 +49,8 @@ async function launch(): Promise<{ app: ElectronApplication; page: Page }> {
     }
     await new Promise(r => setTimeout(r, 500));
   }
-  throw new Error('The PMS window never opened.');
+  const windows = exited ? '(the app exited)' : app.windows().map(w => w.url()).join(', ');
+  throw new Error(`The PMS window never opened. Windows: ${windows}\nApp output:\n${output.join('').slice(-4000)}\nLogs:\n${logTails()}`);
 }
 
 test('first run, a backup, and the data still there after reopening', async () => {

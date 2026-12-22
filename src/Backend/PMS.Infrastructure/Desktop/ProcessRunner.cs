@@ -17,8 +17,15 @@ public sealed record ProcessResult(int ExitCode, string Output)
 /// </summary>
 public static class ProcessRunner
 {
+    /// <param name="leavesChildRunning">
+    /// True for a tool that starts a server and exits (<c>pg_ctl start</c>). On Windows the server
+    /// inherits the tool's output pipes, so they never reach their end while the server runs: wait
+    /// for the tool itself to exit, not for its output to end, and on a timeout stop the tool only,
+    /// never the server it started.
+    /// </param>
     public static async Task<ProcessResult> RunAsync(string executable, IEnumerable<string> arguments,
-        IReadOnlyDictionary<string, string>? environment, TimeSpan timeout, CancellationToken ct)
+        IReadOnlyDictionary<string, string>? environment, TimeSpan timeout, CancellationToken ct,
+        bool leavesChildRunning = false)
     {
         var info = new ProcessStartInfo(executable)
         {
@@ -32,7 +39,9 @@ public static class ProcessRunner
         if (environment is not null)
             foreach (var (key, value) in environment) info.Environment[key] = value;
 
-        using var process = new Process { StartInfo = info };
+        using var process = new Process { StartInfo = info, EnableRaisingEvents = true };
+        var exited = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        process.Exited += (_, _) => exited.TrySetResult();
         var output = new StringBuilder();
         process.OutputDataReceived += (_, e) => { if (e.Data is not null) lock (output) output.AppendLine(e.Data); };
         process.ErrorDataReceived += (_, e) => { if (e.Data is not null) lock (output) output.AppendLine(e.Data); };
@@ -54,17 +63,20 @@ public static class ProcessRunner
         timeoutSource.CancelAfter(timeout);
         try
         {
-            await process.WaitForExitAsync(timeoutSource.Token);
+            if (leavesChildRunning)
+                await exited.Task.WaitAsync(timeoutSource.Token);
+            else
+                await process.WaitForExitAsync(timeoutSource.Token);
         }
         catch (OperationCanceledException)
         {
-            try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
+            try { process.Kill(entireProcessTree: !leavesChildRunning); } catch (InvalidOperationException) { }
             if (ct.IsCancellationRequested) throw;
             return new ProcessResult(-1, $"{Path.GetFileName(executable)} did not finish within {timeout.TotalSeconds:0} s.");
         }
 
-        // Let the output handlers drain.
-        process.WaitForExit();
+        // Let the output handlers drain (a tool that leaves a server running may never close its output).
+        if (!leavesChildRunning) process.WaitForExit();
         lock (output) return new ProcessResult(process.ExitCode, output.ToString());
     }
 

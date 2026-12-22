@@ -324,7 +324,7 @@ jobs:
       # API (self-contained), desktop build, PostgreSQL 17 (pinned SHA-256), Electron + NSIS.
       - name: Build the installer
         shell: pwsh
-        run: ./scripts/desktop/build-desktop.ps1 -AllowUnpinnedPostgres
+        run: ./scripts/desktop/build-desktop.ps1
 
       # PMS.exe as installed: first-run setup, a backup, and the shop still there after reopening.
       - name: Smoke test the app

@@ -82,7 +82,7 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 | 24 | CD (deployment pipeline) | DevOps | Not started — CI is done (`.github/workflows/ci.yml`) |
 | 25 | Frontend unit tests (Karma) | Testing | None written yet |
 | 26 | Backend module READMEs (endpoints, tables, rules) | Docs | **Done 2026-12-21:** one README per module in `src/Backend/PMS.Application/Features/<Module>/` (12) |
-| 27 | Desktop offline version (one shop, one PC, no network) | Platform | **Built, in review (PR #75, 2026-12-22).** Electron + portable PostgreSQL 17, the same code in `Hosting:Mode=Desktop`: setup + recovery key, encrypted backups, 14-day trial + PC-bound license, direct printing, log export, NSIS installer. **Left:** merge, pin PostgreSQL's SHA-256, test on a clean Windows PC and a real thermal printer, code signing. Plan: `docs/desktop-implementation-plan.md`. Mobile later |
+| 27 | Desktop offline version (one shop, one PC, no network) | Platform | **Built, in review (PR #75, 2026-12-22).** Electron + portable PostgreSQL 17, the same code in `Hosting:Mode=Desktop`: setup + recovery key, encrypted backups, 14-day trial + PC-bound license, direct printing, log export, NSIS installer. **Left:** merge, test on a clean Windows PC and a real thermal printer, code signing. Plan: `docs/desktop-implementation-plan.md`. Mobile later |
 
 ---
 

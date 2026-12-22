@@ -24,7 +24,6 @@ status: in-review
   - an Electron smoke test on the packaged app, in the Windows CI job.
 - **Left:**
   - review and merge PR #75;
-  - pin PostgreSQL's SHA-256 after the first CI run;
   - test on a clean Windows PC and a real thermal printer;
   - add the two new CI checks to the ruleset;
   - code signing, later.

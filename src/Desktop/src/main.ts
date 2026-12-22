@@ -133,6 +133,12 @@ async function printSilently(html: string, deviceName: string): Promise<boolean>
 }
 
 function fail(details: string): void {
+  // Unattended runs (the CI smoke test) print the reason instead of waiting on a dialog nobody can close.
+  if (process.env.PMS_DESKTOP_NO_DIALOGS === '1') {
+    console.error('PMS could not start.\n' + details.slice(-4000));
+    app.exit(1);
+    return;
+  }
   dialog.showErrorBox('PMS could not start / تعذّر تشغيل PMS',
     'PMS could not start its database or its server. Close it and open it again; if it keeps happening, ' +
     'export the logs folder (%ProgramData%\\PMS\\logs) for support.\n\n' +

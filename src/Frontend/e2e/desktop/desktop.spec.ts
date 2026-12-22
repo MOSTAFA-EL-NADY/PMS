@@ -39,15 +39,21 @@ async function signIn(page: Page, password: string) {
   await expect(page).not.toHaveURL(/\/login/);
 }
 
-/** The signed-in user's own language (saved on the account, applied at sign-in), switched in the top bar. */
+/**
+ * The signed-in user's own language (saved on the account), switched with the top bar's button.
+ * Sign-in applies the saved language a moment after the page opens (its translations load first),
+ * so wait for the page to settle and read the language from the button itself.
+ */
 async function setUserLanguage(page: Page, lang: Lang) {
-  const html = page.locator('html');
-  const current = (await html.getAttribute('lang')) === 'ar' ? 'ar' : 'en';
-  if (current !== lang) {
-    const other = lang === 'ar' ? 'العربية' : 'English';
-    await page.getByRole('button', { name: tr(current, 'language.switchTo', { name: other }) }).first().click();
-  }
-  await expect(html).toHaveAttribute('lang', lang);
+  await page.waitForLoadState('networkidle').catch(() => undefined);
+  const toArabic = page.getByRole('button', { name: tr('en', 'language.switchTo', { name: 'العربية' }) });
+  const toEnglish = page.getByRole('button', { name: tr('ar', 'language.switchTo', { name: 'English' }) });
+  await expect(toArabic.or(toEnglish).first()).toBeVisible();
+  const current: Lang = (await toEnglish.count()) > 0 ? 'ar' : 'en';
+  if (current !== lang) await (lang === 'ar' ? toArabic : toEnglish).first().click();
+  await expect(lang === 'ar' ? toEnglish.first() : toArabic.first()).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', lang);
+  await page.waitForLoadState('networkidle').catch(() => undefined);
 }
 
 async function openSettings(page: Page, section: string, lang: Lang = 'en') {

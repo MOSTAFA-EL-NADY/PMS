@@ -108,7 +108,7 @@ public sealed class LocalPostgres
         => ProcessRunner.RunAsync(ProcessRunner.Tool(Bin, "pg_ctl"),
             ["start", "-D", DataFolder, "-w", "-t", _settings.PostgresStartSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture),
              "-l", LogFile, "-o", $"-p {port}"],
-            null, TimeSpan.FromSeconds(_settings.PostgresStartSeconds + 30), ct);
+            null, TimeSpan.FromSeconds(_settings.PostgresStartSeconds + 30), ct, leavesChildRunning: true);
 
     /// <summary>After a power cut the lock file stays behind; pg_ctl said it isn't running, so it's safe to remove.</summary>
     private bool RemoveStalePidFile()
