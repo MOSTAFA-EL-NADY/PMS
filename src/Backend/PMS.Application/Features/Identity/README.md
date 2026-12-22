@@ -46,7 +46,7 @@ Rate limit `auth` (`RateLimitSettings`): 10 requests per 60 s per client address
 | `Store` | `Stores` | First branch created at registration. |
 | `Role` | `Roles` | Unique `(TenantID, Name)` and `(TenantID, Code)`. |
 | `RolePermission` | `RolePermissions` | PK `(TenantID, RoleId, PermissionKey)`; composite FK to `Roles(TenantID, Id)`, cascade. |
-| `User` | `Users` | Composite FKs `(TenantID, RoleId)` → Roles (restrict) and `(TenantID, StoreId)` → Stores (restrict). Unique `(TenantID, Email)`; plain index on `Email` for login across tenants. `SessionVersion`, `MustChangePassword`, `PreferredLanguage` (default `en`). |
+| `User` | `Users` | Composite FKs `(TenantID, RoleId)` → Roles (restrict) and `(TenantID, StoreId)` → Stores (restrict). Unique index on `Email` across every tenant (`IX_Users_Email`, migration `UniqueUserEmail`, 2026-12-21; it replaced the per-tenant `(TenantID, Email)` index), which also serves login. `SessionVersion`, `MustChangePassword`, `PreferredLanguage` (default `en`). |
 | `PasswordResetToken` | `PasswordResetTokens` | Only the hash is stored; `TokenHash` unique everywhere; index `(TenantID, UserId, CreatedAt)` for the hourly limit; composite FK to Users (cascade); `xmin` concurrency token (two resets with one link → one wins, 409). |
 
 Login, registration, `Common/UserEmails` and `Common/PasswordResetLookups` are the only places allowed to use `IgnoreQueryFilters` (Semgrep ERROR rule).
@@ -57,7 +57,7 @@ Login, registration, `Common/UserEmails` and `Common/PasswordResetLookups` are t
 |---|---|---|
 | Email, password required; email format | `VALIDATION.*` | validators |
 | Password 8–128 characters (`AccountRules`) | `VALIDATION.MIN_LENGTH` / `MAX_LENGTH` | `UserRequestRules.ValidPassword` (create user, reset, change, reset-by-link); registration checks the minimum only |
-| Email unique across **all** tenants (login finds the account by email alone) | `AUTH.EMAIL_TAKEN` (register), `USER.EMAIL_TAKEN` (create user) | handlers, via `UserEmails.IsTakenAnywhereAsync` |
+| Email unique across **all** tenants (login finds the account by email alone) | `AUTH.EMAIL_TAKEN` (register), `USER.EMAIL_TAKEN` (create user) | handlers, via `UserEmails.IsTakenAnywhereAsync`; two requests at the same moment are settled by the unique index, and the one that loses gets the same code (`UserEmails.SaveNewAccountAsync`), never a 500 |
 | Wrong email or wrong password give the same answer | `AUTH.INVALID_CREDENTIALS` | `LoginCommandHandler` |
 | Disabled user can't sign in (checked only after a correct password) | `AUTH.USER_DISABLED` (401) | `LoginCommandHandler`; also on every request in `CurrentUserPermissions` |
 | Token older than the last password change/reset | `AUTH.SESSION_CHANGED` (401) | `CurrentUserPermissions` (token's `SessionVersion` < DB) |

@@ -64,9 +64,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 
         b.HasOne(x => x.Tenant).WithMany().HasForeignKey(x => x.TenantID).OnDelete(DeleteBehavior.Cascade);
 
-        b.HasIndex(x => new { x.TenantID, x.Email }).IsUnique();
-        // Supports login lookups by email across tenants (filter bypassed at login).
-        b.HasIndex(x => x.Email);
+        // One account per email across every organization: signing in finds the account by email
+        // alone (filter bypassed at login). Emails are stored normalized (UserEmails.Normalize).
+        b.HasIndex(x => x.Email).IsUnique();
     }
 }
 
