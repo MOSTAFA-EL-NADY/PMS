@@ -174,7 +174,10 @@ test('Settings: backups, license, printers and support, in both languages', asyn
     await setUserLanguage(page, lang);
     for (const section of ['backups', 'license', 'printers', 'support']) {
       await openSettings(page, section, lang);
-      await expectTranslated(page, lang, ['e2e']);
+      await page.waitForLoadState('networkidle').catch(() => undefined);
+      // Folder paths, the activation code and the recovery key are this PC's data, shown left to right.
+      const pcData = (await page.locator('bdi[dir="ltr"], .activation-code, .recovery-key-box').allTextContents()).map(text => text.trim());
+      await expectTranslated(page, lang, ['e2e', ...pcData]);
     }
   }
 });
