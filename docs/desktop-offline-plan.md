@@ -1,6 +1,6 @@
 # PMS desktop (offline) — plan
 
-**Status: not started.** Work starts after the barcode follow-ups (branch `fix/barcode-labels-attributes`), and only on the owner's word. Short version in the vault: `PMS_Memory/03 Features/Desktop Offline.md`.
+**Status: superseded.** The plan that was built is `docs/desktop-implementation-plan.md` (same code with a build flag, approved 2026-12-22, built in PR #75). This file stays as the reference for the comparisons (Electron vs Tauri, PostgreSQL vs SQLite, mobile later); its phase table and open questions are out of date, and there are now 33 migrations, not 20. Short version in the vault: `PMS_Memory/03 Features/Desktop Offline.md`.
 
 ## Goal
 
