@@ -7,7 +7,7 @@ using PMS.SharedKernel.Licensing;
 //
 //   pms-license keygen --out <folder>
 //   pms-license issue  --key <private.pem> --code <PMS1-…> --customer "<shop>" [--expires yyyy-MM-dd] --out <file.lic>
-//   pms-license verify --public <public.pem> --license <file.lic> [--code <PMS1-…>]
+//   pms-license verify [--public <public.pem>] --license <file.lic> [--code <PMS1-…>]
 
 return args.FirstOrDefault() switch
 {
@@ -29,7 +29,7 @@ static int Usage()
           pms-license issue --key <private.pem> --code <activation code> --customer "<shop name>" [--expires yyyy-MM-dd] --out <file.lic>
               Makes a license for the PC whose activation code the shop sent (Settings → License).
 
-          pms-license verify --public <public.pem> --license <file.lic> [--code <activation code>]
+          pms-license verify [--public <public.pem>] --license <file.lic> [--code <activation code>]   (default key: the one built into PMS)
               Checks a license's signature (and that it fits a PC).
         """);
     return 1;
@@ -62,7 +62,9 @@ static int KeyGen(Dictionary<string, string> options)
     }
     File.WriteAllText(privatePath, key.ExportPkcs8PrivateKeyPem());
     File.WriteAllText(Path.Combine(folder, "pms-license-public.pem"), key.ExportSubjectPublicKeyInfoPem());
-    Console.WriteLine("Public key (paste into src/Backend/PMS.Infrastructure/Desktop/LicenseService.cs, EmbeddedLicensePublicKey.Pem):");
+    Console.WriteLine("A NEW key pair: PMS refuses its licenses until this public key replaces PmsLicenseKey.PublicPem");
+    Console.WriteLine("(src/Backend/PMS.SharedKernel/Licensing/LicenseFile.cs) and PMS is rebuilt and reinstalled.");
+    Console.WriteLine("Already have PMS's key? Keep using it and delete these files.");
     Console.WriteLine(key.ExportSubjectPublicKeyInfoPem());
     return 0;
 }
@@ -78,6 +80,14 @@ static int Issue(Dictionary<string, string> options)
         ? DateTime.SpecifyKind(DateTime.ParseExact(e, "yyyy-MM-dd", CultureInfo.InvariantCulture).AddDays(1), DateTimeKind.Utc)
         : null;
     using var key = LicenseFile.ImportPem(File.ReadAllText(Require(options, "key")));
+    // A license signed with another key is refused by every installed PMS ("made with another key"):
+    // most often a key pair made with keygen after PMS was built. Say so now, not at the shop.
+    if (!PmsLicenseKey.Matches(key))
+    {
+        Console.Error.WriteLine("This private key is not the one PMS was built with, so PMS would refuse its licenses.");
+        Console.Error.WriteLine("Use the private key whose public key is in PmsLicenseKey.PublicPem (src/Backend/PMS.SharedKernel/Licensing/LicenseFile.cs).");
+        return 4;
+    }
     var payload = new LicensePayload
     {
         LicenseId = LicenseFile.NewLicenseId(),
@@ -87,7 +97,17 @@ static int Issue(Dictionary<string, string> options)
         ExpiresAt = expires,
     };
     var output = Require(options, "out");
-    File.WriteAllText(output, LicenseFile.Sign(payload, key));
+    var text = LicenseFile.Sign(payload, key);
+    // Plain ASCII, no byte-order mark: the same bytes on every PC and editor.
+    File.WriteAllText(output, text, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+    using (var embedded = LicenseFile.ImportPem(PmsLicenseKey.PublicPem))
+    {
+        if (LicenseFile.Check(File.ReadAllText(output), embedded).Outcome != LicenseCheck.Valid)
+        {
+            Console.Error.WriteLine($"{output} was written but doesn't read back as a valid license.");
+            return 5;
+        }
+    }
     Console.WriteLine($"License {payload.LicenseId} for \"{payload.Customer}\" written to {output}" +
         (expires is null ? " (never expires)." : $" (expires {expires:yyyy-MM-dd})."));
     return 0;
@@ -95,11 +115,14 @@ static int Issue(Dictionary<string, string> options)
 
 static int Verify(Dictionary<string, string> options)
 {
-    using var key = LicenseFile.ImportPem(File.ReadAllText(Require(options, "public")));
-    var payload = LicenseFile.Verify(File.ReadAllText(Require(options, "license")), key);
-    if (payload is null)
+    // Without --public: the key compiled into PMS, which is what the app checks with.
+    using var key = LicenseFile.ImportPem(options.TryGetValue("public", out var publicPath) ? File.ReadAllText(publicPath) : PmsLicenseKey.PublicPem);
+    var check = LicenseFile.Check(File.ReadAllText(Require(options, "license")), key);
+    if (check.Payload is not { } payload)
     {
-        Console.Error.WriteLine("Not a valid license for this key (wrong key, or changed after signing).");
+        Console.Error.WriteLine(check.Outcome == LicenseCheck.WrongKey
+            ? "Not signed with this key (another key made it, or it was changed after signing)."
+            : "That file is not a PMS license (or it is cut short).");
         return 2;
     }
     Console.WriteLine($"Valid: {payload.LicenseId}, \"{payload.Customer}\", issued {payload.IssuedAt:yyyy-MM-dd}" +

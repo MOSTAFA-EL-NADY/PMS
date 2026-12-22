@@ -62,12 +62,15 @@ The trial starts from `Tenants.CreatedAt`.
 | The copy folder can't be written | `DESKTOP.BACKUP_FOLDER_UNAVAILABLE` | `BackupService` |
 | An uploaded backup over `Desktop:MaxRestoreUploadMegabytes` (4096) | `DESKTOP.BACKUP_TOO_LARGE` | Validator + Kestrel limit |
 | Selling, buying or changing data after the trial or after the license expired | `LICENSE.REQUIRED` (403) | `LicenseBehavior` |
-| License file not signed by the PMS key, or unreadable | `LICENSE.INVALID` | `LicenseService` (ECDSA P-256) |
+| The text isn't a license file (or is cut short) | `LICENSE.INVALID` | `LicenseFile.Check` |
+| A license file whose signature isn't the PMS key's: another private key made it (for example a key pair from `keygen` after PMS was built), or it was changed after signing | `LICENSE.WRONG_KEY` | `LicenseFile.Check` (ECDSA P-256, key `PmsLicenseKey.PublicPem`) |
 | License made for another PC (fewer than 2 of the 3 hardware parts match) | `LICENSE.OTHER_MACHINE` | `LicenseRules.FitsMachine` |
 | License past its end date | `LICENSE.EXPIRED` | `LicenseService` |
 | Field lengths: license file 8,000, folder path 1,000, backup name 120 | `VALIDATION.MAX_LENGTH` | Validators (`DesktopLimits`) |
 
 ## Calculations
+
+- **Reading a license:** `LicenseFile.Clean` first drops a byte-order mark, NULs (UTF-16 read as UTF-8), all whitespace and line breaks, and anything outside the outer `{…}`, so a file saved by Notepad, wrapped by email or pasted from a chat still reads. The Settings screen decodes a chosen file as UTF-16 when it starts with a UTF-16 byte-order mark, else as UTF-8.
 
 - **Trial:** `Desktop:TrialDays` (14) from the tenant's `CreatedAt`. If the clock reads earlier than the last time the app saw, the later time counts.
 - **Activation code:** `PMS1-` followed by Crockford base32 of a version byte, three 8-byte hashes (Windows' `MachineGuid`, the motherboard's maker and model, the system drive's serial) and a 2-byte checksum, in groups of 5.

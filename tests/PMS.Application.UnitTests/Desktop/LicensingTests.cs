@@ -40,7 +40,7 @@ public class LicensingTests
 
         var otherSeller = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         Assert.Null(LicenseFile.Verify(text, otherSeller));
-        Assert.Null(LicenseFile.Verify(text.Replace(text[15], text[15] == 'x' ? 'y' : 'x'), Seller));
+        Assert.Null(LicenseFile.Verify(text[..15] + (text[15] == 'x' ? 'y' : 'x') + text[16..], Seller));
         Assert.Null(LicenseFile.Verify("not json", Seller));
     }
 
@@ -53,5 +53,45 @@ public class LicensingTests
         Assert.True(LicenseRules.FitsMachine(license, ActivationCode.FromComponents(["machine-guid", "board", "new-disk"])));
         // Another PC with the same motherboard model: only one part matches.
         Assert.False(LicenseRules.FitsMachine(license, ActivationCode.FromComponents(["other-guid", "board", "other-disk"])));
+    }
+
+    [Fact]
+    public void ALicense_SaysWhyItFails_NotALicenseOrAnotherKey()
+    {
+        var text = LicenseFile.Sign(For(ThisPc), Seller);
+        Assert.Equal(LicenseCheck.Valid, LicenseFile.Check(text, Seller).Outcome);
+        using var otherSeller = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        Assert.Equal(LicenseCheck.WrongKey, LicenseFile.Check(text, otherSeller).Outcome);
+        Assert.Equal(LicenseCheck.NotALicense, LicenseFile.Check("not a license", Seller).Outcome);
+        Assert.Equal(LicenseCheck.NotALicense, LicenseFile.Check(text[..(text.Length / 2)], Seller).Outcome);
+        Assert.Equal(LicenseCheck.NotALicense, LicenseFile.Check("", Seller).Outcome);
+    }
+
+    [Fact]
+    public void ALicense_StillReads_AfterAnEditorOrACopyChangedItsWhitespace()
+    {
+        var text = LicenseFile.Sign(For(ThisPc), Seller);
+        // A byte-order mark and Windows line ends (Notepad), the text wrapped at 64 columns (an email),
+        // NULs from UTF-16 read as UTF-8, and a stray word or quotes around it from a chat.
+        var wrapped = string.Join("\r\n", Enumerable.Range(0, (text.Length + 63) / 64).Select(i => text.Substring(i * 64, Math.Min(64, text.Length - i * 64))));
+        foreach (var variant in new[]
+        {
+            "\uFEFF" + text + "\r\n",
+            wrapped,
+            string.Concat(text.Select(c => c + "\0")),
+            "license: \"" + text + "\"",
+            "  \t" + text.Replace(",", ", ") + "\n\n",
+        })
+            Assert.Equal("محل الأمل", LicenseFile.Verify(variant, Seller)?.Customer);
+        Assert.Equal(text, LicenseFile.Clean("\uFEFF" + wrapped + "\r\n"));
+    }
+
+    [Fact]
+    public void TheToolAndTheApp_ShareOnePublicKey_AndAnyOtherKeyIsTold()
+    {
+        using var key = LicenseFile.ImportPem(PmsLicenseKey.PublicPem);
+        Assert.Equal(ECCurve.NamedCurves.nistP256.Oid.Value, key.ExportParameters(false).Curve.Oid.Value);
+        using var newPair = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        Assert.False(PmsLicenseKey.Matches(newPair));
     }
 }

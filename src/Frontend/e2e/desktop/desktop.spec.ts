@@ -1,4 +1,5 @@
 import { Page, expect, test } from '@playwright/test';
+import { generateKeyPairSync, sign } from 'node:crypto';
 import { LANGS, Lang, tr } from '../support/i18n';
 import { findUntranslated } from '../support/scanner';
 
@@ -29,6 +30,16 @@ async function expectTranslated(page: Page, lang: Lang, data: string[] = []) {
   await page.waitForLoadState('networkidle').catch(() => undefined);
   const findings = await findUntranslated(page, lang, { data: [SHOP, OWNER.email, recoveryKey, ...data].filter(Boolean) });
   expect(findings, JSON.stringify(findings)).toEqual([]);
+}
+
+/** A well-formed license signed with a key PMS doesn't know (the tool's format: ECDSA P-256, r||s). */
+function foreignLicense(): string {
+  const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const payload = Buffer.from(JSON.stringify({
+    licenseId: 'E2E0000000000001', customer: SHOP, machine: ['00', '00', '00'], issuedAt: new Date().toISOString(), expiresAt: null, edition: 'desktop',
+  }));
+  const signature = sign('sha256', payload, { key: privateKey, dsaEncoding: 'ieee-p1363' });
+  return JSON.stringify({ payload: payload.toString('base64'), signature: signature.toString('base64') });
 }
 
 async function signIn(page: Page, password: string) {
@@ -157,9 +168,23 @@ test('Settings: backups, license, printers and support, in both languages', asyn
   await openSettings(page, 'license');
   await expect(page.getByTestId('license-state')).toHaveText(tr('en', 'desktop.license.state.trial'));
   await expect(page.getByTestId('activation-code')).toHaveText(/^PMS1-/);
-  await page.locator('#license-text').fill('{"payload":"bm90","signature":"bm90"}');
+  await page.locator('#license-text').fill('this is not a license');
   await page.getByTestId('activate-license').click();
   await expect(page.getByRole('alert')).toHaveText(tr('en', 'errors.LICENSE.INVALID'));
+  // A license made with another private key (say, a key pair made after this PMS was built):
+  // pasted as Notepad saves it, and chosen as a UTF-16 file, it is still read as a license and
+  // the message says which kind of problem it is.
+  const foreign = foreignLicense();
+  await page.locator('#license-text').fill('\uFEFF' + foreign.slice(0, 80) + '\r\n' + foreign.slice(80) + '\r\n');
+  await page.getByTestId('activate-license').click();
+  await expect(page.getByRole('alert')).toHaveText(tr('en', 'errors.LICENSE.WRONG_KEY'));
+  await page.locator('#license-file').setInputFiles({
+    name: 'shop.lic', mimeType: 'text/plain',
+    buffer: Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(foreign, 'utf16le')]),
+  });
+  await expect(page.locator('#license-text')).toHaveValue(foreign);
+  await page.getByTestId('activate-license').click();
+  await expect(page.getByRole('alert')).toHaveText(tr('en', 'errors.LICENSE.WRONG_KEY'));
 
   await openSettings(page, 'printers');
   // A browser has no printer list: only the desktop window does.

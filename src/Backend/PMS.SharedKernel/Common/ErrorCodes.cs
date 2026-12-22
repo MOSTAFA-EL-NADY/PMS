@@ -407,8 +407,10 @@ public static class ErrorCodes
     {
         /// <summary>The trial is over and there is no license: selling and changes are off; reports and backups still work (403).</summary>
         public const string Required = "LICENSE.REQUIRED";
-        /// <summary>The file is not a PMS license, or it was changed after it was signed.</summary>
+        /// <summary>The text is not a PMS license file (or is cut short).</summary>
         public const string Invalid = "LICENSE.INVALID";
+        /// <summary>A license file, but not signed with the key built into this PMS (another key made it, or it was changed after signing).</summary>
+        public const string WrongKey = "LICENSE.WRONG_KEY";
         /// <summary>The license was issued for another PC.</summary>
         public const string OtherMachine = "LICENSE.OTHER_MACHINE";
         /// <summary>The license's end date has passed. Param: expiresAt.</summary>
