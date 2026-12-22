@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher.component';
 import { ParticleCanvasComponent } from '../../../shared/components/particle-canvas/particle-canvas.component';
 import { AuthService } from '../../../core/auth/auth.service';
+import { IS_DESKTOP } from '../../../core/desktop/edition';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
@@ -35,6 +36,8 @@ export class RegisterComponent {
   readonly currencies = REGISTRATION_CURRENCIES;
   showPassword = false;
   readonly minPasswordLength = ACCOUNT_RULES.minPasswordLength;
+  /** Desktop edition: this is the PC's one-time setup, not "create another organization". */
+  readonly desktop = IS_DESKTOP;
 
   loading = signal(false);
   error = signal<string | null>(null);
@@ -69,7 +72,8 @@ export class RegisterComponent {
       // The language picked on this screen becomes the new admin's saved preference.
       preferredLanguage: this.language.current(),
     }).subscribe({
-      next: () => { this.loading.set(false); this.router.navigate(['/dashboard']); },
+      // Desktop edition: setup done; the owner keeps the recovery key before anything else.
+      next: () => { this.loading.set(false); this.router.navigate([this.desktop ? '/setup/recovery-key' : '/dashboard']); },
       error: e => { this.loading.set(false); this.error.set(this.errors.message(e)); },
     });
   }

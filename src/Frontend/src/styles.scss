@@ -5,7 +5,8 @@
    styles in their own .scss file.
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
+// Inter and IBM Plex Sans Arabic ship with the app (@fontsource, OFL; angular.json "styles"): no font
+// request leaves the device, so the desktop edition looks the same with no internet.
 
 /* ── CSS Custom Properties ── */
 :root {

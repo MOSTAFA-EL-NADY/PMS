@@ -1,0 +1,51 @@
+<app-particle-canvas />
+
+<div class="auth-lang"><app-language-switcher /></div>
+
+<div class="page-wrapper" *transloco="let t">
+  <div class="login-card setup-card">
+    <div class="logo-block">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>
+        </svg>
+      </div>
+      <span class="logo-text">PMS</span>
+    </div>
+
+    @if (mode() === 'choose') {
+      <h1 class="heading">{{ t('setup.title') }}</h1>
+      <p class="subheading">{{ t('setup.subtitle') }}</p>
+
+      <div class="setup-choices">
+        <a class="setup-choice" routerLink="/register" data-testid="setup-new">
+          <span class="choice-title">{{ t('setup.newShop') }}</span>
+          <span class="choice-hint">{{ t('setup.newShopHint') }}</span>
+        </a>
+        <button type="button" class="setup-choice" (click)="mode.set('restore')" data-testid="setup-restore">
+          <span class="choice-title">{{ t('setup.restoreShop') }}</span>
+          <span class="choice-hint">{{ t('setup.restoreShopHint') }}</span>
+        </button>
+      </div>
+    } @else {
+      <h1 class="heading">{{ t('setup.restore.title') }}</h1>
+      <p class="subheading">{{ t('setup.restore.subtitle') }}</p>
+
+      <form (ngSubmit)="restore()" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="backup-file">{{ t('setup.restore.file') }}</label>
+          <input class="form-input" type="file" id="backup-file" name="backup" accept=".pmsbak" (change)="pick($event)" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="recovery-key">{{ t('desktop.recoveryKey.label') }}</label>
+          <input class="form-input recovery-input" id="recovery-key" name="recoveryKey" [(ngModel)]="recoveryKey" autocomplete="off"
+                 spellcheck="false" dir="ltr" [maxlength]="lengths.recoveryKey" [placeholder]="t('desktop.recoveryKey.placeholder')" required>
+        </div>
+        <p class="field-hint">{{ t('setup.restore.hint') }}</p>
+        @if (error()) { <div class="error-msg auth-error" role="alert">{{ error() }}</div> }
+        <button type="submit" class="btn-sign-in" [disabled]="restoring()">{{ restoring() ? t('setup.restore.restoring') : t('setup.restore.submit') }}</button>
+      </form>
+      <p class="footer-note"><button type="button" class="link-btn" (click)="mode.set('choose')">{{ t('setup.back') }}</button></p>
+    }
+  </div>
+</div>

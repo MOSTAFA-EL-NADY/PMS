@@ -1,0 +1,14 @@
+<ng-container *transloco="let t">
+  <div class="settings-group" data-testid="support-settings">
+    <div class="status-grid">
+      <div>
+        <div class="status-label">{{ t('desktop.support.version') }}</div>
+        <div class="status-value"><bdi dir="ltr">{{ desktop.status()?.appVersion ?? '…' }}</bdi></div>
+      </div>
+    </div>
+    <h3 class="sub-title">{{ t('desktop.support.logs') }}</h3>
+    <p class="td-muted hint">{{ t('desktop.support.logsHint') }}</p>
+    <button type="button" class="btn-secondary" [disabled]="busy()" (click)="exportLogs()" data-testid="export-logs">{{ t('desktop.support.export') }}</button>
+    @if (error()) { <div class="error-msg" role="alert">{{ error() }}</div> }
+  </div>
+</ng-container>

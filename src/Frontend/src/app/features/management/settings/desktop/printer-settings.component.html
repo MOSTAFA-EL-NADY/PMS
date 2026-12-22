@@ -1,0 +1,30 @@
+<ng-container *transloco="let t">
+  <div class="settings-group" data-testid="printer-settings">
+    <p class="td-muted hint">{{ t('desktop.printers.hint') }}</p>
+    @if (!inDesktopWindow) {
+      <div class="warning-msg" role="status">{{ t('desktop.printers.notInWindow') }}</div>
+    }
+    <form novalidate (ngSubmit)="save()">
+      <div class="form-group">
+        <label class="form-label" for="receipt-printer">{{ t('desktop.printers.receipt') }}</label>
+        <select class="form-input" id="receipt-printer" name="receipt" [(ngModel)]="receipt" [disabled]="!inDesktopWindow">
+          <option [ngValue]="null">{{ t('desktop.printers.dialog') }}</option>
+          @for (p of available(); track p.name) {
+            <option [ngValue]="p.name">{{ p.displayName || p.name }}{{ p.isDefault ? ' ★' : '' }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="label-printer">{{ t('desktop.printers.label') }}</label>
+        <select class="form-input" id="label-printer" name="label" [(ngModel)]="label" [disabled]="!inDesktopWindow">
+          <option [ngValue]="null">{{ t('desktop.printers.dialog') }}</option>
+          @for (p of available(); track p.name) {
+            <option [ngValue]="p.name">{{ p.displayName || p.name }}{{ p.isDefault ? ' ★' : '' }}</option>
+          }
+        </select>
+      </div>
+      <button type="submit" class="btn-primary" [disabled]="!inDesktopWindow">{{ t('common.save') }}</button>
+      @if (saved()) { <div class="saved-msg" role="status">{{ t('desktop.printers.saved') }}</div> }
+    </form>
+  </div>
+</ng-container>

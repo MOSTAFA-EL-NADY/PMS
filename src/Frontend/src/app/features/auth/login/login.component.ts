@@ -8,6 +8,8 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { SIGN_OUT_REASONS } from '../../../core/auth/auth.interceptor';
 import { PASSWORD_RESET_DONE } from '../reset-password/reset-password.component';
+import { IS_DESKTOP } from '../../../core/desktop/edition';
+import { SHOP_RESTORED } from '../../setup/setup.component';
 
 @Component({
   selector: 'app-login',
@@ -33,6 +35,10 @@ export class LoginComponent implements OnInit {
   signedOutReason = signal<string | null>(null);
   /** Arrived from a password reset: say the new password is ready. */
   passwordReset = signal(false);
+  /** Desktop edition: arrived from restoring the shop from a backup. */
+  shopRestored = signal(false);
+  /** Desktop edition: no "forgot password" email and no new organizations (one shop per PC). */
+  readonly desktop = IS_DESKTOP;
 
   constructor(private auth: AuthService, private router: Router) {}
 
@@ -41,6 +47,7 @@ export class LoginComponent implements OnInit {
     // Only codes the app itself sends here; anything else in the address is ignored.
     if (reason && (SIGN_OUT_REASONS as readonly string[]).includes(reason)) this.signedOutReason.set('errors.' + reason);
     this.passwordReset.set(this.route.snapshot.queryParamMap.has(PASSWORD_RESET_DONE));
+    this.shopRestored.set(this.route.snapshot.queryParamMap.has(SHOP_RESTORED));
   }
 
   login() {

@@ -1,0 +1,46 @@
+<ng-container *transloco="let t">
+  <div class="settings-group" data-testid="license-settings">
+    @if (status(); as s) {
+      <p>
+        <span class="license-state" [class]="'license-state ' + tone(s.state)" data-testid="license-state">{{ t('desktop.license.state.' + s.state) }}</span>
+      </p>
+      @if (s.state === 'trial' && s.trialEndsAt) {
+        <p class="hint">{{ t('desktop.license.trialEnds', { date: (s.trialEndsAt | appDate) }) }}</p>
+      }
+      @if (s.state === 'trialEnded' || s.state === 'expired') {
+        <div class="warning-msg" role="alert">{{ t('desktop.license.readOnly') }}</div>
+      }
+      @if (s.state === 'licensed') {
+        <div class="status-grid">
+          <div>
+            <div class="status-label">{{ t('desktop.license.customer') }}</div>
+            <div class="status-value data">{{ s.customer }}</div>
+          </div>
+          <div>
+            <div class="status-label">{{ t('desktop.license.expires') }}</div>
+            <div class="status-value">{{ s.expiresAt ? (s.expiresAt | appDate) : t('desktop.license.never') }}</div>
+          </div>
+        </div>
+      }
+
+      <h3 class="sub-title">{{ t('desktop.license.code') }}</h3>
+      <p class="td-muted hint">{{ t('desktop.license.codeHint') }}</p>
+      <div class="activation-code" dir="ltr" data-testid="activation-code">{{ s.activationCode }}</div>
+      <button type="button" class="btn-secondary" (click)="copyCode()">{{ copied() ? t('desktop.recoveryKey.copied') : t('desktop.recoveryKey.copy') }}</button>
+
+      <h3 class="sub-title">{{ t('desktop.license.activate') }}</h3>
+      <div class="form-group">
+        <label class="form-label" for="license-file">{{ t('desktop.license.file') }}</label>
+        <input class="form-input" type="file" id="license-file" accept=".lic,.txt,.json" (change)="openFile($event)">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="license-text">{{ t('desktop.license.paste') }}</label>
+        <textarea class="form-input" id="license-text" name="license" [(ngModel)]="license" dir="ltr" spellcheck="false"
+                  [maxlength]="lengths.licenseFile"></textarea>
+      </div>
+      <button type="button" class="btn-primary" [disabled]="busy()" (click)="activate()" data-testid="activate-license">{{ t('desktop.license.activateButton') }}</button>
+    }
+    @if (error()) { <div class="error-msg" role="alert">{{ error() }}</div> }
+    @if (saved()) { <div class="saved-msg" role="status">{{ t('desktop.license.saved') }}</div> }
+  </div>
+</ng-container>

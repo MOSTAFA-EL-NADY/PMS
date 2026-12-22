@@ -270,6 +270,25 @@
     },
     "ROLE": {
       "NOT_FOUND": "This role doesn't exist."
+    },
+    "DESKTOP": {
+      "NOT_AVAILABLE": "This is available only in the PMS desktop edition.",
+      "SETUP_ALREADY_DONE": "This PC already has its shop.",
+      "EMAIL_RESET_UNAVAILABLE": "There's no email on this PC. The owner can set a new password with the recovery key; staff ask the owner.",
+      "INVALID_RECOVERY_KEY": "The recovery key is wrong (or it doesn't belong to this backup).",
+      "BACKUP_INVALID": "This file isn't a PMS backup, or it is damaged.",
+      "BACKUP_NEWER_VERSION": "This backup was made by a newer version of PMS ({{ version }}). Update PMS first.",
+      "BACKUP_FAILED": "The backup couldn't be made. Check the free space on the disk and try again.",
+      "BACKUP_NOT_FOUND": "That backup isn't in the backups folder any more.",
+      "BACKUP_FOLDER_UNAVAILABLE": "The last copy to {{ folder }} failed. Is the USB stick plugged in? The backup on this PC was made.",
+      "RESTORE_FAILED": "The restore didn't work. Nothing was changed: your data is as it was.",
+      "BACKUP_TOO_LARGE": "The backup is larger than {{ maxMegabytes }} MB."
+    },
+    "LICENSE": {
+      "REQUIRED": "The trial is over. Selling and changes are off until a license is activated (Settings → License).",
+      "INVALID": "This isn't a PMS license, or it was changed.",
+      "OTHER_MACHINE": "This license was made for another PC.",
+      "EXPIRED": "This license has expired."
     }
   },
   "auth": {
@@ -1775,7 +1794,11 @@
       "receipts": "Receipts",
       "security": "Security",
       "loyalty": "Loyalty",
-      "discounts": "Discounts"
+      "discounts": "Discounts",
+      "backups": "Backups",
+      "license": "License",
+      "printers": "Printers",
+      "support": "Support"
     },
     "general": {
       "title": "General Settings",
@@ -2115,6 +2138,131 @@
     },
     "settings": {
       "manage": "Change settings"
+    },
+    "system": {
+      "manage": "Backups, restore, license and support logs (desktop)"
+    }
+  },
+  "setup": {
+    "title": "Set up PMS on this PC",
+    "subtitle": "This PC keeps one shop. Start a new one, or bring your shop back from a backup.",
+    "newShop": "Start a new shop",
+    "newShopHint": "Your shop's name, its currency and the owner's account. You can change the rest later in Settings.",
+    "restoreShop": "Restore my shop from a backup",
+    "restoreShopHint": "For a new or repaired PC: open a backup file (for example from a USB stick) with your recovery key.",
+    "back": "Back",
+    "newShopTitle": "Start your shop",
+    "newShopSubtitle": "You'll be the owner. This runs once on this PC.",
+    "restore": {
+      "title": "Restore your shop",
+      "subtitle": "Choose the backup file and type the recovery key you printed when the shop was set up.",
+      "file": "Backup file (.pmsbak)",
+      "hint": "Everything comes back: products, sales, customers, users and pictures. Sign in with the same email and password as before.",
+      "missing": "Choose a backup file and type the recovery key.",
+      "restoring": "Restoring…",
+      "submit": "Restore",
+      "done": "Your shop was restored from the backup. Sign in with your usual email and password."
+    }
+  },
+  "desktop": {
+    "recoveryKey": {
+      "label": "Recovery key",
+      "placeholder": "XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX",
+      "title": "Your recovery key",
+      "explain": "Print this key or write it down and keep it safe. It opens your backups on another PC and lets the owner set a new password. Anyone holding it can do the same.",
+      "print": "Print",
+      "copy": "Copy",
+      "copied": "Copied",
+      "kept": "I printed or wrote down the recovery key and put it somewhere safe.",
+      "continue": "Continue",
+      "show": "Show the recovery key"
+    },
+    "recover": {
+      "title": "Set a new password",
+      "subtitle": "There's no email on this PC. The owner sets a new password with the recovery key printed at setup.",
+      "newPassword": "New password",
+      "confirmPassword": "Type the new password again",
+      "missing": "Fill in the email, the recovery key and the new password.",
+      "mismatch": "The two passwords are different.",
+      "saving": "Saving…",
+      "submit": "Set the new password",
+      "staffHint": "Not the owner? Ask the owner to give you a temporary password from the Users screen."
+    },
+    "backups": {
+      "saved": "Backup settings saved.",
+      "made": "Backup made: {{ name }}",
+      "lastBackup": "Last backup",
+      "never": "None yet",
+      "folder": "Backups folder on this PC",
+      "automatic": "Back up automatically every day",
+      "automaticHint": "Once a day while PMS is open. The newest {{ count }} backups are kept in each folder.",
+      "copyFolder": "Also copy each backup to",
+      "copyFolderPlaceholder": "For example E:\\PMS Backups (a USB stick)",
+      "choose": "Choose…",
+      "copyFolderHint": "A USB stick or another drive keeps your data safe if this PC breaks. Leave it empty to keep backups on this PC only.",
+      "now": "Back up now",
+      "list": "Backups on this PC",
+      "empty": "No backups yet.",
+      "when": "Made",
+      "kindLabel": "Why",
+      "size": "Size",
+      "restore": "Restore",
+      "megabytes": "{{ value }} MB",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {{ page }} of {{ pages }}",
+      "fromFile": "Restore a backup file",
+      "fromFileHint": "A backup from a USB stick or another PC, opened with the recovery key of the PC that made it.",
+      "restoreFile": "Restore this file",
+      "confirmTitle": "Replace all data with this backup?",
+      "confirmFile": "Everything on this PC is replaced by the backup file. Today's data is backed up first, and everyone signs in again afterwards.",
+      "confirm": "Everything on this PC goes back to how it was on {{ when }}. Today's data is backed up first, and everyone signs in again afterwards.",
+      "confirmYes": "Yes, restore",
+      "kind": {
+        "automatic": "Daily",
+        "manual": "By hand",
+        "beforeRestore": "Before a restore",
+        "beforeUpdate": "Before an update"
+      }
+    },
+    "license": {
+      "state": {
+        "notNeeded": "No license needed",
+        "licensed": "Licensed",
+        "trial": "Trial",
+        "trialEnded": "Trial over",
+        "expired": "License expired"
+      },
+      "trialEnds": "The trial ends on {{ date }}.",
+      "readOnly": "Selling and changes are off until a license is activated. Reports, lists and backups still work.",
+      "customer": "Licensed to",
+      "expires": "Expires",
+      "never": "Never",
+      "code": "This PC's activation code",
+      "codeHint": "Send this code to your PMS seller. They send back a license file for this PC.",
+      "activate": "Activate a license",
+      "file": "Open the license file",
+      "paste": "Or paste the license text",
+      "activateButton": "Activate",
+      "missing": "Open the license file or paste its text.",
+      "saved": "The license is active on this PC.",
+      "bannerBlocked": "The trial is over: selling and changes are off until a license is activated.",
+      "bannerTrial": "The trial ends on {{ date }}.",
+      "bannerAction": "Activate a license"
+    },
+    "printers": {
+      "hint": "Receipts, return slips and shelf labels print straight to the printer chosen here, with no print window. Each PC keeps its own choice.",
+      "notInWindow": "Printers can be chosen only in the PMS desktop window.",
+      "receipt": "Receipts and return slips",
+      "label": "Shelf labels",
+      "dialog": "Ask each time (print window)",
+      "saved": "Printers saved on this PC."
+    },
+    "support": {
+      "version": "Version",
+      "logs": "Support logs",
+      "logsHint": "A zip of PMS's log files to send to support yourself. PMS sends nothing anywhere, and the logs hold no passwords, emails or phone numbers.",
+      "export": "Export logs"
     }
   }
 }

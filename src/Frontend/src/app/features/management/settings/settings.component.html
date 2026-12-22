@@ -19,6 +19,31 @@
 
     <!-- Content -->
     <div class="settings-content">
+      @if (activeSection === 'backups') {
+        <div class="settings-section">
+          <h2 class="section-title">{{ t('settings.sections.backups') }}</h2>
+          <app-backup-settings />
+        </div>
+      }
+      @if (activeSection === 'license') {
+        <div class="settings-section">
+          <h2 class="section-title">{{ t('settings.sections.license') }}</h2>
+          <app-license-settings />
+        </div>
+      }
+      @if (activeSection === 'printers') {
+        <div class="settings-section">
+          <h2 class="section-title">{{ t('settings.sections.printers') }}</h2>
+          <app-printer-settings />
+        </div>
+      }
+      @if (activeSection === 'support') {
+        <div class="settings-section">
+          <h2 class="section-title">{{ t('settings.sections.support') }}</h2>
+          <app-support-settings />
+        </div>
+      }
+
       @if (activeSection === 'general') {
         <div class="settings-section">
           <h2 class="section-title">{{ t('settings.general.title') }}</h2>
