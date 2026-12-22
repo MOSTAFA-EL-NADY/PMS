@@ -38,7 +38,7 @@
     "@angular/cli": "^20.3.43",
     "@angular/compiler-cli": "^20.3.36",
     "@playwright/test": "^1.63.0",
-    "@types/jasmine": "~5.1.0",
+    "@types/jasmine": "~7.0.0",
     "fast-xml-parser": "5.12.1",
     "jasmine-core": "~5.2.0",
     "karma": "~6.4.0",
