@@ -214,16 +214,32 @@ public class DesktopLicenseTests
 
         // Changed after signing.
         var genuine = Desktop.LicenseFor(trial.ActivationCode);
-        var tampered = genuine.Replace(genuine[20], genuine[20] == 'A' ? 'B' : 'A');
+        var tampered = genuine[..20] + (genuine[20] == 'A' ? 'B' : 'A') + genuine[21..]; // one letter of the payload
         await Desktop.FailsAsync(await owner.PostAsJsonAsync("/api/desktop/license", new ActivateLicenseRequest { License = tampered }),
+            HttpStatusCode.BadRequest, ErrorCodes.License.WrongKey);
+        // Signed with another private key (a key pair made after PMS was built).
+        using (var otherSeller = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256))
+        {
+            var foreign = LicenseFile.Sign(new LicensePayload
+            {
+                LicenseId = LicenseFile.NewLicenseId(), Customer = "محل الأمل",
+                Machine = ActivationCode.TryParse(trial.ActivationCode, out var code) ? code!.ComponentHashes : [],
+                IssuedAt = DateTime.UtcNow,
+            }, otherSeller);
+            await Desktop.FailsAsync(await owner.PostAsJsonAsync("/api/desktop/license", new ActivateLicenseRequest { License = foreign }),
+                HttpStatusCode.BadRequest, ErrorCodes.License.WrongKey);
+        }
+        await Desktop.FailsAsync(await owner.PostAsJsonAsync("/api/desktop/license", new ActivateLicenseRequest { License = "this is not a license" }),
             HttpStatusCode.BadRequest, ErrorCodes.License.Invalid);
 
         await Desktop.FailsAsync(await owner.PostAsJsonAsync("/api/desktop/license",
             new ActivateLicenseRequest { License = Desktop.LicenseFor(trial.ActivationCode, DateTime.UtcNow.AddDays(-1)) }),
             HttpStatusCode.BadRequest, ErrorCodes.License.Expired);
 
+        // As Notepad saves it: a byte-order mark, the text wrapped, Windows line ends.
+        var asSaved = "\uFEFF" + genuine[..100] + "\r\n" + genuine[100..] + "\r\n";
         var licensed = await Desktop.DataAsync<LicenseStatusDto>(await owner.PostAsJsonAsync("/api/desktop/license",
-            new ActivateLicenseRequest { License = genuine }));
+            new ActivateLicenseRequest { License = asSaved }));
         Assert.Equal(LicenseStates.Licensed, licensed.State);
         Assert.Equal("محل الأمل", licensed.Customer);
         Assert.Null(licensed.ExpiresAt);

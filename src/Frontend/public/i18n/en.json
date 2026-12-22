@@ -287,7 +287,8 @@
     },
     "LICENSE": {
       "REQUIRED": "The trial is over. Selling and changes are off until a license is activated (Settings → License).",
-      "INVALID": "This isn't a PMS license, or it was changed.",
+      "INVALID": "This isn't a PMS license file, or part of it is missing.",
+      "WRONG_KEY": "This license wasn't made with this program's key, or it was changed after it was made. Make it again with the PMS private key and choose the file itself.",
       "OTHER_MACHINE": "This license was made for another PC.",
       "EXPIRED": "This license has expired."
     }
