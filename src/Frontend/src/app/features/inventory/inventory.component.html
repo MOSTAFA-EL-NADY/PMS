@@ -184,7 +184,7 @@
       <div class="modal-body">
         <div class="form-group">
           <label class="form-label" for="adjust-item">{{ t('inventory.item') }}</label>
-          <input id="adjust-search" class="form-input picker-search" type="search" dir="auto" [(ngModel)]="pickerQuery" (ngModelChange)="searchPicker()"
+          <input id="adjust-search" class="form-input picker-search" type="search" [(ngModel)]="pickerQuery" (ngModelChange)="searchPicker()"
                  [placeholder]="t('inventory.picker.search')" [attr.aria-label]="t('inventory.picker.search')">
           <select id="adjust-item" class="form-select" [(ngModel)]="adjustItemId">
             @for (i of pickerItems(); track key(i)) { <option class="data" [value]="key(i)">{{i.productName}} — {{i.sku}} ({{i.store}})</option> }
@@ -233,7 +233,7 @@
       <div class="modal-body">
         <div class="form-group">
           <label class="form-label" for="transfer-item">{{ t('inventory.item') }}</label>
-          <input id="transfer-search" class="form-input picker-search" type="search" dir="auto" [(ngModel)]="pickerQuery" (ngModelChange)="searchPicker()"
+          <input id="transfer-search" class="form-input picker-search" type="search" [(ngModel)]="pickerQuery" (ngModelChange)="searchPicker()"
                  [placeholder]="t('inventory.picker.search')" [attr.aria-label]="t('inventory.picker.search')">
           <select id="transfer-item" class="form-select" [(ngModel)]="transferItemId" (ngModelChange)="onTransferItemChange()">
             @for (i of pickerItems(); track key(i)) { <option class="data" [value]="key(i)">{{i.productName}} — {{i.sku}} ({{i.store}})</option> }

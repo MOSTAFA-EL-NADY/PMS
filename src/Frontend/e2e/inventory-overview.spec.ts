@@ -158,6 +158,8 @@ test('Arabic: totals cover every stock row, follow the branch picker and filter 
   const lastSku = skus[PRODUCTS - 1];
   await page.getByRole('button', { name: ar('inventory.adjustStock'), exact: true }).click();
   const dialog = page.locator('.modal-panel');
+  // The search box follows the page (its Arabic hint reads right to left), like every other search box.
+  await expect(dialog.locator('#adjust-search')).toHaveCSS('direction', 'rtl');
   await dialog.locator('#adjust-search').fill(lastSku);
   const option = dialog.locator('#adjust-item option', { hasText: lastSku }).filter({ hasText: MAIN });
   await expect(option).toHaveCount(1);
