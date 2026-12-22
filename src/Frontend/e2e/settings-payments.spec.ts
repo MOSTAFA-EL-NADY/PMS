@@ -57,10 +57,12 @@ for (const lang of LANGS) {
     expect(await findUntranslated(page, lang, { data })).toEqual([]);
 
     // The API refuses a card sale too.
-    const stores = await ok<{ items: { id: string }[] }>(api.get('store'));
-    const item = await ok<{ variantId: string }>(api.get(`pos/items/scan?storeId=${stores.items[0].id}&code=${encodeURIComponent(catalog.sku)}`));
+    // The branch that sells: seedCatalog also adds a warehouse, which never sells (and may sort first).
+    const stores = await ok<{ items: { id: string; isWarehouse: boolean }[] }>(api.get('store'));
+    const till = stores.items.find(s => !s.isWarehouse)!;
+    const item = await ok<{ variantId: string }>(api.get(`pos/items/scan?storeId=${till.id}&code=${encodeURIComponent(catalog.sku)}`));
     const refused = await api.post('pos/checkout', { data: {
-      storeId: stores.items[0].id, lines: [{ variantId: item.variantId, quantity: 1 }], payments: [{ method: 'card', amount: 120 }],
+      storeId: till.id, lines: [{ variantId: item.variantId, quantity: 1 }], payments: [{ method: 'card', amount: 120 }],
     } });
     expect(refused.status()).toBe(400);
     expect(((await refused.json()) as { errors: { code: string }[] }).errors[0].code).toBe('PAYMENT.METHOD_DISABLED');
