@@ -76,3 +76,7 @@ Segmented / targeted promotions, marketing messages, customer import, merging du
 
 ## Related
 [[POS & Checkout]] · [[Returns & Refunds]] · [[Offline Sync]] · [[Database Schema]] §6 · [[Localization]] · [[Implementation Status]]
+
+## Regression fixes (2026-12-22)
+
+- **Regression B08, B13 (2026-12-22):** the same customer or points adjustment sent twice at the same moment is saved once; two customers with one phone or email at the same moment: the second gets `CUSTOMER.PHONE_TAKEN` / `CUSTOMER.EMAIL_TAKEN`.

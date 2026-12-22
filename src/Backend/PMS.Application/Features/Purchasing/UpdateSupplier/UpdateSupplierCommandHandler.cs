@@ -1,3 +1,4 @@
+using PMS.Application.Common;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
@@ -27,8 +28,10 @@ public class UpdateSupplierCommandHandler : IRequestHandler<UpdateSupplierComman
             ?? throw new NotFoundException(ErrorCodes.Supplier.NotFound, "Supplier not found.");
         await _suppliers.EnsureNameFreeAsync(command.Request.Name.Trim(), supplier.Id, ct);
 
+        var id = supplier.Id;
         supplier.Apply(command.Request);
-        await _uow.SaveChangesAsync(ct);
+        // Another save may have taken the name since the check: name it (B13).
+        await _uow.SaveCheckingAsync(() => _suppliers.EnsureNameFreeAsync(command.Request.Name.Trim(), id, ct), ct);
 
         return await _suppliers.Query().Where(s => s.Id == supplier.Id).ToDtos(_orders.Query()).FirstAsync(ct);
     }

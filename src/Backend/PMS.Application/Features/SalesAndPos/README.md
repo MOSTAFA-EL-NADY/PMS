@@ -85,6 +85,9 @@ Checkout, sync, collect, void and reviewed take the acting user from the token (
 | Discount limit > 0 and < 100, at most rate precision | `DISCOUNT.LIMIT_INVALID` | `UpdatePosSettingsCommandValidator` |
 | Tax rate 0–100 %, name required | `VALIDATION.*` | `SetDefaultTaxRateCommandValidator` |
 | Cost goes out only with `catalog.cost.view` (`PosItemDto.Cost`) | — (`null`) | `PosItemProjection.ToPosItemsAsync` |
+| Tills selling the same item queue at the branch instead of clashing: the receipt number (a lock on the branch) is taken before stock is read; void locks the branch too (B05) | — | `CheckoutCommandHandler`, `SyncOfflineSalesCommandHandler`, `VoidSaleCommandHandler`, `IBranchStockLock` |
+| The same checkout sent twice at the same moment sells once; both requests get the sale (B08) | — | `UniqueRaces.OrExistingAsync` in `CheckoutCommandHandler` |
+| Anything else a unique index refuses at the same moment | `COMMON.DUPLICATE` (409) | `ExceptionHandlingMiddleware` |
 
 ## Calculations
 

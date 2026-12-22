@@ -22,6 +22,12 @@ public static class Paging
     /// <summary>Largest page any list endpoint returns.</summary>
     public const int MaxPageSize = 200;
 
+    /// <summary>
+    /// Highest page a list accepts: rows to skip, (page - 1) × page size, must still fit in a 32-bit
+    /// number. Above it the page is refused with a coded 400 (regression B16) instead of a 500.
+    /// </summary>
+    public const int MaxPage = int.MaxValue / MaxPageSize;
+
     /// <summary>Default for lists without a more specific default below.</summary>
     public const int DefaultPageSize = 50;
 

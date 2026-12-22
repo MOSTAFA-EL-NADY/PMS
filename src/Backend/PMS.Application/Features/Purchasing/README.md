@@ -94,6 +94,9 @@ Default roles: Admin has all three keys; Manager has `purchasing.manage` and `pu
 | Supplier name unique per tenant ignoring case; email valid if given | `SUPPLIER.NAME_TAKEN` (`name`) / `VALIDATION.EMAIL` | `SupplierRules` (handler / validator) |
 | Suppliers are deactivated, never deleted; deactivated ones stay on old orders but get no new ones | `SUPPLIER.INACTIVE` | `SetSupplierActive` + guards |
 - **New selling price** (2026-12-21): a price chosen on a supplier invoice for a product's primary variant also sets the product's own price (`Products.BasePrice`), as the cost averaging sets `BaseCost`.
+- **At the same moment** (2026-12-22): a receipt locks its branch before it posts stock (B05). Where: `ReceiptStockPosting`, `IBranchStockLock`.
+- **At the same moment** (2026-12-22): the same receipt or payment sent twice at the same moment is saved once; both get the order (B08). Where: `UniqueRaces.OrExistingAsync`.
+- **At the same moment** (2026-12-22): two suppliers saved with one name at the same moment: the second is told the name (B13). `SUPPLIER.NAME_TAKEN`. Where: `UniqueRaces.SaveCheckingAsync`.
 
 ## Calculations
 

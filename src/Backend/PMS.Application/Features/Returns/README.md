@@ -54,6 +54,7 @@ The return wizard finds the sale through `GET /api/pos/orders` (exact receipt nu
 | Search: `R-12` = return 12; `#42` = returns of receipt 42; a bare number = either, or product/SKU text; other text = product name or SKU | — | `ReturnFilters.Apply` |
 | `to` after `from`; search ≤ 200 | `VALIDATION.*` | list and totals validators |
 - **Cashier's branch and own returns** (2026-12-21): a cashier takes returns at their own branch only (`SaleRights.EnsureStore`, 403 `AUTH.STORE_NOT_ALLOWED`, handler), and without `sales.view.all` the list, totals and detail hold only the returns the caller took (`ReturnFilters.VisibleToAsync`; someone else's return reads as 404). `ReturnDto.OrderStoreId` lets the slip and detail show the sale's time in its branch's zone.
+- **Sent twice at once** (2026-12-22, regression B08): the same return (one client id) sent twice at the same moment is taken once, and both requests get it (`UniqueRaces.OrExistingAsync` in `CreateReturnCommandHandler`).
 
 ## Calculations
 

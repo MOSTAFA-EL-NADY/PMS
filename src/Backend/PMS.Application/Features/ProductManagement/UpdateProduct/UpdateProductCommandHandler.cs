@@ -1,3 +1,4 @@
+using PMS.Application.Common;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
@@ -50,7 +51,8 @@ public class UpdateProductCommandHandler : IRequestHandler<UpdateProductCommand,
         await _variantSync.SyncAsync(product.Id, category.Id, variants, ct);
 
         _products.Update(product);
-        await _uow.SaveChangesAsync(ct);
+        // Another save may have taken a SKU or barcode since the check: name it (B13).
+        await _uow.SaveCheckingAsync(() => _variantSync.EnsureSkusAndBarcodesAreFreeAsync(product.Id, variants, ct), ct);
         return true;
     }
 }

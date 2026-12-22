@@ -13,11 +13,19 @@ public class Paginator : IPaginator
         Func<IQueryable<T>, CancellationToken, Task<List<TResult>>> load, CancellationToken ct)
     {
         var totalCount = await query.CountAsync(ct);
-        var items = await load(query.Skip((paging.Page - 1) * paging.PageSize).Take(paging.PageSize), ct);
+        var items = await load(query.Skip(RowsToSkip(paging)).Take(paging.PageSize), ct);
         return new PagedResult<TResult>(items, paging.Page, paging.PageSize, totalCount);
     }
 
     public PagedResult<T> Paginate<T>(IReadOnlyList<T> ordered, IPagedQuery paging)
-        => new(ordered.Skip((paging.Page - 1) * paging.PageSize).Take(paging.PageSize).ToList(),
+        => new(ordered.Skip(RowsToSkip(paging)).Take(paging.PageSize).ToList(),
             paging.Page, paging.PageSize, ordered.Count);
+
+    /// <summary>
+    /// (page - 1) × page size, worked out in 64 bits: a 32-bit product overflows to a negative
+    /// offset (regression B16). The validator keeps the page under <see cref="Paging.MaxPage"/>;
+    /// past it anyway, the page is simply empty.
+    /// </summary>
+    private static int RowsToSkip(IPagedQuery paging)
+        => (int)Math.Clamp(((long)paging.Page - 1) * paging.PageSize, 0, int.MaxValue);
 }

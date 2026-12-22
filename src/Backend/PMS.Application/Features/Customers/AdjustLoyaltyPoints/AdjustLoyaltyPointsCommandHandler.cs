@@ -1,3 +1,4 @@
+using PMS.Application.Common;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
@@ -43,7 +44,8 @@ public class AdjustLoyaltyPointsCommandHandler : IRequestHandler<AdjustLoyaltyPo
         var known = r.Id is { } existingId && await _entries.Query().AnyAsync(t => t.Id == existingId, ct);
         if (!known)
         {
-            await _uow.ExecuteInTransactionAsync(async tx =>
+            // The same adjustment sent twice at the same moment (B08): it applies once, and both get the customer.
+            await _uow.OrExistingAsync<object>(async () => await _uow.ExecuteInTransactionAsync<object>(async tx =>
             {
                 var entry = new LoyaltyTransaction
                 {
@@ -57,7 +59,8 @@ public class AdjustLoyaltyPointsCommandHandler : IRequestHandler<AdjustLoyaltyPo
                 await _ledger.PostAsync(entry, tx);
                 await _uow.SaveChangesAsync(tx);
                 return entry.Id;
-            }, ct);
+            }, ct),
+            async () => r.Id is { } savedId && await _entries.Query().AnyAsync(t => t.Id == savedId, ct) ? savedId : null);
         }
 
         var rules = await _settings.Query().GetRulesAsync(ct);

@@ -1,3 +1,4 @@
+using PMS.Application.Common;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
@@ -75,58 +76,65 @@ public class CreateReturnCommandHandler : IRequestHandler<CreateReturnCommand, R
             return new ReturnItem(l.OrderLineId, l.Quantity, condition, l.Restock);
         }).ToList();
 
-        var returnId = await _uow.ExecuteInTransactionAsync(async tx =>
+        return await _uow.OrExistingAsync(async () =>
         {
-            var order = await _orders.QueryTracked()
-                .Include(o => o.Lines)
-                .Include(o => o.Returns).ThenInclude(x => x.Lines)
-                .FirstOrDefaultAsync(o => o.Id == r.OrderId, tx)
-                ?? throw new NotFoundException(ErrorCodes.Sale.NotFound, "Sale not found.");
-
-            var now = DateTime.UtcNow;
-            var salesReturn = order.Return(
-                r.Id ?? Guid.CreateVersion7(), r.StoreId, command.UserId, reason, r.Note, refundMethod, items, now);
-            // Added explicitly: its id is already set, so EF would otherwise take it for an existing row.
-            await _returns.AddAsync(salesReturn, tx);
-            salesReturn.ReturnNumber = await _numbers.NextReturnAsync(r.StoreId, tx);
-
-            var restock = salesReturn.Lines.Where(l => l.Restock)
-                .GroupBy(l => l.VariantId)
-                .Select(g => (VariantId: g.Key, Quantity: g.Sum(l => l.Quantity)))
-                .ToList();
-            if (restock.Count > 0)
+            var returnId = await _uow.ExecuteInTransactionAsync(async tx =>
             {
-                // Back at the cost each unit was sold at, before the stock moves (see InventoryCostAveraging).
-                var soldCost = order.Lines.ToDictionary(l => l.Id, l => l.UnitCost);
-                await _costs.ApplyAsync(salesReturn.Lines.Where(l => l.Restock)
-                    .Select(l => new CostInflow(l.VariantId, l.Quantity, soldCost.GetValueOrDefault(l.OriginalLineId)))
-                    .ToList(), tx);
+                var order = await _orders.QueryTracked()
+                    .Include(o => o.Lines)
+                    .Include(o => o.Returns).ThenInclude(x => x.Lines)
+                    .FirstOrDefaultAsync(o => o.Id == r.OrderId, tx)
+                    ?? throw new NotFoundException(ErrorCodes.Sale.NotFound, "Sale not found.");
 
-                var variantIds = restock.Select(x => x.VariantId).ToList();
-                var stocks = await _stock.QueryTracked()
-                    .Where(s => s.StoreId == r.StoreId && variantIds.Contains(s.VariantId))
-                    .ToDictionaryAsync(s => s.VariantId, tx);
-                var movement = new StockMovement(
-                    InventoryTransactionType.Return, AuditReferenceTypes.SalesReturn, salesReturn.Id, command.UserId, now,
-                    ReturnCodes.ToCode(reason));
+                var now = DateTime.UtcNow;
+                var salesReturn = order.Return(
+                    r.Id ?? Guid.CreateVersion7(), r.StoreId, command.UserId, reason, r.Note, refundMethod, items, now);
+                // Added explicitly: its id is already set, so EF would otherwise take it for an existing row.
+                await _returns.AddAsync(salesReturn, tx);
+                salesReturn.ReturnNumber = await _numbers.NextReturnAsync(r.StoreId, tx);
 
-                foreach (var (variantId, quantity) in restock)
+                var restock = salesReturn.Lines.Where(l => l.Restock)
+                    .GroupBy(l => l.VariantId)
+                    .Select(g => (VariantId: g.Key, Quantity: g.Sum(l => l.Quantity)))
+                    .ToList();
+                if (restock.Count > 0)
                 {
-                    // The returning store may never have stocked this item.
-                    if (!stocks.TryGetValue(variantId, out var stock))
+                    // Back at the cost each unit was sold at, before the stock moves (see InventoryCostAveraging).
+                    var soldCost = order.Lines.ToDictionary(l => l.Id, l => l.UnitCost);
+                    await _costs.ApplyAsync(salesReturn.Lines.Where(l => l.Restock)
+                        .Select(l => new CostInflow(l.VariantId, l.Quantity, soldCost.GetValueOrDefault(l.OriginalLineId)))
+                        .ToList(), tx);
+
+                    var variantIds = restock.Select(x => x.VariantId).ToList();
+                    var stocks = await _stock.QueryTracked()
+                        .Where(s => s.StoreId == r.StoreId && variantIds.Contains(s.VariantId))
+                        .ToDictionaryAsync(s => s.VariantId, tx);
+                    var movement = new StockMovement(
+                        InventoryTransactionType.Return, AuditReferenceTypes.SalesReturn, salesReturn.Id, command.UserId, now,
+                        ReturnCodes.ToCode(reason));
+
+                    foreach (var (variantId, quantity) in restock)
                     {
-                        stock = InventoryStock.Open(variantId, r.StoreId);
-                        await _stock.AddAsync(stock, tx);
+                        // The returning store may never have stocked this item.
+                        if (!stocks.TryGetValue(variantId, out var stock))
+                        {
+                            stock = InventoryStock.Open(variantId, r.StoreId);
+                            await _stock.AddAsync(stock, tx);
+                        }
+                        await _audit.AddAsync(stock.Add(quantity, movement), tx);
                     }
-                    await _audit.AddAsync(stock.Add(quantity, movement), tx);
                 }
-            }
 
-            await _loyalty.ReverseReturnAsync(order, salesReturn, command.UserId, tx);
-            await _uow.SaveChangesAsync(tx);
-            return salesReturn.Id;
-        }, ct);
+                await _loyalty.ReverseReturnAsync(order, salesReturn, command.UserId, tx);
+                await _uow.SaveChangesAsync(tx);
+                return salesReturn.Id;
+            }, ct);
 
-        return (await _returns.Query().FindDtoAsync(returnId, ct))!;
+            return (await _returns.Query().FindDtoAsync(returnId, ct))!;
+        },
+        // The same id sent twice at once: the other request took the return, so this one answers with it.
+        async () => r.Id is { } sameId && await _returns.Query().AnyAsync(x => x.Id == sameId, ct)
+            ? await _returns.Query().FindDtoAsync(sameId, ct)
+            : null);
     }
 }

@@ -1,3 +1,4 @@
+using PMS.Application.Common;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Interfaces;
@@ -26,7 +27,8 @@ public class CreateSupplierCommandHandler : IRequestHandler<CreateSupplierComman
         var supplier = new Supplier();
         supplier.Apply(command.Request);
         await _suppliers.AddAsync(supplier, ct);
-        await _uow.SaveChangesAsync(ct);
+        // Another save may have taken the name since the check: name it (B13).
+        await _uow.SaveCheckingAsync(() => _suppliers.EnsureNameFreeAsync(command.Request.Name.Trim(), null, ct), ct);
 
         return await _suppliers.Query().Where(s => s.Id == supplier.Id).ToDtos(_orders.Query()).FirstAsync(ct);
     }

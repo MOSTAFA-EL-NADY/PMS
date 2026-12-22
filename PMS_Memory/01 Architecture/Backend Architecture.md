@@ -116,3 +116,4 @@ The API never returns translated text. Each failure is `{ code, devMessage, fiel
 ## Regression fixes (2026-12-22)
 
 - **Bulk (cursor) lists (2026-12-22):** `Common/Pagination/ICursorQuery`, `CursorQueryValidator<T>`, `CursorKey`, `CursorPaging.TakeAsync`; `Paging.MaxBulkPageSize` = 5,000; `SharedKernel CursorPage<T>`; `COMMON.INVALID_CURSOR`. Used by `pos/items/snapshot`, `product/bulk`, `report/inventory-valuation/bulk`, `report/slow-movers/bulk`.
+- **Concurrent saves (2026-12-22):** `Common/UniqueRaces` (`OrExistingAsync` for requests with a client id, `SaveCheckingAsync` for unique values); `Common/Interfaces/IBranchStockLock` → `Infrastructure/Services/BranchStockLock`; the exception middleware maps a unique violation (SQLSTATE 23505, read from `DbException.SqlState`) to 409 `COMMON.DUPLICATE`. `Paging.MaxPage` (= int.MaxValue / 200) bounds every paged list (B16), and `Paginator` works the offset out in 64 bits.

@@ -1,3 +1,4 @@
+using PMS.Application.Common;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
@@ -32,8 +33,10 @@ public class UpdateCustomerCommandHandler : IRequestHandler<UpdateCustomerComman
         await _customers.EnsureContactsFreeAsync(command.Request, customer.Id, ct);
 
         // Only the profile columns change; the points columns belong to the ledger.
+        var id = customer.Id;
         customer.Apply(command.Request);
-        await _uow.SaveChangesAsync(ct);
+        // Another save may have taken the phone or email since the check: name it (B13).
+        await _uow.SaveCheckingAsync(() => _customers.EnsureContactsFreeAsync(command.Request, id, ct), ct);
 
         var rules = await _settings.Query().GetRulesAsync(ct);
         return await _customers.Query().Where(c => c.Id == customer.Id).ToDtos(_orders.Query(), rules).FirstAsync(ct);

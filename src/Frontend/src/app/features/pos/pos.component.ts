@@ -2,7 +2,7 @@ import { AfterViewInit, Component, DestroyRef, ElementRef, HostListener, OnInit,
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { Observable, Subject, catchError, debounceTime, from, map, of, switchMap, throwError } from 'rxjs';
+import { Observable, Subject, catchError, debounceTime, from, map, of, switchMap, throwError, timer } from 'rxjs';
 import { ApiRequestError } from '../../core/api/api.service';
 import { CategoriesApi } from '../../core/api/catalog.api';
 import { StoresApi } from '../../core/api/organization.api';
@@ -42,6 +42,12 @@ const DRAWER_QUERY = '(max-width: 1100px)';
 
 /** The request never reached the server (offline, or the API is down). */
 const isNetworkError = (e: unknown) => e instanceof ApiRequestError && e.status === 0;
+
+/** A random wait within `POS.checkoutRetryDelayMs`, so two tills that clashed retry apart. */
+function checkoutRetryDelay(): number {
+  const { min, max } = POS.checkoutRetryDelayMs;
+  return min + Math.floor(Math.random() * (max - min));
+}
 
 @Component({
   selector: 'app-pos',
@@ -588,10 +594,10 @@ export class PosComponent implements OnInit, AfterViewInit {
     this.paymentError.set(null);
     if (!this.connectivity.online()) { void this.completeOffline(request); return; }
     this.posApi.checkout(request).pipe(
-      // Another till touched the same stock (409): retry once with the SAME order id —
-      // checkout is idempotent on it, so this can never sell twice.
+      // Another till touched the same stock (409): retry once with the SAME order id, after a short
+      // random wait — checkout is idempotent on it, so this can never sell twice.
       catchError(e => e instanceof ApiRequestError && e.status === 409
-        ? this.posApi.checkout(request)
+        ? timer(checkoutRetryDelay()).pipe(switchMap(() => this.posApi.checkout(request)))
         : throwError(() => e)),
     ).subscribe({
       next: order => {

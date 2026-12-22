@@ -11,6 +11,8 @@ public static class ErrorCodes
     {
         public const string Unexpected = "COMMON.UNEXPECTED";
         public const string ConcurrencyConflict = "COMMON.CONCURRENCY_CONFLICT";
+        /// <summary>Another save made at the same moment holds a value that must be unique (409). Retrying shows which.</summary>
+        public const string Duplicate = "COMMON.DUPLICATE";
         public const string MalformedRequest = "COMMON.MALFORMED_REQUEST";
         /// <summary>Too many sign-in requests from this address; try again later (429). Param: seconds.</summary>
         public const string TooManyRequests = "COMMON.TOO_MANY_REQUESTS";

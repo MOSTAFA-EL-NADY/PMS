@@ -35,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IReceiptNumberAllocator, ReceiptNumberAllocator>();
+        services.AddScoped<IBranchStockLock, BranchStockLock>();
         services.AddScoped<ILoyaltyLedger, LoyaltyLedger>();
 
         services.AddSingleton(jwtSettings);

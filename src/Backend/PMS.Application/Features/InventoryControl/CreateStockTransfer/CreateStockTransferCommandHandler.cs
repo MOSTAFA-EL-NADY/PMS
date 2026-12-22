@@ -13,6 +13,7 @@ namespace PMS.Application.Features.InventoryControl.CreateStockTransfer;
 
 public class CreateStockTransferCommandHandler : IRequestHandler<CreateStockTransferCommand, Guid>
 {
+    private readonly IBranchStockLock _branchLock;
     private readonly IGenericRepository<StockTransfer> _transfers;
     private readonly IGenericRepository<InventoryStock> _stock;
     private readonly IGenericRepository<InventoryAuditLog> _audit;
@@ -24,8 +25,9 @@ public class CreateStockTransferCommandHandler : IRequestHandler<CreateStockTran
         IGenericRepository<InventoryStock> stock,
         IGenericRepository<InventoryAuditLog> audit,
         IUnitOfWork uow,
-        ICurrentUserPermissions permissions)
+        ICurrentUserPermissions permissions, IBranchStockLock branchLock)
     {
+        _branchLock = branchLock;
         _transfers = transfers;
         _permissions = permissions;
         _stock = stock;
@@ -52,36 +54,42 @@ public class CreateStockTransferCommandHandler : IRequestHandler<CreateStockTran
             InventoryTransactionType.TransferOut, AuditReferenceTypes.StockTransfer, transfer.Id, userId, now);
         var transferIn = transferOut with { Type = InventoryTransactionType.TransferIn };
 
-        foreach (var line in r.Items)
+        return await _uow.ExecuteInTransactionAsync(async tx =>
         {
-            var source = await _stock.QueryTracked()
-                .FirstOrDefaultAsync(s => s.VariantId == line.VariantId && s.StoreId == r.SourceStoreId, ct)
-                ?? throw new BusinessRuleException(ErrorCodes.Inventory.NotStocked,
-                    "Source store has no stock for one of the items.");
+            // Both branches, before their stock is read (see IBranchStockLock).
+            await _branchLock.LockAsync([r.SourceStoreId, r.DestinationStoreId], tx);
 
-            var dest = await _stock.QueryTracked()
-                .FirstOrDefaultAsync(s => s.VariantId == line.VariantId && s.StoreId == r.DestinationStoreId, ct);
-            if (dest is null)
+            foreach (var line in r.Items)
             {
-                dest = InventoryStock.Open(line.VariantId, r.DestinationStoreId, source.ReorderPoint);
-                await _stock.AddAsync(dest, ct);
+                var source = await _stock.QueryTracked()
+                    .FirstOrDefaultAsync(s => s.VariantId == line.VariantId && s.StoreId == r.SourceStoreId, tx)
+                    ?? throw new BusinessRuleException(ErrorCodes.Inventory.NotStocked,
+                        "Source store has no stock for one of the items.");
+
+                var dest = await _stock.QueryTracked()
+                    .FirstOrDefaultAsync(s => s.VariantId == line.VariantId && s.StoreId == r.DestinationStoreId, tx);
+                if (dest is null)
+                {
+                    dest = InventoryStock.Open(line.VariantId, r.DestinationStoreId, source.ReorderPoint);
+                    await _stock.AddAsync(dest, tx);
+                }
+
+                transfer.Lines.Add(new StockTransferLine
+                {
+                    VariantId = line.VariantId,
+                    QuantityRequested = line.Quantity,
+                    QuantityReceived = line.Quantity
+                });
+
+                await _audit.AddAsync(source.Remove(line.Quantity, transferOut), tx);
+                await _audit.AddAsync(dest.Add(line.Quantity, transferIn), tx);
             }
 
-            transfer.Lines.Add(new StockTransferLine
-            {
-                VariantId = line.VariantId,
-                QuantityRequested = line.Quantity,
-                QuantityReceived = line.Quantity
-            });
+            await _transfers.AddAsync(transfer, tx);
 
-            await _audit.AddAsync(source.Remove(line.Quantity, transferOut), ct);
-            await _audit.AddAsync(dest.Add(line.Quantity, transferIn), ct);
-        }
-
-        await _transfers.AddAsync(transfer, ct);
-
-        // Single SaveChanges = atomic transfer (source decrement + dest increment + audit + lines).
-        await _uow.SaveChangesAsync(ct);
-        return transfer.Id;
+            // Single SaveChanges = atomic transfer (source decrement + dest increment + audit + lines).
+            await _uow.SaveChangesAsync(tx);
+            return transfer.Id;
+        }, ct);
     }
 }

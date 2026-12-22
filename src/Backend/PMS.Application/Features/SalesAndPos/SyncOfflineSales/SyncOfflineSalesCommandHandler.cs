@@ -139,6 +139,9 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
         // Deactivated stores, users and items are fine: they were live when the sale happened.
         var store = await _stores.Query().Where(s => s.Id == sale.StoreId).Select(s => new { s.IsWarehouse }).FirstOrDefaultAsync(tx)
             ?? throw new NotFoundException(ErrorCodes.Store.NotFound, "Store not found.");
+        // The receipt number before the stock is read, as at checkout: it locks the branch's row, so a
+        // till selling the same item at the branch waits and then reads the stock this sale left.
+        var receiptNumber = await _receiptNumbers.NextAsync(sale.StoreId, tx);
 
         var cashierId = sale.CashierUserId ?? userId;
         var cashier = await _users.Query()
@@ -235,7 +238,7 @@ public class SyncOfflineSalesCommandHandler : IRequestHandler<SyncOfflineSalesCo
         if (debtWithoutCustomer)
             order.FlagForReview(order.ReviewReasons.Append(SaleReviewReasons.PartialWithoutCustomer));
 
-        order.ReceiptNumber = await _receiptNumbers.NextAsync(order.StoreId, tx);
+        order.ReceiptNumber = receiptNumber;
         await _orders.AddAsync(order, tx);
         await _loyalty.EarnAsync(order, cashierId, tx);
         await _uow.SaveChangesAsync(tx);

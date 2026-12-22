@@ -68,3 +68,4 @@ status: done
 ## Regression fixes (2026-12-22)
 
 - **Regression B07 (2026-12-22):** a cashier's New return starts at their own branch (receipt numbers repeat per branch, so another branch's #42 is another sale). Cross-branch returns stay allowed by design.
+- **Regression B08 (2026-12-22):** the same return sent twice at the same moment is taken once; both requests get it.

@@ -56,3 +56,4 @@ status: built
 ## Regression fixes (2026-12-22)
 
 - **Regression B14 (2026-12-22):** Add item is a server search (`/api/inventory/stockable?search=`, one page of 20) like Adjust/Transfer, instead of a select of every unstocked item. The overview's slow-mover count uses NOT EXISTS too.
+- **Regression B05 (2026-12-22):** adjustments, transfers (both branches, in id order), voids and purchase receipts lock the branch with `IBranchStockLock` (`SELECT … FOR NO KEY UPDATE` on `Stores`, the first step of the transaction) before reading stock; supplier invoices too.

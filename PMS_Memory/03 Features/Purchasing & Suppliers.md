@@ -160,3 +160,6 @@ Supplier reports (2026-11-21) read this data: the **Suppliers** tab on `/reports
 - PO editor: a line whose unit cost is above the price the item will sell for shows "The selling price will be below this unit cost." under the cost box (`buysAbovePrice`). An invoice that changes the cost already warns in its price choice (`sellsBelowCost`); the two never show together.
 - New item dialog: the same warning when the selling price typed is below this purchase's cost. Both warn only. See [[Product Catalog]] for the products-page side.
 
+## Regression fixes (2026-12-22)
+
+- **Regression B05, B08, B13 (2026-12-22):** a receipt locks its branch before posting stock; the same receipt or payment sent twice at the same moment is saved once; two suppliers with one name at the same moment: the second gets `SUPPLIER.NAME_TAKEN`.
