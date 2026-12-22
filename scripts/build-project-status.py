@@ -213,15 +213,17 @@ ROWS = [
  ("Offline Sync", "App loads with no connection (service worker)", N, N, "", "P2", "", "Not built: the open POS keeps working offline, but reloading or opening the app offline fails until the app shell and i18n files are cached by a service worker."),
  ("Offline Sync", "Batch reconciliation endpoint (/pos/sync)", D, NA, "Yes", "P2", "", "Records sales as charged (device price/tax/time), one transaction per sale oldest first, stock may go negative (reported as shortfall), idempotent by device id, per-sale coded rejections. 6 integration tests."),
  ("Offline Sync", "Offline receipt (provisional number until sync)", NA, D, "Yes", "P2", "", "Success screen + printed receipt show 'Offline ref' (last 8 hex of the device id) and *** OFFLINE SALE ***; the queue dialog shows the real #n once synced."),
- ("Desktop Offline", "Desktop mode in the API (Hosting:Mode=Desktop, 127.0.0.1, serves Angular, migrate on start, DPAPI secrets, longer token)", N, N, "", "P3", "Barcode follow-ups; owner's go-ahead", "Phase 1 of the desktop plan. Planned, not started (docs/desktop-offline-plan.md); begins after the barcode follow-ups, on the owner's word."),
- ("Desktop Offline", "Desktop frontend build (local fonts, offline = API unreachable)", N, N, "", "P3", "Barcode follow-ups; owner's go-ahead", "Phase 2. Planned, not started (docs/desktop-offline-plan.md); begins after the barcode follow-ups, on the owner's word."),
- ("Desktop Offline", "First-run setup from /register", N, N, "", "P3", "Barcode follow-ups; owner's go-ahead", "Phase 3. Planned, not started (docs/desktop-offline-plan.md); begins after the barcode follow-ups, on the owner's word."),
- ("Desktop Offline", "Portable PostgreSQL (not SQLite: xmin, UPDATE...RETURNING, timezone(), pg_trgm, 20 migrations)", N, N, "", "P3", "Barcode follow-ups; owner's go-ahead", "Phase 4. Planned, not started (docs/desktop-offline-plan.md); begins after the barcode follow-ups, on the owner's word."),
- ("Desktop Offline", "Electron shell + direct printing", N, N, "", "P3", "Barcode follow-ups; owner's go-ahead", "Phase 5. Planned, not started (docs/desktop-offline-plan.md); begins after the barcode follow-ups, on the owner's word."),
- ("Desktop Offline", "Backup / restore", N, N, "", "P3", "Barcode follow-ups; owner's go-ahead", "Phase 6. Planned, not started (docs/desktop-offline-plan.md); begins after the barcode follow-ups, on the owner's word."),
- ("Desktop Offline", "NSIS installer", N, N, "", "P3", "Barcode follow-ups; owner's go-ahead", "Phase 7. Planned, not started (docs/desktop-offline-plan.md); begins after the barcode follow-ups, on the owner's word."),
- ("Desktop Offline", "Desktop tests", N, N, "", "P3", "Barcode follow-ups; owner's go-ahead", "Phase 8. Planned, not started (docs/desktop-offline-plan.md); begins after the barcode follow-ups, on the owner's word."),
- ("Desktop Offline", "Updates from a USB stick", N, N, "", "P3", "Barcode follow-ups; owner's go-ahead", "Phase 9. Planned, not started (docs/desktop-offline-plan.md); begins after the barcode follow-ups, on the owner's word. Mobile comes later (SQLite, MAUI or Capacitor)."),
+ ("Desktop Offline", 'Desktop mode in the API (Hosting:Mode=Desktop, 127.0.0.1, serves Angular with a strict CSP, migrate on start, DPAPI secrets, 12-hour token)', D, NA, 'Yes', "P3", 'PR #75 review + merge', '2026-12-22, PR #75 (open, not merged): PMS.Api/Desktop + PMS.Infrastructure/Desktop; IEditionInfo is the only branch point; web edition unchanged (architecture test).'),
+ ("Desktop Offline", 'Desktop frontend build (local fonts, offline = API unreachable)', NA, D, 'Yes', "P3", 'PR #75 review + merge', 'PR #75: angular.json desktop configuration, IS_DESKTOP; Inter + IBM Plex Sans Arabic bundled for both editions (no Google Fonts).'),
+ ("Desktop Offline", 'First-run setup from /register (one shop per PC) + recovery key', D, D, 'Yes', "P3", 'PR #75 review + merge', 'PR #75: /setup, /setup/recovery-key (printable), /recover-password; second registration -> DESKTOP.SETUP_ALREADY_DONE; forgot-password by email refused on desktop.'),
+ ("Desktop Offline", 'Portable PostgreSQL 17 (started and stopped by the API)', D, NA, '', "P3", 'PR #75 review + merge', 'PR #75: initdb with a random password, 127.0.0.1 only, stale lock recovery; tested on Linux; the Windows package is fetched by scripts/desktop/fetch-postgres.ps1 (SHA-256 pinned).'),
+ ("Desktop Offline", 'Electron shell + direct printing (receipt and label printers)', NA, P, 'Yes', "P3", 'PR #75 review + merge', 'PR #75: src/Desktop (Electron 45, locked to 127.0.0.1, silent print bridge), Settings -> Printers; not yet tried on a real thermal printer.'),
+ ("Desktop Offline", 'Backup / restore (encrypted .pmsbak, daily automatic, copy folder, restore on a new PC)', D, D, 'Yes', "P3", 'PR #75 review + merge', 'PR #75: AES-256-GCM with a key from the recovery key, keep 14, restore into a side database then swap, backup before restore and before an update.'),
+ ("Desktop Offline", 'License: 14-day trial + permanent machine-bound license', D, D, 'Yes', "P3", 'PR #75 review + merge', 'PR #75: activation code (3 hardware parts, 2 must match), ECDSA-signed license from tools/PMS.LicenseTool; after the trial sales stop (LICENSE.REQUIRED), reports and backups still work. Private key kept off the repo.'),
+ ("Desktop Offline", 'NSIS installer', NA, P, '', "P3", 'PR #75 review + merge', 'PR #75: electron-builder NSIS per machine, asks before deleting data on uninstall; built + smoke-tested in CI (Windows job); not yet tried on a clean Windows PC; no code signing (SmartScreen warning).'),
+ ("Desktop Offline", 'Desktop tests', D, P, 'Yes', "P3", 'PR #75 review + merge', 'PR #75: integration (setup, license, backup round trip, bundled PostgreSQL), unit (licensing), architecture (edition isolation); Playwright desktop specs and the Electron smoke test run in CI only (no browser download in the cloud env).'),
+ ("Desktop Offline", 'Updates from a USB stick (new installer over the old one)', D, NA, '', "P3", 'PR #75 review + merge', 'PR #75: backup before migrating, rollback on a failed migration, data from a newer version refused.'),
+ ("Desktop Offline", 'Support: export logs as a zip', D, D, 'Yes', "P3", 'PR #75 review + merge', "PR #75: Settings -> Support; no sending to a server (owner's choice)."),
 
  ("Platform & Ops", "NgRx state (cart / session / store context)", NA, P, NA, "P2", "", "@ngrx/signals: POS cart + store context done (CartStore). Session is still AuthService."),
  ("Platform & Ops", "Backend test suite (424: 242 unit + 182 integration, real PostgreSQL) + 8 architecture tests", D, NA, NA, "P1", "", "Runs on PostgreSQL (Testcontainers or PMS_TEST_POSTGRES), fresh DB per test class. Includes domain-rule unit tests (sales, stock, returns, purchase orders), purchasing (suppliers, PO life cycle, receiving, concurrent receipts, supplier payments), returns (refunds, restock, partial, concurrency), offline sync, receipt numbering, DB-integrity tests (tenant filters, fail-closed interceptor, cross-tenant FK), a concurrent-checkout race, multilingual round-trips, POS lookup, checkout, sales history, void, request-validation/paging rules, the inventory status filter, reports, expenses and supplier reports. tests/PMS.ArchitectureTests (NetArchTest) guards layer dependencies and vertical-slice naming."),
@@ -239,8 +241,8 @@ ROWS = [
 
 RISKS = [
  ("Desktop version size and environment", "Medium", "Open",
-  "The planned desktop build ships PostgreSQL, the .NET runtime and Electron: a large installer, possible antivirus flags on a local database service, printer drivers for direct printing, and updates with no internet.",
-  "Plan in docs/desktop-offline-plan.md; test on a clean Windows machine with no network before any shop uses it."),
+  "The desktop build (PR #75) ships PostgreSQL, the .NET runtime and Electron: a large installer, possible antivirus flags on a local database service, printer drivers for direct printing, and updates with no internet.",
+  "Plan in docs/desktop-implementation-plan.md; test the installer on a clean Windows machine with no network and a real thermal printer before any shop uses it."),
  ("The till cannot start offline", "Medium", "Open",
   "There is no service worker: a POS that is already open keeps selling offline, but reloading the tab or opening the app without a connection fails.",
   "Queued sales are safe in IndexedDB and sync once the app is open online again. Add @angular/service-worker to cache the app shell and i18n files."),
@@ -361,7 +363,7 @@ PHASES = [
  ("Next", "Offline app start (service worker)", "Not started"),
  ("Phase 19", "Purchase invoice (PR #30) + barcodes, new selling prices, shelf labels (PR #31); quantity stepper (PR #28), sales chart (PR #29)", "Delivered"),
  ("Phase 19.1", "Barcode follow-ups - attributes for a new category in the New item dialog, label layout fixes (PR #32)", "Delivered"),
- ("Next", "Desktop offline version - Electron + portable PostgreSQL, 9 phases", "Not started"),
+ ("Phase 26", "Desktop offline edition - Electron + portable PostgreSQL, same code (Hosting:Mode=Desktop), backups, license (PR #75, in review)", "In progress"),
 ]
 
 wb = Workbook()

@@ -4,7 +4,7 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 
 ## Implemented so far
 - **Phase 0 — Foundations**: Clean Architecture, EF Core, DI, `ApiResponse`, CORS, exception middleware, validation pipeline, centralized pagination
-- **Logging** (2026-12-21, `docs/logging-plan.md`): Serilog to console + rolling JSON file (30 days) + Seq when configured; correlation id on every line and on error responses (shown to the user as a reference); tenant/user on every line; slow requests, sign-in and permission refusals, offline-sync rejections and browser errors logged; no passwords, tokens or personal data. **Left:** a production host and Seq on it (no CD yet), alerts, an "export logs" button for the desktop edition
+- **Logging** (2026-12-21, `docs/logging-plan.md`): Serilog to console + rolling JSON file (30 days) + Seq when configured; correlation id on every line and on error responses (shown to the user as a reference); tenant/user on every line; slow requests, sign-in and permission refusals, offline-sync rejections and browser errors logged; no passwords, tokens or personal data. **Left:** a production host and Seq on it (no CD yet), alerts (the desktop edition's "export logs" button is in PR #75)
 - **Documentation** (2026-12-21): root `README.md`; backend module READMEs; old specs moved to `docs/archive/`. The user guide is kept outside the repository; its screenshots come from the on-demand Playwright workflow as a download.
 - **Phase 1 — Catalog**: Products + Categories/Attributes (full CRUD, seeded), variant matrix (size × color…) with per-variant SKU/barcode/pricing, product media upload
 - **Phase 2 — Auth & multi-tenancy**: register, login, `/me`, JWT, route guard, tenant isolation (composite tenant FKs enforced at DB level)
@@ -82,7 +82,7 @@ _Product Management System (.NET 10 + Angular 20 + PostgreSQL). Snapshot of impl
 | 24 | CD (deployment pipeline) | DevOps | Not started — CI is done (`.github/workflows/ci.yml`) |
 | 25 | Frontend unit tests (Karma) | Testing | None written yet |
 | 26 | Backend module READMEs (endpoints, tables, rules) | Docs | **Done 2026-12-21:** one README per module in `src/Backend/PMS.Application/Features/<Module>/` (12) |
-| 27 | Desktop offline version (one shop, one PC, no network) | Platform | **Planned, not started.** Electron + portable PostgreSQL, the same code in `Hosting:Mode=Desktop`; 9 phases. Starts after the barcode follow-ups, on the owner's word. Plan: `docs/desktop-offline-plan.md`. Mobile later |
+| 27 | Desktop offline version (one shop, one PC, no network) | Platform | **Built, in review (PR #75, 2026-12-22).** Electron + portable PostgreSQL 17, the same code in `Hosting:Mode=Desktop`: setup + recovery key, encrypted backups, 14-day trial + PC-bound license, direct printing, log export, NSIS installer. **Left:** merge, test on a clean Windows PC and a real thermal printer, code signing. Plan: `docs/desktop-implementation-plan.md`. Mobile later |
 
 ---
 

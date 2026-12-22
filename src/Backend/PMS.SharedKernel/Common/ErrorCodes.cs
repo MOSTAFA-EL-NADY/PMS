@@ -375,4 +375,43 @@ public static class ErrorCodes
         /// <summary>An expense a recurring expense created was moved onto a date that recurring expense already has. Param: date.</summary>
         public const string RecurringDateTaken = "EXPENSE.RECURRING_DATE_TAKEN";
     }
+    /// <summary>The desktop edition (one shop, one PC). See docs/desktop-implementation-plan.md.</summary>
+    public static class Desktop
+    {
+        /// <summary>Only the desktop edition has this (backups, license, recovery key): the web edition answers 404.</summary>
+        public const string NotAvailable = "DESKTOP.NOT_AVAILABLE";
+        /// <summary>This PC already has its shop: setup (registration, restore at setup) runs once.</summary>
+        public const string SetupAlreadyDone = "DESKTOP.SETUP_ALREADY_DONE";
+        /// <summary>There is no email on the desktop edition: the owner uses the recovery key, staff ask the owner.</summary>
+        public const string EmailResetUnavailable = "DESKTOP.EMAIL_RESET_UNAVAILABLE";
+        /// <summary>The recovery key doesn't match this PC's (or doesn't open this backup).</summary>
+        public const string InvalidRecoveryKey = "DESKTOP.INVALID_RECOVERY_KEY";
+        /// <summary>The file is not a PMS backup, or it is damaged.</summary>
+        public const string BackupInvalid = "DESKTOP.BACKUP_INVALID";
+        /// <summary>The backup was made by a newer version of PMS: update first. Param: version.</summary>
+        public const string BackupNewerVersion = "DESKTOP.BACKUP_NEWER_VERSION";
+        /// <summary>Making the backup failed (disk full, database not running). Details are in the log.</summary>
+        public const string BackupFailed = "DESKTOP.BACKUP_FAILED";
+        /// <summary>No backup with this name in the backups folder. Param: name.</summary>
+        public const string BackupNotFound = "DESKTOP.BACKUP_NOT_FOUND";
+        /// <summary>The copy folder (a USB stick) can't be written. Param: folder.</summary>
+        public const string BackupFolderUnavailable = "DESKTOP.BACKUP_FOLDER_UNAVAILABLE";
+        /// <summary>Restoring failed; the data from before the restore was put back. Details are in the log.</summary>
+        public const string RestoreFailed = "DESKTOP.RESTORE_FAILED";
+        /// <summary>The backup is larger than a restore accepts. Param: maxMegabytes.</summary>
+        public const string BackupTooLarge = "DESKTOP.BACKUP_TOO_LARGE";
+    }
+
+    /// <summary>The desktop edition's license (a machine-bound file signed by the seller).</summary>
+    public static class License
+    {
+        /// <summary>The trial is over and there is no license: selling and changes are off; reports and backups still work (403).</summary>
+        public const string Required = "LICENSE.REQUIRED";
+        /// <summary>The file is not a PMS license, or it was changed after it was signed.</summary>
+        public const string Invalid = "LICENSE.INVALID";
+        /// <summary>The license was issued for another PC.</summary>
+        public const string OtherMachine = "LICENSE.OTHER_MACHINE";
+        /// <summary>The license's end date has passed. Param: expiresAt.</summary>
+        public const string Expired = "LICENSE.EXPIRED";
+    }
 }

@@ -1,4 +1,5 @@
 import { UI_TIMINGS } from '../../../core/config/app-constants';
+import { printOnDesktopPrinter } from '../../../core/desktop/printer-settings.service';
 import { PaymentMethodCode } from '../../../core/models/pos.models';
 
 /** Payment methods as printed (slips are English-only). */
@@ -28,6 +29,13 @@ const PRINT_CSS = `
  * whatever dialog is open. Printed slips are English-only by product decision.
  */
 export function printReceipt(receipt: Element, title: string): void {
+  const html = `<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><title>${title}</title>`
+    + `<style>${PRINT_CSS}</style></head><body>${receipt.outerHTML}</body></html>`;
+  // Desktop edition with a receipt printer chosen: straight to it, no dialog.
+  printOnDesktopPrinter(html, 'receipt', () => printInFrame(html));
+}
+
+function printInFrame(html: string): void {
   const frame = document.createElement('iframe');
   frame.setAttribute('aria-hidden', 'true');
   frame.style.cssText = 'position:fixed;width:0;height:0;border:0;inset-inline-start:-9999px';
@@ -35,8 +43,7 @@ export function printReceipt(receipt: Element, title: string): void {
 
   const doc = frame.contentDocument!;
   doc.open();
-  doc.write(`<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><title>${title}</title>`
-    + `<style>${PRINT_CSS}</style></head><body>${receipt.outerHTML}</body></html>`);
+  doc.write(html);
   doc.close();
 
   const win = frame.contentWindow!;

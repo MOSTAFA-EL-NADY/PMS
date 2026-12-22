@@ -23,6 +23,9 @@
     @if (passwordReset()) {
       <div class="reset-done-note" role="status">{{ t('auth.reset.done') }}</div>
     }
+    @if (shopRestored()) {
+      <div class="reset-done-note" role="status" data-testid="shop-restored">{{ t('setup.restore.done') }}</div>
+    }
 
     <!-- novalidate: the browser's own "required" bubbles are in the browser's language, not the app's. -->
     <form (ngSubmit)="login()" novalidate>
@@ -55,7 +58,13 @@
         </div>
       </div>
 
-      <div class="forgot-row"><a routerLink="/forgot-password" class="auth-link">{{ t('auth.login.forgotPassword') }}</a></div>
+      <div class="forgot-row">
+        @if (desktop) {
+          <a routerLink="/recover-password" class="auth-link">{{ t('auth.login.forgotPassword') }}</a>
+        } @else {
+          <a routerLink="/forgot-password" class="auth-link">{{ t('auth.login.forgotPassword') }}</a>
+        }
+      </div>
 
       @if (error()) {
         <div class="error-msg auth-error" role="alert">{{ error() }}</div>
@@ -64,9 +73,11 @@
       <button type="submit" class="btn-sign-in" [disabled]="loading()">{{ loading() ? t('auth.login.submitting') : t('auth.login.submit') }}</button>
     </form>
 
-    <p class="footer-note">
-      {{ t('auth.login.newHere') }} <a routerLink="/register" class="auth-link">{{ t('auth.login.createOrganization') }}</a>
-    </p>
+    @if (!desktop) {
+      <p class="footer-note">
+        {{ t('auth.login.newHere') }} <a routerLink="/register" class="auth-link">{{ t('auth.login.createOrganization') }}</a>
+      </p>
+    }
   </div>
 
   <p class="footer-note">{{ t('auth.copyright', { year: year }) }}</p>

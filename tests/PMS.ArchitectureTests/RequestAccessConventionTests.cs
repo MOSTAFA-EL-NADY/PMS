@@ -35,8 +35,11 @@ public class RequestAccessConventionTests
     {
         var anonymous = Requests.Where(t => RequestAccess.For(t).Anonymous).Select(t => t.Name).Order().ToList();
 
-        // Sign-in, registration and the "forgot password" pair (no account to sign in with yet).
-        Assert.Equal(["ForgotPasswordCommand", "LoginCommand", "RegisterTenantCommand", "ResetPasswordCommand"], anonymous);
+        // Sign-in, registration and the "forgot password" pair (no account to sign in with yet), and on
+        // the desktop edition: the setup state before sign-in, restoring the shop at first-run setup
+        // (refused once the PC has a shop) and the owner's password reset with the recovery key.
+        Assert.Equal(["ForgotPasswordCommand", "GetDesktopStatusQuery", "LoginCommand", "RecoverPasswordCommand",
+            "RegisterTenantCommand", "ResetPasswordCommand", "RestoreAtSetupCommand"], anonymous);
     }
 
     [Fact]

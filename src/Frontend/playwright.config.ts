@@ -10,6 +10,8 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './e2e',
+  // The desktop edition's specs run against the desktop build: playwright.desktop.config.ts.
+  testIgnore: ['desktop/**'],
   // Specs share a dev database and build on each other's tenants only within a file.
   fullyParallel: false,
   workers: 1,

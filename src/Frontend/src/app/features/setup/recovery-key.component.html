@@ -1,0 +1,27 @@
+<app-particle-canvas />
+
+<div class="auth-lang"><app-language-switcher /></div>
+
+<div class="page-wrapper" *transloco="let t">
+  <div class="login-card setup-card">
+    <h1 class="heading">{{ t('desktop.recoveryKey.title') }}</h1>
+    <p class="subheading">{{ t('desktop.recoveryKey.explain') }}</p>
+
+    @if (key(); as k) {
+      <div class="recovery-key-box" dir="ltr" data-testid="recovery-key">{{ k }}</div>
+      <div class="key-actions">
+        <button type="button" class="btn btn-secondary" (click)="print()">{{ t('desktop.recoveryKey.print') }}</button>
+        <button type="button" class="btn btn-secondary" (click)="copy()">{{ copied() ? t('desktop.recoveryKey.copied') : t('desktop.recoveryKey.copy') }}</button>
+      </div>
+      <label class="kept-row">
+        <input type="checkbox" [(ngModel)]="kept" name="kept" data-testid="recovery-key-kept">
+        <span>{{ t('desktop.recoveryKey.kept') }}</span>
+      </label>
+      <button type="button" class="btn-sign-in" [disabled]="!kept" (click)="continue()">{{ t('desktop.recoveryKey.continue') }}</button>
+    } @else if (error()) {
+      <div class="error-msg auth-error" role="alert">{{ error() }}</div>
+    } @else {
+      <p class="field-hint">{{ t('common.loading') }}</p>
+    }
+  </div>
+</div>

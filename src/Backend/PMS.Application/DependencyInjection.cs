@@ -9,6 +9,7 @@ using PMS.Application.Common.Loyalty;
 using PMS.Application.Common.Pagination;
 using PMS.Application.Common.Security;
 using PMS.Application.Common.Time;
+using PMS.Application.Features.DesktopSystem.Common;
 using PMS.Application.Features.ProductManagement.Common;
 using PMS.Application.Features.Purchasing.Common;
 
@@ -27,6 +28,8 @@ public static class DependencyInjection
         services.AddValidatorsFromAssembly(assembly);
         // Order matters: who may send a request is checked before its validation rules run.
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
+        // Desktop edition: changes stop when the trial is over (does nothing on the web edition).
+        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(LicenseBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
         services.AddMemoryCache();
         services.AddScoped<ICurrentUserPermissions, CurrentUserPermissions>();

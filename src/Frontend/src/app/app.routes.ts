@@ -3,15 +3,38 @@ import { Routes } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
 import { ShellComponent } from './shared/components/shell/shell.component';
 import { authGuard, screenGuard, temporaryPasswordGuard } from './core/auth/auth.guard';
+import { desktopOnlyGuard, desktopSetupGuard } from './core/desktop/desktop.guards';
 
 export const routes: Routes = [
   {
     path: 'login',
+    // Desktop edition: before this PC has its shop, sign-in sends to setup.
+    canActivate: [desktopSetupGuard(false)],
     loadComponent: () => import('./features/auth/login/login.component').then(m => m.LoginComponent)
   },
   {
     path: 'register',
+    // Desktop edition: registering is the first-run setup and runs once per PC.
+    canActivate: [desktopSetupGuard(true)],
     loadComponent: () => import('./features/auth/register/register.component').then(m => m.RegisterComponent)
+  },
+  {
+    // Desktop edition only: first run on this PC (new shop, or restore from a backup).
+    path: 'setup',
+    canActivate: [desktopOnlyGuard, desktopSetupGuard(true)],
+    loadComponent: () => import('./features/setup/setup.component').then(m => m.SetupComponent)
+  },
+  {
+    // Desktop edition only: the recovery key, right after setup.
+    path: 'setup/recovery-key',
+    canActivate: [desktopOnlyGuard, authGuard],
+    loadComponent: () => import('./features/setup/recovery-key.component').then(m => m.RecoveryKeyComponent)
+  },
+  {
+    // Desktop edition only: "forgot password" with the recovery key (there's no email).
+    path: 'recover-password',
+    canActivate: [desktopOnlyGuard],
+    loadComponent: () => import('./features/auth/recover-password/recover-password.component').then(m => m.RecoverPasswordComponent)
   },
   {
     // "Forgot password" and the page its emailed link opens: before sign-in, so no guard.

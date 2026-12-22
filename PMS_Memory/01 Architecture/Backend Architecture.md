@@ -88,6 +88,9 @@ Key entities (all inherit `AuditableEntity` + implement `ITenantScoped`, all use
 - `Common/Settings/JwtSettings.cs`
 - `Dtos/` — `ProductDtos`, `ProductVariantDto`, `CategoryDto`, `AuthDtos`, `SaleTransactionDto` (DTO exists even though POS/sales isn't implemented yet — likely scaffolded ahead of the feature)
 
+## Desktop edition (2026-12-22, PR #75)
+The same binary runs as the desktop edition when `Hosting:Mode=Desktop` (`appsettings.Desktop.json`). `Application/Common/Interfaces/IEditionInfo` is the one place code asks which edition it is in. The desktop parts live in `PMS.Api/Desktop/`: bootstrap, Kestrel on 127.0.0.1, `UseDesktopWeb` (the SPA with a strict CSP), the watchdog and the daily backup. They also live in `PMS.Infrastructure/Desktop/`: bundled PostgreSQL, backups, secrets, license, log export. `EditionIsolationTests` keeps everything else out of them. The use cases are in `Features/DesktopSystem/` (`DesktopController`, `api/desktop`), and `LicenseBehavior` runs after `AuthorizationBehavior`. The web edition gets stubs that answer 404 `DESKTOP.NOT_AVAILABLE`. Both editions now map `GET /health`. A new tool, `tools/PMS.LicenseTool`, signs licenses. See [[Desktop Offline]].
+
 ## Module READMEs
 Each feature folder has a `README.md` (`PMS.Application/Features/<Module>/README.md`, written 2026-12-21): endpoints with their permission, use cases, tables, business rules with error codes, and calculations. Keep it in step with the module's code.
 

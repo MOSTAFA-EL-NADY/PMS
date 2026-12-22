@@ -1,28 +1,32 @@
 ---
-tags: [feature, desktop, offline, planned]
-status: not-started
+tags: [feature, desktop, offline]
+status: in-review
 ---
 
 # Desktop Offline
 
-**Not started.** Starts after the barcode follow-ups, and only on the owner's word. Full plan: `docs/desktop-offline-plan.md`.
+**Built, in review (PR #75, 2026-12-22, not merged).** One shop on one Windows PC, with no internet and no network. Plan: `docs/desktop-implementation-plan.md` (approved 2026-12-22, with all 10 decisions as recommended). Module README: `src/Backend/PMS.Application/Features/DesktopSystem/README.md`. Rules in `CLAUDE.md` → *Desktop offline edition*.
 
-- **Target:** one shop and one computer, with no internet and no network.
-- **Approach:** the web app stays the base, and desktop is a mode of the same code (`Hosting:Mode=Desktop` plus a `desktop` Angular build). No fork.
-- **Stack:** Electron plus portable PostgreSQL. Not SQLite, because the code relies on `xmin`, `UPDATE … RETURNING`, `timezone()`, `pg_trgm` and 20 Npgsql migrations.
-- **API:** serves Angular on `127.0.0.1` and migrates at start-up with no demo data.
-- **Secrets:** protected with DPAPI in `%ProgramData%\PMS`.
-- **Other:** local fonts instead of Google Fonts; offline detection by whether the API is reachable; a longer token.
-- **Phases:**
-  1. Desktop mode in the API
-  2. Prepare the frontend
-  3. Setup from `/register`
-  4. Portable Postgres
-  5. Electron and direct printing
-  6. Backup/restore
-  7. NSIS installer
-  8. Tests
-  9. Updates from a USB stick
+- **Approach:** the same code with a flag. The backend uses `Hosting:Mode=Desktop` (`appsettings.Desktop.json`) and the frontend the `desktop` build configuration. There is no fork and no `#if`. Only `IEditionInfo` and `IS_DESKTOP` say which edition is running, and `EditionIsolationTests` keeps it that way.
+- **Stack:** Electron 45 (`src/Desktop`) and portable PostgreSQL 17, which the API starts and stops. The API listens on `127.0.0.1:5180` and serves the Angular build with a strict CSP.
+- **Data folder:** `%ProgramData%\PMS` holds `pgdata`, `media`, `logs`, `backups`, `config` (secrets with DPAPI) and `temp`.
+- **First run:** `/setup` sets up the one shop (registration is refused after that) or restores a backup. `/setup/recovery-key` shows the recovery key to print.
+- **Recovery key:** it replaces email password resets (`/recover-password`) and also opens backups.
+- **Backups:** `.pmsbak` files, encrypted with AES-256-GCM using a key derived from the recovery key. One is made each business day, plus manual ones and one before a restore or an update. The last 14 are kept, with an optional copy folder (such as a USB stick). A restore goes into a side database, then swaps in, and works on a new PC.
+- **License:** a 14-day trial, then a permanent license tied to the PC: an activation code built from 3 hardware parts (2 must match), signed with ECDSA by `tools/PMS.LicenseTool`. After the trial, sales and every other change stop (`LICENSE.REQUIRED`), while reports, lists, backups and the license screen still work. The private key stays offline with the owner and is never in the repo.
+- **Printing:** Settings → Printers sets a receipt printer and a label printer, which print silently through the Electron bridge. Without one chosen, the browser's print dialog opens.
+- **Support:** Settings → Support exports the logs as a zip. Nothing is sent to a server.
+- **Updates:** a new installer goes over the old one. Data is backed up before migrating, rolled back if a migration fails, and data from a newer version is refused.
+- **Installer:** NSIS, per machine, built by `scripts/desktop/build-desktop.ps1`. On uninstall it asks before deleting the data. It has no code signing yet, so Windows SmartScreen shows a warning.
+- **Tests:**
+  - integration (`DesktopEditionTests`, `DesktopLocalPostgresTests`), unit (`LicensingTests`) and architecture (`EditionIsolationTests`);
+  - Playwright `e2e/desktop/desktop.spec.ts` (en + ar), which runs in CI only;
+  - an Electron smoke test on the packaged app, in the Windows CI job.
+- **Left:**
+  - review and merge PR #75;
+  - test on a clean Windows PC and a real thermal printer;
+  - add the two new CI checks to the ruleset;
+  - code signing, later.
 - **Mobile:** later (SQLite, MAUI or Capacitor).
 
-Related: [[Offline Sync]] (today's browser offline POS, which keeps a till selling while the server is unreachable — a different problem), [[Implementation Status]].
+Related: [[Offline Sync]] (today's browser offline POS, which keeps a till selling while the server is unreachable; a different problem), [[Implementation Status]].

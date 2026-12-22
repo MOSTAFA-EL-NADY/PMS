@@ -74,6 +74,13 @@ Full picture, decisions and the new-feature checklist: [[Localization]].
 - **Any-language data:** don't restrict user input to `a-z` — use Unicode classes (`\p{L}\p{M}\p{N}`). The variant generator accepts `,` `،` `，` as separators. Login/register forms use `novalidate` (browser validation bubbles are in the browser's language, not the app's).
 - **Formatting:** use `appDate` (`'date'` / `'dateTime'` / `'time'`), `appNumber`, `money`, `appPercent` (`LOCALE_PIPES` bundles them) from `shared/pipes/locale-format.pipes.ts` — **not** Angular's `date`/`number`/`currency` pipes (their locale is fixed at startup). Backed by `core/i18n/locale-format.service.ts` (cached `Intl` formatters): `en-US`, and `ar-EG-u-nu-latn` for Arabic (Arabic month names, **Western digits**). `money` uses the tenant currency from `user.currencyCode` (returned by login/register/`/me`). Printed receipts will stay English-only by decision
 
+## Desktop build (2026-12-22, PR #75)
+- `ng build --configuration desktop` (`npm run build:desktop`) swaps in `environment.desktop.ts` (`edition: 'desktop'`); `core/desktop/edition.ts` exports `IS_DESKTOP`, the only edition check.
+- Fonts (Inter, IBM Plex Sans Arabic) are bundled with `@fontsource` for both editions; Google Fonts are gone.
+- `core/desktop/`: `DesktopStatusService` (`GET /api/desktop/status`), guards `desktopOnlyGuard` / `desktopSetupGuard`, the Electron bridge (`window.pmsDesktop`: printers, silent print, folder dialog) and `PrinterSettingsService` (receipt and label printer, kept on the device).
+- Desktop-only routes: `/setup`, `/setup/recovery-key`, `/recover-password`; Settings sections Backups, License, Printers, Support; a license banner in the shell. `ConnectivityService` ignores `navigator.onLine` on desktop (offline = API unreachable). Receipts and labels print through the bridge when a printer is chosen.
+- Desktop e2e: `playwright.desktop.config.ts`, `e2e/desktop/` (the normal e2e run ignores that folder).
+
 ## Routing & guards
 - `app.routes.ts` defines the route tree; `auth.guard.ts` protects authenticated routes; `auth.interceptor.ts` attaches the JWT to outgoing requests.
 - `ShellComponent` wraps authenticated routes with `SidebarComponent` + `TopbarComponent`.

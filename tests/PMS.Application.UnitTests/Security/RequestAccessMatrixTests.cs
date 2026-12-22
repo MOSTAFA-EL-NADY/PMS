@@ -20,6 +20,22 @@ public class RequestAccessMatrixTests
         ["RegisterTenantCommand"] = "anonymous",
         ["ForgotPasswordCommand"] = "anonymous",
         ["ResetPasswordCommand"] = "anonymous",
+        // Desktop edition (one shop, one PC): before sign-in the app asks the setup state; a new PC
+        // restores the shop at setup; the owner sets a new password with the recovery key.
+        ["GetDesktopStatusQuery"] = "anonymous",
+        ["RestoreAtSetupCommand"] = "anonymous",
+        ["RecoverPasswordCommand"] = "anonymous",
+        // Backups, restore, license and support logs: the owner only.
+        ["CreateBackupCommand"] = "A",
+        ["GetBackupsQuery"] = "A",
+        ["RestoreBackupCommand"] = "A",
+        ["RestoreUploadedBackupCommand"] = "A",
+        ["GetBackupSettingsQuery"] = "A",
+        ["UpdateBackupSettingsCommand"] = "A",
+        ["GetRecoveryKeyQuery"] = "A",
+        ["GetLicenseStatusQuery"] = "A",
+        ["ActivateLicenseCommand"] = "A",
+        ["ExportLogsQuery"] = "A",
         ["GetCurrentUserQuery"] = "AMC",
         ["UpdateMyPreferencesCommand"] = "AMC",
         ["ChangeMyPasswordCommand"] = "AMC",

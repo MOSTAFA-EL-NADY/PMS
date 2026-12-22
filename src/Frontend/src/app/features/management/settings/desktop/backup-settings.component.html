@@ -1,0 +1,123 @@
+<ng-container *transloco="let t">
+  <div class="settings-group" data-testid="backup-settings">
+    @if (settings(); as s) {
+      <div class="status-grid">
+        <div>
+          <div class="status-label">{{ t('desktop.backups.lastBackup') }}</div>
+          <div class="status-value">{{ s.lastBackupAt ? (s.lastBackupAt | appDate:'dateTime') : t('desktop.backups.never') }}</div>
+        </div>
+        <div>
+          <div class="status-label">{{ t('desktop.backups.folder') }}</div>
+          <div class="status-value"><bdi dir="ltr" data-testid="backups-folder">{{ s.backupsFolder }}</bdi></div>
+        </div>
+      </div>
+      @if (s.copyFolder && s.lastCopyError) {
+        <div class="warning-msg" role="alert">{{ t('errors.' + s.lastCopyError, { folder: s.copyFolder }) }}</div>
+      }
+    }
+
+    <form novalidate (ngSubmit)="saveSettings()">
+      <label class="toggle-row">
+        <input type="checkbox" name="automaticDaily" [(ngModel)]="automaticDaily">
+        <span>
+          <span class="toggle-title">{{ t('desktop.backups.automatic') }}</span>
+          <span class="td-muted hint">{{ t('desktop.backups.automaticHint', { count: (settings()?.retention ?? 0) | appNumber }) }}</span>
+        </span>
+      </label>
+      <div class="form-group">
+        <label class="form-label" for="copy-folder">{{ t('desktop.backups.copyFolder') }}</label>
+        <div class="inline-row">
+          <input class="form-input" id="copy-folder" name="copyFolder" [(ngModel)]="copyFolder" dir="auto"
+                 [maxlength]="lengths.folderPath" [placeholder]="t('desktop.backups.copyFolderPlaceholder')">
+          @if (canChooseFolder) {
+            <button type="button" class="btn-secondary" (click)="chooseFolder()">{{ t('desktop.backups.choose') }}</button>
+          }
+        </div>
+        <p class="td-muted hint">{{ t('desktop.backups.copyFolderHint') }}</p>
+      </div>
+      <div class="actions">
+        <button type="submit" class="btn-primary" [disabled]="busy()">{{ t('common.save') }}</button>
+        <button type="button" class="btn-secondary" [disabled]="busy()" (click)="backUpNow()" data-testid="back-up-now">{{ t('desktop.backups.now') }}</button>
+      </div>
+    </form>
+
+    @if (error()) { <div class="error-msg" role="alert">{{ error() }}</div> }
+    @if (notice()) { <div class="saved-msg" role="status">{{ notice() }}</div> }
+
+    <h3 class="sub-title">{{ t('desktop.backups.list') }}</h3>
+    @if (backups().length === 0) {
+      <p class="td-muted">{{ t('desktop.backups.empty') }}</p>
+    } @else {
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{ t('desktop.backups.when') }}</th>
+              <th>{{ t('desktop.backups.kindLabel') }}</th>
+              <th class="num">{{ t('desktop.backups.size') }}</th>
+              <th><span class="visually-hidden">{{ t('desktop.backups.restore') }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (b of backups(); track b.name) {
+              <tr data-testid="backup-row">
+                <td>{{ b.createdAt | appDate:'dateTime' }}</td>
+                <td>{{ t('desktop.backups.kind.' + b.kind) }}</td>
+                <td class="num">{{ t('desktop.backups.megabytes', { value: megabytes(b.sizeBytes) | appNumber:1 }) }}</td>
+                <td><button type="button" class="btn-ghost" [disabled]="busy()" (click)="confirming.set(b)">{{ t('desktop.backups.restore') }}</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (pages > 1) {
+        <div class="pager">
+          <button type="button" class="btn-ghost" [disabled]="page() <= 1" (click)="loadBackups(page() - 1)">{{ t('desktop.backups.previous') }}</button>
+          <span>{{ t('desktop.backups.pageOf', { page: (page() | appNumber), pages: (pages | appNumber) }) }}</span>
+          <button type="button" class="btn-ghost" [disabled]="page() >= pages" (click)="loadBackups(page() + 1)">{{ t('desktop.backups.next') }}</button>
+        </div>
+      }
+    }
+
+    <h3 class="sub-title">{{ t('desktop.backups.fromFile') }}</h3>
+    <p class="td-muted hint">{{ t('desktop.backups.fromFileHint') }}</p>
+    <div class="form-group">
+      <label class="form-label" for="restore-file">{{ t('setup.restore.file') }}</label>
+      <input class="form-input" type="file" id="restore-file" accept=".pmsbak" (change)="pick($event)">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="restore-key">{{ t('desktop.recoveryKey.label') }}</label>
+      <input class="form-input mono" id="restore-key" [(ngModel)]="fileKey" name="fileKey" dir="ltr" autocomplete="off" spellcheck="false"
+             [maxlength]="lengths.recoveryKey" [placeholder]="t('desktop.recoveryKey.placeholder')">
+    </div>
+    <button type="button" class="btn-secondary" [disabled]="busy()" (click)="askRestoreFile()">{{ t('desktop.backups.restoreFile') }}</button>
+
+    <h3 class="sub-title">{{ t('desktop.recoveryKey.title') }}</h3>
+    <p class="td-muted hint">{{ t('desktop.recoveryKey.explain') }}</p>
+    @if (key(); as k) {
+      <div class="recovery-key-box" dir="ltr" data-testid="settings-recovery-key">{{ k }}</div>
+      <button type="button" class="btn-secondary" (click)="printKey()">{{ t('desktop.recoveryKey.print') }}</button>
+    } @else {
+      <button type="button" class="btn-secondary" [disabled]="busy()" (click)="showKey()">{{ t('desktop.recoveryKey.show') }}</button>
+    }
+  </div>
+
+  @if (confirming(); as target) {
+    <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? confirming.set(null) : null">
+      <div class="modal-panel confirm-panel" role="alertdialog" appDialog (dialogClose)="confirming.set(null)">
+        <div class="modal-header"><div class="modal-title">{{ t('desktop.backups.confirmTitle') }}</div></div>
+        <div class="modal-body">
+          @if (target === 'file') {
+            {{ t('desktop.backups.confirmFile') }}
+          } @else {
+            {{ t('desktop.backups.confirm', { when: (target.createdAt | appDate:'dateTime') }) }}
+          }
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" autofocus (click)="confirming.set(null)">{{ t('common.cancel') }}</button>
+          <button type="button" class="btn-danger" (click)="restoreConfirmed()" data-testid="confirm-restore">{{ t('desktop.backups.confirmYes') }}</button>
+        </div>
+      </div>
+    </div>
+  }
+</ng-container>

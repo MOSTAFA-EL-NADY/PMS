@@ -12,8 +12,13 @@ import { ErrorMessageService } from '../../../core/i18n/error-message.service';
 import { TaxRateApi } from '../../../core/api/pos.api';
 import { FIELD_LENGTHS } from '../../../core/config/app-constants';
 import { AuthService } from '../../../core/auth/auth.service';
+import { IS_DESKTOP } from '../../../core/desktop/edition';
+import { BackupSettingsComponent } from './desktop/backup-settings.component';
+import { LicenseSettingsComponent } from './desktop/license-settings.component';
+import { PrinterSettingsComponent } from './desktop/printer-settings.component';
+import { SupportSettingsComponent } from './desktop/support-settings.component';
 
-@Component({ selector:'app-settings', standalone:true, imports:[FormsModule, RouterLink, CategoriesComponent, LoyaltySettingsComponent, DiscountSettingsComponent, GeneralSettingsComponent, PaymentSettingsComponent, ReceiptSettingsComponent, TranslocoDirective], templateUrl:'./settings.component.html', styleUrl:'./settings.component.scss' })
+@Component({ selector:'app-settings', standalone:true, imports:[FormsModule, RouterLink, CategoriesComponent, LoyaltySettingsComponent, DiscountSettingsComponent, GeneralSettingsComponent, PaymentSettingsComponent, ReceiptSettingsComponent, BackupSettingsComponent, LicenseSettingsComponent, PrinterSettingsComponent, SupportSettingsComponent, TranslocoDirective], templateUrl:'./settings.component.html', styleUrl:'./settings.component.scss' })
 export class SettingsComponent implements OnInit {
   private taxRateApi = inject(TaxRateApi);
   private errors = inject(ErrorMessageService);
@@ -22,7 +27,10 @@ export class SettingsComponent implements OnInit {
 
   /** Section codes → `settings.sections.*`. */
   activeSection = 'general';
-  sections = ['general', 'stores', 'payments', 'taxes', 'discounts', 'loyalty', 'categories', 'receipts', 'security'];
+  sections = ['general', 'stores', 'payments', 'taxes', 'discounts', 'loyalty', 'categories', 'receipts', 'security',
+    // Desktop edition: printers are this PC's; backups, license and logs are the owner's (system.manage).
+    ...(IS_DESKTOP ? ['printers'] : []),
+    ...(IS_DESKTOP && this.auth.can('system.manage') ? ['backups', 'license', 'support'] : [])];
 
   readonly fieldLengths = FIELD_LENGTHS;
   /** Security links to the Users screen only for those who may open it. */

@@ -12,6 +12,8 @@ export const PAGE_SIZES = {
   /** Rows per page of the inventory table (the totals above it come from the server). */
   inventory: 50,
   transferHistory: 100,
+  /** Settings → Backups (desktop edition): backups per page (the newest 14 are kept by default). */
+  desktopBackups: 20,
   posGrid: 60,
   salesHistory: 25,
   returns: 25,
@@ -41,6 +43,10 @@ export const PAGE_SIZES = {
 
 /** Input `maxlength`s — mirror `PMS.Domain.Common.FieldLengths`. */
 export const FIELD_LENGTHS = {
+  /** Desktop edition. Mirror `RecoveryKeys.MaxTypedLength`, `DesktopLimits.LicenseFileMaxLength` / `FolderPathMaxLength`. */
+  recoveryKey: 64,
+  licenseFile: 8000,
+  folderPath: 1000,
   /** Mirror `FieldLengths.ReceiptHeaderNote` / `ReceiptFooterMessage` (Settings → Receipts). */
   receiptHeaderNote: 200,
   receiptFooterMessage: 300,
@@ -306,3 +312,6 @@ export const CLIENT_LOGS = {
   /** Most errors kept while offline, sent when the server is back. */
   maxQueued: 20,
 } as const;
+
+/** Desktop edition: the trial banner shows this many days before the trial ends. */
+export const LICENSE_WARNING_DAYS = 3;

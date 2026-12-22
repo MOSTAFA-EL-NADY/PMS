@@ -1,4 +1,5 @@
 import { LABEL_PRINTING, UI_TIMINGS } from '../../../core/config/app-constants';
+import { printOnDesktopPrinter } from '../../../core/desktop/printer-settings.service';
 
 /** Where the labels go: a roll of single stickers or an A4 sheet of 24. */
 export type LabelSize = 'roll' | 'a4';
@@ -63,6 +64,14 @@ export function sheetsFor(count: number): number {
  * no network (no fonts or scripts are loaded), through the browser's own print dialog.
  */
 export function printLabels(sheet: Element, size: LabelSize, title: string, lang: string, dir: string): void {
+  const html = `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>`
+    + `<style>* { box-sizing: border-box; } body { margin: 0; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }`
+    + `${LABEL_CSS}${PAGE_CSS[size]}</style></head><body>${sheet.outerHTML}</body></html>`;
+  // Desktop edition with a label printer chosen: straight to it, no dialog.
+  printOnDesktopPrinter(html, 'label', () => printLabelsInFrame(html, title));
+}
+
+function printLabelsInFrame(html: string, title: string): void {
   // Browsers name a "Save as PDF" file after the page title: use a plain ASCII one while printing.
   const pageTitle = document.title;
   const restoreTitle = () => { document.title = pageTitle; };
@@ -74,9 +83,7 @@ export function printLabels(sheet: Element, size: LabelSize, title: string, lang
 
   const doc = frame.contentDocument!;
   doc.open();
-  doc.write(`<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>`
-    + `<style>* { box-sizing: border-box; } body { margin: 0; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }`
-    + `${LABEL_CSS}${PAGE_CSS[size]}</style></head><body>${sheet.outerHTML}</body></html>`);
+  doc.write(html);
   doc.close();
 
   const win = frame.contentWindow!;

@@ -14,8 +14,8 @@
       <span class="logo-text">PMS</span>
     </div>
 
-    <h1 class="heading">{{ t('auth.register.title') }}</h1>
-    <p class="subheading">{{ t('auth.register.subtitle') }}</p>
+    <h1 class="heading">{{ desktop ? t('setup.newShopTitle') : t('auth.register.title') }}</h1>
+    <p class="subheading">{{ desktop ? t('setup.newShopSubtitle') : t('auth.register.subtitle') }}</p>
 
     <!-- novalidate: the browser's own "required" bubbles are in the browser's language, not the app's. -->
     <form (ngSubmit)="register()" novalidate>
@@ -80,8 +80,12 @@
       <button type="submit" class="btn-sign-in" [disabled]="loading()">{{ loading() ? t('auth.register.submitting') : t('auth.register.submit') }}</button>
     </form>
 
+    @if (desktop) {
+      <p class="footer-note"><a routerLink="/setup" class="auth-link">{{ t('setup.back') }}</a></p>
+    } @else {
     <p class="footer-note">
       {{ t('auth.register.haveAccount') }} <a routerLink="/login" class="auth-link">{{ t('auth.register.signIn') }}</a>
     </p>
+    }
   </div>
 </div>
