@@ -1,6 +1,8 @@
 using MediatR;
 using Microsoft.Extensions.Logging;
+using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
+using PMS.SharedKernel.Common;
 using PMS.Application.Features.Identity.Common;
 using PMS.Application.Interfaces;
 using PMS.Domain.Entities;
@@ -20,15 +22,20 @@ public class ForgotPasswordCommandHandler : IRequestHandler<ForgotPasswordComman
     private readonly IGenericRepository<PasswordResetToken> _tokens;
     private readonly IAccountEmails _emails;
     private readonly IUnitOfWork _uow;
+    private readonly IEditionInfo _edition;
 
     public ForgotPasswordCommandHandler(IGenericRepository<User> users, IGenericRepository<PasswordResetToken> tokens,
-        IAccountEmails emails, IUnitOfWork uow, ILogger<ForgotPasswordCommandHandler> logger)
+        IAccountEmails emails, IUnitOfWork uow, IEditionInfo edition, ILogger<ForgotPasswordCommandHandler> logger)
     {
-        _users = users; _tokens = tokens; _emails = emails; _uow = uow; _logger = logger;
+        _users = users; _tokens = tokens; _emails = emails; _uow = uow; _edition = edition; _logger = logger;
     }
 
     public async Task Handle(ForgotPasswordCommand command, CancellationToken ct)
     {
+        // Desktop edition: no email leaves the PC. The owner uses the recovery key, staff ask the owner.
+        if (_edition.IsDesktop)
+            throw new BusinessRuleException(ErrorCodes.Desktop.EmailResetUnavailable, "There is no email on the desktop edition.");
+
         var user = await _users.Query().FindActiveByEmailAsync(UserEmails.Normalize(command.Request.Email), ct);
         if (user is null)
         {

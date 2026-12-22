@@ -25,19 +25,24 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
     private readonly IPasswordHasher _hasher;
     private readonly IJwtTokenGenerator _jwt;
     private readonly IUnitOfWork _uow;
+    private readonly IEditionInfo _edition;
 
     public RegisterTenantCommandHandler(
         IGenericRepository<Tenant> tenants, IGenericRepository<Store> stores,
         IGenericRepository<Role> roles, IGenericRepository<User> users,
-        IPasswordHasher hasher, IJwtTokenGenerator jwt, IUnitOfWork uow, ILogger<RegisterTenantCommandHandler> logger)
+        IPasswordHasher hasher, IJwtTokenGenerator jwt, IUnitOfWork uow, IEditionInfo edition, ILogger<RegisterTenantCommandHandler> logger)
     {
         _tenants = tenants; _stores = stores; _roles = roles; _users = users;
-        _hasher = hasher; _jwt = jwt; _uow = uow; _logger = logger;
+        _hasher = hasher; _jwt = jwt; _uow = uow; _edition = edition; _logger = logger;
     }
 
     public async Task<AuthResultDto> Handle(RegisterTenantCommand request, CancellationToken ct)
     {
         var r = request.Request;
+
+        // Desktop edition: one shop per PC. Registration is the first-run setup and runs once.
+        if (_edition.IsDesktop && await _tenants.Query().AnyAsync(ct))
+            throw new BusinessRuleException(ErrorCodes.Desktop.SetupAlreadyDone, "This PC already has its shop.");
 
         // Globally-unique email guard (ignore tenant filter — no tenant context yet).
         if (await _users.Query().IsTakenAnywhereAsync(UserEmails.Normalize(r.Email), ct))

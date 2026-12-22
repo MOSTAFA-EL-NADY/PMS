@@ -31,4 +31,14 @@ public static class PasswordResetLookups
         => tokens.IgnoreQueryFilters()
             .Include(t => t.User).ThenInclude(u => u!.Tenant)
             .FirstOrDefaultAsync(t => t.TokenHash == tokenHash, ct);
+
+    /// <summary>
+    /// Desktop edition: the active Admin user with this email (with role and organization), or null.
+    /// Only the owner may set a new password with the recovery key.
+    /// </summary>
+    public static Task<User?> FindActiveAdminByEmailAsync(this IQueryable<User> users, string normalizedEmail, string adminRoleCode, CancellationToken ct)
+        => users.IgnoreQueryFilters()
+            .Include(u => u.Tenant)
+            .Include(u => u.Role)
+            .FirstOrDefaultAsync(u => u.Email == normalizedEmail && u.IsActive && u.Tenant!.IsActive && u.Role!.Code == adminRoleCode, ct);
 }

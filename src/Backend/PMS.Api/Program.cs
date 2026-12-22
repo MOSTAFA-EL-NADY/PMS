@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using PMS.Api;
+using PMS.Api.Desktop;
 using PMS.Api.Logging;
 using PMS.Api.Middleware;
 using PMS.Api.Services;
@@ -17,6 +18,10 @@ using PMS.SharedKernel.Settings;
 var builder = WebApplication.CreateBuilder(args);
 
 const string FrontendCors = "frontend";
+// One build, two editions: Hosting:Mode=Desktop is the one-shop, one-PC edition (Desktop/DesktopEdition).
+// It runs first because it supplies settings the rest reads (its secrets, its database, 127.0.0.1 only).
+var edition = builder.ReadEdition();
+var desktop = edition.IsDesktop ? builder.AddDesktopEdition() : null;
 // Secrets (Jwt:Key, ConnectionStrings:Postgres) are never committed: user-secrets locally, env vars elsewhere.
 var jwtSettings = builder.ReadJwtSettings();
 
@@ -24,6 +29,7 @@ var jwtSettings = builder.ReadJwtSettings();
 var diagnosticsSettings = builder.ConfigureLogging();
 builder.Services.AddCorsPolicy(FrontendCors);
 builder.Services.AddApplication();
+builder.Services.AddEditionServices(edition, desktop);
 builder.Services.AddInfrastructure(builder.Configuration, jwtSettings);
 
 // Account emails (password reset): SMTP when set up, otherwise files in App_Data/mail.
@@ -69,6 +75,9 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
+if (desktop is not null)
+    await app.PrepareDesktopDatabaseAsync();
+
 if (!emailSettings.SmtpConfigured && !app.Environment.IsDevelopment())
     app.Logger.LogWarning("Email:Smtp:Host is not set: password-reset emails are written to {Directory} instead of sent.",
         emailSettings.PickupDirectory);
@@ -89,9 +98,16 @@ if (app.Environment.IsDevelopment())
     await DbSeeder.SeedAsync(db, hasher);
 }
 
-app.UseHttpsRedirection();
-
-app.UseCors(FrontendCors);
+if (desktop is null)
+{
+    app.UseHttpsRedirection();
+    app.UseCors(FrontendCors);
+}
+else
+{
+    // 127.0.0.1 over plain HTTP, the app's own files from the same origin: no redirect, no CORS.
+    app.UseDesktopWeb(desktop.Settings);
+}
 app.UseAuthentication();
 // Tenant, user and role on every log line from here on.
 app.UseMiddleware<RequestLogContextMiddleware>();
@@ -99,6 +115,10 @@ app.UseMiddleware<RequestLogContextMiddleware>();
 app.UseRateLimiter();
 app.UseAuthorization();
 app.MapControllers();
+// For the desktop launcher (waits for it before opening the window) and any load balancer. No data.
+app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
+if (desktop is not null)
+    app.MapDesktopFallback(desktop.Settings);
 
 app.Run();
 

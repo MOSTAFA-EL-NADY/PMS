@@ -19,4 +19,9 @@ public interface IPaginator
     Task<PagedResult<TResult>> PaginateAsync<T, TResult>(
         IQueryable<T> query, IPagedQuery paging,
         Func<IQueryable<T>, CancellationToken, Task<List<TResult>>> load, CancellationToken ct);
+
+    /// <summary>
+    /// Pages a list that doesn't come from the database (files in a folder), already ordered.
+    /// </summary>
+    PagedResult<T> Paginate<T>(IReadOnlyList<T> ordered, IPagedQuery paging);
 }

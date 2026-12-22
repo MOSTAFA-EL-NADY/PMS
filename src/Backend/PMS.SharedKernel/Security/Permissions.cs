@@ -83,6 +83,8 @@ public static class Permissions
         /// <summary>Taxes, loyalty and the other tenant settings.</summary>
         public const string SettingsManage = "settings.manage";
         public const string UsersManage = "users.manage";
+        /// <summary>Desktop edition: backups and restore, the license and the support logs.</summary>
+        public const string SystemManage = "system.manage";
     }
 
     /// <summary>Every key above, in a stable order.</summary>
@@ -96,7 +98,7 @@ public static class Permissions
         Inventory.View, Inventory.Adjust, Inventory.Transfer,
         Purchasing.Manage, Purchasing.Receive, Purchasing.Pay,
         Finance.ExpensesManage, Finance.ReportsSales, Finance.ReportsProfit,
-        Admin.StoresManage, Admin.SettingsManage, Admin.UsersManage,
+        Admin.StoresManage, Admin.SettingsManage, Admin.UsersManage, Admin.SystemManage,
     ];
 
     public static bool IsKnown(string key) => All.Contains(key);
