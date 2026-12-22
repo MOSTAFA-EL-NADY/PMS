@@ -17,7 +17,8 @@ export default defineConfig({
   testDir: './e2e/desktop',
   fullyParallel: false,
   workers: 1,
-  retries: process.env['CI'] ? 1 : 0,
+  // No retries: the steps share one shop on one PC, so a retry would start over on a PC that is already set up.
+  retries: 0,
   timeout: 120_000,
   expect: { timeout: 15_000 },
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'e2e-desktop-report' }]],

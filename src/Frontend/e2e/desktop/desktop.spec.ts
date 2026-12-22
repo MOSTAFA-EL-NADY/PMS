@@ -39,9 +39,20 @@ async function signIn(page: Page, password: string) {
   await expect(page).not.toHaveURL(/\/login/);
 }
 
-async function openSettings(page: Page, section: string) {
+/** The signed-in user's own language (saved on the account, applied at sign-in), switched in the top bar. */
+async function setUserLanguage(page: Page, lang: Lang) {
+  const html = page.locator('html');
+  const current = (await html.getAttribute('lang')) === 'ar' ? 'ar' : 'en';
+  if (current !== lang) {
+    const other = lang === 'ar' ? 'العربية' : 'English';
+    await page.getByRole('button', { name: tr(current, 'language.switchTo', { name: other }) }).first().click();
+  }
+  await expect(html).toHaveAttribute('lang', lang);
+}
+
+async function openSettings(page: Page, section: string, lang: Lang = 'en') {
   await page.goto('/settings');
-  await page.getByRole('button', { name: tr('en', `settings.sections.${section}`) }).click();
+  await page.getByRole('button', { name: tr(lang, `settings.sections.${section}`) }).click();
 }
 
 test('before setup, every screen leads to the first-run setup, in English and Arabic', async ({ page }) => {
@@ -129,6 +140,8 @@ test('with the network down the till still sells online (the API is on this PC)'
 test('Settings: backups, license, printers and support, in both languages', async ({ page }) => {
   watchCsp(page);
   await signIn(page, OWNER.newPassword);
+  // The owner registered in Arabic, so sign-in brings Arabic back: switch to English for the checks.
+  await setUserLanguage(page, 'en');
 
   await openSettings(page, 'backups');
   await page.getByTestId('back-up-now').click();
@@ -152,10 +165,9 @@ test('Settings: backups, license, printers and support, in both languages', asyn
   expect((await download).suggestedFilename()).toMatch(/\.zip$/);
 
   for (const lang of LANGS) {
-    await useLanguage(page, lang);
+    await setUserLanguage(page, lang);
     for (const section of ['backups', 'license', 'printers', 'support']) {
-      await page.goto('/settings');
-      await page.getByRole('button', { name: tr(lang, `settings.sections.${section}`) }).click();
+      await openSettings(page, section, lang);
       await expectTranslated(page, lang, ['e2e']);
     }
   }
@@ -164,6 +176,7 @@ test('Settings: backups, license, printers and support, in both languages', asyn
 test('restoring a backup puts the data back and signs everyone out', async ({ page }) => {
   watchCsp(page);
   await signIn(page, OWNER.newPassword);
+  await setUserLanguage(page, 'en');
   await openSettings(page, 'backups');
   await page.getByTestId('backup-row').first().getByRole('button', { name: tr('en', 'desktop.backups.restore') }).click();
   await page.getByTestId('confirm-restore').click();
@@ -171,6 +184,7 @@ test('restoring a backup puts the data back and signs everyone out', async ({ pa
   await expect(page.getByTestId('shop-restored')).toBeVisible();
   // The backup was made after the password change: the new password still signs in.
   await signIn(page, OWNER.newPassword);
+  await setUserLanguage(page, 'en');
   await openSettings(page, 'backups');
   // The restore backed up what it replaced first.
   await expect(page.getByTestId('backup-row')).toHaveCount(2);
