@@ -55,7 +55,8 @@
       "CONCURRENCY_CONFLICT": "This record was changed by someone else. Reload and try again.",
       "MALFORMED_REQUEST": "Some of the information sent was not in the expected format.",
       "TOO_MANY_REQUESTS": "Too many attempts from this device. Try again in {{ seconds }} seconds.",
-      "INVALID_TIMEZONE": "\"{{ timeZone }}\" is not a time zone this app knows. Pick one from the list."
+      "INVALID_TIMEZONE": "\"{{ timeZone }}\" is not a time zone this app knows. Pick one from the list.",
+      "INVALID_CURSOR": "This list couldn't be read. Reload the page and try again."
     },
     "VALIDATION": {
       "REQUIRED": "{{ field }} is required.",
@@ -1541,7 +1542,9 @@
     "scopeFiltered": "The products matching your filters",
     "scopeChanged": "Products whose price changed since {{ date }}",
     "wasPrice": "Was {{ price }}",
-    "fileTitle": "products"
+    "fileTitle": "products",
+    "manyConfirm": "There are {{ count }} items. Preparing all their labels takes a while.",
+    "manyConfirmAction": "Prepare all labels"
   },
   "suppliers": {
     "add": "Add Supplier",

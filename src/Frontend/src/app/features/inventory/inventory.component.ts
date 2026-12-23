@@ -113,7 +113,11 @@ export class InventoryComponent implements OnInit {
   addVariantId = '';
   addQuantity = 1;
   addReason = '';
+  /** The Add item search: items not stocked at the branch yet, found on the server (one page). */
+  addQuery = '';
   stockable = signal<StockableVariant[]>([]);
+  stockableLoading = signal(false);
+  private stockable$ = new Subject<void>();
 
   saving = signal(false);
   modalError = signal<string | null>(null);
@@ -170,6 +174,26 @@ export class InventoryComponent implements OnInit {
     ).subscribe(result => {
       this.overviewLoading.set(false);
       this.overview.set(result);
+    });
+
+    this.stockable$.pipe(
+      debounceTime(UI_TIMINGS.listReloadDebounceMs),
+      switchMap(() => {
+        if (!this.addStoreId) return of([] as StockableVariant[]);
+        this.stockableLoading.set(true);
+        return this.inventoryApi.stockableVariants(this.addStoreId, this.addQuery)
+          .pipe(catchError(() => of([] as StockableVariant[])));
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(found => {
+      this.stockableLoading.set(false);
+      // Picking the first item for the user isn't a change of theirs.
+      const untouched = !this.formGuard.isDirty();
+      // The list shows what matches the search; the choice stays while it still matches, and
+      // otherwise moves to the first match (none: nothing to add until the search finds one).
+      this.stockable.set(found);
+      if (!found.some(v => v.variantId === this.addVariantId)) this.addVariantId = found[0]?.variantId ?? '';
+      if (untouched) this.formGuard.mark();
     });
 
     this.picker$.pipe(
@@ -433,6 +457,7 @@ export class InventoryComponent implements OnInit {
     this.addVariantId = '';
     this.addQuantity = 1;
     this.addReason = this.transloco.translate('inventory.add.defaultReason');
+    this.addQuery = '';
     this.modalError.set(null);
     this.stockable.set([]);
     this.addOpen.set(true);
@@ -443,19 +468,16 @@ export class InventoryComponent implements OnInit {
   closeAdd() { this.addOpen.set(false); }
   dismissAdd() { this.formGuard.dismiss(() => this.closeAdd()); }
 
+  /** The branch changed: search again there (the chosen item belongs to the old branch's list). */
   loadStockable() {
-    if (!this.addStoreId) { this.stockable.set([]); return; }
-    this.inventoryApi.stockableVariants(this.addStoreId).subscribe({
-      next: list => {
-        // Picking the first item for the user isn't a change of theirs.
-        const untouched = !this.formGuard.isDirty();
-        this.stockable.set(list);
-        if (!list.some(v => v.variantId === this.addVariantId)) this.addVariantId = list[0]?.variantId ?? '';
-        if (untouched) this.formGuard.mark();
-      },
-      error: () => this.stockable.set([]),
-    });
+    this.addVariantId = '';
+    this.stockable.set([]);
+    if (!this.addStoreId) return;
+    this.stockable$.next();
   }
+
+  /** The Add item search box changed: search the items not stocked at the branch, on the server. */
+  searchStockable() { this.stockable$.next(); }
 
   submitAdd() {
     if (!this.addStoreId) { this.modalError.set(this.transloco.translate('inventory.validation.selectStore')); return; }

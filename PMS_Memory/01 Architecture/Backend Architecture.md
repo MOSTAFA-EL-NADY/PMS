@@ -112,3 +112,7 @@ The API never returns translated text. Each failure is `{ code, devMessage, fiel
 - `AsNoTracking()` for reads
 - Explicit transactions for Sales, Returns, Stock Adjustments
 - Optimistic concurrency on `InventoryStock`
+
+## Regression fixes (2026-12-22)
+
+- **Bulk (cursor) lists (2026-12-22):** `Common/Pagination/ICursorQuery`, `CursorQueryValidator<T>`, `CursorKey`, `CursorPaging.TakeAsync`; `Paging.MaxBulkPageSize` = 5,000; `SharedKernel CursorPage<T>`; `COMMON.INVALID_CURSOR`. Used by `pos/items/snapshot`, `product/bulk`, `report/inventory-valuation/bulk`, `report/slow-movers/bulk`.

@@ -111,7 +111,10 @@ export class ReturnWizardComponent implements OnInit {
     this.storesApi.list().subscribe({
       next: stores => {
         this.stores.set(stores);
-        this.findStoreId ||= stores[0]?.id ?? '';
+        // A cashier starts at their own branch: the receipt they hold is most likely from there, and
+        // receipt numbers repeat per branch, so another branch's #42 is another sale (regression B07).
+        const own = stores.find(st => st.id === this.auth.boundStoreId())?.id;
+        this.findStoreId ||= own ?? stores[0]?.id ?? '';
         this.returnStoreId ||= this.returnStores()[0]?.id ?? '';
       },
     });

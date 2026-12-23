@@ -23,37 +23,6 @@ public class GetInventoryValuationQueryHandler
     }
 
     public Task<PagedResult<InventoryValuationRowDto>> Handle(GetInventoryValuationQuery request, CancellationToken ct)
-    {
-        var rows = _stock.Query().InStock(request.StoreId)
-            .GroupBy(s => s.VariantId)
-            .Select(g => new
-            {
-                VariantId = g.Key,
-                OnHand = g.Sum(s => s.OnHand),
-                CostValue = g.Sum(s => s.CostValue),
-                RetailValue = g.Sum(s => s.RetailValue)
-            })
-            .OrderByDescending(x => x.CostValue).ThenBy(x => x.VariantId);
-
-        return _paginator.PaginateAsync(rows, request, async (page, token) =>
-        {
-            var items = await page.ToListAsync(token);
-            var info = await _variants.LoadAsync(items.Select(x => x.VariantId), token);
-            return items.Select(x =>
-            {
-                var variant = info.GetValueOrDefault(x.VariantId);
-                return new InventoryValuationRowDto
-                {
-                    VariantId = x.VariantId,
-                    ProductName = variant?.ProductName ?? string.Empty,
-                    Sku = variant?.Sku ?? string.Empty,
-                    OnHand = x.OnHand,
-                    UnitCost = variant?.CostPrice ?? 0,
-                    SellingPrice = variant?.SellingPrice ?? 0,
-                    CostValue = ReportMath.Money(x.CostValue),
-                    RetailValue = ReportMath.Money(x.RetailValue)
-                };
-            }).ToList();
-        }, ct);
-    }
+        => _paginator.PaginateAsync(StockValueRows.Valuation(_stock.Query(), _variants.Query(), request.StoreId).MostValueFirst(), request,
+            async (page, token) => await (await page.ToListAsync(token)).ToValuationRowsAsync(_variants, token), ct);
 }

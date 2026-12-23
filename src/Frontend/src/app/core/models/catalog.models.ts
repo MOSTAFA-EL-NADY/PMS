@@ -123,5 +123,11 @@ export interface PagedResult<T> {
   totalPages: number;
 }
 
+/** One page of a bulk (cursor) list: pass `next` back as `cursor`; null on the last page. */
+export interface CursorPage<T> {
+  items: T[];
+  next: string | null;
+}
+
 /** The products list's price-check filter (mirrors `ProductManagement/Common/PriceChecks`). */
 export const PRICE_CHECK_BELOW_COST = 'below-cost';

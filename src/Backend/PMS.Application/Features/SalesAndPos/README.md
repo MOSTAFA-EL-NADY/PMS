@@ -8,6 +8,7 @@ The till and its sales. Finds items to sell (grid search and barcode/SKU scan at
 |---|---|---|---|---|
 | GET | `/api/pos/items/scan?storeId&code` | `ScanPosItemQuery` | `pos.sell` | `PosItemDto`; 404 `POS.ITEM_NOT_FOUND` |
 | GET | `/api/pos/items?storeId&search&category&page&pageSize&inStockOnly` | `SearchPosItemsQuery` | `pos.sell` | `PagedResult<PosItemDto>` (page size default 60) |
+| GET | `/api/pos/items/snapshot?storeId&changedSince&cursor&limit` | `GetPosItemsSnapshotQuery` | `pos.sell` | `PosItemsSnapshotPageDto` — the till's offline copy in bulk pages (up to 5,000, by variant id, `next` cursor, `asOf` server time). Without `changedSince`: every sellable item, sold-out ones too. With it: only items whose variant, product, category, attribute values, picture or stock at that store changed since then, plus `removedIds` (no longer sellable). 400 `COMMON.INVALID_CURSOR`; warehouse 400 `STORE.WAREHOUSE_CANNOT_SELL` |
 | POST | `/api/pos/checkout` | `CheckoutCommand` | `pos.sell` | `SalesOrderDto` |
 | POST | `/api/pos/sync` | `SyncOfflineSalesCommand` | `pos.sell` | `SyncOfflineSalesResultDto` (one result per sale: `synced` / `duplicate` / `rejected`) |
 | GET | `/api/pos/orders?storeId&status&from&to&search&customerId&needsReview&paymentStatus&page&pageSize` | `GetSalesOrdersQuery` | any of `pos.sell`, `sales.view.all`, `reports.sales` | `PagedResult<SalesOrderSummaryDto>` |

@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { ApiService } from './api.service';
 import { PagedResult } from '../models/catalog.models';
 import {
@@ -116,15 +116,24 @@ export class ReportsApi {
     return this.api.getAll<ProductPerformance>('report/products', { ...range, sort });
   }
 
+  // The stock lists can hold every item of the catalog: bulk pages (no count, no skipping), one at a
+  // time, in the screen's order. A row that moved between two pages while stock changed is kept once.
+
   allInventoryValuation(storeId: string | undefined): Observable<InventoryValuationRow[]> {
-    return this.api.getAll<InventoryValuationRow>('report/inventory-valuation', { storeId });
+    return this.api.getAllByCursor<InventoryValuationRow>('report/inventory-valuation/bulk', { storeId }).pipe(map(uniqueByVariant));
   }
 
   allSlowMovers(storeId: string | undefined, days: number): Observable<SlowMover[]> {
-    return this.api.getAll<SlowMover>('report/slow-movers', { storeId, days });
+    return this.api.getAllByCursor<SlowMover>('report/slow-movers/bulk', { storeId, days }).pipe(map(uniqueByVariant));
   }
 
   private paging(paging: Paging) {
     return { page: paging.page ?? 1, pageSize: paging.pageSize ?? PAGE_SIZES.reports };
   }
+}
+
+/** The first row of each item, in order. */
+function uniqueByVariant<T extends { variantId: string }>(rows: T[]): T[] {
+  const seen = new Set<string>();
+  return rows.filter(r => !seen.has(r.variantId) && !!seen.add(r.variantId));
 }

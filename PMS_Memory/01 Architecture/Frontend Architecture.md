@@ -94,3 +94,7 @@ Full picture, decisions and the new-feature checklist: [[Localization]].
 All UI follows the dark POS-inspired theme — see [[Dark Theme Design System]] for the full token reference (colors, spacing, component rules).
 
 **Modals** (`.modal-panel` / `.modal-body` / `.modal-footer` in `styles.scss`): the panel is a flex column capped at `max-height: 90vh` with the body scrolling and header/footer pinned. Before this, a tall form grew the panel past the viewport and pushed the footer — including its Save button — off screen with no way to reach it. If you add a modal with a long form, don't reintroduce a fixed height or `overflow: hidden` on the body. A `<form>` that wraps `.modal-body` and `.modal-footer` (the purchase New item dialog) is made a flex column by `.modal-panel > form`, so its body scrolls too (2026-12-18; before that the attribute rows pushed the prices and Save out of reach). The cap is also `90dvh`, so a phone's browser bar can't hide the footer. Widen a specific modal with an inline `max-width` (the products and transfer-history modals do this).
+
+## Regression fixes (2026-12-22)
+
+- **Bulk lists (2026-12-22):** `ApiService.getAll()` fetches at most `PAGE_FETCH_CONCURRENCY` (2) pages at once; `getAllByCursor()` / `cursorPages()` read bulk endpoints one page at a time. `PosOfflineCatalog.keepFresh()` keeps the till's copy up to date in place (whole once a day, else changes only).

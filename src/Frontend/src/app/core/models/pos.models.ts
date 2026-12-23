@@ -42,6 +42,16 @@ export interface PosItem {
   imageUrl?: string | null;
 }
 
+/** One page of the till's offline copy (`GET /api/pos/items/snapshot`). */
+export interface PosItemsSnapshotPage {
+  items: PosItem[];
+  /** Items that no longer sell (a refresh only). */
+  removedIds: string[];
+  next: string | null;
+  /** The server's time the page was read: the next refresh asks for changes since the first page's. */
+  asOf: string;
+}
+
 /**
  * The status the server would give `onHand` — mirrors `StockStatusCodes.For` (out at or below 0,
  * low at or below the reorder point). Only for the offline catalog, which estimates stock while the

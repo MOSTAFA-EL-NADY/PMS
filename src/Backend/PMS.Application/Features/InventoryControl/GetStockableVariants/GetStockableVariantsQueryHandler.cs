@@ -1,3 +1,4 @@
+using PMS.Application.Common;
 using MediatR;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Common.Pagination;
@@ -23,6 +24,7 @@ public class GetStockableVariantsQueryHandler
     {
         var variants = _variants.Query()
             .Where(v => v.IsActive && !v.Stocks.Any(s => s.StoreId == request.StoreId))
+            .MatchingSearch(_variants.Query(), request.Search, includeBarcode: true)
             .OrderBy(v => v.Product!.Name)
             .ThenBy(v => v.Sku)
             .Select(v => new StockableVariantDto

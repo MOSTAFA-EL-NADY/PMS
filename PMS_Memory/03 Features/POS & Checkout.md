@@ -129,3 +129,7 @@ The mock POS screen is already fully en/ar (cart, totals, payment modal, success
 
 ## Scanner bursts and event coalescing (fixed 2026-11-21)
 The app runs `provideZoneChangeDetection({ eventCoalescing: true })`: Angular renders once per frame. On a slow till (and on CI) a whole scanned code + Enter, and the next code, can arrive inside one frame; the model went code → '' between two renders, Angular saw no change and never cleared the input, so the next code was appended and the scan was lost (CI failed "a burst of back-to-back scans" since Oct 2026). `PosComponent.scan()` now reads the code from the input element and clears the **element** at once (and `restoreScan` writes it back the same way). Regression test: `pos.spec.ts` "scans that arrive within one rendered frame all land" dispatches three codes + Enters in one task.
+
+## Regression fixes (2026-12-22)
+
+- **Regression B01 (2026-12-22):** see [[Offline Sync]]: the offline copy downloads in the background, one request at a time, and is refreshed with only what changed.

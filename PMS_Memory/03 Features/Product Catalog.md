@@ -117,3 +117,7 @@ When a selling price changes, the barcode stays (the POS reads the price from th
 
 ## Related
 [[Database Schema]] · [[Backend Architecture]] · [[Inventory Management]] · [[Localization]] · [[Implementation Status]]
+
+## Regression fixes (2026-12-22)
+
+- **Regression B06 (2026-12-22):** Print labels reads the items through `GET /api/product/bulk` (same filters as the list, `Common/ProductListing`, cursor pages, sorted on the device by name / default variant / SKU) and asks before preparing more than 2,000 items (`LABEL_PRINTING.confirmAboveItems`).

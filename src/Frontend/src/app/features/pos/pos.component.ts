@@ -315,7 +315,7 @@ export class PosComponent implements OnInit, AfterViewInit {
         this.applyStores(stores);
         void this.offlineCatalog.saveMeta({ stores });
         const storeId = this.cart.storeId();
-        if (storeId) this.offlineCatalog.refresh(storeId);
+        if (storeId) this.offlineCatalog.keepFresh(storeId);
       },
       error: e => {
         if (!isNetworkError(e)) { this.itemsError.set(this.errors.message(e)); return; }
@@ -333,7 +333,7 @@ export class PosComponent implements OnInit, AfterViewInit {
   selectStore(storeId: string): void {
     this.dropUndo(); // a cleared sale belongs to the store it was rung up at
     this.cart.selectStore(storeId);
-    if (this.connectivity.online()) this.offlineCatalog.refresh(storeId);
+    if (this.connectivity.online()) this.offlineCatalog.keepFresh(storeId);
     this.refreshItems();
   }
 
@@ -804,8 +804,9 @@ export class PosComponent implements OnInit, AfterViewInit {
       : this.transloco.translate('pos.offline.synced', { count: fresh.length })];
     if (withoutCustomer) parts.push(this.transloco.translate('pos.offline.customerDropped', { count: withoutCustomer }));
     this.flash(parts.join(' '));
+    // The synced sales took stock on the server: bring the copy up to date with only what changed.
     const storeId = this.cart.storeId();
-    if (storeId) this.offlineCatalog.refresh(storeId);
+    if (storeId) this.offlineCatalog.refresh(storeId, { force: true });
     this.refreshItems();
   }
 

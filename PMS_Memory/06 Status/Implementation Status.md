@@ -91,3 +91,7 @@ tags:
 
 ## How to use this note
 Before telling the user or writing code that assumes a feature "already exists," check this table. If you implement or discover a change to any row here, **update this file** — it's the one note in the vault meant to be edited frequently rather than treated as a stable reference.
+
+## Regression fixes (2026-12-22)
+
+- **Regression step 1 (2026-12-22, PR open, not merged):** B01, B02, B03, B06, B07 and the Add item part of B14 fixed (bulk cursor endpoints, in-place offline copy refresh, NOT EXISTS, Add item search, cashier's own branch on returns). Review: `regression/root-cause-review.md`, decisions log `regression/decisions-log.md` in the project folder.

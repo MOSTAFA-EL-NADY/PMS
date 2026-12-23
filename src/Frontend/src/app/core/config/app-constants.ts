@@ -7,6 +7,11 @@
 export const PAGE_SIZES = {
   /** API maximum — mirrors `Paging.MaxPageSize`. Used by `ApiService.getAll()`. */
   max: 200,
+  /**
+   * Rows per page of a bulk (cursor) list — mirrors `Paging.MaxBulkPageSize`. Used by
+   * `ApiService.getAllByCursor()` (the till's offline copy, labels, stock exports).
+   */
+  bulk: 5000,
   /** Rows per page of the products table (search, filters and the total run on the server). */
   products: 50,
   /** Rows per page of the inventory table (the totals above it come from the server). */
@@ -184,7 +189,24 @@ export const UI_TIMINGS = {
 } as const;
 
 /** Offline POS (sales queued on the device, synced on reconnect). */
+/**
+ * Pages `ApiService.getAll()` asks for at once. More would queue the user's next request (a scan,
+ * a checkout) behind them: a browser opens only a few connections to one server.
+ */
+export const PAGE_FETCH_CONCURRENCY = 2;
+
 export const OFFLINE_POS = {
+  /**
+   * How often an open till refreshes its offline copy of the catalog in the background, with only
+   * what changed since the last copy (owner's choice, 2026-12-22: every hour). Opening the till also
+   * brings it up to date, with the changes only.
+   */
+  snapshotRefreshMinutes: 60,
+  /**
+   * After this long the till downloads the whole copy again instead of only the changes, which also
+   * clears anything a refresh can't see (a picture deleted outright).
+   */
+  snapshotFullReloadHours: 24,
   /** Sales sent per sync call — mirrors `SaleLimits.MaxSyncBatchSize`. */
   syncBatchSize: 100,
   /** While offline, or with sales waiting, how often to try the server again. */
@@ -284,6 +306,11 @@ export const LABEL_PRINTING = {
   fileNumberDigits: 6,
   /** Most labels one print job takes (all lines together). */
   maxPerPrint: 1000,
+  /**
+   * Above this many matching items, "Print labels" asks before preparing them all: that many rows
+   * take a while to download and to show (regression B06).
+   */
+  confirmAboveItems: 2000,
   /** A roll of single 50 × 25 mm stickers (thermal label printers). */
   roll: { widthMm: 50, heightMm: 25 },
   /** An A4 sheet of 3 × 8 stickers, 70 × 37 mm each (the common 24-up sheet). */

@@ -1,7 +1,7 @@
 import { Component, DestroyRef, OnInit, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Subject, catchError, map, of, switchMap, tap } from 'rxjs';
+import { Observable, Subject, catchError, map, of, switchMap, tap } from 'rxjs';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { ProductListFilters, ProductsApi } from '../../../../core/api/catalog.api';
 import { ProductListItem } from '../../../../core/models/catalog.models';
@@ -9,6 +9,7 @@ import { Store } from '../../../../core/models/inventory.models';
 import { ErrorMessageService } from '../../../../core/i18n/error-message.service';
 import { LabelLine, LabelPrintDialogComponent } from '../../../../shared/components/label-print/label-print-dialog.component';
 import { LOCALE_PIPES } from '../../../../shared/pipes/locale-format.pipes';
+import { LABEL_PRINTING } from '../../../../core/config/app-constants';
 
 /** What the Products screen's filters select, for the line that says which items the labels are for. */
 export type LabelScope = 'all' | 'filtered' | 'changed';
@@ -25,7 +26,8 @@ export type LabelScope = 'all' | 'filtered' | 'changed';
   template: `
 <ng-container *transloco="let t">
   <app-label-print-dialog [lines]="lines()" [title]="t('labels.fileTitle')" [loading]="loading()" [error]="error()"
-                          [subtitle]="t('labels.subtitleProducts')" [emptyText]="t('labels.nothingToPrint')"
+                          [subtitle]="t('labels.subtitleProducts')"
+                          [emptyText]="pendingCount() !== null ? t('labels.manyConfirm', { count: (pendingCount()! | appNumber) }) : t('labels.nothingToPrint')"
                           (closed)="closed.emit()">
     <div labelsFilters class="labels-scope">
       <div class="scope-line" data-testid="labels-scope">
@@ -44,6 +46,9 @@ export type LabelScope = 'all' | 'filtered' | 'changed';
           }
         </select>
       </label>
+      @if (pendingCount() !== null) {
+        <button type="button" class="btn-primary" data-testid="labels-prepare-all" (click)="prepareAll()">{{ t('labels.manyConfirmAction') }}</button>
+      }
     </div>
   </app-label-print-dialog>
 </ng-container>`,
@@ -70,6 +75,12 @@ export class ProductLabelsDialogComponent implements OnInit {
 
   storeId = signal('');
   lines = signal<LabelLine[]>([]);
+  /**
+   * Set while the filters match more than `LABEL_PRINTING.confirmAboveItems` items and the user hasn't
+   * said to prepare them all yet: that many rows take a while to download and to show.
+   */
+  pendingCount = signal<number | null>(null);
+  private confirmed = false;
   loading = signal(true);
   error = signal<string | null>(null);
 
@@ -77,9 +88,8 @@ export class ProductLabelsDialogComponent implements OnInit {
 
   ngOnInit(): void {
     this.load$.pipe(
-      tap(() => { this.loading.set(true); this.error.set(null); }),
-      switchMap(storeId => this.productsApi.listAll({ ...this.filters(), storeId: storeId || undefined }).pipe(
-        map(items => items.map(toLine)),
+      tap(() => { this.loading.set(true); this.error.set(null); this.pendingCount.set(null); }),
+      switchMap(storeId => this.linesFor(storeId).pipe(
         catchError(e => { this.error.set(this.errors.message(e)); return of([] as LabelLine[]); }),
       )),
       takeUntilDestroyed(this.destroyRef),
@@ -88,6 +98,26 @@ export class ProductLabelsDialogComponent implements OnInit {
     const branches = this.branches();
     const initial = branches.some(s => s.id === this.initialStoreId()) ? this.initialStoreId() : (branches[0]?.id ?? '');
     this.setStore(initial);
+  }
+
+  /** The user said to prepare every label even though there are many. */
+  prepareAll(): void {
+    this.confirmed = true;
+    this.load$.next(this.storeId());
+  }
+
+  /** The lines for the branch; first asks how many items match, and waits for a yes when they are many. */
+  private linesFor(storeId: string): Observable<LabelLine[]> {
+    const filters = { ...this.filters(), storeId: storeId || undefined };
+    const all = this.productsApi.listAll(filters).pipe(map(items => items.map(toLine)));
+    if (this.confirmed) return all;
+    return this.productsApi.list({ ...filters, page: 1, pageSize: 1 }).pipe(
+      switchMap(first => {
+        if (first.totalCount <= LABEL_PRINTING.confirmAboveItems) return all;
+        this.pendingCount.set(first.totalCount);
+        return of([] as LabelLine[]);
+      }),
+    );
   }
 
   setStore(storeId: string): void {

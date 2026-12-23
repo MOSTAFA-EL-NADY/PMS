@@ -1,9 +1,9 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, OperatorFunction, catchError, forkJoin, map, of, switchMap, throwError } from 'rxjs';
+import { EMPTY, Observable, OperatorFunction, catchError, expand, from, map, mergeMap, of, reduce, switchMap, throwError, toArray } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { PagedResult } from '../models/catalog.models';
-import { PAGE_SIZES } from '../config/app-constants';
+import { CursorPage, PagedResult } from '../models/catalog.models';
+import { PAGE_FETCH_CONCURRENCY, PAGE_SIZES } from '../config/app-constants';
 
 /**
  * One backend failure. `code` is a translation key (e.g. `PRODUCT.SKU_TAKEN`) resolved in the UI
@@ -60,17 +60,40 @@ export class ApiService {
 
   /**
    * Every item of a paged list endpoint, for pickers that need the whole set (stores, categories…).
-   * Every list on the API is paged (max 200 per page), so this reads page 1, then any remaining
-   * pages in parallel, and concatenates them in order.
+   * Every list on the API is paged (max 200 per page), so this reads page 1, then the remaining
+   * pages, at most `PAGE_FETCH_CONCURRENCY` at a time so the user's next request isn't queued
+   * behind them, and concatenates them in order. Large sets use `getAllByCursor` instead.
    */
   getAll<T>(path: string, params?: Record<string, string | number | boolean | undefined>): Observable<T[]> {
     const page = (n: number) => this.get<PagedResult<T>>(path, { ...params, page: n, pageSize: PAGE_SIZES.max });
     return page(1).pipe(
       switchMap(first => first.totalPages <= 1
         ? of(first.items)
-        : forkJoin(Array.from({ length: first.totalPages - 1 }, (_, i) => page(i + 2))).pipe(
-            map(rest => [first.items, ...rest.map(r => r.items)].flat()))),
+        : from(Array.from({ length: first.totalPages - 1 }, (_, i) => i + 2)).pipe(
+            mergeMap(n => page(n).pipe(map(r => ({ n, items: r.items }))), PAGE_FETCH_CONCURRENCY),
+            toArray(),
+            map(rest => [first.items, ...rest.sort((a, b) => a.n - b.n).map(r => r.items)].flat()))),
     );
+  }
+
+  /**
+   * Every row of a bulk (cursor) list endpoint: one page at a time, each asking for the rows after the
+   * previous page's `next`, until there is none. A single request is in flight, so scans and saves
+   * never wait behind the download; unsubscribing stops it.
+   */
+  getAllByCursor<T>(path: string, params?: Record<string, string | number | boolean | undefined>): Observable<T[]> {
+    return this.cursorPages<CursorPage<T>>(path, params).pipe(
+      reduce((all, page) => all.concat(page.items), [] as T[]));
+  }
+
+  /**
+   * The pages of a bulk list one by one, for a caller that needs more than the rows (the till's
+   * offline copy reads `asOf` and `removedIds`). Each page is asked for once the previous one arrived.
+   */
+  cursorPages<P extends { next?: string | null }>(
+    path: string, params?: Record<string, string | number | boolean | undefined>): Observable<P> {
+    const page = (cursor?: string) => this.get<P>(path, { ...params, limit: PAGE_SIZES.bulk, cursor });
+    return page().pipe(expand(p => p.next ? page(p.next) : EMPTY));
   }
 
   post<T>(path: string, body: unknown): Observable<T> {

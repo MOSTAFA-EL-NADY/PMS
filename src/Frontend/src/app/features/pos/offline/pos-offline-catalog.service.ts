@@ -1,8 +1,10 @@
 import { Injectable, inject } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { ApiRequestError } from '../../../core/api/api.service';
 import { PosApi } from '../../../core/api/pos.api';
 import { AuthService } from '../../../core/auth/auth.service';
-import { PAGE_SIZES } from '../../../core/config/app-constants';
+import { OFFLINE_POS, PAGE_SIZES } from '../../../core/config/app-constants';
+import { ConnectivityService } from '../../../core/offline/connectivity.service';
 import { Store } from '../../../core/models/inventory.models';
 import { PosItem, TaxRate, estimateStockStatus } from '../../../core/models/pos.models';
 import { COST_VIEW_PERMISSION } from '../../../core/auth/screen-permissions';
@@ -26,7 +28,12 @@ export interface PosOfflineMeta {
   walletEnabled?: boolean;
 }
 
-interface ItemsSnapshot { key: string; items: PosItem[]; savedAt: string }
+/**
+ * The saved copy of one store's items. `asOf` is the server's time the copy was read (what the next
+ * refresh asks for changes since) and `fullAt` the server's time of the last whole download; both
+ * are absent in copies saved before refreshes existed, which are then downloaded whole once.
+ */
+interface ItemsSnapshot { key: string; items: PosItem[]; savedAt: string; asOf?: string; fullAt?: string }
 interface MetaSnapshot extends PosOfflineMeta { key: string }
 
 const ITEM_NOT_FOUND = 'POS.ITEM_NOT_FOUND';
@@ -51,18 +58,70 @@ export class PosOfflineCatalog {
   private auth = inject(AuthService);
   private offlineSales = inject(OfflineSalesService);
 
+  private connectivity = inject(ConnectivityService);
+
   /** Snapshots already read, by store id. */
   private items = new Map<string, PosItem[]>();
+  /** The download running now (one at a time), and the store it is for. */
+  private download: { storeId: string; sub: Subscription } | null = null;
+  /** The store the till sells at, refreshed every hour while the app is open. */
+  private keptStoreId: string | null = null;
+  private timer: ReturnType<typeof setInterval> | null = null;
 
-  /** Downloads the store's items. A failure keeps the previous snapshot. */
-  refresh(storeId: string): void {
-    this.posApi.allItems(storeId).subscribe({
-      next: items => {
-        this.items.set(storeId, items);
-        const snapshot: ItemsSnapshot = { key: this.key(`items:${storeId}`), items: withoutCost(items), savedAt: new Date().toISOString() };
-        offlineDb.put(OFFLINE_STORES.snapshots, snapshot).catch(() => undefined);
-      },
-      error: () => undefined,
+  /**
+   * Keeps the till's copy for `storeId` up to date: brings it up to date now (opening the till),
+   * then every `snapshotRefreshMinutes` while the app is open. In the background, one request at a
+   * time, so scans and checkout never wait behind it.
+   */
+  keepFresh(storeId: string): void {
+    this.keptStoreId = storeId;
+    this.refresh(storeId);
+    this.timer ??= setInterval(() => {
+      if (this.keptStoreId && this.connectivity.online() && this.auth.user()) this.refresh(this.keptStoreId);
+    }, OFFLINE_POS.snapshotRefreshMinutes * 60_000);
+  }
+
+  /**
+   * Brings the store's copy up to date. A copy that has a server time is updated in place with only
+   * what changed since then (usually a few rows); a missing one, or one whose last whole download is
+   * older than `snapshotFullReloadHours`, is downloaded whole. Another store's download is stopped.
+   * `force` restarts a download already running for this store (offline sales just reached the
+   * server, so what it would bring may be out of date). A failure keeps the previous copy.
+   */
+  refresh(storeId: string, options: { force?: boolean } = {}): void {
+    if (this.download?.storeId === storeId && !options.force) return; // already on it
+    this.download?.sub.unsubscribe();
+    this.download = null;
+    const ticket = { storeId, sub: new Subscription() };
+    this.download = ticket;
+    void this.saved(storeId).then(saved => {
+      if (this.download !== ticket) return; // replaced while reading the saved copy
+      const now = Date.now();
+      const whole = !saved?.asOf || !saved.fullAt
+        || now - Date.parse(saved.fullAt) >= OFFLINE_POS.snapshotFullReloadHours * 3_600_000;
+      const changes = whole ? undefined : saved!.asOf;
+      const upserts = new Map<string, PosItem>();
+      const removed = new Set<string>();
+      let asOf: string | undefined;
+      ticket.sub.add(this.posApi.snapshotPages(storeId, changes).subscribe({
+        next: page => {
+          asOf ??= page.asOf;
+          for (const item of page.items) upserts.set(item.variantId, item);
+          for (const id of page.removedIds) removed.add(id);
+        },
+        complete: () => {
+          if (this.download === ticket) this.download = null;
+          const base = whole ? [] : (this.items.get(storeId) ?? saved?.items ?? []);
+          const merged = base.filter(i => !removed.has(i.variantId) && !upserts.has(i.variantId)).concat([...upserts.values()]);
+          this.items.set(storeId, merged);
+          const snapshot: ItemsSnapshot = {
+            key: this.key(`items:${storeId}`), items: withoutCost(merged), savedAt: new Date().toISOString(),
+            asOf, fullAt: whole ? asOf : saved?.fullAt,
+          };
+          offlineDb.put(OFFLINE_STORES.snapshots, snapshot).catch(() => undefined);
+        },
+        error: () => { if (this.download === ticket) this.download = null; },
+      }));
     });
   }
 
@@ -116,18 +175,28 @@ export class PosOfflineCatalog {
       return { ...i, onHand, stockStatus: estimateStockStatus(onHand, i.reorderPoint, i.stockStatus) };
     });
     this.items.set(storeId, updated);
-    const snapshot: ItemsSnapshot = { key: this.key(`items:${storeId}`), items: withoutCost(updated), savedAt: new Date().toISOString() };
-    offlineDb.put(OFFLINE_STORES.snapshots, snapshot).catch(() => undefined);
+    // The sale doesn't make the copy any fresher: keep its times, so the hourly refresh still runs.
+    void this.saved(storeId).then(saved => {
+      const snapshot: ItemsSnapshot = {
+        key: this.key(`items:${storeId}`), items: withoutCost(updated),
+        savedAt: saved?.savedAt ?? new Date().toISOString(), asOf: saved?.asOf, fullAt: saved?.fullAt,
+      };
+      offlineDb.put(OFFLINE_STORES.snapshots, snapshot).catch(() => undefined);
+    });
   }
 
   private async load(storeId: string): Promise<PosItem[]> {
     let items = this.items.get(storeId);
     if (!items) {
-      const snapshot = await offlineDb.get<ItemsSnapshot>(OFFLINE_STORES.snapshots, this.key(`items:${storeId}`)).catch(() => undefined);
-      items = snapshot?.items ?? [];
+      items = (await this.saved(storeId))?.items ?? [];
       this.items.set(storeId, items);
     }
     return items;
+  }
+
+  /** The copy saved on the device for the store, if any. */
+  private saved(storeId: string): Promise<ItemsSnapshot | undefined> {
+    return offlineDb.get<ItemsSnapshot>(OFFLINE_STORES.snapshots, this.key(`items:${storeId}`)).catch(() => undefined);
   }
 
   /** Snapshot stock minus what queued offline sales took (they aren't on the server yet). */

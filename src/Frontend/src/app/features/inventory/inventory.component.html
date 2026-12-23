@@ -144,12 +144,14 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="add-variant">{{ t('fields.productId') }}</label>
+          <input id="add-search" class="form-input picker-search" type="search" [(ngModel)]="addQuery" (ngModelChange)="searchStockable()"
+                 [placeholder]="t('inventory.picker.search')" [attr.aria-label]="t('inventory.picker.search')">
           @if (stockable().length) {
             <select id="add-variant" class="form-select" [(ngModel)]="addVariantId">
-              @for (v of stockable(); track v.variantId) { <option [value]="v.variantId">{{v.productName}} — {{v.sku}}</option> }
+              @for (v of stockable(); track v.variantId) { <option class="data" [value]="v.variantId">{{v.productName}} — {{v.sku}}</option> }
             </select>
-          } @else {
-            <div class="td-muted">{{ t('inventory.add.allStocked') }}</div>
+          } @else if (!stockableLoading()) {
+            <div class="td-muted">{{ addQuery.trim() ? t('inventory.picker.noMatch') : t('inventory.add.allStocked') }}</div>
           }
         </div>
         <div class="form-row">
@@ -167,7 +169,7 @@
       <div class="modal-footer">
         <app-unsaved-hint [show]="formGuard.hint()" />
         <button class="btn-secondary" (click)="closeAdd()">{{ t('common.cancel') }}</button>
-        <button class="btn-primary" (click)="submitAdd()" [disabled]="saving() || !stockable().length">{{ saving() ? t('inventory.add.submitting') : t('inventory.add.submit') }}</button>
+        <button class="btn-primary" (click)="submitAdd()" [disabled]="saving() || !addVariantId">{{ saving() ? t('inventory.add.submitting') : t('inventory.add.submit') }}</button>
       </div>
     </div>
   </div>
