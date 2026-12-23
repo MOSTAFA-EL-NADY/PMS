@@ -1,6 +1,8 @@
 using System.Runtime.ExceptionServices;
 using Microsoft.EntityFrameworkCore;
+using PMS.Application.Common.Exceptions;
 using PMS.Application.Interfaces;
+using PMS.Domain.Common;
 
 namespace PMS.Application.Common;
 
@@ -26,8 +28,10 @@ public static class UniqueRaces
             return await work();
         }
         // A concurrency refusal counts too: the second request can also lose on a row both changed
-        // (the order's or the stock's version) rather than on the id itself.
-        catch (DbUpdateException ex)
+        // (the order's or the stock's version) rather than on the id itself. So does a business rule
+        // the first request's save now trips (its phone number is taken, the order is received):
+        // when the row under this id is there, the first request did exactly this one's work.
+        catch (Exception ex) when (ex is DbUpdateException or BusinessRuleException or DomainException)
         {
             uow.DiscardChanges();
             if (await existing() is { } found) return found;
