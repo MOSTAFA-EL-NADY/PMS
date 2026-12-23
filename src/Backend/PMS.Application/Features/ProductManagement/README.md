@@ -93,6 +93,8 @@ Every table is tenant-scoped (`ITenantScoped`, global query filter) and every FK
 | Media path must match `StoredMedia.FolderPattern` / `FileNamePattern` (no traversal) | `MEDIA.INVALID_PATH` | `GetMediaFileQueryValidator` |
 | Media of another tenant, a deleted row or a missing file all answer the same 404 (never 403) | 404 `MEDIA.NOT_FOUND` | `GetMediaFileQueryHandler` |
 - **In use** (2026-12-21): removing an attribute a saved variant has a value for is 400 `CATEGORY.ATTRIBUTE_IN_USE` (param `key`); deleting a category that still holds products or subcategories is 400 `CATEGORY.IN_USE` (handlers; both were FK 500s). A product's status must be `active` or `draft`, any casing (400 `PRODUCT.INVALID_STATUS`, validator).
+- **At the same moment** (2026-12-22): two products saved with one SKU or barcode at the same moment: the second is told the value (B13). `PRODUCT.SKU_TAKEN`; `PRODUCT.BARCODE_TAKEN`. Where: `UniqueRaces.SaveCheckingAsync` + `ProductVariantSynchronizer.EnsureSkusAndBarcodesAreFreeAsync`.
+- **At the same moment** (2026-12-22): one category added twice at the same moment: both get the same category (B13). Where: `CreateCategoryCommandHandler` runs once more.
 
 ## Calculations
 

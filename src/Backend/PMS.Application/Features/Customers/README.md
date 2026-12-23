@@ -72,6 +72,8 @@ Other rules:
 - Only `Earn`, `ReturnReversal` and `VoidReversal` entries count toward `LifetimePoints`, and so toward the tier (`LoyaltyTransaction.CountsTowardTier`). `Adjustment`, `Redeem` and `RedeemReversal` move the balance only.
 - An offline sale for a customer who has been deactivated since is still accepted (`SaleLoyalty.ExistsAsync`).
 - Ledger type codes go out camelCase (`earn`, `returnReversal`, …, translated as `loyalty.type.*`). Tier codes go out as their names (`Bronze`…`Platinum`, translated as `customers.tier.*`). Numeric tier codes are refused by `LoyaltyCodes.TryParseTier`.
+- **At the same moment** (2026-12-22): the same customer or points adjustment sent twice at the same moment is saved once; both get the customer (B08). Where: `UniqueRaces.OrExistingAsync`.
+- **At the same moment** (2026-12-22): two customers saved with one phone or email at the same moment: the second is told which (B13). `CUSTOMER.PHONE_TAKEN`; `CUSTOMER.EMAIL_TAKEN`. Where: `UniqueRaces.SaveCheckingAsync`.
 
 ## Calculations
 

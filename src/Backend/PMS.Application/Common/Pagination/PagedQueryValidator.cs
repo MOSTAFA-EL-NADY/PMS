@@ -11,7 +11,7 @@ public abstract class PagedQueryValidator<T> : AbstractValidator<T> where T : IP
 {
     protected PagedQueryValidator()
     {
-        RuleFor(x => x.Page).GreaterThanOrEqualTo(Paging.FirstPage);
+        RuleFor(x => x.Page).GreaterThanOrEqualTo(Paging.FirstPage).LessThanOrEqualTo(Paging.MaxPage);
         RuleFor(x => x.PageSize).InclusiveBetween(1, Paging.MaxPageSize);
     }
 }

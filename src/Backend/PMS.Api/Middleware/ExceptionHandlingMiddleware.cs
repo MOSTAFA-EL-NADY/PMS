@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Text.Json;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,9 @@ namespace PMS.Api.Middleware;
 /// </summary>
 public class ExceptionHandlingMiddleware
 {
+    /// <summary>PostgreSQL's unique_violation.</summary>
+    private const string UniqueViolation = "23505";
+
     private readonly RequestDelegate _next;
     private readonly ILogger<ExceptionHandlingMiddleware> _logger;
 
@@ -85,6 +89,13 @@ public class ExceptionHandlingMiddleware
                 _logger.LogWarning("Concurrency conflict: {ErrorCode}", ErrorCodes.Common.ConcurrencyConflict);
                 await WriteAsync(context, StatusCodes.Status409Conflict, ApiResponse<object>.Fail(
                     ErrorCodes.Common.ConcurrencyConflict, "The record was changed by someone else. Reload and try again."));
+                break;
+            case DbUpdateException { InnerException: DbException { SqlState: UniqueViolation } }:
+                // Two saves at the same moment, and a unique index refused the second one (B08, B13).
+                // The handlers that can name the value do; whatever is left is a clash, not a failure.
+                _logger.LogInformation("Duplicate refused: {ErrorCode}", ErrorCodes.Common.Duplicate);
+                await WriteAsync(context, StatusCodes.Status409Conflict, ApiResponse<object>.Fail(
+                    ErrorCodes.Common.Duplicate, "Another save made at the same moment holds this value. Try again."));
                 break;
             case OperationCanceledException when context.RequestAborted.IsCancellationRequested:
                 // The client went away (closed the tab, lost the network): nothing to answer, nothing broke.

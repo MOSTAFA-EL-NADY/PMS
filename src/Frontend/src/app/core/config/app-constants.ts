@@ -228,6 +228,11 @@ export const POS = {
   maxTypedQuantity: 9999,
   /** How long "Clear sale" can be undone, in milliseconds. */
   undoClearMs: 5000,
+  /**
+   * A checkout another till's save got in the way of (409) is sent once more after a random wait
+   * in this range, so two tills that clashed don't send again at the same instant.
+   */
+  checkoutRetryDelayMs: { min: 150, max: 600 },
 } as const;
 
 /** Sales history periods, in days back from the start of today (today = 1). */

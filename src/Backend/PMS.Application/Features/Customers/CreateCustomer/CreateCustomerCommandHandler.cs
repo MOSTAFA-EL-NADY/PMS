@@ -1,3 +1,4 @@
+using PMS.Application.Common;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Interfaces;
@@ -30,15 +31,27 @@ public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerComman
         if (r.Id is { } existingId && await _customers.Query().AnyAsync(c => c.Id == existingId, ct))
             return await LoadAsync(existingId, ct);
 
-        await _customers.EnsureContactsFreeAsync(r, null, ct);
-
-        var customer = new Customer();
-        if (r.Id is { } id) customer.Id = id;
-        customer.Apply(r);
-        await _customers.AddAsync(customer, ct);
-        await _uow.SaveChangesAsync(ct);
-
-        return await LoadAsync(customer.Id, ct);
+        // Two saves at the same moment (B08, B13): the same id twice returns the customer the other
+        // one saved, as a retry would; another customer that took the phone or email is named.
+        return await _uow.OrExistingAsync(
+            async () =>
+            {
+                await _customers.EnsureContactsFreeAsync(r, null, ct);
+                var customer = new Customer();
+                if (r.Id is { } id) customer.Id = id;
+                customer.Apply(r);
+                await _customers.AddAsync(customer, ct);
+                await _uow.SaveCheckingAsync(async () =>
+                {
+                    if (r.Id is { } savedId && await _customers.Query().AnyAsync(c => c.Id == savedId, ct))
+                        return;
+                    await _customers.EnsureContactsFreeAsync(r, null, ct);
+                }, ct);
+                return await LoadAsync(customer.Id, ct);
+            },
+            async () => r.Id is { } savedId && await _customers.Query().AnyAsync(c => c.Id == savedId, ct)
+                ? await LoadAsync(savedId, ct)
+                : null);
     }
 
     private async Task<CustomerDto> LoadAsync(Guid id, CancellationToken ct)

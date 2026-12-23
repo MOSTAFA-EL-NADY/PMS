@@ -13,6 +13,7 @@ namespace PMS.Application.Features.InventoryControl.AdjustStock;
 
 public class AdjustStockCommandHandler : IRequestHandler<AdjustStockCommand, int>
 {
+    private readonly IBranchStockLock _branchLock;
     private readonly IGenericRepository<InventoryStock> _stock;
     private readonly IGenericRepository<InventoryAuditLog> _audit;
     private readonly IGenericRepository<ProductVariant> _variants;
@@ -26,8 +27,9 @@ public class AdjustStockCommandHandler : IRequestHandler<AdjustStockCommand, int
         IGenericRepository<ProductVariant> variants,
         IGenericRepository<Store> stores,
         ICurrentUserPermissions permissions,
-        IUnitOfWork uow)
+        IUnitOfWork uow, IBranchStockLock branchLock)
     {
+        _branchLock = branchLock;
         _stock = stock;
         _audit = audit;
         _variants = variants;
@@ -39,28 +41,34 @@ public class AdjustStockCommandHandler : IRequestHandler<AdjustStockCommand, int
     public async Task<int> Handle(AdjustStockCommand request, CancellationToken ct)
     {
         var r = request.Request;
-        var stock = await _stock.QueryTracked()
-            .FirstOrDefaultAsync(s => s.VariantId == r.VariantId && s.StoreId == r.StoreId, ct);
-
-        if (stock is null)
+        return await _uow.ExecuteInTransactionAsync(async tx =>
         {
-            // A first stock row needs a real item and branch of this tenant (the tenant filter hides
-            // other tenants'), else the database would refuse the row with a 500.
-            if (!await _variants.Query().AnyAsync(v => v.Id == r.VariantId, ct))
-                throw new NotFoundException(ErrorCodes.Inventory.VariantNotFound, "Item not found.", ("variantId", r.VariantId));
-            if (!await _stores.Query().AnyAsync(s => s.Id == r.StoreId, ct))
-                throw new NotFoundException(ErrorCodes.Store.NotFound, "Store not found.", ("storeId", r.StoreId));
-            stock = InventoryStock.Open(r.VariantId, r.StoreId);
-            await _stock.AddAsync(stock, ct);
-        }
+            // Before the stock is read: the branch's other stock changes wait, so a first stock row is
+            // opened once and the save never loses the optimistic check (see IBranchStockLock).
+            await _branchLock.LockAsync([r.StoreId], tx);
+            var stock = await _stock.QueryTracked()
+                .FirstOrDefaultAsync(s => s.VariantId == r.VariantId && s.StoreId == r.StoreId, tx);
 
-        var movement = new StockMovement(
-            InventoryTransactionType.Adjustment, AuditReferenceTypes.Adjustment, null,
-            (await _permissions.GetAccessAsync(ct)).UserId, DateTime.UtcNow, r.Reason);
-        await _audit.AddAsync(stock.Adjust(r.QuantityChange, movement), ct);
+            if (stock is null)
+            {
+                // A first stock row needs a real item and branch of this tenant (the tenant filter hides
+                // other tenants'), else the database would refuse the row with a 500.
+                if (!await _variants.Query().AnyAsync(v => v.Id == r.VariantId, tx))
+                    throw new NotFoundException(ErrorCodes.Inventory.VariantNotFound, "Item not found.", ("variantId", r.VariantId));
+                if (!await _stores.Query().AnyAsync(s => s.Id == r.StoreId, tx))
+                    throw new NotFoundException(ErrorCodes.Store.NotFound, "Store not found.", ("storeId", r.StoreId));
+                stock = InventoryStock.Open(r.VariantId, r.StoreId);
+                await _stock.AddAsync(stock, tx);
+            }
 
-        // SaveChanges enforces optimistic concurrency (xmin) on InventoryStock.
-        await _uow.SaveChangesAsync(ct);
-        return stock.QuantityOnHand;
+            var movement = new StockMovement(
+                InventoryTransactionType.Adjustment, AuditReferenceTypes.Adjustment, null,
+                (await _permissions.GetAccessAsync(tx)).UserId, DateTime.UtcNow, r.Reason);
+            await _audit.AddAsync(stock.Adjust(r.QuantityChange, movement), tx);
+
+            // SaveChanges enforces optimistic concurrency (xmin) on InventoryStock.
+            await _uow.SaveChangesAsync(tx);
+            return stock.QuantityOnHand;
+        }, ct);
     }
 }

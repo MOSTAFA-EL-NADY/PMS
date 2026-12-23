@@ -1,3 +1,4 @@
+using PMS.Application.Common;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
@@ -21,6 +22,7 @@ namespace PMS.Application.Features.Purchasing.ReceivePurchaseOrder;
 /// </summary>
 public class ReceivePurchaseOrderCommandHandler : IRequestHandler<ReceivePurchaseOrderCommand, PurchaseOrderDto>
 {
+    private readonly IBranchStockLock _branchLock;
     private readonly IGenericRepository<PurchaseOrder> _orders;
     private readonly IGenericRepository<GoodsReceipt> _receipts;
     private readonly IGenericRepository<Store> _stores;
@@ -29,8 +31,9 @@ public class ReceivePurchaseOrderCommandHandler : IRequestHandler<ReceivePurchas
 
     public ReceivePurchaseOrderCommandHandler(
         IGenericRepository<PurchaseOrder> orders, IGenericRepository<GoodsReceipt> receipts,
-        IGenericRepository<Store> stores, ReceiptStockPosting posting, IUnitOfWork uow)
+        IGenericRepository<Store> stores, ReceiptStockPosting posting, IUnitOfWork uow, IBranchStockLock branchLock)
     {
+        _branchLock = branchLock;
         _orders = orders; _receipts = receipts; _stores = stores; _posting = posting; _uow = uow;
     }
 
@@ -45,28 +48,38 @@ public class ReceivePurchaseOrderCommandHandler : IRequestHandler<ReceivePurchas
 
         var items = r.Lines.Select(l => new ReceiptItem(l.LineId, l.Quantity, l.UnitCost)).ToList();
 
-        await _uow.ExecuteInTransactionAsync(async tx =>
-        {
-            var order = await _orders.QueryTracked().Include(o => o.Lines)
-                .FirstOrDefaultAsync(o => o.Id == command.OrderId, tx)
-                ?? throw new NotFoundException(ErrorCodes.Purchase.NotFound, "Purchase order not found.");
-            await _stores.EnsureActiveStoreAsync(order.StoreId, tx);
+        // The same receipt sent twice at the same moment (B08): the second gets the order as the first left it.
+        return await _uow.OrExistingAsync(
+            async () =>
+            {
+                await _uow.ExecuteInTransactionAsync(async tx =>
+                {
+                    var order = await _orders.QueryTracked().Include(o => o.Lines)
+                        .FirstOrDefaultAsync(o => o.Id == command.OrderId, tx)
+                        ?? throw new NotFoundException(ErrorCodes.Purchase.NotFound, "Purchase order not found.");
+                    await _stores.EnsureActiveStoreAsync(order.StoreId, tx);
+                    // First, before anything is saved: the branch's other stock changes wait (see IBranchStockLock).
+                    await _branchLock.LockAsync([order.StoreId], tx);
 
-            var now = DateTime.UtcNow;
-            var receipt = order.Receive(r.Id ?? Guid.CreateVersion7(), command.UserId, r.Note, items, now);
-            // Added explicitly: its id is already set, so EF would otherwise take it for an existing row.
-            await _receipts.AddAsync(receipt, tx);
-            // Saved first, on its own: the order's UPDATE (xmin-checked) takes its row lock before any
-            // stock row is touched, so a concurrent receipt waits here and then fails with 409 —
-            // instead of racing to insert the same new stock row (a unique-index violation).
-            await _uow.SaveChangesAsync(tx);
+                    var now = DateTime.UtcNow;
+                    var receipt = order.Receive(r.Id ?? Guid.CreateVersion7(), command.UserId, r.Note, items, now);
+                    // Added explicitly: its id is already set, so EF would otherwise take it for an existing row.
+                    await _receipts.AddAsync(receipt, tx);
+                    // Saved first, on its own: the order's UPDATE (xmin-checked) takes its row lock before any
+                    // stock row is touched, so a concurrent receipt waits here and then fails with 409 —
+                    // instead of racing to insert the same new stock row (a unique-index violation).
+                    await _uow.SaveChangesAsync(tx);
 
-            await _posting.PostAsync(receipt, order.StoreId, command.UserId, now, tx);
+                    await _posting.PostAsync(receipt, order.StoreId, command.UserId, now, tx);
 
-            await _uow.SaveChangesAsync(tx);
-            return receipt.Id;
-        }, ct);
-
-        return (await _orders.Query().FindDtoAsync(command.OrderId, ct))!;
+                    await _uow.SaveChangesAsync(tx);
+                    return receipt.Id;
+                }, ct);
+                return (await _orders.Query().FindDtoAsync(command.OrderId, ct))!;
+            },
+            async () => r.Id is { } savedId
+                && await _receipts.Query().AnyAsync(x => x.Id == savedId && x.PurchaseOrderId == command.OrderId, ct)
+                ? await _orders.Query().FindDtoAsync(command.OrderId, ct)
+                : null);
     }
 }

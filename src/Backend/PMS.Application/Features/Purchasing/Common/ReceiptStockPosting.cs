@@ -16,18 +16,22 @@ namespace PMS.Application.Features.Purchasing.Common;
 /// </summary>
 public sealed class ReceiptStockPosting
 {
+    private readonly IBranchStockLock _branchLock;
     private readonly IGenericRepository<InventoryStock> _stock;
     private readonly IGenericRepository<InventoryAuditLog> _audit;
     private readonly InventoryCostAveraging _costs;
 
     public ReceiptStockPosting(
-        IGenericRepository<InventoryStock> stock, IGenericRepository<InventoryAuditLog> audit, InventoryCostAveraging costs)
+        IGenericRepository<InventoryStock> stock, IGenericRepository<InventoryAuditLog> audit, InventoryCostAveraging costs, IBranchStockLock branchLock)
     {
+        _branchLock = branchLock;
         _stock = stock; _audit = audit; _costs = costs;
     }
 
     public async Task PostAsync(GoodsReceipt receipt, Guid storeId, Guid userId, DateTime utcNow, CancellationToken ct)
     {
+        // The callers lock the branch as their first step; locking again here keeps a new caller safe.
+        await _branchLock.LockAsync([storeId], ct);
         var variantIds = receipt.Lines.Select(l => l.VariantId).ToList();
         var stocks = await _stock.QueryTracked()
             .Where(s => s.StoreId == storeId && variantIds.Contains(s.VariantId))

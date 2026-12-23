@@ -95,3 +95,4 @@ Before telling the user or writing code that assumes a feature "already exists,"
 ## Regression fixes (2026-12-22)
 
 - **Regression step 1 (2026-12-22, PR open, not merged):** B01, B02, B03, B06, B07 and the Add item part of B14 fixed (bulk cursor endpoints, in-place offline copy refresh, NOT EXISTS, Add item search, cashier's own branch on returns). Review: `regression/root-cause-review.md`, decisions log `regression/decisions-log.md` in the project folder.
+- **Regression step 2 (2026-12-22, PR open, not merged, stacked on step 1):** B05 (branch lock before stock), B08 (same id twice at once → one row), B13 (unique values at once → the field's code; leftovers 409 `COMMON.DUPLICATE`), B16 (page bound → 400).

@@ -24,6 +24,7 @@ namespace PMS.Application.Features.SalesAndPos.VoidSale;
 /// </summary>
 public class VoidSaleCommandHandler : IRequestHandler<VoidSaleCommand, SalesOrderDto>
 {
+    private readonly IBranchStockLock _branchLock;
     private readonly IGenericRepository<SalesOrder> _orders;
     private readonly IGenericRepository<InventoryStock> _stock;
     private readonly IGenericRepository<InventoryAuditLog> _audit;
@@ -33,8 +34,9 @@ public class VoidSaleCommandHandler : IRequestHandler<VoidSaleCommand, SalesOrde
 
     public VoidSaleCommandHandler(
         IGenericRepository<SalesOrder> orders, IGenericRepository<InventoryStock> stock,
-        IGenericRepository<InventoryAuditLog> audit, SaleLoyalty loyalty, InventoryCostAveraging costs, IUnitOfWork uow)
+        IGenericRepository<InventoryAuditLog> audit, SaleLoyalty loyalty, InventoryCostAveraging costs, IUnitOfWork uow, IBranchStockLock branchLock)
     {
+        _branchLock = branchLock;
         _orders = orders; _stock = stock; _audit = audit; _loyalty = loyalty; _costs = costs; _uow = uow;
     }
 
@@ -46,6 +48,10 @@ public class VoidSaleCommandHandler : IRequestHandler<VoidSaleCommand, SalesOrde
                 .Include(o => o.Lines)
                 .FirstOrDefaultAsync(o => o.Id == command.OrderId, tx)
                 ?? throw new NotFoundException(ErrorCodes.Sale.NotFound, "Sale not found.");
+
+            // Before the stock is read: the branch's other stock changes wait, so this save never
+            // loses the optimistic check to a sale at the same moment (see IBranchStockLock).
+            await _branchLock.LockAsync([order.StoreId], tx);
 
             var now = DateTime.UtcNow;
             order.Void(command.UserId, command.Request.Reason, now);

@@ -62,6 +62,7 @@ Audit `ReferenceType` values (`Domain/Common/AuditReferenceTypes`): `Adjustment`
 | Only `InventoryStock` methods change a quantity; every movement writes one audit row with the balance after it | — | `Domain/Entities/InventoryStock` |
 | Adjustments and transfers never change an item's cost | — | by design (only inflows at a cost do, see Purchasing) |
 - **Coded, not 500** (2026-12-21): a transfer listing an item twice is 400 `INVENTORY.DUPLICATE_TRANSFER_ITEM` (validator); adjusting an item or branch that doesn't exist (for this tenant) is 404 `INVENTORY.VARIANT_NOT_FOUND` / `STORE.NOT_FOUND` (handler). Adjustments and transfers write the signed-in user on their audit rows.
+- **Branch lock** (2026-12-22, regression B05): an adjustment or a transfer locks its branch (a transfer both, in id order) with `IBranchStockLock` before it reads stock, so it waits for a sale there instead of failing with 409.
 
 ## Calculations
 

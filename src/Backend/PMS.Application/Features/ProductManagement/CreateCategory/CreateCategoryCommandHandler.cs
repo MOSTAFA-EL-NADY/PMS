@@ -24,6 +24,21 @@ public class CreateCategoryCommandHandler : IRequestHandler<CreateCategoryComman
 
     public async Task<Guid> Handle(CreateCategoryCommand request, CancellationToken ct)
     {
+        try
+        {
+            return await SaveAsync(request, ct);
+        }
+        catch (DbUpdateException ex) when (ex is not DbUpdateConcurrencyException)
+        {
+            // Another save made the same category (or attribute) at the same moment (B13). Run once
+            // more: it now finds that category and reuses it, as an existing name always is.
+            _uow.DiscardChanges();
+            return await SaveAsync(request, ct);
+        }
+    }
+
+    private async Task<Guid> SaveAsync(CreateCategoryCommand request, CancellationToken ct)
+    {
         var name = request.Name.Trim();
         var wanted = (request.Attributes ?? [])
             .Select(a => (Key: CreateCategoryCommandValidator.KeyOf(a), Label: a.Label.Trim()))

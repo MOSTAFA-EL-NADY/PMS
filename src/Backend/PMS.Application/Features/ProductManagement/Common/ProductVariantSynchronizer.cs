@@ -157,9 +157,10 @@ public class ProductVariantSynchronizer
     /// <summary>
     /// Checks the incoming SKUs/barcodes against every OTHER product in the tenant. The DB has
     /// unique indexes on (TenantID, Sku) and (TenantID, Barcode); this turns a would-be 500 into
-    /// a message naming the offending value.
+    /// a message naming the offending value. The handlers run it again when a save made at the same
+    /// moment took the value first (<c>UniqueRaces.SaveCheckingAsync</c>).
     /// </summary>
-    private async Task EnsureSkusAndBarcodesAreFreeAsync(
+    public async Task EnsureSkusAndBarcodesAreFreeAsync(
         Guid productId, List<SaveVariantRequest> incoming, CancellationToken ct)
     {
         var skus = incoming.Select(v => v.Sku.Trim()).Where(s => s.Length > 0).ToList();

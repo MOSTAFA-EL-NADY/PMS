@@ -22,6 +22,7 @@ namespace PMS.Application.Features.Purchasing.RecordPurchaseInvoice;
 /// </summary>
 public class RecordPurchaseInvoiceCommandHandler : IRequestHandler<RecordPurchaseInvoiceCommand, PurchaseOrderDto>
 {
+    private readonly IBranchStockLock _branchLock;
     private readonly IGenericRepository<PurchaseOrder> _orders;
     private readonly IGenericRepository<GoodsReceipt> _receipts;
     private readonly IGenericRepository<Supplier> _suppliers;
@@ -36,8 +37,9 @@ public class RecordPurchaseInvoiceCommandHandler : IRequestHandler<RecordPurchas
         IGenericRepository<PurchaseOrder> orders, IGenericRepository<GoodsReceipt> receipts,
         IGenericRepository<Supplier> suppliers, IGenericRepository<Store> stores,
         IGenericRepository<ProductVariant> variants, IGenericRepository<SupplierItemCode> codes,
-        IReceiptNumberAllocator numbers, ReceiptStockPosting posting, IUnitOfWork uow)
+        IReceiptNumberAllocator numbers, ReceiptStockPosting posting, IUnitOfWork uow, IBranchStockLock branchLock)
     {
+        _branchLock = branchLock;
         _orders = orders; _receipts = receipts; _suppliers = suppliers; _stores = stores;
         _variants = variants; _codes = codes; _numbers = numbers; _posting = posting; _uow = uow;
     }
@@ -65,6 +67,8 @@ public class RecordPurchaseInvoiceCommandHandler : IRequestHandler<RecordPurchas
         {
             orderId = await _uow.ExecuteInTransactionAsync(async tx =>
             {
+                // First, before anything is saved: the branch's other stock changes wait (see IBranchStockLock).
+                await _branchLock.LockAsync([r.StoreId], tx);
                 var now = DateTime.UtcNow;
                 var order = new PurchaseOrder { CreatedByUserId = command.UserId };
                 if (r.Id is { } id) order.Id = id;
