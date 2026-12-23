@@ -92,9 +92,19 @@ test('Arabic: totals cover every stock row, follow the branch picker and filter 
   const pager = page.getByTestId('pager-text');
   await expect(pager).toHaveText(ar('reports.pageOf', { page: 1, pages: 3, total: await num(page, 'ar', PRODUCTS * 2) }));
   await expect(rows(page)).toHaveCount(50);
+  const seen = new Set(await rows(page).allInnerTexts());
   await page.getByRole('button', { name: ar('sales.history.next') }).click();
   await expect(pager).toHaveText(ar('reports.pageOf', { page: 2, pages: 3, total: await num(page, 'ar', PRODUCTS * 2) }));
   await expect(kpi(page, 'kpi-items')).toHaveText(await num(page, 'ar', PRODUCTS));
+  for (const text of await rows(page).allInnerTexts()) seen.add(text);
+  // The last page is read from the end on the server (regression B04): the 10 rows left, none twice.
+  await page.getByRole('button', { name: ar('sales.history.next') }).click();
+  await expect(pager).toHaveText(ar('reports.pageOf', { page: 3, pages: 3, total: await num(page, 'ar', PRODUCTS * 2) }));
+  await expect(rows(page)).toHaveCount(PRODUCTS * 2 - 100);
+  for (const text of await rows(page).allInnerTexts()) seen.add(text);
+  expect(seen.size).toBe(PRODUCTS * 2);
+  await page.getByRole('button', { name: ar('sales.history.previous') }).click();
+  await expect(pager).toHaveText(ar('reports.pageOf', { page: 2, pages: 3, total: await num(page, 'ar', PRODUCTS * 2) }));
 
   // Pressing "low" filters the table to the low rows at every branch, across all pages.
   await page.getByTestId('kpi-low').click();

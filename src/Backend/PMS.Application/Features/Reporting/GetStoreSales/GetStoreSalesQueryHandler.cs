@@ -31,7 +31,7 @@ public class GetStoreSalesQueryHandler : IRequestHandler<GetStoreSalesQuery, Pag
         public decimal RefundNet { get; init; }
     }
 
-    public Task<PagedResult<StoreSalesDto>> Handle(GetStoreSalesQuery request, CancellationToken ct)
+    public async Task<PagedResult<StoreSalesDto>> Handle(GetStoreSalesQuery request, CancellationToken ct)
     {
         var from = ReportMath.AsUtc(request.From);
         var to = ReportMath.AsUtc(request.To);
@@ -58,25 +58,23 @@ public class GetStoreSalesQueryHandler : IRequestHandler<GetStoreSalesQuery, Pag
             })
             .OrderByDescending(x => x.Gross - x.RefundNet).ThenBy(x => x.StoreId);
 
-        return _paginator.PaginateAsync(rows, request, async (page, token) =>
+        // One row per branch: read it once and page it here, so the period is added up once (B10).
+        var all = await rows.ToListAsync(ct);
+        var ids = all.Select(x => x.StoreId).ToList();
+        var names = await _stores.Query().Where(s => ids.Contains(s.Id))
+            .ToDictionaryAsync(s => s.Id, s => s.Name, ct);
+        return _paginator.Paginate(all.Select(x =>
         {
-            var items = await page.ToListAsync(token);
-            var ids = items.Select(x => x.StoreId).ToList();
-            var names = await _stores.Query().Where(s => ids.Contains(s.Id))
-                .ToDictionaryAsync(s => s.Id, s => s.Name, token);
-            return items.Select(x =>
+            var refundNet = ReportMath.Money(x.RefundNet);
+            return new StoreSalesDto
             {
-                var refundNet = ReportMath.Money(x.RefundNet);
-                return new StoreSalesDto
-                {
-                    StoreId = x.StoreId,
-                    Store = names.GetValueOrDefault(x.StoreId, string.Empty),
-                    SaleCount = x.SaleCount,
-                    GrossSales = x.Gross,
-                    RefundNet = refundNet,
-                    NetSales = x.Gross - refundNet
-                };
-            }).ToList();
-        }, ct);
+                StoreId = x.StoreId,
+                Store = names.GetValueOrDefault(x.StoreId, string.Empty),
+                SaleCount = x.SaleCount,
+                GrossSales = x.Gross,
+                RefundNet = refundNet,
+                NetSales = x.Gross - refundNet
+            };
+        }).ToList(), request);
     }
 }

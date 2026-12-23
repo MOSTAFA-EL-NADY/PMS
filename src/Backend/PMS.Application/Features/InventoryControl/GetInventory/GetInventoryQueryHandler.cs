@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common;
@@ -38,24 +39,38 @@ public class GetInventoryQueryHandler : IRequestHandler<GetInventoryQuery, Paged
         if (request.StoreId is { } storeId && !await _stores.Query().AnyAsync(s => s.Id == storeId, ct))
             throw new NotFoundException(ErrorCodes.Store.NotFound, "Store not found.");
 
-        var query = StockPositions.Query(_stock.Query(), _variants.Query(), _stores.Query(), request.StoreId);
-
+        // Search and category narrow the items; the positions and their count share the same rule.
+        Expression<Func<ProductVariant, bool>>? matches = null;
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var term = request.Search.Trim().ToLower();
-            query = query.Where(p => p.ProductName.ToLower().Contains(term) || p.Sku.ToLower().Contains(term));
+            matches = v => v.Product!.Name.ToLower().Contains(term) || v.Sku.ToLower().Contains(term);
         }
-
         if (ListFilters.IsSet(request.Category))
-            query = query.Where(p => p.Category == request.Category);
+        {
+            var category = request.Category!;
+            matches = matches is null
+                ? v => v.Product!.Category!.Name == category
+                : And(matches, v => v.Product!.Category!.Name == category);
+        }
+        var status = ListFilters.IsSet(request.Status) ? request.Status : null;
 
-        if (ListFilters.IsSet(request.Status))
-            query = query.WhereStatus(request.Status);
+        var items = matches is null ? _variants.Query() : _variants.Query().Where(matches);
+        var query = StockPositions.Query(_stock.Query(), items, _stores.Query(), request.StoreId);
+        if (status is not null)
+            query = query.WhereStatus(status);
 
         var ordered = query
             .OrderBy(p => p.ProductName).ThenBy(p => p.Sku).ThenBy(p => p.Store).ThenBy(p => p.StoreId);
+        var reversed = query
+            .OrderByDescending(p => p.ProductName).ThenByDescending(p => p.Sku)
+            .ThenByDescending(p => p.Store).ThenByDescending(p => p.StoreId);
 
-        return await _paginator.PaginateAsync(ordered, request, async (page, token) =>
+        // Counted from the stock rows and the active items, not by building every item × store pair (B04).
+        return await _paginator.PaginateAsync(ordered, reversed, request,
+            token => StockPositionStats.CountAsync(_stock.Query(), _variants.Query(), _stores.Query(),
+                request.StoreId, matches, status, token),
+            async (page, token) =>
         {
             var positions = await page.ToListAsync(token);
             // Attribute badges for the page's items, in one query (a set operation can't carry them).
@@ -89,5 +104,18 @@ public class GetInventoryQueryHandler : IRequestHandler<GetInventoryQuery, Paged
                 AttributeValues = attrs.GetValueOrDefault(p.VariantId) ?? new Dictionary<string, string>()
             }).ToList();
         }, ct);
+    }
+
+    /// <summary>Both conditions, on one parameter (EF translates the combined body as one WHERE).</summary>
+    private static Expression<Func<ProductVariant, bool>> And(
+        Expression<Func<ProductVariant, bool>> left, Expression<Func<ProductVariant, bool>> right)
+    {
+        var body = new ParameterSwap(right.Parameters[0], left.Parameters[0]).Visit(right.Body);
+        return Expression.Lambda<Func<ProductVariant, bool>>(Expression.AndAlso(left.Body, body), left.Parameters);
+    }
+
+    private sealed class ParameterSwap(ParameterExpression from, ParameterExpression to) : ExpressionVisitor
+    {
+        protected override Expression VisitParameter(ParameterExpression node) => node == from ? to : node;
     }
 }

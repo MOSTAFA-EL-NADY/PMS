@@ -90,6 +90,7 @@ Shared rules:
 - **Store filter.** With a store, the profit report counts only that store's own expenses. Business-wide expenses are not split between stores.
 - **Who sees whom.** Without `sales.view.all`, the cashier report is the caller's own figures. Cost and margin go out only with `catalog.cost.view` (2026-12-21): without it the sales summary's cost of goods, gross profit and margin, the product report's cost / profit / margin, the category report's profit and the slow movers' value are `null`, and sorting products by `profit` or `margin` is 403 `AUTH.FORBIDDEN`. The `reports.profit` reports (profit, suppliers, stock value) always carry cost; every role that holds `reports.profit` also holds `catalog.cost.view` (`DefaultRolePermissionsTests`).
 - **Codes, not text.** Payment methods go out as codes (`PaymentMethodCodes`). Product, category, store, user and supplier names go out as stored, in any language.
+- **Long periods** (2026-12-23, regression B10): no aggregate over a navigation inside GroupBy (each became a subquery per group: the year's trend summed the returns once per day). Returned lines join their sold line explicitly in the trend and `PeriodTotals`; categories join each line to its category and add up once; categories and branches are read once and paged in memory; cost changes read each delivery's previous cost once and are filtered, sorted and paged in memory. A year of a 750,000-sale shop: trend 7.8 s → 0.4 s, categories 3.2 s → 0.8 s. Checked by `QueryShapeTests`.
 
 ## Calculations
 

@@ -36,14 +36,24 @@ public static class PeriodTotals
             .GroupBy(_ => 1)
             .Select(g => new { Count = g.Count(), Refunded = g.Sum(r => r.RefundTotal) })
             .FirstOrDefaultAsync(ct);
-        var returnedLines = await repos.ReturnLines.Query().ReturnedLines(from, to, storeId)
+        // The sold line joined, not navigated: an aggregate over a navigation becomes a subquery per row.
+        var returnedLines = await (
+                from l in repos.ReturnLines.Query().ReturnedLines(@from, to, storeId)
+                join sold in repos.OrderLines.Query() on l.OriginalLineId equals sold.Id
+                select new
+                {
+                    l.Quantity,
+                    Net = l.Quantity * (sold.LineTotal - sold.TaxAmount) / sold.Quantity,
+                    Cost = l.Quantity * sold.UnitCost,
+                    Estimated = sold.IsCostEstimated ? 1 : 0
+                })
             .GroupBy(_ => 1)
             .Select(g => new
             {
-                Units = g.Sum(l => l.Quantity),
-                Net = g.Sum(l => l.Quantity * (l.OriginalLine!.LineTotal - l.OriginalLine.TaxAmount) / l.OriginalLine.Quantity),
-                Cost = g.Sum(l => l.Quantity * l.OriginalLine!.UnitCost),
-                Estimated = g.Max(l => l.OriginalLine!.IsCostEstimated ? 1 : 0)
+                Units = g.Sum(x => x.Quantity),
+                Net = g.Sum(x => x.Net),
+                Cost = g.Sum(x => x.Cost),
+                Estimated = g.Max(x => x.Estimated)
             })
             .FirstOrDefaultAsync(ct);
 
