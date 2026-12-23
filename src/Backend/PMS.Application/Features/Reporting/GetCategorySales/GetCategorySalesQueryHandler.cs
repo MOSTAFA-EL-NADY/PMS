@@ -35,24 +35,16 @@ public class GetCategorySalesQueryHandler : IRequestHandler<GetCategorySalesQuer
     {
         // Profit goes out only with catalog.cost.view.
         var costVisible = await _permissions.HasAsync(Permissions.Catalog.CostView, ct);
-        // Add up per item first (no catalog joins, see LineFact). Each item's category is then a
-        // scalar subquery on that small result — one indexed lookup per item sold. A JOIN here let
-        // PostgreSQL put the per-item aggregate on the inner side of a nested loop and recompute it
-        // for every catalog row (5,184 times for 72 items): seconds instead of milliseconds.
-        var variants = _variants.Query();
-        var products = _products.Query();
-        var rows = SalesFacts.LineFacts(_saleLines, _returnLines,
-                ReportMath.AsUtc(request.From), ReportMath.AsUtc(request.To), request.StoreId)
-            .GroupBy(f => f.VariantId)
-            .Select(g => new
-            {
-                CategoryId = variants.Where(v => v.Id == g.Key)
-                    .Join(products, v => v.ProductId, p => p.Id, (v, p) => p.CategoryId)
-                    .FirstOrDefault(),
-                Quantity = g.Sum(f => f.Quantity),
-                NetSales = g.Sum(f => f.NetSales),
-                Cost = g.Sum(f => f.Cost)
-            })
+        // Every line joined to its item's category, then added up per category: one pass, hashed
+        // (0.9 s for a year of a 750,000-sale shop). Adding up per item first and looking each
+        // item's category up after took 2.2 s, and a join after that per-item total let PostgreSQL
+        // recompute the total once per catalog row (regression B10).
+        var rows = (
+                from f in SalesFacts.LineFacts(_saleLines, _returnLines,
+                    ReportMath.AsUtc(request.From), ReportMath.AsUtc(request.To), request.StoreId)
+                join v in _variants.Query() on f.VariantId equals v.Id
+                join p in _products.Query() on v.ProductId equals p.Id
+                select new { p.CategoryId, f.Quantity, f.NetSales, f.Cost })
             .GroupBy(x => x.CategoryId)
             .Select(g => new
             {
@@ -63,24 +55,23 @@ public class GetCategorySalesQueryHandler : IRequestHandler<GetCategorySalesQuer
             })
             .OrderByDescending(x => x.NetSales).ThenBy(x => x.CategoryId);
 
-        return await _paginator.PaginateAsync(rows, request, async (page, token) =>
+        // One row per category, so the whole answer is small: read it once and page it here. Paging
+        // it in the database added the year's lines up twice, once to count (regression B10).
+        var all = await rows.ToListAsync(ct);
+        var ids = all.Select(x => x.CategoryId).ToList();
+        var names = await _categories.Query().Where(c => ids.Contains(c.Id))
+            .ToDictionaryAsync(c => c.Id, c => c.Name, ct);
+        return _paginator.Paginate(all.Select(x =>
         {
-            var items = await page.ToListAsync(token);
-            var ids = items.Select(x => x.CategoryId).ToList();
-            var names = await _categories.Query().Where(c => ids.Contains(c.Id))
-                .ToDictionaryAsync(c => c.Id, c => c.Name, token);
-            return items.Select(x =>
+            var netSales = ReportMath.Money(x.NetSales);
+            return new CategorySalesDto
             {
-                var netSales = ReportMath.Money(x.NetSales);
-                return new CategorySalesDto
-                {
-                    CategoryId = x.CategoryId,
-                    Category = names.GetValueOrDefault(x.CategoryId, string.Empty),
-                    Quantity = x.Quantity,
-                    NetSales = netSales,
-                    GrossProfit = costVisible ? netSales - ReportMath.Money(x.Cost) : null
-                };
-            }).ToList();
-        }, ct);
+                CategoryId = x.CategoryId,
+                Category = names.GetValueOrDefault(x.CategoryId, string.Empty),
+                Quantity = x.Quantity,
+                NetSales = netSales,
+                GrossProfit = costVisible ? netSales - ReportMath.Money(x.Cost) : null
+            };
+        }).ToList(), request);
     }
 }

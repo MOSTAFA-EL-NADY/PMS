@@ -24,14 +24,16 @@ public class GetCostChangesQueryHandler : IRequestHandler<GetCostChangesQuery, P
         _lines = lines; _variants = variants; _suppliers = suppliers; _paginator = paginator;
     }
 
-    public Task<PagedResult<CostChangeDto>> Handle(GetCostChangesQuery q, CancellationToken ct)
+    public async Task<PagedResult<CostChangeDto>> Handle(GetCostChangesQuery q, CancellationToken ct)
     {
         var from = ReportMath.AsUtc(q.From);
         var to = ReportMath.AsUtc(q.To);
         var all = _lines.Query();
 
-        // Each delivery in the period next to the item's previous delivered cost (a scalar subquery per line).
-        var rows = _lines.Query().ReceivedIn(from, to, ExpenseRules.StoreOrNull(q.StoreId))
+        // Each delivery in the period next to the item's previous delivered cost (a scalar subquery per
+        // line), read once. Filtered, sorted and paged in the database, EF repeated that subquery in
+        // the filter and in the sort, six times per line, and once more to count (regression B10).
+        var deliveries = await _lines.Query().ReceivedIn(from, to, ExpenseRules.StoreOrNull(q.StoreId))
             .Select(l => new
             {
                 l.Id,
@@ -45,13 +47,15 @@ public class GetCostChangesQueryHandler : IRequestHandler<GetCostChangesQuery, P
                     .Select(p => (decimal?)p.UnitCost)
                     .FirstOrDefault()
             })
-            .Where(x => x.Previous != null && x.Previous != x.UnitCost)
-            .OrderByDescending(x => Math.Abs(x.UnitCost - x.Previous!.Value) / (x.Previous == 0 ? 1 : x.Previous!.Value))
-            .ThenByDescending(x => x.ReceivedAt).ThenBy(x => x.Id);
+            .ToListAsync(ct);
 
-        return _paginator.PaginateAsync(rows, q, async (page, token) =>
+        var changed = deliveries
+            .Where(x => x.Previous is { } previous && previous != x.UnitCost)
+            .OrderByDescending(x => Math.Abs(x.UnitCost - x.Previous!.Value) / (x.Previous == 0 ? 1 : x.Previous!.Value))
+            .ThenByDescending(x => x.ReceivedAt).ThenBy(x => x.Id)
+            .ToList();
+        return await _paginator.PaginateAsync(changed, q, async (items, token) =>
         {
-            var items = await page.ToListAsync(token);
             var info = await _variants.LoadAsync(items.Select(x => x.VariantId), token);
             var supplierIds = items.Select(x => x.SupplierId).Distinct().ToList();
             var names = await _suppliers.Query().Where(s => supplierIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name, token);

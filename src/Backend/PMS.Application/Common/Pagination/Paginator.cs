@@ -17,6 +17,33 @@ public class Paginator : IPaginator
         return new PagedResult<TResult>(items, paging.Page, paging.PageSize, totalCount);
     }
 
+    public async Task<PagedResult<TResult>> PaginateAsync<T, TResult>(
+        IQueryable<T> ordered, IQueryable<T> reversed, IPagedQuery paging, Func<CancellationToken, Task<int>> count,
+        Func<IQueryable<T>, CancellationToken, Task<List<TResult>>> load, CancellationToken ct)
+    {
+        var totalCount = await count(ct);
+        var skip = RowsToSkip(paging);
+        if (skip >= totalCount)
+            return new PagedResult<TResult>([], paging.Page, paging.PageSize, totalCount);
+
+        if (skip <= totalCount / 2)
+            return new PagedResult<TResult>(
+                await load(ordered.Skip(skip).Take(paging.PageSize), ct), paging.Page, paging.PageSize, totalCount);
+
+        // Second half: the same page, counted from the end, then put back in order.
+        var take = Math.Min(paging.PageSize, totalCount - skip);
+        var fromEnd = totalCount - skip - take;
+        var items = await load(reversed.Skip(fromEnd).Take(take), ct);
+        items.Reverse();
+        return new PagedResult<TResult>(items, paging.Page, paging.PageSize, totalCount);
+    }
+
+    public async Task<PagedResult<TResult>> PaginateAsync<T, TResult>(
+        IReadOnlyList<T> ordered, IPagedQuery paging,
+        Func<List<T>, CancellationToken, Task<List<TResult>>> load, CancellationToken ct)
+        => new(await load(ordered.Skip(RowsToSkip(paging)).Take(paging.PageSize).ToList(), ct),
+            paging.Page, paging.PageSize, ordered.Count);
+
     public PagedResult<T> Paginate<T>(IReadOnlyList<T> ordered, IPagedQuery paging)
         => new(ordered.Skip(RowsToSkip(paging)).Take(paging.PageSize).ToList(),
             paging.Page, paging.PageSize, ordered.Count);

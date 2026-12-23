@@ -63,6 +63,7 @@ Audit `ReferenceType` values (`Domain/Common/AuditReferenceTypes`): `Adjustment`
 | Adjustments and transfers never change an item's cost | — | by design (only inflows at a cost do, see Purchasing) |
 - **Coded, not 500** (2026-12-21): a transfer listing an item twice is 400 `INVENTORY.DUPLICATE_TRANSFER_ITEM` (validator); adjusting an item or branch that doesn't exist (for this tenant) is 404 `INVENTORY.VARIANT_NOT_FOUND` / `STORE.NOT_FOUND` (handler). Adjustments and transfers write the signed-in user on their audit rows.
 - **Branch lock** (2026-12-22, regression B05): an adjustment or a transfer locks its branch (a transfer both, in id order) with `IBranchStockLock` before it reads stock, so it waits for a sale there instead of failing with 409.
+- **Big shops** (2026-12-23, regression B04, B11, B14): the positions are one pass (every item × every branch in scope, left-joined to its stock row), so a page sorted by name stops early. The overview's figures and the list's count come from `StockPositionStats` (stock rows added up per category × branch, never-stocked positions counted, no item × branch pairs built), and a page in the second half is read from the end. 120,000 items × 6 branches: overview 3.4 s → 1 s, first and last page 0.8 s → 0.2 s, the dashboard's out / low lists 0.6 s → 0.16 s. A page in the middle still sorts every position (about 1.5 s there).
 
 ## Calculations
 

@@ -33,42 +33,25 @@ public static class StockPositions
     /// <summary>
     /// Every stock row (in <paramref name="storeId"/> when given), plus a zero position for each
     /// active item at each active store (that store only, when given) that has no row there.
-    /// One query: the rows, then the missing pairs through an anti-join on (variant, store).
+    /// One pass: every item against every store in scope, left-joined to its stock row, keeping a
+    /// pair that has a row or is an active item at an active store. Sorted by name, PostgreSQL
+    /// reads the items in order and stops at the page (regression B04: the earlier rows-plus-
+    /// missing-pairs union had to build and sort every pair, 720,000 of them in a 120,000-item shop).
     /// </summary>
     public static IQueryable<StockPosition> Query(
         IQueryable<InventoryStock> stock, IQueryable<ProductVariant> variants, IQueryable<Store> stores, Guid? storeId)
     {
-        var rows = storeId is { } only ? stock.Where(s => s.StoreId == only) : stock;
-        var activeStores = stores.Where(s => s.IsActive);
-        if (storeId is { } scoped)
-            activeStores = activeStores.Where(s => s.Id == scoped);
+        var inScope = storeId is { } only ? stores.Where(s => s.Id == only) : stores;
 
-        var stocked = rows.Select(s => new StockPosition
-        {
-            StockId = s.Id,
-            VariantId = s.VariantId,
-            ProductId = s.Variant!.ProductId,
-            CategoryId = s.Variant.Product!.CategoryId,
-            ProductName = s.Variant.Product.Name,
-            Sku = s.Variant.Sku,
-            Category = s.Variant.Product.Category!.Name,
-            StoreId = s.StoreId,
-            Store = s.Store!.Name,
-            OnHand = s.QuantityOnHand,
-            Reserved = s.Reserved,
-            ReorderPoint = s.ReorderPoint,
-            CostPrice = s.Variant.CostPrice,
-            SellingPrice = s.Variant.SellingPrice,
-            LastUpdated = s.UpdatedAt ?? s.CreatedAt
-        });
-
-        var missing =
-            from v in variants.Where(v => v.IsActive)
-            from st in activeStores
-            where !stock.Any(s => s.VariantId == v.Id && s.StoreId == st.Id)
+        return
+            from v in variants
+            from st in inScope
+            join row in stock on new { VariantId = v.Id, StoreId = st.Id } equals new { row.VariantId, row.StoreId } into rows
+            from s in rows.DefaultIfEmpty()
+            where s != null || (v.IsActive && st.IsActive)
             select new StockPosition
             {
-                StockId = null,
+                StockId = s == null ? null : s.Id,
                 VariantId = v.Id,
                 ProductId = v.ProductId,
                 CategoryId = v.Product!.CategoryId,
@@ -77,15 +60,13 @@ public static class StockPositions
                 Category = v.Product.Category!.Name,
                 StoreId = st.Id,
                 Store = st.Name,
-                OnHand = 0,
-                Reserved = 0,
-                ReorderPoint = InventoryStock.DefaultReorderPoint,
+                OnHand = s == null ? 0 : s.QuantityOnHand,
+                Reserved = s == null ? 0 : s.Reserved,
+                ReorderPoint = s == null ? InventoryStock.DefaultReorderPoint : s.ReorderPoint,
                 CostPrice = v.CostPrice,
                 SellingPrice = v.SellingPrice,
-                LastUpdated = null
+                LastUpdated = s == null ? null : s.UpdatedAt ?? s.CreatedAt
             };
-
-        return stocked.Concat(missing);
     }
 
     /// <summary>Filters positions to one status code (validated beforehand); same thresholds as <see cref="StockStatusCodes.For"/>.</summary>

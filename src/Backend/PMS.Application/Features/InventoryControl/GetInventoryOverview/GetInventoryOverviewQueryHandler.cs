@@ -26,14 +26,17 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
     private readonly IGenericRepository<Store> _stores;
     private readonly IGenericRepository<Category> _categories;
     private readonly IGenericRepository<ProductVariant> _variants;
+    private readonly IGenericRepository<Product> _products;
     private readonly IGenericRepository<SalesOrderLine> _saleLines;
     private readonly ICurrentUserPermissions _permissions;
 
     public GetInventoryOverviewQueryHandler(
         IGenericRepository<InventoryStock> stock, IGenericRepository<Store> stores,
         IGenericRepository<Category> categories, IGenericRepository<ProductVariant> variants,
-        IGenericRepository<SalesOrderLine> saleLines, ICurrentUserPermissions permissions)
+        IGenericRepository<SalesOrderLine> saleLines, ICurrentUserPermissions permissions,
+        IGenericRepository<Product> products)
     {
+        _products = products;
         _stock = stock; _stores = stores; _categories = categories; _variants = variants;
         _saleLines = saleLines; _permissions = permissions;
     }
@@ -59,25 +62,22 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
             // The tenant filter hides other tenants' stores, so a foreign id reads as unknown (404).
             throw new NotFoundException(ErrorCodes.Store.NotFound, "Store not found.");
 
-        // Every item at every store in scope, a never-stocked one at zero (out of stock).
-        var rows = StockPositions.Query(_stock.Query(), _variants.Query(), _stores.Query(), storeId);
-        var inStock = rows.Where(r => r.OnHand > 0);
+        // Every item at every store in scope, a never-stocked one at zero (out of stock), added up per
+        // (category, store) without building the item × store pairs (StockPositionStats, B04).
+        var cells = await StockPositionStats.CellsAsync(_stock.Query(), _variants.Query(), _products.Query(), _stores.Query(), storeId, ct);
+        var counts = await StockPositionStats.CategoriesAsync(_stock.Query(), _variants.Query(), _products.Query(), _stores.Query(), storeId, ct);
+        var itemsByCategory = counts.ToDictionary(c => c.CategoryId, c => c.Items);
 
-        var totals = await rows
-            .GroupBy(_ => 1)
-            .Select(g => new
+        // What is on hand is only ever in stock rows: a never-stocked position holds nothing.
+        // Joined, not navigated: an aggregate over a navigation inside GroupBy is a subquery per group.
+        var inStock =
+            from s in StockPositionStats.RowsInScope(_stock.Query(), storeId).Where(s => s.QuantityOnHand > 0)
+            join v in _variants.Query() on s.VariantId equals v.Id
+            select new OnHandRow
             {
-                ItemCount = g.Select(r => r.VariantId).Distinct().Count(),
-                ProductCount = g.Select(r => r.ProductId).Distinct().Count(),
-                Units = g.Sum(r => r.OnHand > 0 ? r.OnHand : 0),
-                InStock = g.Count(r => r.OnHand > 0 && r.OnHand > r.ReorderPoint),
-                Low = g.Count(r => r.OnHand > 0 && r.OnHand <= r.ReorderPoint),
-                Out = g.Count(r => r.OnHand <= 0),
-                Negative = g.Count(r => r.OnHand < 0),
-                CostValue = g.Sum(r => r.OnHand > 0 ? r.OnHand * r.CostPrice : 0m),
-                RetailValue = g.Sum(r => r.OnHand > 0 ? r.OnHand * r.SellingPrice : 0m)
-            })
-            .FirstOrDefaultAsync(ct);
+                VariantId = s.VariantId, OnHand = s.QuantityOnHand,
+                CostPrice = v.CostPrice, SellingPrice = v.SellingPrice
+            };
 
         var since = DateTime.UtcNow.AddDays(-InventoryOverviewRules.SalesWindowDays);
         var soldLines = _saleLines.Query()
@@ -93,7 +93,9 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
             .Select(g => new { Count = g.Select(r => r.VariantId).Distinct().Count(), Cost = g.Sum(r => r.OnHand * r.CostPrice) })
             .FirstOrDefaultAsync(ct);
 
-        var categories = await BreakdownAsync(rows.GroupBy(r => r.CategoryId), ct);
+        var categories = cells.GroupBy(c => c.CategoryId)
+            .Select(g => Sum(g.Key, g, itemsByCategory.GetValueOrDefault(g.Key)))
+            .ToList();
         var categoryIds = categories.Select(c => c.Key).ToList();
         var categoryNames = await _categories.Query()
             .Where(c => categoryIds.Contains(c.Id))
@@ -102,7 +104,8 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
         var stores = new List<InventoryBreakdownDto>();
         if (storeId is null)
         {
-            var perStore = await BreakdownAsync(rows.GroupBy(r => r.StoreId), ct);
+            // One position per item at a store, so a store's item count is its positions.
+            var perStore = cells.GroupBy(c => c.StoreId).Select(g => Sum(g.Key, g, g.Sum(c => c.Positions))).ToList();
             var storeNames = await _stores.Query().ToDictionaryAsync(s => s.Id, s => new { s.Name, s.IsActive }, ct);
             // Every active store shows, an empty one at zero; an inactive one only while it holds stock rows.
             stores = storeNames
@@ -112,15 +115,17 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
                 .ToList();
         }
 
+        var costValue = cells.Sum(c => c.CostValue);
+        var retailValue = cells.Sum(c => c.RetailValue);
         return new InventoryOverviewDto
         {
-            ItemCount = totals?.ItemCount ?? 0,
-            ProductCount = totals?.ProductCount ?? 0,
-            Units = totals?.Units ?? 0,
-            InStockCount = totals?.InStock ?? 0,
-            LowCount = totals?.Low ?? 0,
-            OutCount = totals?.Out ?? 0,
-            NegativeCount = totals?.Negative ?? 0,
+            ItemCount = counts.Sum(c => c.Items),
+            ProductCount = counts.Sum(c => c.Products),
+            Units = cells.Sum(c => c.Units),
+            InStockCount = cells.Sum(c => c.InStock),
+            LowCount = cells.Sum(c => c.Low),
+            OutCount = cells.Sum(c => c.Out),
+            NegativeCount = cells.Sum(c => c.Negative),
             SlowMoverCount = slow?.Count ?? 0,
             SalesWindowDays = InventoryOverviewRules.SalesWindowDays,
             Categories = categories
@@ -129,22 +134,33 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
                 .ToList(),
             Stores = stores,
             Value = costVisible
-                ? await ValueAsync(inStock, totals?.CostValue ?? 0m, totals?.RetailValue ?? 0m, slow?.Cost ?? 0m, ct)
+                ? await ValueAsync(inStock, storeId, costValue, retailValue, slow?.Cost ?? 0m, ct)
                 : null
         };
     }
 
-    private static Task<List<Aggregate>> BreakdownAsync(IQueryable<IGrouping<Guid, StockPosition>> groups, CancellationToken ct)
-        => groups.Select(g => new Aggregate
+    private sealed class OnHandRow
+    {
+        public Guid VariantId { get; init; }
+        public int OnHand { get; init; }
+        public decimal CostPrice { get; init; }
+        public decimal SellingPrice { get; init; }
+    }
+
+    private static Aggregate Sum(Guid key, IEnumerable<StockPositionCell> cells, int itemCount)
+    {
+        var list = cells.ToList();
+        return new Aggregate
         {
-            Key = g.Key,
-            ItemCount = g.Select(r => r.VariantId).Distinct().Count(),
-            Units = g.Sum(r => r.OnHand > 0 ? r.OnHand : 0),
-            LowCount = g.Count(r => r.OnHand > 0 && r.OnHand <= r.ReorderPoint),
-            OutCount = g.Count(r => r.OnHand <= 0),
-            CostValue = g.Sum(r => r.OnHand > 0 ? r.OnHand * r.CostPrice : 0m),
-            RetailValue = g.Sum(r => r.OnHand > 0 ? r.OnHand * r.SellingPrice : 0m)
-        }).ToListAsync(ct);
+            Key = key,
+            ItemCount = itemCount,
+            Units = list.Sum(c => c.Units),
+            LowCount = list.Sum(c => c.Low),
+            OutCount = list.Sum(c => c.Out),
+            CostValue = list.Sum(c => c.CostValue),
+            RetailValue = list.Sum(c => c.RetailValue)
+        };
+    }
 
     private static InventoryBreakdownDto ToBreakdown(Aggregate a, string name, bool costVisible) => new()
     {
@@ -159,19 +175,23 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
     };
 
     private async Task<InventoryValueSummaryDto> ValueAsync(
-        IQueryable<StockPosition> inStock, decimal cost, decimal retail, decimal slowCost, CancellationToken ct)
+        IQueryable<OnHandRow> inStock, Guid? storeId, decimal cost, decimal retail, decimal slowCost, CancellationToken ct)
     {
         var zeroCost = await inStock.Where(r => r.CostPrice <= 0).Select(r => r.VariantId).Distinct().CountAsync(ct);
 
-        var top = await inStock
-            .GroupBy(r => r.VariantId)
-            .Select(g => new
-            {
-                VariantId = g.Key,
-                OnHand = g.Sum(r => r.OnHand),
-                Cost = g.Sum(r => r.OnHand * r.CostPrice),
-                Retail = g.Sum(r => r.OnHand * r.SellingPrice)
-            })
+        // Units per item first (stock rows only), then the item's cost: the cost is one price per item.
+        var top = await (
+                from u in StockPositionStats.RowsInScope(_stock.Query(), storeId).Where(s => s.QuantityOnHand > 0)
+                    .GroupBy(s => s.VariantId)
+                    .Select(g => new { VariantId = g.Key, OnHand = g.Sum(s => s.QuantityOnHand) })
+                join v in _variants.Query() on u.VariantId equals v.Id
+                select new
+                {
+                    u.VariantId,
+                    u.OnHand,
+                    Cost = u.OnHand * v.CostPrice,
+                    Retail = u.OnHand * v.SellingPrice
+                })
             .OrderByDescending(x => x.Cost).ThenBy(x => x.VariantId)
             .Take(InventoryOverviewRules.TopListSize)
             .ToListAsync(ct);

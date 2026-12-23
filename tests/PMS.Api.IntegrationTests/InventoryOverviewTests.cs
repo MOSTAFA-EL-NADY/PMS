@@ -227,6 +227,78 @@ public class InventoryOverviewTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(40, stocked.OnHand);
     }
 
+    [Fact]
+    public async Task OverviewAndList_AddUpTheSamePositions_AndEveryPageMatches_ReadFromEitherEnd()
+    {
+        // Regression B04: the figures add up stock rows and count the never-stocked positions, and a
+        // page in the second half is read from the end. Both must agree with the positions themselves.
+        var shop = await SeedAsync();
+        await PosTestData.CreateProductAsync(shop.Client, "جاكيت جديد", "active",
+            new SaveVariantRequest { Sku = "JKT-1", SellingPrice = 500, CostPrice = 300, IsPrimary = true });
+        await PosTestData.CreateProductAsync(shop.Client, "صنف موقوف", "active",
+            new SaveVariantRequest { Sku = "OFF-1", SellingPrice = 10, CostPrice = 5, IsPrimary = true });
+        var variants = await PosTestData.VariantIdsAsync(shop.Client);
+        var closedId = await PosTestData.AddStoreAsync(shop.Client, "فرع مغلق");
+        await PosTestData.StockAsync(shop.Client, variants["TEE-M"], closedId, 4);   // a row at a closed branch
+        await PosTestData.StockAsync(shop.Client, variants["OFF-1"], shop.MainId, 6);  // a row of an item later stopped
+        await PosTestData.StockAsync(shop.Client, variants["LIN-1"], shop.BranchId, 12); // low at the branch
+        await WithDbAsync(async db =>
+        {
+            (await db.Stores.IgnoreQueryFilters().SingleAsync(s => s.Id == closedId)).IsActive = false;
+            (await db.ProductVariants.IgnoreQueryFilters().SingleAsync(v => v.Id == variants["OFF-1"])).IsActive = false;
+            var tee = await db.InventoryStock.IgnoreQueryFilters()
+                .SingleAsync(s => s.VariantId == variants["TEE-S"] && s.StoreId == shop.BranchId);
+            tee.QuantityOnHand = -2; // sold below zero offline
+        });
+
+        async Task<List<InventoryItemDto>> WalkAsync(string filter, int pageSize)
+        {
+            var first = await ListAsync(shop.Client, $"?pageSize={pageSize}&page=1{filter}");
+            var items = first.Items.ToList();
+            for (var page = 2; page <= first.TotalPages; page++)
+                items.AddRange((await ListAsync(shop.Client, $"?pageSize={pageSize}&page={page}{filter}")).Items);
+            Assert.Equal(first.TotalCount, items.Count);
+            return items;
+        }
+
+        foreach (var filter in new[] { "", "&status=out", "&status=low", "&status=in-stock", "&search=تيشيرت",
+                     "&search=tee&status=out", $"&category={Uri.EscapeDataString(PosTestData.Category)}",
+                     $"&storeId={shop.BranchId}", $"&storeId={shop.MainId}&status=out" })
+        {
+            var oneGo = await WalkAsync(filter, 200);
+            var paged = await WalkAsync(filter, 2);
+            Assert.Equal(
+                oneGo.Select(i => (i.VariantId, i.StoreId)),
+                paged.Select(i => (i.VariantId, i.StoreId)));
+            Assert.Equal(oneGo.Count, oneGo.Select(i => (i.VariantId, i.StoreId)).Distinct().Count());
+        }
+
+        var all = await WalkAsync("", 200);
+        var o = await OverviewAsync(shop.Client);
+        Assert.Equal(all.Count(i => i.Status == "out"), o.OutCount);
+        Assert.Equal(all.Count(i => i.Status == "low"), o.LowCount);
+        Assert.Equal(all.Count(i => i.Status == "in-stock"), o.InStockCount);
+        Assert.Equal(all.Count(i => i.OnHand < 0), o.NegativeCount);
+        Assert.Equal(all.Sum(i => Math.Max(i.OnHand, 0)), o.Units);
+        Assert.Equal(all.Select(i => i.VariantId).Distinct().Count(), o.ItemCount);
+        Assert.Equal(4, o.ProductCount);
+        foreach (var store in o.Stores)
+        {
+            var at = all.Where(i => i.StoreId == store.Id).ToList();
+            Assert.Equal(at.Count, store.ItemCount);
+            Assert.Equal(at.Count(i => i.Status == "out"), store.OutCount);
+            Assert.Equal(at.Count(i => i.Status == "low"), store.LowCount);
+        }
+        var category = Assert.Single(o.Categories);
+        Assert.Equal(o.ItemCount, category.ItemCount);
+        Assert.Equal(o.OutCount, category.OutCount);
+
+        var branch = await OverviewAsync(shop.Client, shop.BranchId);
+        var atBranch = all.Where(i => i.StoreId == shop.BranchId).ToList();
+        Assert.Equal(atBranch.Count(i => i.Status == "out"), branch.OutCount);
+        Assert.Equal(atBranch.Count, branch.ItemCount);
+    }
+
     private static async Task<PagedResult<InventoryItemDto>> ListAsync(HttpClient client, string query)
     {
         var response = await client.GetAsync("/api/inventory" + query);
