@@ -10,7 +10,8 @@ export function field(scope: Page | Locator, label: string, { exact = true } = {
   const page = 'page' in scope ? scope.page() : scope;
   return scope.locator('.form-group')
     .filter({ has: page.locator('label.form-label', { hasText: text }) })
-    .locator('input, select').first();
+    // A search box above a list filters the list; the field is the list (or the input) itself.
+    .locator('input:not([type="search"]), select').first();
 }
 
 export const modal = (page: Page) => page.locator('.modal-panel');

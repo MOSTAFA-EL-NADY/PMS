@@ -189,10 +189,10 @@ export class InventoryComponent implements OnInit {
       this.stockableLoading.set(false);
       // Picking the first item for the user isn't a change of theirs.
       const untouched = !this.formGuard.isDirty();
-      const selected = this.stockable().find(v => v.variantId === this.addVariantId);
-      // The chosen item stays listed (and chosen) even when the new search doesn't match it.
-      this.stockable.set(selected && !found.some(v => v.variantId === selected.variantId) ? [selected, ...found] : found);
-      if (!selected) this.addVariantId = found[0]?.variantId ?? '';
+      // The list shows what matches the search; the choice stays while it still matches, and
+      // otherwise moves to the first match (none: nothing to add until the search finds one).
+      this.stockable.set(found);
+      if (!found.some(v => v.variantId === this.addVariantId)) this.addVariantId = found[0]?.variantId ?? '';
       if (untouched) this.formGuard.mark();
     });
 
