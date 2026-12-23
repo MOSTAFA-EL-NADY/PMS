@@ -47,13 +47,13 @@ public class RecordPurchasePaymentCommandHandler : IRequestHandler<RecordPurchas
         if (r.PaidOn is { } paidOn && paidOn > today)
             throw new BusinessRuleException(ErrorCodes.Purchase.PaymentDateInFuture, "The payment date can't be in the future.");
 
-        var payment = order.RecordPayment(r.Id ?? Guid.CreateVersion7(), r.Amount, r.PaidOn ?? today, r.Note, command.UserId);
-        // Added explicitly: its id is already set, so EF would otherwise take it for an existing row.
-        await _payments.AddAsync(payment, ct);
         // The same payment sent twice at the same moment (B08): the second gets the order as the first left it.
         return await _uow.OrExistingAsync(
             async () =>
             {
+                var payment = order.RecordPayment(r.Id ?? Guid.CreateVersion7(), r.Amount, r.PaidOn ?? today, r.Note, command.UserId);
+                // Added explicitly: its id is already set, so EF would otherwise take it for an existing row.
+                await _payments.AddAsync(payment, ct);
                 await _uow.SaveChangesAsync(ct);
                 return (await _orders.Query().FindDtoAsync(order.Id, ct))!;
             },
