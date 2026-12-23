@@ -468,7 +468,11 @@ app-number-stepper.stepper-compact { inline-size: auto; }
   &.down { background: var(--color-error-subtle);   color: var(--color-error);   }
 }
 .kpi-label   { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
-.kpi-value   { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+/* A card in the grid never grows past its column (a 1fr column widens for wide content). */
+.kpi-grid > .kpi-card { min-inline-size: 0; container-type: inline-size; }
+.kpi-value   { font-size: 24px; font-weight: 700; margin-bottom: 4px; overflow-wrap: anywhere; }
+/* An amount in the billions: smaller, so it stays on its line inside the card (regression B15). */
+.kpi-value.long { font-size: clamp(14px, 7.5cqi, 20px); }
 .kpi-compare { font-size: 12px; color: var(--text-muted); }
 
 /* ── View-all link ── */

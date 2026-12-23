@@ -160,6 +160,41 @@ public class ConcurrentSavesTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Single(categories, c => c.Name == "ملابس شتوي");
     }
 
+    [Fact]
+    public async Task B09_TwoBranchesWithOneName_AtOnce_OneIsSaved_TheOtherIsToldTheName()
+    {
+        // Any case: "فرع المعادى" twice and "Branch A" / "branch a" are the same name.
+        var (client, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+        var round = 0;
+
+        var responses = await AllAtOnce(() => client.PostAsJsonAsync("/api/store",
+            new { name = Interlocked.Increment(ref round) % 2 == 0 ? "Branch A" : "branch a", isActive = true }));
+
+        Assert.Equal(1, responses.Count(r => r.IsSuccessStatusCode));
+        foreach (var refused in responses.Where(r => !r.IsSuccessStatusCode))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+            Assert.Equal(ErrorCodes.Store.NameTaken, await CodeOf(refused));
+        }
+        var stores = (await client.GetFromJsonAsync<ApiResponse<PagedResult<StoreDto>>>("/api/store"))!.Data!.Items;
+        Assert.Single(stores, s => s.Name.Equals("branch a", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task B09_OneCategoryInTwoCasesAtOnce_IsMadeOnce()
+    {
+        var (client, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+        var round = 0;
+
+        var responses = await AllAtOnce(() => client.PostAsJsonAsync("/api/category",
+            new { name = Interlocked.Increment(ref round) % 2 == 0 ? "Shoes" : "shoes" }));
+
+        foreach (var response in responses)
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        var categories = (await client.GetFromJsonAsync<ApiResponse<PagedResult<CategoryDto>>>("/api/category"))!.Data!.Items;
+        Assert.Single(categories, c => c.Name.Equals("shoes", StringComparison.OrdinalIgnoreCase));
+    }
+
     [Theory]
     [InlineData("/api/product")]
     [InlineData("/api/customers")]

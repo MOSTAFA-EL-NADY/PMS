@@ -59,6 +59,7 @@ Read by others: `Stores` is the FK target of `Users`, `SalesOrders`, `Returns`, 
 | Receipt labels print in English; header/footer are data and print as typed, any language | — | frontend `core/settings/receipt-settings.service.ts` |
 
 Tenant not found in the settings handlers → 404 with `COMMON.UNEXPECTED` (should never happen with a valid token).
+- **At the same moment** (2026-12-23, regression B09): branch names are unique per tenant ignoring case in the database too (`IX_Stores_TenantID_LowerName`); two saves at once: the second gets `STORE.NAME_TAKEN` (`Common/StoreNames` + `UniqueRaces.SaveCheckingAsync`).
 
 ## Calculations
 

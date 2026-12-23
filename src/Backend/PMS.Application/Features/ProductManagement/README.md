@@ -95,6 +95,7 @@ Every table is tenant-scoped (`ITenantScoped`, global query filter) and every FK
 - **In use** (2026-12-21): removing an attribute a saved variant has a value for is 400 `CATEGORY.ATTRIBUTE_IN_USE` (param `key`); deleting a category that still holds products or subcategories is 400 `CATEGORY.IN_USE` (handlers; both were FK 500s). A product's status must be `active` or `draft`, any casing (400 `PRODUCT.INVALID_STATUS`, validator).
 - **At the same moment** (2026-12-22): two products saved with one SKU or barcode at the same moment: the second is told the value (B13). `PRODUCT.SKU_TAKEN`; `PRODUCT.BARCODE_TAKEN`. Where: `UniqueRaces.SaveCheckingAsync` + `ProductVariantSynchronizer.EnsureSkusAndBarcodesAreFreeAsync`.
 - **At the same moment** (2026-12-22): one category added twice at the same moment: both get the same category (B13). Where: `CreateCategoryCommandHandler` runs once more.
+- **Case** (2026-12-23, regression B09): category names are unique per tenant ignoring case in the database (`IX_Categories_TenantID_LowerName`), so "Shoes" and "shoes" saved at once make one category.
 
 ## Calculations
 

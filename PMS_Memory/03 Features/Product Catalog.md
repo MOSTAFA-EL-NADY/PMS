@@ -122,3 +122,4 @@ When a selling price changes, the barcode stays (the POS reads the price from th
 
 - **Regression B06 (2026-12-22):** Print labels reads the items through `GET /api/product/bulk` (same filters as the list, `Common/ProductListing`, cursor pages, sorted on the device by name / default variant / SKU) and asks before preparing more than 2,000 items (`LABEL_PRINTING.confirmAboveItems`).
 - **Regression B13 (2026-12-22):** two products saved with one SKU or barcode at the same moment: the second gets `PRODUCT.SKU_TAKEN` / `PRODUCT.BARCODE_TAKEN` with the value, not 500. A category added twice at the same moment is made once and both get it.
+- **Regression B09, B12 (2026-12-23):** category names unique ignoring case in the database; the Products page filters with a list instead of a button each above 12 categories (`CATEGORY_LIMITS.filterPillsMax`).
