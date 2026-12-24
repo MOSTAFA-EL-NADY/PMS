@@ -155,12 +155,13 @@ export class QuickProductDialogComponent implements OnInit {
   /**
    * Builds the SKU from the item's name and the attribute values filled in (the new category's
    * rows, or the chosen category's fields, in their order): "بنطلون ميلتون" + L → "بنطلون-ميلتون-L".
-   * With no value it falls back to the scanned code. Leaves a SKU the user typed alone.
+   * With no value it is the scanned code, or the name alone when nothing was scanned. Leaves a SKU
+   * the user typed alone.
    */
   refreshSku(): void {
     if (this.skuEdited) return;
     const values = this.attributeValuesInOrder();
-    this.sku = values.length ? buildSku(skuPrefixFromName(this.name), values) : this.fallbackSku;
+    this.sku = values.length || !this.fallbackSku ? buildSku(skuPrefixFromName(this.name), values) : this.fallbackSku;
   }
 
   private attributeValuesInOrder(): string[] {
