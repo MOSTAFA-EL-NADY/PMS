@@ -16,6 +16,8 @@ for (const lang of LANGS) {
     await signInWithStorage(page, session);
     await page.goto('/sales?search=secret-search');
     await expect(page.locator('html')).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+    // The report names the screen it happened on, so that screen must be open first.
+    await expect(page.getByRole('heading', { level: 1, name: tr(lang, 'sales.history.title') })).toBeVisible();
 
     const sent = page.waitForRequest(r => r.url().includes('/api/client-logs') && r.method() === 'POST');
     const answered = page.waitForResponse(r => r.url().includes('/api/client-logs'));
