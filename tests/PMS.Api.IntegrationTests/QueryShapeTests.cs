@@ -15,7 +15,7 @@ namespace PMS.Api.IntegrationTests;
 /// per category × store). The figures stay right and only get slow on a big shop, so this test reads
 /// the SQL of the screens fixed for it and refuses any aggregate inside a subquery. (Other reports
 /// still use one on a handful of groups or on one page of rows, where it costs little: the supplier
-/// reports per supplier, the cashier report per cashier, a slow mover's last sale.)
+/// reports per supplier, the cashier report per cashier.)
 /// </summary>
 public class QueryShapeTests : IClassFixture<CustomWebApplicationFactory>, IDisposable
 {
@@ -57,7 +57,8 @@ public class QueryShapeTests : IClassFixture<CustomWebApplicationFactory>, IDisp
             "/api/inventory?pageSize=5", "/api/inventory?status=out&pageSize=5", "/api/inventory?status=low&pageSize=5",
             $"/api/report/summary?{range}", $"/api/report/profit?{range}", $"/api/report/sales-trend?{range}",
             $"/api/report/categories?{range}", $"/api/report/stores?{range}", $"/api/report/products?{range}",
-            $"/api/report/cost-changes?{range}"
+            $"/api/report/cost-changes?{range}",
+            "/api/report/slow-movers?days=30", $"/api/report/slow-movers?days=30&storeId={shop.StoreId}", "/api/report/slow-movers/bulk?days=30"
         ];
         _commands.Clear();
         foreach (var screen in screens)

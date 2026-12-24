@@ -103,6 +103,11 @@ for (const lang of ['ar', 'en'] as Lang[]) {
       await modal(page).getByRole('button', { name: t('sales.collect.action') }).click();
       const form = modal(page).getByTestId('collect-form');
       await expect(form).toContainText(t('sales.collect.due', { customer }));
+      // Too little cash: the amounts in the message are money, as everywhere else (NEW-06).
+      await form.getByLabel(t('pos.amountTendered')).fill('50');
+      await modal(page).locator('.collect-confirm').click();
+      await expect(form.getByRole('alert')).toContainText('50.00');
+      await expect(form.getByRole('alert')).toContainText('70.00');
       await form.getByLabel(t('pos.amountTendered')).fill('100');
       await expect(form.locator('.collect-change')).toContainText('30.00');
       await modal(page).locator('.collect-confirm').click();

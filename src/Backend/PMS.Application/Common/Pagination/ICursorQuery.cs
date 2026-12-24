@@ -19,9 +19,9 @@ public interface ICursorQuery
 /// <summary>Rejects a bad limit or a cursor the API didn't hand out, with coded 400s.</summary>
 public abstract class CursorQueryValidator<T> : AbstractValidator<T> where T : ICursorQuery
 {
-    protected CursorQueryValidator()
+    protected CursorQueryValidator(int maxLimit = Paging.MaxBulkPageSize)
     {
-        RuleFor(x => x.Limit).InclusiveBetween(1, Paging.MaxBulkPageSize);
+        RuleFor(x => x.Limit).InclusiveBetween(1, maxLimit);
         RuleFor(x => x.Cursor)
             .Must(c => CursorKey.TryDecode(c, out _))
             .When(x => x.Cursor is not null)

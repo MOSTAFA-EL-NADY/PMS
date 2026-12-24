@@ -37,15 +37,15 @@
         <div class="value-figures">
           <div class="figure">
             <span class="figure-label"><span class="swatch cost" aria-hidden="true"></span>{{ t('value.cost') }}</span>
-            <span class="figure-value" data-testid="value-cost">{{ v.costValue | money }}</span>
+            <span class="figure-value" data-testid="value-cost" [class.long]="isLong(v.costValue | money)">{{ v.costValue | money }}</span>
           </div>
           <div class="figure">
             <span class="figure-label"><span class="swatch retail" aria-hidden="true"></span>{{ t('value.retail') }}</span>
-            <span class="figure-value" data-testid="value-retail">{{ v.retailValue | money }}</span>
+            <span class="figure-value" data-testid="value-retail" [class.long]="isLong(v.retailValue | money)">{{ v.retailValue | money }}</span>
           </div>
           <div class="figure">
             <span class="figure-label"><span class="swatch profit" aria-hidden="true"></span>{{ t('value.profit') }}</span>
-            <span class="figure-value" [class.negative]="v.potentialProfit < 0" data-testid="value-profit">{{ v.potentialProfit | money }}</span>
+            <span class="figure-value" [class.negative]="v.potentialProfit < 0" data-testid="value-profit" [class.long]="isLong(v.potentialProfit | money)">{{ v.potentialProfit | money }}</span>
             @if (v.marginPercent !== null) {
               <span class="figure-sub">{{ t('value.margin', { margin: (v.marginPercent | appPercent:false:1) }) }}</span>
             }
@@ -98,7 +98,7 @@
       <div class="card panel" data-testid="by-category">
         <h2 class="panel-title">{{ t('categories.title') }}</h2>
         @if (o.categories.length) {
-          <ul class="breakdown">
+          <ul class="breakdown" tabindex="0" [attr.aria-label]="t('categories.title')">
             @for (c of o.categories; track c.id) {
               <li class="bd-row">
                 <div class="bd-line">
@@ -121,7 +121,7 @@
       @if (allStores()) {
         <div class="card panel" data-testid="by-store">
           <h2 class="panel-title">{{ t('stores.title') }}</h2>
-          <ul class="breakdown">
+          <ul class="breakdown" tabindex="0" [attr.aria-label]="t('stores.title')">
             @for (s of o.stores; track s.id) {
               <li class="bd-row">
                 <div class="bd-line">

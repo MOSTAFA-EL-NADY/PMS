@@ -24,6 +24,27 @@ public class ConcurrentSavesTests : IClassFixture<CustomWebApplicationFactory>
         => (await CustomerTestData.FirstErrorAsync(response)).Code;
 
     [Fact]
+    public async Task NEW07_BusinessesOfTheSameName_RegisteringAtOnce_AllGetTheirAccount()
+    {
+        var name = $"بقالة النور {Guid.NewGuid():N}";
+        using var client = _factory.CreateClient();
+
+        var responses = await AllAtOnce(() => client.PostAsJsonAsync("/api/auth/register", new RegisterRequest
+        {
+            OrganizationName = name, Email = $"owner-{Guid.NewGuid():N}@test.com", Password = "Password1!", CurrencyCode = "EGP"
+        }), count: 4);
+
+        var tenants = new List<Guid>();
+        foreach (var response in responses)
+        {
+            var auth = await CustomerTestData.OkAsync<AuthResultDto>(response);
+            Assert.Equal(name, auth.User.TenantName);
+            tenants.Add(auth.User.TenantId);
+        }
+        Assert.Equal(4, tenants.Distinct().Count());
+    }
+
+    [Fact]
     public async Task B05_TillsSellingTheSameItem_AllSucceed_WhenThereIsStock()
     {
         // 20 in stock, 6 tills sell one each: the branch's receipt number is taken first, so the

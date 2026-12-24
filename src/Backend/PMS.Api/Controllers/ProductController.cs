@@ -10,6 +10,7 @@ using PMS.Application.Features.ProductManagement.DeleteProduct;
 using PMS.Application.Features.ProductManagement.DeleteProductMedia;
 using PMS.Application.Features.ProductManagement.GenerateInternalBarcode;
 using PMS.Application.Features.ProductManagement.GetBelowCostCount;
+using PMS.Application.Features.ProductManagement.GetLabelSummary;
 using PMS.Application.Features.ProductManagement.GetProductById;
 using PMS.Application.Features.ProductManagement.GetProductMedia;
 using PMS.Application.Features.ProductManagement.GetProducts;
@@ -44,15 +45,25 @@ public class ProductController : ControllerBase
     /// <summary>
     /// The same rows and filters as the list, in bulk pages for a client that needs every one (shelf
     /// labels): <c>cursor</c> from the previous page's <c>next</c>, ordered by variant id, no count.
+    /// <c>inStockOnly</c> leaves out what has no unit on hand at the store.
     /// </summary>
     [HttpGet("bulk")]
     public async Task<ActionResult<ApiResponse<CursorPage<ProductListItemDto>>>> GetBulk(
         [FromQuery] string? search, [FromQuery] string? category, [FromQuery] string? status,
         [FromQuery] Guid? storeId = null, [FromQuery] string? priceCheck = null,
-        [FromQuery] DateTime? priceChangedSince = null, [FromQuery] string? cursor = null,
+        [FromQuery] DateTime? priceChangedSince = null, [FromQuery] bool inStockOnly = false, [FromQuery] string? cursor = null,
         [FromQuery] int limit = Paging.MaxBulkPageSize, CancellationToken ct = default)
         => Ok(ApiResponse<CursorPage<ProductListItemDto>>.Ok(await _sender.Send(
-            new GetProductsBulkQuery(search, category, status, storeId, priceCheck, priceChangedSince, cursor, limit), ct)));
+            new GetProductsBulkQuery(search, category, status, storeId, priceCheck, priceChangedSince, inStockOnly, cursor, limit), ct)));
+
+    /// <summary>How many items "Print labels" would list for these filters, and how many of them are in stock at the store.</summary>
+    [HttpGet("labels/summary")]
+    public async Task<ActionResult<ApiResponse<LabelSummaryDto>>> GetLabelSummary(
+        [FromQuery] string? search, [FromQuery] string? category, [FromQuery] string? status,
+        [FromQuery] Guid? storeId = null, [FromQuery] string? priceCheck = null,
+        [FromQuery] DateTime? priceChangedSince = null, CancellationToken ct = default)
+        => Ok(ApiResponse<LabelSummaryDto>.Ok(await _sender.Send(
+            new GetLabelSummaryQuery(search, category, status, storeId, priceCheck, priceChangedSince), ct)));
 
     /// <summary>How many active items sell below their cost (needs catalog.cost.view).</summary>
     [HttpGet("below-cost-count")]

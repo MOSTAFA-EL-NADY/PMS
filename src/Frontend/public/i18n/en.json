@@ -1544,8 +1544,8 @@
     "scopeChanged": "Products whose price changed since {{ date }}",
     "wasPrice": "Was {{ price }}",
     "fileTitle": "products",
-    "manyConfirm": "There are {{ count }} items. Preparing all their labels takes a while.",
-    "manyConfirmAction": "Prepare all labels"
+    "tooManyItems": "{{ count }} items are in stock here, and one print takes up to {{ max }}. Filter the products by category, search or price change, then print again.",
+    "noneInStock": "None of these items is in stock at this branch."
   },
   "suppliers": {
     "add": "Add Supplier",

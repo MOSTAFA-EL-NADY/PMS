@@ -27,7 +27,7 @@ Controller: `InventoryController` (`api/inventory`, `[Authorize]`).
 ## Use cases
 
 - `GetInventory` — `StockPositions` (every stock row plus a zero position for each active item never stocked at an active branch), filtered by search (product name or SKU), category name and status, ordered by product, SKU, store; attribute badges for the page in one extra query.
-- `GetInventoryOverview` — all figures are aggregates in the database over every position in scope (never over a page); value block only with `catalog.cost.view`.
+- `GetInventoryOverview` — all figures are aggregates in the database over every position in scope (never over a page); value block only with `catalog.cost.view`. The slow movers are the report's own rows (`StockValueRows.SlowMovers`). The screen asks for it after the table has loaded.
 - `GetStockableVariants` — the picker for "add an item to this branch".
 - `AdjustStock` — opens a stock row if the branch has none (reorder point 15), applies a signed change with reason, writes an `Adjustment` audit row; one `SaveChanges` (optimistic concurrency on `xmin`).
 - `CreateStockTransfer` — for each line: source row must exist, destination row is opened if missing (copying the source's reorder point); `Remove` from source (`TransferOut`), `Add` to destination (`TransferIn`); the transfer is stored as `Completed` with `QuantityReceived = QuantityRequested`. One `SaveChanges` = one atomic transaction (both stock rows, both audit rows, transfer and lines).

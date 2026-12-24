@@ -19,7 +19,7 @@ export const PERMISSION_GROUPS: readonly { group: string; keys: readonly string[
   { group: 'inventory', keys: ['inventory.view', 'inventory.adjust', 'inventory.transfer'] },
   { group: 'purchasing', keys: ['purchasing.manage', 'purchasing.receive', 'purchasing.pay'] },
   { group: 'money', keys: ['reports.sales', 'reports.profit', 'expenses.manage'] },
-  { group: 'admin', keys: ['users.manage', 'stores.manage', 'settings.manage'] },
+  { group: 'admin', keys: ['users.manage', 'stores.manage', 'settings.manage', 'system.manage'] },
 ];
 
 export const ALL_PERMISSIONS: readonly string[] = PERMISSION_GROUPS.flatMap(g => g.keys);
