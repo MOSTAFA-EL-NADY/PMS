@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { Component, DestroyRef, ElementRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { COST_VIEW_PERMISSION } from '../../core/auth/screen-permissions';
@@ -47,7 +48,7 @@ export const REPORT_TAB_PERMISSIONS: Readonly<Record<ReportTab, readonly string[
 @Component({
   selector: 'app-reports',
   standalone: true,
-  imports: [TrendChartComponent, FormsModule, TranslocoDirective, ReportPagerComponent, ...LOCALE_PIPES],
+  imports: [LoadErrorComponent, TrendChartComponent, FormsModule, TranslocoDirective, ReportPagerComponent, ...LOCALE_PIPES],
   templateUrl: './reports.component.html',
   styleUrl: './reports.component.scss'
 })

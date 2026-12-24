@@ -31,7 +31,7 @@
 
   <!-- Numbers about all the stock, totalled by the server (never counted from the table's page). -->
   <app-inventory-overview [overview]="overview()" [loading]="overviewLoading()" [error]="overviewError()"
-                          [allStores]="!storeFilter" [activeStatus]="statusFilter" (statusSelect)="toggleStatus($event)" />
+                          [allStores]="!storeFilter" [activeStatus]="statusFilter" (statusSelect)="toggleStatus($event)" (retry)="overview$.next(true)" />
 
   <!-- Filters -->
   <div class="filters-bar">
@@ -119,7 +119,7 @@
     @if (loading()) {
       <div class="empty-state">{{ t('inventory.loading') }}</div>
     } @else if (error()) {
-      <div class="empty-state error" role="alert">{{error()}}</div>
+      <app-load-error [message]="error()" (retry)="reloadPage()" />
     } @else if (items().length === 0) {
       <div class="empty-state">{{ t('inventory.noMatches') }}</div>
     }

@@ -93,8 +93,8 @@
     </div>
     @if (loading() && !users().length) {
       <div class="empty-state">{{ t('common.loading') }}</div>
-    } @else if (error()) {
-      <div class="empty-state error" role="alert">{{ error() }}</div>
+    } @else if (loadError()) {
+      <app-load-error [message]="loadError()" (retry)="retry()" />
     } @else if (!users().length) {
       <div class="empty-state">{{ t('users.empty') }}</div>
     }

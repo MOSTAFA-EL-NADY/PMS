@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../../shared/components/load-error/load-error.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -17,7 +18,7 @@ import { DEFAULT_RECEIPT_SETTINGS, ReceiptSettings, ReceiptSettingsService } fro
 @Component({
   selector: 'app-receipt-settings',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective],
+  imports: [LoadErrorComponent, FormsModule, TranslocoDirective],
   templateUrl: './receipt-settings.component.html',
   styleUrl: './receipt-settings.component.scss',
 })
@@ -60,7 +61,10 @@ export class ReceiptSettingsComponent implements OnInit {
   /** Sample money on the preview, in the business's currency. */
   readonly sample = { price: 120, total: 120 };
 
-  ngOnInit(): void {
+  ngOnInit(): void { this.load(); }
+
+  load(): void {
+    this.loadError.set(null);
     this.service.fetch().subscribe({
       next: s => { this.apply(s); this.loaded.set(true); },
       error: e => this.loadError.set(this.errors.message(e)),

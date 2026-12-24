@@ -1,6 +1,6 @@
 <ng-container *transloco="let t">
   @if (loadError()) {
-    <div class="error-msg" role="alert">{{ loadError() }}</div>
+    <app-load-error [message]="loadError()" (retry)="load()" />
   } @else if (form(); as f) {
     <form class="settings-group" novalidate (ngSubmit)="save()">
       <label class="toggle-row">

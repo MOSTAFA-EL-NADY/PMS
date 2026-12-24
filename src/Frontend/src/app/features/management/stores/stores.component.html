@@ -15,15 +15,15 @@
 
   <div class="inv-summary">
     <div class="summary-card success">
-      <div class="summary-value">{{ totals()?.active | appNumber }}</div>
+      <div class="summary-value">{{ (totals()?.active | appNumber) || '—' }}</div>
       <div class="summary-label">{{ t('common.active') }}</div>
     </div>
     <div class="summary-card info">
-      <div class="summary-value">{{ totals()?.activeWarehouses | appNumber }}</div>
+      <div class="summary-value">{{ (totals()?.activeWarehouses | appNumber) || '—' }}</div>
       <div class="summary-label">{{ t('stores.activeWarehouses') }}</div>
     </div>
     <div class="summary-card info">
-      <div class="summary-value">{{ totals()?.total | appNumber }}</div>
+      <div class="summary-value">{{ (totals()?.total | appNumber) || '—' }}</div>
       <div class="summary-label">{{ t('common.total') }}</div>
     </div>
   </div>
@@ -64,7 +64,7 @@
     @if (loading()) {
       <div class="empty-state">{{ t('stores.loading') }}</div>
     } @else if (error()) {
-      <div class="empty-state error" role="alert">{{error()}}</div>
+      <app-load-error [message]="error()" (retry)="load()" />
     } @else if (!stores().length) {
       <div class="empty-state">{{ t('stores.empty') }}</div>
     }

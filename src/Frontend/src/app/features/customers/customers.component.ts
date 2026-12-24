@@ -1,3 +1,5 @@
+import { injectListUrl } from '../../core/url/list-url';
+import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -20,7 +22,7 @@ type TierFilter = 'all' | CustomerTierCode;
 @Component({
   selector: 'app-customers',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslocoDirective, CustomerFormComponent, DialogDirective, ...LOCALE_PIPES],
+  imports: [LoadErrorComponent, FormsModule, RouterLink, TranslocoDirective, CustomerFormComponent, DialogDirective, ...LOCALE_PIPES],
   templateUrl: './customers.component.html',
   styleUrl: './customers.component.scss'
 })
@@ -28,6 +30,7 @@ export class CustomersComponent implements OnInit {
   private api = inject(CustomersApi);
   private errors = inject(ErrorMessageService);
   private destroyRef = inject(DestroyRef);
+  private url = injectListUrl();
 
   readonly statuses: StatusFilter[] = ['all', 'active', 'inactive'];
   readonly tiers: TierFilter[] = ['all', ...CUSTOMER_TIERS];
@@ -55,11 +58,17 @@ export class CustomersComponent implements OnInit {
   private load$ = new Subject<number>();
 
   ngOnInit(): void {
+    this.search = this.url.text('search');
+    this.status = this.url.oneOf('status', this.statuses, this.status);
+    this.tier = this.url.oneOf('tier', this.tiers, this.tier);
     this.load$.pipe(
       debounceTime(UI_TIMINGS.listReloadDebounceMs),
       switchMap(page => {
         this.loading.set(true);
         this.error.set(null);
+        this.url.write({
+          search: this.search.trim(), status: this.status === 'active' ? null : this.status, tier: this.tier === 'all' ? null : this.tier, page,
+        });
         return this.api.list({
           search: this.search.trim() || undefined,
           isActive: this.status === 'all' ? undefined : this.status === 'active',
@@ -77,7 +86,7 @@ export class CustomersComponent implements OnInit {
       this.totalCount.set(result.totalCount);
       this.page.set(result.page);
     });
-    this.reload();
+    this.load$.next(this.url.page());
     this.loadTotals();
   }
 
@@ -89,6 +98,9 @@ export class CustomersComponent implements OnInit {
 
   setStatus(status: StatusFilter): void { this.status = status; this.reload(); }
   setTier(tier: TierFilter): void { this.tier = tier; this.reload(); }
+
+  /** The list failed to load: ask again for the same page. */
+  retry(): void { this.load$.next(this.page()); }
 
   goToPage(page: number): void {
     if (page < 1 || page > this.pageCount()) return;

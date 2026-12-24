@@ -86,7 +86,7 @@
     @if (loading() && !suppliers().length) {
       <div class="empty-state">{{ t('common.loading') }}</div>
     } @else if (error()) {
-      <div class="empty-state error" role="alert">{{ error() }}</div>
+      <app-load-error [message]="error()" (retry)="retry()" />
     } @else if (!suppliers().length) {
       <div class="empty-state">{{ t('suppliers.empty') }}</div>
     }

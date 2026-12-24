@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
 import { FormsModule } from '@angular/forms';
@@ -32,7 +33,7 @@ type Dialog = 'receive' | 'close' | 'cancel' | 'submit' | 'pay' | 'removePayment
 @Component({
   selector: 'app-po-detail',
   standalone: true,
-  imports: [NumberStepperComponent, LabelPrintDialogComponent, FormsModule, RouterLink, TranslocoDirective, DialogDirective, UnsavedHintComponent, ...LOCALE_PIPES],
+  imports: [LoadErrorComponent, NumberStepperComponent, LabelPrintDialogComponent, FormsModule, RouterLink, TranslocoDirective, DialogDirective, UnsavedHintComponent, ...LOCALE_PIPES],
   templateUrl: './po-detail.component.html',
   styleUrl: './po-detail.component.scss'
 })
@@ -106,7 +107,11 @@ export class PoDetailComponent implements OnInit {
   /** A cost that differs from the order needs a note (`PURCHASE.NOTE_REQUIRED`). */
   readonly noteRequired = computed(() => this.receiveRows().some(r => r.quantity > 0 && r.unitCost !== r.line.unitCost));
 
-  ngOnInit(): void {
+  ngOnInit(): void { this.load(); }
+
+  load(): void {
+    this.loadError.set(null);
+    this.loading.set(true);
     const id = this.route.snapshot.paramMap.get('id')!;
     this.api.get(id).subscribe({
       next: po => { this.order.set(po); this.loading.set(false); },

@@ -81,7 +81,9 @@
               <input id="tax-rate" class="form-input" type="number" [(ngModel)]="taxRate" [disabled]="!taxLoaded()" min="0" max="100" step="0.01" dir="ltr" required aria-describedby="tax-rate-hint">
             </div>
             <div id="tax-rate-hint" class="td-muted field-hint">{{ t('settings.taxes.exclusiveHint') }}</div>
-            @if (taxError()) { <div class="error-msg" role="alert">{{ taxError() }}</div> }
+            @if (taxError() && !taxLoaded()) {
+              <app-load-error [message]="taxError()" (retry)="loadTaxRate()" />
+            } @else if (taxError()) { <div class="error-msg" role="alert">{{ taxError() }}</div> }
             @if (taxSaved()) { <div class="saved-msg" role="status">{{ t('settings.taxes.saved') }}</div> }
             <div>
               <!-- Disabled until the current rate has loaded, so a save can't overwrite it with an empty form. -->

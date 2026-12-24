@@ -1,6 +1,6 @@
 <ng-container *transloco="let t">
   @if (loadError()) {
-    <div class="error-msg" role="alert">{{ loadError() }}</div>
+    <app-load-error [message]="loadError()" (retry)="load()" />
   }
 
   <!-- The business: its name and phone are data, shown as typed in any language. -->

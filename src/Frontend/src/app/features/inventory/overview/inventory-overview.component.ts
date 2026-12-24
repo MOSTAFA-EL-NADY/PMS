@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { Component, computed, input, output } from '@angular/core';
 import { TranslocoDirective, TranslocoPipe } from '@jsverse/transloco';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
@@ -11,7 +12,7 @@ import { InventoryBreakdown, InventoryOverview } from '../../../core/models/inve
 @Component({
   selector: 'app-inventory-overview',
   standalone: true,
-  imports: [TranslocoDirective, TranslocoPipe, ...LOCALE_PIPES],
+  imports: [LoadErrorComponent, TranslocoDirective, TranslocoPipe, ...LOCALE_PIPES],
   templateUrl: './inventory-overview.component.html',
   styleUrl: './inventory-overview.component.scss',
 })
@@ -25,6 +26,8 @@ export class InventoryOverviewComponent {
   activeStatus = input<string>('');
   /** A low / out tile was pressed: the parent filters the table (pressing again clears it). */
   statusSelect = output<'low' | 'out'>();
+  /** "Try again" after the figures failed to load. */
+  retry = output<void>();
 
   /** Cost and profit as shares of the selling value, for the value bar (0 when there's nothing to sell). */
   readonly valueSplit = computed(() => {

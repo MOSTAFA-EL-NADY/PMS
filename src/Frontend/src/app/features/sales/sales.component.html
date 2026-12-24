@@ -87,10 +87,7 @@
     @if (loading() && !orders().length) {
       <div class="empty-state">{{ t('common.loading') }}</div>
     } @else if (error()) {
-      <div class="empty-state error" role="alert">
-        <div>{{ error() }}</div>
-        <button type="button" class="btn-ghost retry-btn" (click)="retry()">{{ t('common.retry') }}</button>
-      </div>
+      <app-load-error [message]="error()" (retry)="retry()" />
     } @else if (!orders().length) {
       <div class="empty-state">{{ t('sales.history.empty') }}</div>
     }
@@ -132,10 +129,7 @@
         @if (detailLoading()) {
           <div class="empty-state">{{ t('common.loading') }}</div>
         } @else if (detailError()) {
-          <div class="empty-state error" role="alert">
-            <div>{{ detailError() }}</div>
-            <button type="button" class="btn-ghost retry-btn" (click)="retryDetail()">{{ t('common.retry') }}</button>
-          </div>
+          <app-load-error [message]="detailError()" (retry)="retryDetail()" />
         } @else if (selected(); as o) {
           @if (o.needsReview || o.reviewedAt) {
             <div class="review-banner" [class.done]="!o.needsReview" role="note" data-testid="review-banner">
