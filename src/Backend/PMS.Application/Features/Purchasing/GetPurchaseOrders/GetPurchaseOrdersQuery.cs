@@ -17,5 +17,5 @@ namespace PMS.Application.Features.Purchasing.GetPurchaseOrders;
 public record GetPurchaseOrdersQuery(
     string? Search, string? Status, Guid? SupplierId, Guid? StoreId,
     int Page = Paging.FirstPage, int PageSize = Paging.DefaultPageSize,
-    string? PaymentStatus = null, bool OwedOnly = false)
-    : IRequest<PagedResult<PurchaseOrderSummaryDto>>, IPagedQuery;
+    string? PaymentStatus = null, bool OwedOnly = false, string? Sort = null)
+    : IRequest<PagedResult<PurchaseOrderSummaryDto>>, IPagedQuery, ISortedQuery;

@@ -157,6 +157,14 @@ public class BelowCostTests : IClassFixture<CustomWebApplicationFactory>
 
         await FailsAsync(await manager.GetAsync("/api/product?priceCheck=below-cost"), HttpStatusCode.Forbidden, ErrorCodes.Auth.Forbidden);
         await FailsAsync(await manager.GetAsync("/api/product/below-cost-count"), HttpStatusCode.Forbidden, ErrorCodes.Auth.Forbidden);
+
+        // Nor may the order of the list say it (UX-02).
+        foreach (var sort in new[] { "cost", "-cost" })
+        {
+            var sorted = await manager.GetAsync($"/api/product?sort={sort}");
+            Assert.Equal(HttpStatusCode.Forbidden, sorted.StatusCode);
+        }
+        Assert.True((await manager.GetAsync("/api/product?sort=-price")).IsSuccessStatusCode);
     }
 
     [Fact]

@@ -35,10 +35,11 @@ export class ProductsApi {
   private api = inject(ApiService);
 
   /** One page of variants; `storeId` judges stock and its status at that branch only. */
-  list(opts: ProductListFilters & { page?: number; pageSize?: number } = {})
+  list(opts: ProductListFilters & { sort?: string; page?: number; pageSize?: number } = {})
     : Observable<PagedResult<ProductListItem>> {
     return this.api.get<PagedResult<ProductListItem>>('product', {
       ...filterParams(opts),
+      sort: opts.sort || undefined,
       page: opts.page ?? 1,
       pageSize: opts.pageSize ?? PAGE_SIZES.products,
     });

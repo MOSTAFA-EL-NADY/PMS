@@ -42,14 +42,14 @@
       <table class="data-table">
         <thead>
           <tr>
-            <th>{{ t('sales.orderId') }}</th>
-            <th>{{ t('sales.time') }}</th>
+            <th appSort="number" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('sales.orderId') }}</th>
+            <th appSort="time" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('sales.time') }}</th>
             <th>{{ t('pos.store') }}</th>
-            <th>{{ t('sales.history.cashier') }}</th>
+            <th appSort="cashier" [sort]="sort()" (sortChange)="setSort($event)">{{ t('sales.history.cashier') }}</th>
             <th>{{ t('sales.customer') }}</th>
             <th>{{ t('sales.history.items') }}</th>
             <th>{{ t('sales.paymentMethod') }}</th>
-            <th class="num">{{ t('pos.total') }}</th>
+            <th class="num" appSort="total" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('pos.total') }}</th>
             <th>{{ t('common.status') }}</th>
             <th><span class="visually-hidden">{{ t('common.actions') }}</span></th>
           </tr>
@@ -91,19 +91,7 @@
     } @else if (!orders().length) {
       <div class="empty-state">{{ t('sales.history.empty') }}</div>
     }
-    @if (totalCount() > orders().length) {
-      <div class="pager">
-        <button type="button" class="btn-ghost" (click)="goToPage(page() - 1)" [disabled]="page() <= 1">
-          <svg class="flip-rtl" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-          {{ t('sales.history.previous') }}
-        </button>
-        <span class="td-muted">{{ t('sales.history.pageOf', { page: (page() | appNumber), pages: (pageCount() | appNumber), total: (totalCount() | appNumber) }) }}</span>
-        <button type="button" class="btn-ghost" (click)="goToPage(page() + 1)" [disabled]="page() >= pageCount()">
-          {{ t('sales.history.next') }}
-          <svg class="flip-rtl" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
-        </button>
-      </div>
-    }
+    <app-report-pager textKey="sales.history.pageOf" [page]="page()" [pageCount]="pageCount()" [total]="totalCount()" (pageChange)="goToPage($event)" />
   </div>
 </div>
 

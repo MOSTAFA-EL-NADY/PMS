@@ -40,9 +40,9 @@ public class PurchaseOrdersController : ControllerBase
     public async Task<ActionResult<ApiResponse<PagedResult<PurchaseOrderSummaryDto>>>> List(
         [FromQuery] string? search, [FromQuery] string? status, [FromQuery] Guid? supplierId, [FromQuery] Guid? storeId,
         [FromQuery] string? paymentStatus, [FromQuery] bool owedOnly = false,
-        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize, CancellationToken ct = default)
+        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize, [FromQuery] string? sort = null, CancellationToken ct = default)
         => Ok(ApiResponse<PagedResult<PurchaseOrderSummaryDto>>.Ok(
-            await _sender.Send(new GetPurchaseOrdersQuery(search, status, supplierId, storeId, page, pageSize, paymentStatus, owedOnly), ct)));
+            await _sender.Send(new GetPurchaseOrdersQuery(search, status, supplierId, storeId, page, pageSize, paymentStatus, owedOnly, sort), ct)));
 
     /// <summary>Orders per status over the same filters as the list (status aside).</summary>
     [HttpGet("totals")]

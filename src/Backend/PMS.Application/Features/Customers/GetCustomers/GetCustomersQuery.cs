@@ -14,5 +14,5 @@ namespace PMS.Application.Features.Customers.GetCustomers;
 /// </summary>
 [RequiresPermission(Permissions.Customers.Manage, Permissions.Pos.Sell)]
 public record GetCustomersQuery(
-    string? Search, string? Tier, bool? IsActive, int Page = Paging.FirstPage, int PageSize = Paging.DefaultPageSize)
-    : IRequest<PagedResult<CustomerDto>>, IPagedQuery;
+    string? Search, string? Tier, bool? IsActive, int Page = Paging.FirstPage, int PageSize = Paging.DefaultPageSize, string? Sort = null)
+    : IRequest<PagedResult<CustomerDto>>, IPagedQuery, ISortedQuery;

@@ -1,3 +1,5 @@
+import { ReportPagerComponent } from '../reports/report-pager.component';
+import { SortHeaderComponent } from '../../shared/components/sort-header/sort-header.component';
 import { injectListUrl } from '../../core/url/list-url';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { Component, DestroyRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
@@ -30,7 +32,7 @@ type Period = 'today' | 'week' | 'month' | 'all';
 @Component({
   selector: 'app-sales',
   standalone: true,
-  imports: [LoadErrorComponent, FormsModule, RouterLink, TranslocoDirective, ReceiptComponent, ReturnWizardComponent, DialogDirective, ...LOCALE_PIPES],
+  imports: [LoadErrorComponent, SortHeaderComponent, ReportPagerComponent, FormsModule, RouterLink, TranslocoDirective, ReceiptComponent, ReturnWizardComponent, DialogDirective, ...LOCALE_PIPES],
   templateUrl: './sales.component.html',
   styleUrl: './sales.component.scss'
 })
@@ -53,6 +55,8 @@ export class SalesComponent implements OnInit {
   readonly zones = inject(TimeZoneService);
   private route = inject(ActivatedRoute);
   private url = injectListUrl();
+  /** The list's order: a column's code, "-" first for descending, '' = the list's own (UX-02). */
+  readonly sort = signal('');
 
   @ViewChild(ReceiptComponent) private receipt?: ReceiptComponent;
 
@@ -106,6 +110,7 @@ export class SalesComponent implements OnInit {
   private load$ = new Subject<number>();
 
   ngOnInit(): void {
+    this.sort.set(this.url.sort(['number', 'time', 'cashier', 'total']));
     this.search = this.url.text('search');
     this.period.set(this.url.oneOf('period', this.periods, this.period()));
     this.storeId = this.url.text('store');
@@ -123,7 +128,7 @@ export class SalesComponent implements OnInit {
         this.error.set(null);
         this.url.write({
           search: this.search.trim(), period: this.period() === 'today' ? null : this.period(), store: this.storeId,
-          status: this.status, payment: this.paymentStatus, review: this.needsReviewOnly(), page,
+          status: this.status, payment: this.paymentStatus, review: this.needsReviewOnly(), sort: this.sort(), page,
         });
         return this.posApi.orders({
           storeId: this.storeId || undefined,
@@ -132,6 +137,7 @@ export class SalesComponent implements OnInit {
           search: this.search.trim() || undefined,
           needsReview: this.needsReviewOnly() || undefined,
           paymentStatus: this.paymentStatus || undefined,
+          sort: this.sort() || undefined,
           page,
         }).pipe(catchError(e => { this.error.set(this.errors.message(e)); return of(null); }));
       }),
@@ -185,6 +191,9 @@ export class SalesComponent implements OnInit {
   reload(): void {
     this.load$.next(1);
   }
+
+  /** A column header was clicked: the server sorts every row, so the list starts again from page 1. */
+  setSort(sort: string): void { this.sort.set(sort); this.reload(); }
 
   goToPage(page: number): void {
     if (page < 1 || page > this.pageCount()) return;

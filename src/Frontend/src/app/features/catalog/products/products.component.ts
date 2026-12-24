@@ -1,3 +1,4 @@
+import { SortHeaderComponent } from '../../../shared/components/sort-header/sort-header.component';
 import { injectListUrl } from '../../../core/url/list-url';
 import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { Component, DestroyRef, OnInit, computed, signal, inject } from '@angular/core';
@@ -68,7 +69,7 @@ interface MatrixAxis {
 @Component({
   selector: 'app-products',
   standalone: true,
-  imports: [LoadErrorComponent, FormsModule, TranslocoDirective, ReportPagerComponent, ...LOCALE_PIPES, MediaSrcPipe, AsyncPipe, DialogDirective, UnsavedHintComponent, ProductLabelsDialogComponent],
+  imports: [LoadErrorComponent, SortHeaderComponent, FormsModule, TranslocoDirective, ReportPagerComponent, ...LOCALE_PIPES, MediaSrcPipe, AsyncPipe, DialogDirective, UnsavedHintComponent, ProductLabelsDialogComponent],
   templateUrl: './products.component.html',
   styleUrl: './products.component.scss'
 })
@@ -77,6 +78,8 @@ export class ProductsComponent implements OnInit {
   private transloco = inject(TranslocoService);
   private format = inject(LocaleFormatService);
   private url = injectListUrl();
+  /** The list's order: a column's code, "-" first for descending, '' = the list's own (UX-02). */
+  readonly sort = signal('');
   private destroyRef = inject(DestroyRef);
   private storesApi = inject(StoresApi);
   private auth = inject(AuthService);
@@ -147,6 +150,7 @@ export class ProductsComponent implements OnInit {
   private list$ = new Subject<number>();
 
   ngOnInit(): void {
+    this.sort.set(this.url.sort(['name', 'sku', 'category', 'price', ...(this.canSeeCost ? ['cost'] : [])]));
     this.searchQuery = this.url.text('search');
     this.categoryFilter = this.url.text('category');
     this.statusFilter = this.url.oneOf('status', ['active', 'draft'] as const, ALL_FILTER);
@@ -161,11 +165,12 @@ export class ProductsComponent implements OnInit {
         this.error.set(null);
         this.url.write({
           search: this.searchQuery.trim(), category: this.categoryFilter, status: this.statusFilter, store: this.storeFilter,
-          belowCost: this.belowCostOnly, changedSince: this.priceChangedDay, page,
+          belowCost: this.belowCostOnly, changedSince: this.priceChangedDay, sort: this.sort(), page,
         });
         return this.productsApi.list({
           ...this.listFilters(),
           storeId: this.storeFilter || undefined,
+          sort: this.sort(),
           page,
           pageSize: PAGE_SIZES.products,
         }).pipe(catchError(e => { this.error.set(this.errors.message(e)); return of(null); }));
@@ -253,6 +258,9 @@ export class ProductsComponent implements OnInit {
     this.priceChangedDay = day || '';
     this.reloadList();
   }
+
+  /** A column header was clicked: the server sorts every row, so the list starts again from page 1. */
+  setSort(sort: string): void { this.sort.set(sort); this.reloadList(); }
 
   /** Search or a filter changed: back to the first page. */
   reloadList() { this.list$.next(1); }

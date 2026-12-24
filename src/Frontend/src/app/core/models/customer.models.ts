@@ -41,6 +41,8 @@ export interface SaveCustomerRequest {
 }
 
 export interface CustomerFilter {
+  /** A column's sort code, "-" first for descending; none = the list's own order. */
+  sort?: string;
   search?: string;
   tier?: CustomerTierCode;
   isActive?: boolean;

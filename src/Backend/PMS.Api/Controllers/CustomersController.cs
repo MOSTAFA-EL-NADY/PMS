@@ -36,9 +36,9 @@ public class CustomersController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<ApiResponse<PagedResult<CustomerDto>>>> List(
         [FromQuery] string? search, [FromQuery] string? tier, [FromQuery] bool? isActive,
-        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize, CancellationToken ct = default)
+        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize, [FromQuery] string? sort = null, CancellationToken ct = default)
         => Ok(ApiResponse<PagedResult<CustomerDto>>.Ok(
-            await _sender.Send(new GetCustomersQuery(search, tier, isActive, page, pageSize), ct)));
+            await _sender.Send(new GetCustomersQuery(search, tier, isActive, page, pageSize, sort), ct)));
 
     [HttpGet("totals")]
     public async Task<ActionResult<ApiResponse<CustomerTotalsDto>>> Totals(CancellationToken ct)

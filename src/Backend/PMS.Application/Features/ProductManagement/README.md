@@ -13,7 +13,7 @@ Controllers: `ProductController` (`api/product`), `CategoryController` (`api/cat
 
 | Method | Route | Request | Permission | Returns |
 |---|---|---|---|---|
-| GET | `/api/product?search&category&status&storeId&priceCheck&priceChangedSince&page&pageSize` | `GetProductsQuery` | any of `catalog.manage`, `pricing.manage`, `purchasing.manage` | `PagedResult<ProductListItemDto>` (one row per active variant, with `PreviousPrice` / `PriceChangedAt`; a product with no active variant keeps one row, `IsSellable` false) |
+| GET | `/api/product?search&category&status&storeId&priceCheck&priceChangedSince&sort&page&pageSize` | `GetProductsQuery` | any of `catalog.manage`, `pricing.manage`, `purchasing.manage` | `PagedResult<ProductListItemDto>` (one row per active variant, with `PreviousPrice` / `PriceChangedAt`; a product with no active variant keeps one row, `IsSellable` false) |
 | GET | `/api/product/bulk?search&category&status&storeId&priceCheck&priceChangedSince&inStockOnly&cursor&limit` | `GetProductsBulkQuery` | same as the list | `CursorPage<ProductListItemDto>` — the list's rows and filters (`Common/ProductListing`), in bulk pages by variant id, no count (shelf labels) |
 | GET | `/api/product/labels/summary?search&category&status&storeId&priceCheck&priceChangedSince` | `GetLabelSummaryQuery` | same as the list | `LabelSummaryDto { itemCount, inStockItemCount }` — how many items the labels would be for, counted before any is downloaded. 404 `STORE.NOT_FOUND` |
 | GET | `/api/product/below-cost-count` | `GetBelowCostCountQuery` | `catalog.cost.view` | `BelowCostCountDto` |
@@ -32,6 +32,8 @@ Controllers: `ProductController` (`api/product`), `CategoryController` (`api/cat
 | POST | `/api/category/{id}/attributes` | `AddAttributeCommand(Key, Label)` | any of `catalog.manage`, `purchasing.manage` | `true` |
 | DELETE | `/api/category/{id}/attributes/{key}` | `RemoveAttributeCommand` | `catalog.manage` | `true`, or 404 `CATEGORY.ATTRIBUTE_NOT_FOUND` |
 | GET | `/uploads/{folder}/{tenantId}/{fileName}` | `GetMediaFileQuery` | `[AnyAuthenticatedUser]` | the file (`Cache-Control: private`, `nosniff`); other tenant / deleted / missing → 404 `MEDIA.NOT_FOUND` |
+
+**Sorting** (`sort`, "-" first for descending; before paging, over every row): `name`, `sku`, `category`, `price`, `cost` (needs `catalog.cost.view`, else 403 `AUTH.FORBIDDEN`). Default: name, a product's variants together. Anything else → 400 `VALIDATION.INVALID_OPTION`.
 
 `purchasing.manage` may create products, categories, attributes and barcodes so the purchase invoice screen can add a new item on the spot.
 

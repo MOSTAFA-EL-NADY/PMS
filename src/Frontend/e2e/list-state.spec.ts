@@ -7,7 +7,7 @@ import { watchConsole } from './support/scanner';
 /**
  * Second regression pass (2026-12-24), in each language with Arabic data: a list keeps its search,
  * filters and page when the user comes back to it (UX-01); a figure that hasn't loaded, or failed
- * to, is a dash and never a zero (UX-03); and every screen that failed to load offers "Try again" (UX-04).
+ * to, is a dash and never a zero (UX-03); its columns sort on the server (UX-02); and every screen that failed to load offers "Try again" (UX-04).
  */
 
 const PRODUCTS = 55; // more than PAGE_SIZES.products and .inventory (50)
@@ -96,6 +96,59 @@ for (const lang of ['ar', 'en'] as Lang[]) {
       await page.goBack();
       await expect(page.getByRole('searchbox')).toHaveValue('منى');
       await expect(rows(page)).toHaveCount(1);
+    });
+
+    test('UX-02: a column header sorts every row on the server, both ways and back', async () => {
+      const columns: { path: string; key: string; codes: string[] }[] = [
+        { path: '/products', key: 'fields.sku', codes: ['sku', '-sku'] },
+        { path: '/inventory', key: 'inventory.columns.onHand', codes: ['onHand', '-onHand'] },
+        { path: '/customers', key: 'customers.spent', codes: ['-spent', 'spent'] },
+        { path: '/sales', key: 'pos.total', codes: ['-total', 'total'] },
+        { path: '/purchases', key: 'common.total', codes: ['-total', 'total'] },
+      ];
+      for (const { path, key, codes } of columns) {
+        await page.goto(path);
+        const header = page.getByRole('columnheader', { name: t(key), exact: true });
+        await expect(header, path).not.toHaveAttribute('aria-sort', /.*/);
+        for (const code of codes) {
+          const answered = page.waitForResponse(r => new URL(r.url()).searchParams.get('sort') === code);
+          await header.getByRole('button').click();
+          expect((await answered).status(), `${path} ${code}`).toBe(200);
+          await expect(header).toHaveAttribute('aria-sort', code.startsWith('-') ? 'descending' : 'ascending');
+          await expect(page).toHaveURL(new RegExp(`sort=${code}(&|$)`));
+        }
+        await header.getByRole('button').click();
+        await expect(header).not.toHaveAttribute('aria-sort', /.*/);
+        await expect(page).not.toHaveURL(/sort=/);
+      }
+
+      // 55 products, 50 to a page: LS-9 is the last by SKU, so it only leads if every row was sorted.
+      await page.goto('/products?sort=-sku');
+      await expect(rows(page).first()).toContainText('LS-9');
+      await page.reload();
+      await expect(rows(page).first()).toContainText('LS-9');
+      // A column the list doesn't have, typed in the address, is ignored.
+      await page.goto('/products?sort=secret');
+      await expect(rows(page)).toHaveCount(50);
+    });
+
+    test('UX-02: first and last page', async () => {
+      await page.goto('/products');
+      const first = page.getByRole('button', { name: t('common.pager.first') });
+      const last = page.getByRole('button', { name: t('common.pager.last') });
+      await expect(first).toBeDisabled();
+      await last.click();
+      await expect(rows(page)).toHaveCount(5);
+      await expect(last).toBeDisabled();
+      await first.click();
+      await expect(rows(page)).toHaveCount(50);
+      if (process.env['SHOT_DIR']) {
+        await page.goto('/products?sort=-price');
+        await expect(rows(page)).toHaveCount(50);
+        await page.screenshot({ path: `${process.env['SHOT_DIR']}/sort-${lang}.png` });
+        await page.locator('.pager').scrollIntoViewIfNeeded();
+        await page.screenshot({ path: `${process.env['SHOT_DIR']}/pager-${lang}.png` });
+      }
     });
 
     test('UX-03 and UX-04: a failed load shows dashes and "Try again", which loads it', async () => {

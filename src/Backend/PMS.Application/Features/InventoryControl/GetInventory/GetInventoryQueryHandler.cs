@@ -18,6 +18,14 @@ namespace PMS.Application.Features.InventoryControl.GetInventory;
 /// </summary>
 public class GetInventoryQueryHandler : IRequestHandler<GetInventoryQuery, PagedResult<InventoryItemDto>>
 {
+    internal static readonly SortKeys<StockPosition> Sorts = new SortKeys<StockPosition>()
+        .Add("name", p => p.ProductName)
+        .Add("sku", p => p.Sku)
+        .Add("store", p => p.Store)
+        .Add("onHand", p => p.OnHand)
+        .Add("reorderPoint", p => p.ReorderPoint)
+        .Add("lastUpdated", p => p.LastUpdated, missing: p => p.LastUpdated == null);
+
     private readonly IGenericRepository<InventoryStock> _stock;
     private readonly IGenericRepository<ProductVariant> _variants;
     private readonly IGenericRepository<Store> _stores;
@@ -60,10 +68,13 @@ public class GetInventoryQueryHandler : IRequestHandler<GetInventoryQuery, Paged
         if (status is not null)
             query = query.WhereStatus(status);
 
-        var ordered = query
-            .OrderBy(p => p.ProductName).ThenBy(p => p.Sku).ThenBy(p => p.Store).ThenBy(p => p.StoreId);
-        var reversed = query
-            .OrderByDescending(p => p.ProductName).ThenByDescending(p => p.Sku)
+        var chosen = Sorts.Order(query, request.Sort);
+        var ordered = (chosen is null ? query.OrderBy(p => p.ProductName) : chosen.ThenBy(p => p.ProductName))
+            .ThenBy(p => p.Sku).ThenBy(p => p.Store).ThenBy(p => p.StoreId);
+        var opposite = Sorts.Order(query, request.Sort, reversed: true);
+        var reversed = (opposite is null
+                ? query.OrderByDescending(p => p.ProductName) : opposite.ThenByDescending(p => p.ProductName))
+            .ThenByDescending(p => p.Sku)
             .ThenByDescending(p => p.Store).ThenByDescending(p => p.StoreId);
 
         // Counted from the stock rows and the active items, not by building every item × store pair (B04).

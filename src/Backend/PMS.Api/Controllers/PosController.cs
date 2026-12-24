@@ -99,9 +99,9 @@ public class PosController : ControllerBase
     public async Task<ActionResult<ApiResponse<PagedResult<SalesOrderSummaryDto>>>> Orders(
         [FromQuery] Guid? storeId, [FromQuery] string? status, [FromQuery] DateTime? from, [FromQuery] DateTime? to,
         [FromQuery] string? search, [FromQuery] Guid? customerId, [FromQuery] bool? needsReview, [FromQuery] string? paymentStatus,
-        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize, CancellationToken ct = default)
+        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize, [FromQuery] string? sort = null, CancellationToken ct = default)
         => Ok(ApiResponse<PagedResult<SalesOrderSummaryDto>>.Ok(
-            await _sender.Send(new GetSalesOrdersQuery(storeId, status, from, to, search, page, pageSize, customerId, needsReview, paymentStatus), ct)));
+            await _sender.Send(new GetSalesOrdersQuery(storeId, status, from, to, search, page, pageSize, customerId, needsReview, paymentStatus, sort), ct)));
 
     /// <summary>
     /// Takes the rest of a sale paid in part — all that is still owed — so it is paid in full.

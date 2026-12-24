@@ -211,6 +211,8 @@ export interface PosSettings {
 }
 
 export interface SalesOrderFilter {
+  /** A column's sort code, "-" first for descending; none = the list's own order. */
+  sort?: string;
   storeId?: string;
   customerId?: string;
   status?: OrderStatusCode;

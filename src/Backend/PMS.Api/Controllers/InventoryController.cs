@@ -27,9 +27,9 @@ public class InventoryController : ControllerBase
     public async Task<ActionResult<ApiResponse<PagedResult<InventoryItemDto>>>> Get(
         [FromQuery] string? search, [FromQuery] string? category, [FromQuery] string? status,
         [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.InventoryPageSize,
-        [FromQuery] Guid? storeId = null, CancellationToken ct = default)
+        [FromQuery] Guid? storeId = null, [FromQuery] string? sort = null, CancellationToken ct = default)
     {
-        var result = await _sender.Send(new GetInventoryQuery(search, category, status, page, pageSize, storeId), ct);
+        var result = await _sender.Send(new GetInventoryQuery(search, category, status, page, pageSize, storeId, sort), ct);
         return Ok(ApiResponse<PagedResult<InventoryItemDto>>.Ok(result));
     }
 

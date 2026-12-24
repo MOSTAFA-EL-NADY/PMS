@@ -439,6 +439,8 @@
     "comingSoon": "Coming soon",
     "retry": "Try again",
     "pager": {
+      "first": "First page",
+      "last": "Last page",
       "prev": "Previous",
       "next": "Next",
       "pageOf": "Page {{ page }} of {{ pages }}"

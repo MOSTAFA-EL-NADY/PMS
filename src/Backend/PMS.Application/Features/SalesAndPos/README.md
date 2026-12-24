@@ -11,7 +11,7 @@ The till and its sales. Finds items to sell (grid search and barcode/SKU scan at
 | GET | `/api/pos/items/snapshot?storeId&changedSince&cursor&limit` | `GetPosItemsSnapshotQuery` | `pos.sell` | `PosItemsSnapshotPageDto` — the till's offline copy in bulk pages (up to 5,000, by variant id, `next` cursor, `asOf` server time). Without `changedSince`: every sellable item, sold-out ones too. A refresh looks `SaleLimits.SnapshotOverlapMinutes` (5) before `changedSince`, so a save still running when the last copy was read is not missed. With it: only items whose variant, product, category, attribute values, picture or stock at that store changed since then, plus `removedIds` (no longer sellable). 400 `COMMON.INVALID_CURSOR`; warehouse 400 `STORE.WAREHOUSE_CANNOT_SELL` |
 | POST | `/api/pos/checkout` | `CheckoutCommand` | `pos.sell` | `SalesOrderDto` |
 | POST | `/api/pos/sync` | `SyncOfflineSalesCommand` | `pos.sell` | `SyncOfflineSalesResultDto` (one result per sale: `synced` / `duplicate` / `rejected`) |
-| GET | `/api/pos/orders?storeId&status&from&to&search&customerId&needsReview&paymentStatus&page&pageSize` | `GetSalesOrdersQuery` | any of `pos.sell`, `sales.view.all`, `reports.sales` | `PagedResult<SalesOrderSummaryDto>` |
+| GET | `/api/pos/orders?storeId&status&from&to&search&customerId&needsReview&paymentStatus&sort&page&pageSize` | `GetSalesOrdersQuery` | any of `pos.sell`, `sales.view.all`, `reports.sales` | `PagedResult<SalesOrderSummaryDto>` |
 | GET | `/api/pos/orders/{id}` | `GetSalesOrderQuery` | any of `pos.sell`, `sales.view.all`, `returns.create`, `reports.sales` | `SalesOrderDto`; 404 `SALE.NOT_FOUND` |
 | POST | `/api/pos/orders/{id}/void` | `VoidSaleCommand` | `sales.void` | `SalesOrderDto` |
 | POST | `/api/pos/orders/{id}/collect` | `CollectSaleBalanceCommand` | `sales.collect` | `SalesOrderDto` |
@@ -21,6 +21,8 @@ The till and its sales. Finds items to sell (grid search and barcode/SKU scan at
 | PUT | `/api/pos/settings/payment-methods` | `UpdatePaymentMethodsCommand` | `settings.manage` | `PosSettingsDto` |
 | GET | `/api/tax-rate/default` | `GetDefaultTaxRateQuery` | `AnyAuthenticatedUser` | `TaxRateDto` or `null` (untaxed) |
 | PUT | `/api/tax-rate/default` | `SetDefaultTaxRateCommand` | `settings.manage` | `TaxRateDto` |
+
+**Sorting** (`sort`, "-" first for descending; before paging, over every row): `number`, `time`, `cashier`, `total`. Default: newest first. Anything else → 400 `VALIDATION.INVALID_OPTION`.
 
 Checkout, sync, collect, void and reviewed take the acting user from the token (401 `AUTH.INVALID_TOKEN` without one). A concurrency loss (`xmin`) answers 409 `COMMON.CONCURRENCY_CONFLICT`.
 

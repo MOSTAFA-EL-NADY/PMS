@@ -10,6 +10,7 @@ public class GetInventoryQueryValidator : PagedQueryValidator<GetInventoryQuery>
 {
     public GetInventoryQueryValidator()
     {
+        this.RuleForSort(GetInventoryQueryHandler.Sorts);
         RuleFor(x => x.Search).MaximumLength(FieldLengths.SearchTerm);
         // ListFilters.All (or nothing) means no status filter, like the category filter.
         RuleFor(x => x.Status)

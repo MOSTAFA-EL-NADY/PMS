@@ -10,6 +10,7 @@ public class GetProductsQueryValidator : PagedQueryValidator<GetProductsQuery>
 {
     public GetProductsQueryValidator()
     {
+        this.RuleForSort(GetProductsQueryHandler.Sorts);
         RuleFor(x => x.Search).MaximumLength(FieldLengths.SearchTerm);
         // Leaving the store out means every store; an empty id is a malformed filter, not "all".
         RuleFor(x => x.StoreId)

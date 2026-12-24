@@ -237,6 +237,8 @@ export function totalOf(totals: PurchaseOrderTotals, status: PurchaseOrderStatus
 }
 
 export interface PurchaseOrderFilter {
+  /** A column's sort code, "-" first for descending; none = the list's own order. */
+  sort?: string;
   search?: string;
   status?: PurchaseOrderStatusCode;
   paymentStatus?: PurchasePaymentStatusCode;

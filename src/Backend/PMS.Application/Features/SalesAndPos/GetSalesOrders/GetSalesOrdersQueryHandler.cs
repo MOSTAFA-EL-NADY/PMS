@@ -19,6 +19,12 @@ public class GetSalesOrdersQueryHandler
     /// <summary>How receipts show their number ("#42"); searching with it matches the number only.</summary>
     private const string ReceiptPrefix = "#";
 
+    internal static readonly SortKeys<SalesOrder> Sorts = new SortKeys<SalesOrder>()
+        .Add("number", o => o.ReceiptNumber)
+        .Add("time", o => o.TransactionDateTime)
+        .Add("cashier", o => o.Cashier!.Username)
+        .Add("total", o => o.TotalAmount);
+
     private readonly IGenericRepository<SalesOrder> _orders;
     private readonly IPaginator _paginator;
     private readonly ICurrentUserPermissions _permissions;
@@ -76,8 +82,8 @@ public class GetSalesOrdersQueryHandler
                     || o.Lines.Any(l => l.ProductName.ToLower().Contains(term) || l.Sku.ToLower().Contains(term)));
         }
 
-        var rows = query
-            .OrderByDescending(o => o.TransactionDateTime)
+        var rows = (Sorts.Order(query, request.Sort)?.ThenByDescending(o => o.TransactionDateTime).ThenBy(o => o.Id)
+                ?? query.OrderByDescending(o => o.TransactionDateTime))
             .Select(o => new
             {
                 o.Id,

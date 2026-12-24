@@ -13,6 +13,13 @@ namespace PMS.Application.Features.Purchasing.GetPurchaseOrders;
 
 public class GetPurchaseOrdersQueryHandler : IRequestHandler<GetPurchaseOrdersQuery, PagedResult<PurchaseOrderSummaryDto>>
 {
+    internal static readonly SortKeys<PurchaseOrder> Sorts = new SortKeys<PurchaseOrder>()
+        .Add("number", o => o.PoNumber)
+        .Add("supplier", o => o.Supplier!.Name)
+        .Add("created", o => o.CreatedAt)
+        .Add("expected", o => o.ExpectedDate, missing: o => o.ExpectedDate == null)
+        .Add("total", o => o.OrderedTotal);
+
     private readonly IGenericRepository<PurchaseOrder> _orders;
     private readonly IPaginator _paginator;
 
@@ -31,8 +38,7 @@ public class GetPurchaseOrdersQueryHandler : IRequestHandler<GetPurchaseOrdersQu
         if (request.OwedOnly)
             query = query.WhereOwed();
 
-        var rows = query
-            .OrderByDescending(o => o.CreatedAt).ThenByDescending(o => o.PoNumber)
+        var rows = (Sorts.Order(query, request.Sort) ?? query.OrderByDescending(o => o.CreatedAt)).ThenByDescending(o => o.PoNumber)
             .Select(o => new
             {
                 o.Id, o.PoNumber, o.SupplierId, Supplier = o.Supplier!.Name, o.StoreId, Store = o.Store!.Name,

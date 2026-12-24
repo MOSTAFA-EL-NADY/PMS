@@ -34,6 +34,15 @@ namespace PMS.Application.Features.ProductManagement.GetProducts;
 /// </summary>
 public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedResult<ProductListItemDto>>
 {
+    private const string CostSort = "cost";
+
+    internal static readonly SortKeys<ProductVariant> Sorts = new SortKeys<ProductVariant>()
+        .Add("name", v => v.Product!.Name)
+        .Add("sku", v => v.Sku)
+        .Add("category", v => v.Product!.Category!.Name)
+        .Add("price", v => v.SellingPrice)
+        .Add(CostSort, v => v.CostPrice);
+
     private readonly ProductListing _listing;
     private readonly IPaginator _paginator;
     private readonly ICurrentUserPermissions _permissions;
@@ -50,13 +59,17 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, PagedRe
     public async Task<PagedResult<ProductListItemDto>> Handle(GetProductsQuery request, CancellationToken ct)
     {
         var costVisible = await _permissions.HasAsync(Permissions.Catalog.CostView, ct);
+        // The order alone would say which items cost more.
+        if (!costVisible && request.Sort is { Length: > 0 } sort && SortKeys<ProductVariant>.CodeOf(sort) == CostSort)
+            throw new ForbiddenException(ErrorCodes.Auth.Forbidden, "Sorting by cost needs catalog.cost.view.");
+
         var query = await _listing.FilterAsync(new ProductListFilter(
             request.Search, request.Category, request.Status, request.StoreId, request.PriceCheck, request.PriceChangedSince),
             costVisible, ct);
 
-        var ordered = query
-            // Keep a product's variants together, its default first.
-            .OrderBy(v => v.Product!.Name)
+        // Between equal rows, or without a chosen order: by name, a product's variants together, its default first.
+        var chosen = Sorts.Order(query, request.Sort);
+        var ordered = (chosen is null ? query.OrderBy(v => v.Product!.Name) : chosen.ThenBy(v => v.Product!.Name))
             .ThenByDescending(v => v.IsPrimary)
             .ThenBy(v => v.Sku);
 

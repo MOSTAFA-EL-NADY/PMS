@@ -18,5 +18,5 @@ namespace PMS.Application.Features.SalesAndPos.GetSalesOrders;
 [RequiresPermission(Permissions.Pos.Sell, Permissions.Sales.ViewAll, Permissions.Finance.ReportsSales)]
 public record GetSalesOrdersQuery(
     Guid? StoreId, string? Status, DateTime? From, DateTime? To, string? Search, int Page, int PageSize,
-    Guid? CustomerId = null, bool? NeedsReview = null, string? PaymentStatus = null)
-    : IRequest<PagedResult<SalesOrderSummaryDto>>, IPagedQuery;
+    Guid? CustomerId = null, bool? NeedsReview = null, string? PaymentStatus = null, string? Sort = null)
+    : IRequest<PagedResult<SalesOrderSummaryDto>>, IPagedQuery, ISortedQuery;

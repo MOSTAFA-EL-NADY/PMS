@@ -1,3 +1,5 @@
+import { ReportPagerComponent } from '../reports/report-pager.component';
+import { SortHeaderComponent } from '../../shared/components/sort-header/sort-header.component';
 import { injectListUrl } from '../../core/url/list-url';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
@@ -22,7 +24,7 @@ type TierFilter = 'all' | CustomerTierCode;
 @Component({
   selector: 'app-customers',
   standalone: true,
-  imports: [LoadErrorComponent, FormsModule, RouterLink, TranslocoDirective, CustomerFormComponent, DialogDirective, ...LOCALE_PIPES],
+  imports: [LoadErrorComponent, SortHeaderComponent, ReportPagerComponent, FormsModule, RouterLink, TranslocoDirective, CustomerFormComponent, DialogDirective, ...LOCALE_PIPES],
   templateUrl: './customers.component.html',
   styleUrl: './customers.component.scss'
 })
@@ -31,6 +33,8 @@ export class CustomersComponent implements OnInit {
   private errors = inject(ErrorMessageService);
   private destroyRef = inject(DestroyRef);
   private url = injectListUrl();
+  /** The list's order: a column's code, "-" first for descending, '' = the list's own (UX-02). */
+  readonly sort = signal('');
 
   readonly statuses: StatusFilter[] = ['all', 'active', 'inactive'];
   readonly tiers: TierFilter[] = ['all', ...CUSTOMER_TIERS];
@@ -58,6 +62,7 @@ export class CustomersComponent implements OnInit {
   private load$ = new Subject<number>();
 
   ngOnInit(): void {
+    this.sort.set(this.url.sort(['name', 'orders', 'spent', 'points', 'lastPurchase']));
     this.search = this.url.text('search');
     this.status = this.url.oneOf('status', this.statuses, this.status);
     this.tier = this.url.oneOf('tier', this.tiers, this.tier);
@@ -67,12 +72,13 @@ export class CustomersComponent implements OnInit {
         this.loading.set(true);
         this.error.set(null);
         this.url.write({
-          search: this.search.trim(), status: this.status === 'active' ? null : this.status, tier: this.tier === 'all' ? null : this.tier, page,
+          search: this.search.trim(), status: this.status === 'active' ? null : this.status, tier: this.tier === 'all' ? null : this.tier, sort: this.sort(), page,
         });
         return this.api.list({
           search: this.search.trim() || undefined,
           isActive: this.status === 'all' ? undefined : this.status === 'active',
           tier: this.tier === 'all' ? undefined : this.tier,
+          sort: this.sort() || undefined,
           page,
         }).pipe(catchError(e => { this.error.set(this.errors.message(e)); return of(null); }));
       }),
@@ -95,6 +101,9 @@ export class CustomersComponent implements OnInit {
   private loadTotals(): void {
     this.api.totals().subscribe({ next: t => this.totals.set(t), error: () => this.totals.set(null) });
   }
+
+  /** A column header was clicked: the server sorts every row, so the list starts again from page 1. */
+  setSort(sort: string): void { this.sort.set(sort); this.reload(); }
 
   setStatus(status: StatusFilter): void { this.status = status; this.reload(); }
   setTier(tier: TierFilter): void { this.tier = tier; this.reload(); }
