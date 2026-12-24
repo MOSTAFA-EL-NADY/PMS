@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -28,7 +29,7 @@ interface SupplierForm {
 @Component({
   selector: 'app-suppliers',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslocoDirective, DialogDirective, UnsavedHintComponent, ...LOCALE_PIPES],
+  imports: [LoadErrorComponent, FormsModule, RouterLink, TranslocoDirective, DialogDirective, UnsavedHintComponent, ...LOCALE_PIPES],
   templateUrl: './suppliers.component.html',
   styleUrl: './suppliers.component.scss'
 })
@@ -99,6 +100,9 @@ export class SuppliersComponent implements OnInit {
     this.status = status;
     this.reload();
   }
+
+  /** The list failed to load: ask again for the same page. */
+  retry(): void { this.load$.next(this.page()); }
 
   goToPage(page: number): void {
     if (page < 1 || page > this.pageCount()) return;

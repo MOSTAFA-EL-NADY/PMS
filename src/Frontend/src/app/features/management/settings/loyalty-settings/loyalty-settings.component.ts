@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../../shared/components/load-error/load-error.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -11,7 +12,7 @@ import { LOCALE_PIPES } from '../../../../shared/pipes/locale-format.pipes';
 @Component({
   selector: 'app-loyalty-settings',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ...LOCALE_PIPES],
+  imports: [LoadErrorComponent, FormsModule, TranslocoDirective, ...LOCALE_PIPES],
   templateUrl: './loyalty-settings.component.html',
   styleUrl: './loyalty-settings.component.scss',
 })
@@ -32,7 +33,10 @@ export class LoyaltySettingsComponent implements OnInit {
   saved = signal(false);
   error = signal<string | null>(null);
 
-  ngOnInit(): void {
+  ngOnInit(): void { this.load(); }
+
+  load(): void {
+    this.loadError.set(null);
     this.api.get().subscribe({
       next: s => this.form.set({ ...s }),
       error: e => this.loadError.set(this.errors.message(e)),

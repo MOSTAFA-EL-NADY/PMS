@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -26,7 +27,7 @@ type RoleFilter = 'all' | RoleCode;
 @Component({
   selector: 'app-users',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, DialogDirective, UserFormComponent, ...LOCALE_PIPES],
+  imports: [LoadErrorComponent, FormsModule, TranslocoDirective, DialogDirective, UserFormComponent, ...LOCALE_PIPES],
   templateUrl: './users.component.html',
   styleUrl: './users.component.scss',
 })
@@ -102,6 +103,9 @@ export class UsersComponent implements OnInit {
   reload(): void { this.load$.next(1); }
   setRole(role: RoleFilter): void { this.role = role; this.reload(); }
   setStatus(status: StatusFilter): void { this.status = status; this.reload(); }
+
+  /** The list failed to load: ask again for the same page. */
+  retry(): void { this.load$.next(this.page()); }
 
   goToPage(page: number): void {
     if (page < 1 || page > this.pageCount()) return;

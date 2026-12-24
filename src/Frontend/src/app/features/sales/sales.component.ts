@@ -1,3 +1,5 @@
+import { injectListUrl } from '../../core/url/list-url';
+import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { Component, DestroyRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -27,7 +29,7 @@ type Period = 'today' | 'week' | 'month' | 'all';
 @Component({
   selector: 'app-sales',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslocoDirective, ReceiptComponent, ReturnWizardComponent, DialogDirective, ...LOCALE_PIPES],
+  imports: [LoadErrorComponent, FormsModule, RouterLink, TranslocoDirective, ReceiptComponent, ReturnWizardComponent, DialogDirective, ...LOCALE_PIPES],
   templateUrl: './sales.component.html',
   styleUrl: './sales.component.scss'
 })
@@ -48,6 +50,7 @@ export class SalesComponent implements OnInit {
   /** Public: each row shows its time in its own branch's zone. */
   readonly zones = inject(TimeZoneService);
   private route = inject(ActivatedRoute);
+  private url = injectListUrl();
 
   @ViewChild(ReceiptComponent) private receipt?: ReceiptComponent;
 
@@ -101,6 +104,12 @@ export class SalesComponent implements OnInit {
   private load$ = new Subject<number>();
 
   ngOnInit(): void {
+    this.search = this.url.text('search');
+    this.period.set(this.url.oneOf('period', this.periods, this.period()));
+    this.storeId = this.url.text('store');
+    this.status = this.url.oneOf('status', this.statuses, '');
+    this.paymentStatus = this.url.oneOf('payment', this.paymentStatuses, '');
+    this.needsReviewOnly.set(this.seesAllSales && this.url.flag('review'));
     this.storesApi.list(true).subscribe({ next: stores => this.stores.set(stores) });
     // Without the settings every method stays offered and the server decides.
     this.posApi.settings().subscribe({ next: s => this.collectMethods.set(acceptedMoneyMethods(s) as CollectMethod[]), error: () => undefined });
@@ -110,6 +119,10 @@ export class SalesComponent implements OnInit {
       switchMap(page => {
         this.loading.set(true);
         this.error.set(null);
+        this.url.write({
+          search: this.search.trim(), period: this.period() === 'today' ? null : this.period(), store: this.storeId,
+          status: this.status, payment: this.paymentStatus, review: this.needsReviewOnly(), page,
+        });
         return this.posApi.orders({
           storeId: this.storeId || undefined,
           status: this.status || undefined,
@@ -124,12 +137,14 @@ export class SalesComponent implements OnInit {
     ).subscribe(result => {
       this.loading.set(false);
       if (!result) return;
+      // A page past the last one (an address saved before rows left the list): show the last.
+      if (!result.items.length && result.page > 1) { this.load$.next(Math.max(1, Math.ceil(result.totalCount / PAGE_SIZES.salesHistory))); return; }
       this.orders.set(result.items);
       this.totalCount.set(result.totalCount);
       this.page.set(result.page);
     });
 
-    this.reload();
+    this.load$.next(this.url.page());
 
     // `/sales?order=<id>` (links from the customer page) opens that sale.
     const orderId = this.route.snapshot.queryParamMap.get('order');

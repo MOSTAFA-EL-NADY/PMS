@@ -42,7 +42,7 @@
   @if (loading()) {
     <div class="card"><div class="empty-state">{{ t('common.loading') }}</div></div>
   } @else if (loadError()) {
-    <div class="card"><div class="empty-state error" role="alert">{{ loadError() }}</div></div>
+    <div class="card"><app-load-error [message]="loadError()" (retry)="load()" /></div>
   } @else if (order(); as po) {
     @if (error()) { <div class="error-msg banner" role="alert">{{ error() }}</div> }
 

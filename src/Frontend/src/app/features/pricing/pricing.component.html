@@ -14,7 +14,7 @@
   <div class="promo-summary">
     @for (s of kpis; track s) {
       <div class="promo-kpi" [style.border-inline-start-color]="color[s]">
-        <div class="promo-kpi-value" [attr.data-testid]="'promo-kpi-' + s">{{ count(s) | appNumber }}</div>
+        <div class="promo-kpi-value" [attr.data-testid]="'promo-kpi-' + s">{{ (count(s) | appNumber) || '—' }}</div>
         <div class="promo-kpi-label">{{ t('pricing.status.' + s) }}</div>
       </div>
     }
@@ -35,7 +35,7 @@
     </div>
   </div>
 
-  @if (error()) { <div class="card"><div class="empty-state error" role="alert">{{ error() }}</div></div> }
+  @if (error()) { <div class="card"><app-load-error [message]="error()" (retry)="retry()" /></div> }
 
   <div class="promo-grid">
     @for (p of promotions(); track p.id) {

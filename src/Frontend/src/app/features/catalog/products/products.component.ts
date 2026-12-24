@@ -1,7 +1,8 @@
+import { injectListUrl } from '../../../core/url/list-url';
+import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { Component, DestroyRef, OnInit, computed, signal, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
@@ -24,7 +25,7 @@ import { isBelowCost } from '../../../shared/utils/below-cost';
 import { AuthService } from '../../../core/auth/auth.service';
 import { COST_VIEW_PERMISSION } from '../../../core/auth/screen-permissions';
 import { TimeZoneService } from '../../../core/time/time-zone.service';
-import { startOfDayIn } from '../../../core/time/zoned-date';
+import { isCalendarDate, startOfDayIn } from '../../../core/time/zoned-date';
 import { ProductListFilters } from '../../../core/api/catalog.api';
 import { LabelScope, ProductLabelsDialogComponent } from './product-labels/product-labels-dialog.component';
 
@@ -63,13 +64,11 @@ interface MatrixAxis {
   raw: string;
 }
 
-/** Query parameter that keeps the chosen branch across a reload (same name as the inventory page). */
-const STORE_PARAM = 'store';
 
 @Component({
   selector: 'app-products',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ReportPagerComponent, ...LOCALE_PIPES, MediaSrcPipe, AsyncPipe, DialogDirective, UnsavedHintComponent, ProductLabelsDialogComponent],
+  imports: [LoadErrorComponent, FormsModule, TranslocoDirective, ReportPagerComponent, ...LOCALE_PIPES, MediaSrcPipe, AsyncPipe, DialogDirective, UnsavedHintComponent, ProductLabelsDialogComponent],
   templateUrl: './products.component.html',
   styleUrl: './products.component.scss'
 })
@@ -77,8 +76,7 @@ export class ProductsComponent implements OnInit {
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
   private format = inject(LocaleFormatService);
-  private route = inject(ActivatedRoute);
-  private router = inject(Router);
+  private url = injectListUrl();
   private destroyRef = inject(DestroyRef);
   private storesApi = inject(StoresApi);
   private auth = inject(AuthService);
@@ -149,12 +147,22 @@ export class ProductsComponent implements OnInit {
   private list$ = new Subject<number>();
 
   ngOnInit(): void {
-    this.storeFilter = this.route.snapshot.queryParamMap.get(STORE_PARAM) ?? '';
+    this.searchQuery = this.url.text('search');
+    this.categoryFilter = this.url.text('category');
+    this.statusFilter = this.url.oneOf('status', ['active', 'draft'] as const, ALL_FILTER);
+    this.storeFilter = this.url.text('store');
+    this.belowCostOnly = this.canSeeCost && this.url.flag('belowCost');
+    const changedSince = this.url.text('changedSince');
+    this.priceChangedDay = isCalendarDate(changedSince) && !Number.isNaN(Date.parse(changedSince)) ? changedSince : '';
     this.list$.pipe(
       debounceTime(UI_TIMINGS.listReloadDebounceMs),
       switchMap(page => {
         this.loading.set(true);
         this.error.set(null);
+        this.url.write({
+          search: this.searchQuery.trim(), category: this.categoryFilter, status: this.statusFilter, store: this.storeFilter,
+          belowCost: this.belowCostOnly, changedSince: this.priceChangedDay, page,
+        });
         return this.productsApi.list({
           ...this.listFilters(),
           storeId: this.storeFilter || undefined,
@@ -166,13 +174,15 @@ export class ProductsComponent implements OnInit {
     ).subscribe(result => {
       this.loading.set(false);
       if (!result) { this.products.set([]); this.total.set(0); return; }
+      // A page past the last one (an address saved before rows left the list): show the last.
+      if (!result.items.length && result.page > 1) { this.list$.next(Math.max(1, Math.ceil(result.totalCount / PAGE_SIZES.products))); return; }
       this.products.set(result.items);
       this.total.set(result.totalCount);
       this.page.set(result.page);
     });
 
     this.loadCategories();
-    this.loadProducts();
+    this.loadProducts(this.url.page());
     this.storesApi.list(true).subscribe({
       next: s => {
         this.stores.set(s);
@@ -258,9 +268,6 @@ export class ProductsComponent implements OnInit {
 
   setStore(storeId: string) {
     this.storeFilter = storeId;
-    this.router.navigate([], {
-      relativeTo: this.route, queryParams: { [STORE_PARAM]: storeId || null }, queryParamsHandling: 'merge', replaceUrl: true,
-    });
     this.reloadList();
   }
 

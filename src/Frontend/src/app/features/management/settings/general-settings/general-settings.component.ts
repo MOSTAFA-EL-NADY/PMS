@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../../shared/components/load-error/load-error.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -15,7 +16,7 @@ import { TimeZoneSelectComponent } from '../../../../shared/components/time-zone
 @Component({
   selector: 'app-general-settings',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, TimeZoneSelectComponent],
+  imports: [LoadErrorComponent, FormsModule, TranslocoDirective, TimeZoneSelectComponent],
   templateUrl: './general-settings.component.html',
   styleUrl: './general-settings.component.scss',
 })
@@ -51,7 +52,10 @@ export class GeneralSettingsComponent implements OnInit {
   /** The tenant's single currency (fixed at registration), with its name in the UI language. */
   get currency(): string { return `${this.format.currency} — ${this.format.currencyName(this.format.currency)}`; }
 
-  ngOnInit(): void {
+  ngOnInit(): void { this.load(); }
+
+  load(): void {
+    this.loadError.set(null);
     this.settingsApi.general().subscribe({
       next: general => {
         this.businessName = general.businessName;

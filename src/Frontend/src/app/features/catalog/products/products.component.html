@@ -172,7 +172,7 @@
     @if (loading()) {
       <div class="empty-state">{{ t('products.loading') }}</div>
     } @else if (error() && !showModal) {
-      <div class="empty-state error" role="alert">{{error()}}</div>
+      <app-load-error [message]="error()" (retry)="loadProducts()" />
     } @else if (products().length === 0) {
       <div class="empty-state">{{ t('products.noMatches') }}</div>
     }

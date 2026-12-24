@@ -1,8 +1,10 @@
+import { injectListUrl } from '../../core/url/list-url';
+import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Subject, catchError, debounceTime, forkJoin, of, switchMap } from 'rxjs';
 import { StoresApi } from '../../core/api/organization.api';
@@ -16,13 +18,11 @@ import {
 } from '../../core/models/purchasing.models';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 
-const NO_TOTALS: PurchaseOrderTotals = { draft: 0, ordered: 0, partiallyReceived: 0, received: 0, closed: 0, cancelled: 0 };
-
 /** Purchase orders: one tile per status (also the status filter), search, supplier and store filters, paged list. */
 @Component({
   selector: 'app-purchases',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslocoDirective, ...LOCALE_PIPES],
+  imports: [LoadErrorComponent, FormsModule, RouterLink, TranslocoDirective, ...LOCALE_PIPES],
   templateUrl: './purchases.component.html',
   styleUrl: './purchases.component.scss'
 })
@@ -34,7 +34,7 @@ export class PurchasesComponent implements OnInit {
   private storesApi = inject(StoresApi);
   private errors = inject(ErrorMessageService);
   private router = inject(Router);
-  private route = inject(ActivatedRoute);
+  private url = injectListUrl();
   private destroyRef = inject(DestroyRef);
 
   readonly statuses = PURCHASE_ORDER_STATUSES;
@@ -42,10 +42,10 @@ export class PurchasesComponent implements OnInit {
   readonly badge = PURCHASE_STATUS_BADGE;
   readonly paymentBadge = PAYMENT_STATUS_BADGE;
   readonly localDate = localDate;
-  readonly totalOf = totalOf;
 
   orders = signal<PurchaseOrderSummary[]>([]);
-  totals = signal<PurchaseOrderTotals>(NO_TOTALS);
+  /** Null until they load, and when they failed to: the tiles then show a dash, never a zero. */
+  totals = signal<PurchaseOrderTotals | null>(null);
   suppliers = signal<Supplier[]>([]);
   stores = signal<Store[]>([]);
   totalCount = signal(0);
@@ -65,10 +65,12 @@ export class PurchasesComponent implements OnInit {
   private load$ = new Subject<number>();
 
   ngOnInit(): void {
+    this.search = this.url.text('search');
+    this.supplierId = this.url.text('supplierId');
+    this.storeId = this.url.text('store');
+    this.status.set(this.url.oneOf('status', this.statuses, null));
     // The suppliers screen links here as ?supplierId=…&owedOnly=true.
-    const params = this.route.snapshot.queryParamMap;
-    this.supplierId = params.get('supplierId') ?? '';
-    if (params.get('owedOnly') === 'true') this.payment = 'owed';
+    this.payment = this.url.flag('owedOnly') ? 'owed' : this.url.oneOf('payment', ['owed', ...this.paymentStatuses] as const, '');
 
     // Every supplier ever used can be filtered on, so inactive ones too.
     this.suppliersApi.all().subscribe({ next: suppliers => this.suppliers.set(suppliers) });
@@ -79,6 +81,10 @@ export class PurchasesComponent implements OnInit {
       switchMap(page => {
         this.loading.set(true);
         this.error.set(null);
+        this.url.write({
+          search: this.search.trim(), supplierId: this.supplierId, store: this.storeId, status: this.status(),
+          payment: this.payment, owedOnly: null, page,
+        });
         const filter = {
           search: this.search.trim() || undefined,
           supplierId: this.supplierId || undefined,
@@ -96,14 +102,16 @@ export class PurchasesComponent implements OnInit {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(result => {
       this.loading.set(false);
-      if (!result) return;
+      if (!result) { this.totals.set(null); return; }
+      // A page past the last one (an address saved before rows left the list): show the last.
+      if (!result.list.items.length && result.list.page > 1) { this.load$.next(Math.max(1, Math.ceil(result.list.totalCount / PAGE_SIZES.purchaseOrders))); return; }
       this.orders.set(result.list.items);
       this.totalCount.set(result.list.totalCount);
       this.page.set(result.list.page);
       this.totals.set(result.totals);
     });
 
-    this.reload();
+    this.load$.next(this.url.page());
   }
 
   /** Any filter change starts again from page 1. */
@@ -115,9 +123,17 @@ export class PurchasesComponent implements OnInit {
     this.reload();
   }
 
+  /** The list failed to load: ask again for the same page. */
+  retry(): void { this.load$.next(this.page()); }
+
   goToPage(page: number): void {
     if (page < 1 || page > this.pageCount()) return;
     this.load$.next(page);
+  }
+
+  count(status: PurchaseOrderStatusCode): number | null {
+    const totals = this.totals();
+    return totals && totalOf(totals, status);
   }
 
   open(order: PurchaseOrderSummary): void {

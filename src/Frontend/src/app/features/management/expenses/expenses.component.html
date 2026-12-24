@@ -49,13 +49,13 @@
     </div>
 
     <div class="exp-summary">
-      <div class="kpi-card accent-orange"><div class="kpi-label">{{ t('expenses.total') }}</div><div class="kpi-value" data-testid="expenses-total">{{ totals().amount | money }}</div></div>
-      <div class="kpi-card accent-blue"><div class="kpi-label">{{ t('expenses.count') }}</div><div class="kpi-value" data-testid="expenses-count">{{ totals().count | appNumber }}</div></div>
+      <div class="kpi-card accent-orange"><div class="kpi-label">{{ t('expenses.total') }}</div><div class="kpi-value" data-testid="expenses-total">{{ (totals()?.amount | money) || '—' }}</div></div>
+      <div class="kpi-card accent-blue"><div class="kpi-label">{{ t('expenses.count') }}</div><div class="kpi-value" data-testid="expenses-count">{{ (totals()?.count | appNumber) || '—' }}</div></div>
     </div>
 
     <div class="card">
       @if (error()) {
-        <div class="empty-state error" role="alert">{{ error() }}</div>
+        <app-load-error [message]="error()" (retry)="retry()" />
       } @else if (expenses().length) {
         <div class="table-scroll">
           <table class="data-table">
@@ -98,7 +98,7 @@
     <p class="exp-hint">{{ t('expenses.recurring.hint') }}</p>
     <div class="card">
       @if (recurringError()) {
-        <div class="empty-state error" role="alert">{{ recurringError() }}</div>
+        <app-load-error [message]="recurringError()" (retry)="loadRecurring()" />
       } @else if (recurring().length) {
         <div class="table-scroll">
           <table class="data-table">

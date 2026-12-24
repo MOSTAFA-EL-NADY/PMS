@@ -1,8 +1,9 @@
+import { injectListUrl } from '../../core/url/list-url';
+import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { Component, DestroyRef, OnInit, computed, signal, inject } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 import { DialogDirective } from '../../shared/directives/dialog.directive';
@@ -18,13 +19,11 @@ import { NumberStepperComponent } from '../../shared/components/number-stepper/n
 import { ReportPagerComponent } from '../reports/report-pager.component';
 import { InventoryOverviewComponent } from './overview/inventory-overview.component';
 
-/** Query parameter that keeps the chosen branch across a reload. */
-const STORE_PARAM = 'store';
 
 @Component({
   selector: 'app-inventory',
   standalone: true,
-  imports: [NumberStepperComponent, ReportPagerComponent, InventoryOverviewComponent, FormsModule, ...LOCALE_PIPES, TranslocoDirective, DialogDirective, UnsavedHintComponent],
+  imports: [LoadErrorComponent, NumberStepperComponent, ReportPagerComponent, InventoryOverviewComponent, FormsModule, ...LOCALE_PIPES, TranslocoDirective, DialogDirective, UnsavedHintComponent],
   templateUrl: './inventory.component.html',
   styleUrl: './inventory.component.scss'
 })
@@ -35,8 +34,7 @@ export class InventoryComponent implements OnInit {
   readonly canAdjust = this.auth.can('inventory.adjust');
   readonly canTransfer = this.auth.can('inventory.transfer');
   private transloco = inject(TranslocoService);
-  private route = inject(ActivatedRoute);
-  private router = inject(Router);
+  private url = injectListUrl();
   private destroyRef = inject(DestroyRef);
 
   readonly allFilter = ALL_FILTER;
@@ -135,16 +133,22 @@ export class InventoryComponent implements OnInit {
   ) {}
 
   private list$ = new Subject<number>();
-  private overview$ = new Subject<void>();
+  readonly overview$ = new Subject<void>();
 
   ngOnInit(): void {
-    this.storeFilter = this.route.snapshot.queryParamMap.get(STORE_PARAM) ?? '';
+    this.searchQuery = this.url.text('search');
+    this.categoryFilter = this.url.text('category');
+    this.statusFilter = this.url.oneOf('status', this.statusFilters, ALL_FILTER);
+    this.storeFilter = this.url.text('store');
 
     this.list$.pipe(
       debounceTime(UI_TIMINGS.listReloadDebounceMs),
       switchMap(page => {
         this.loading.set(true);
         this.error.set(null);
+        this.url.write({
+          search: this.searchQuery.trim(), category: this.categoryFilter, status: this.statusFilter, store: this.storeFilter, page,
+        });
         return this.inventoryApi.list({
           search: this.searchQuery.trim() || undefined,
           category: this.categoryFilter === ALL_FILTER ? undefined : this.categoryFilter,
@@ -158,6 +162,8 @@ export class InventoryComponent implements OnInit {
     ).subscribe(result => {
       this.loading.set(false);
       if (!result) { this.items.set([]); this.total.set(0); return; }
+      // A page past the last one (an address saved before rows left the list): show the last.
+      if (!result.items.length && result.page > 1) { this.list$.next(Math.max(1, Math.ceil(result.totalCount / PAGE_SIZES.inventory))); return; }
       this.items.set(result.items);
       this.total.set(result.totalCount);
       this.page.set(result.page);
@@ -222,7 +228,7 @@ export class InventoryComponent implements OnInit {
       }
     });
 
-    this.load();
+    this.load(this.url.page());
     // Inactive branches still hold stock rows, so they can be looked at too.
     this.storesApi.list(true).subscribe({
       next: s => {
@@ -247,6 +253,9 @@ export class InventoryComponent implements OnInit {
   /** A filter of the table changed: back to its first page. The numbers don't depend on these filters. */
   reloadList() { this.list$.next(1); }
 
+  /** The table failed to load: ask again for the same page. */
+  reloadPage() { this.list$.next(this.page()); }
+
   goToPage(page: number) {
     if (page >= 1 && page <= this.pageCount()) this.list$.next(page);
   }
@@ -263,9 +272,6 @@ export class InventoryComponent implements OnInit {
 
   setStore(storeId: string) {
     this.storeFilter = storeId;
-    this.router.navigate([], {
-      relativeTo: this.route, queryParams: { [STORE_PARAM]: storeId || null }, queryParamsHandling: 'merge', replaceUrl: true,
-    });
     this.load(1);
   }
 

@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
 import { FormsModule } from '@angular/forms';
@@ -23,7 +24,7 @@ import { TimeZoneService } from '../../../core/time/time-zone.service';
 @Component({
   selector: 'app-customer-detail',
   standalone: true,
-  imports: [NumberStepperComponent, FormsModule, RouterLink, TranslocoDirective, CustomerFormComponent, DialogDirective, ReportPagerComponent, ...LOCALE_PIPES],
+  imports: [LoadErrorComponent, NumberStepperComponent, FormsModule, RouterLink, TranslocoDirective, CustomerFormComponent, DialogDirective, ReportPagerComponent, ...LOCALE_PIPES],
   templateUrl: './customer-detail.component.html',
   styleUrl: './customer-detail.component.scss'
 })
@@ -82,7 +83,9 @@ export class CustomerDetailComponent implements OnInit {
     this.loadLedger(1);
   }
 
-  private loadCustomer(): void {
+  loadCustomer(): void {
+    this.loadError.set(null);
+    this.loading.set(true);
     this.api.get(this.id).subscribe({
       next: c => { this.customer.set(c); this.loading.set(false); },
       error: e => { this.loadError.set(this.errors.message(e)); this.loading.set(false); },

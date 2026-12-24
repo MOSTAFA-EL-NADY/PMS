@@ -27,7 +27,7 @@
   <div class="po-summary" role="toolbar" [attr.aria-label]="t('common.status')">
     @for (s of statuses; track s) {
       <button type="button" class="summary-tile" [class.active]="status() === s" [attr.aria-pressed]="status() === s" (click)="setStatus(s)">
-        <span class="summary-num">{{ totalOf(totals(), s) | appNumber }}</span>
+        <span class="summary-num">{{ (count(s) | appNumber) || '—' }}</span>
         <span class="badge" [class]="badge[s]">{{ t('purchases.status.' + s) }}</span>
       </button>
     }
@@ -100,7 +100,7 @@
     @if (loading() && !orders().length) {
       <div class="empty-state">{{ t('common.loading') }}</div>
     } @else if (error()) {
-      <div class="empty-state error" role="alert">{{ error() }}</div>
+      <app-load-error [message]="error()" (retry)="retry()" />
     } @else if (!orders().length) {
       <div class="empty-state">{{ t('purchases.empty') }}</div>
     }

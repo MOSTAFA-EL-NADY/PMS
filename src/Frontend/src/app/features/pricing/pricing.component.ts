@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -28,7 +29,7 @@ const STATUS_COLOR: Record<PromotionStatusCode, string> = {
 @Component({
   selector: 'app-pricing',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, PromotionFormComponent, ...LOCALE_PIPES],
+  imports: [LoadErrorComponent, FormsModule, TranslocoDirective, PromotionFormComponent, ...LOCALE_PIPES],
   templateUrl: './pricing.component.html',
   styleUrl: './pricing.component.scss'
 })
@@ -89,13 +90,18 @@ export class PricingComponent implements OnInit {
 
   setStatus(status: StatusFilter): void { this.status = status; this.reload(); }
 
+  /** The list failed to load: ask again for the same page. */
+  retry(): void { this.load$.next(this.page()); }
+
   goToPage(page: number): void {
     if (page < 1 || page > this.pageCount()) return;
     this.load$.next(page);
   }
 
-  count(status: PromotionStatusCode): number {
-    return this.totals()?.[status] ?? 0;
+  /** Null (a dash) until the counts load, never a zero. */
+  count(status: PromotionStatusCode): number | null {
+    const totals = this.totals();
+    return totals && (totals[status] ?? 0);
   }
 
   openAdd(): void { this.editing.set(null); }
