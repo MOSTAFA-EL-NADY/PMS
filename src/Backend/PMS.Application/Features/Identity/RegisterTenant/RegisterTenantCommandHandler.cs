@@ -38,6 +38,24 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
 
     public async Task<AuthResultDto> Handle(RegisterTenantCommand request, CancellationToken ct)
     {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await RegisterAsync(request, ct);
+            }
+            // Two businesses of the same name registering at the same moment get the same slug, and its
+            // unique index refuses the second (regression NEW-07). Nothing was saved and the changes are
+            // discarded (SaveNewAccountAsync, which also answers a taken email): the next try sees the
+            // other business and takes the next slug.
+            catch (DbUpdateException ex) when (ex is not DbUpdateConcurrencyException && attempt < AccountRules.RegistrationAttempts)
+            {
+            }
+        }
+    }
+
+    private async Task<AuthResultDto> RegisterAsync(RegisterTenantCommand request, CancellationToken ct)
+    {
         var r = request.Request;
 
         // Desktop edition: one shop per PC. Registration is the first-run setup and runs once.

@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using PMS.Application.Common.Interfaces;
 using PMS.Application.Features.Reporting.Common;
+using PMS.Application.Features.SalesAndPos.Common;
 using PMS.Domain.Entities;
 using PMS.Infrastructure.Persistence;
 using PMS.SharedKernel.Common;
@@ -121,6 +122,18 @@ public class BulkListTests : IClassFixture<CustomWebApplicationFactory>
     {
         var shop = await SeedAsync();
         var (_, _, asOf, _) = await SnapshotAsync(shop.Client, shop.StoreId, limit: 10);
+        await using (var aged = new NpgsqlConnection(_factory.ConnectionString))
+        {
+            // The seed happened long before the copy, outside the refresh's overlap.
+            await aged.OpenAsync();
+            foreach (var table in new[] { "ProductVariants", "Products", "InventoryStock", "Categories" })
+            {
+                await using var age = new NpgsqlCommand(
+                    $"UPDATE \"{table}\" SET \"CreatedAt\" = \"CreatedAt\" - interval '1 hour', \"UpdatedAt\" = \"UpdatedAt\" - interval '1 hour' WHERE \"TenantID\" = @t", aged);
+                age.Parameters.AddWithValue("t", shop.Auth.User.TenantId);
+                await age.ExecuteNonQueryAsync();
+            }
+        }
 
         await PosTestData.StockAsync(shop.Client, shop.Variants["LIN-1"], shop.StoreId, 7);
         await using (var db = new NpgsqlConnection(_factory.ConnectionString))
@@ -139,8 +152,15 @@ public class BulkListTests : IClassFixture<CustomWebApplicationFactory>
         Assert.Equal(new[] { shop.Variants["TEE-L"] }, removed);
         Assert.True(newAsOf >= asOf);
 
-        // Nothing since: an empty refresh.
-        var (none, noneRemoved, _, _) = await SnapshotAsync(shop.Client, shop.StoreId, limit: 10, changedSince: newAsOf.AddSeconds(1));
+        // A refresh looks a few minutes back from the last copy: a save stamped before it but committed
+        // after it still comes down (LIN-1 stands for one).
+        var (late, _, _, _) = await SnapshotAsync(shop.Client, shop.StoreId, limit: 10,
+            changedSince: newAsOf.AddMinutes(SaleLimits.SnapshotOverlapMinutes - 1));
+        Assert.Contains("LIN-1", late.Select(i => i.Sku));
+
+        // Nothing since, the overlap included: an empty refresh.
+        var (none, noneRemoved, _, _) = await SnapshotAsync(shop.Client, shop.StoreId, limit: 10,
+            changedSince: newAsOf.AddMinutes(SaleLimits.SnapshotOverlapMinutes).AddSeconds(1));
         Assert.Empty(none);
         Assert.Empty(noneRemoved);
     }

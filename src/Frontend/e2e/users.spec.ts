@@ -10,7 +10,7 @@ import { field, modal, rows } from './support/ui';
  * lands on the till; disabling the cashier signs them out with a translated reason.
  */
 
-const TOTAL_PERMISSIONS = 24; // Permissions.All
+const TOTAL_PERMISSIONS = 25; // Permissions.All
 const CASHIER_PERMISSIONS = 6;
 const MANAGER_PERMISSIONS = 19;
 
