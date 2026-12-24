@@ -107,13 +107,18 @@ public static class StockValueRows
     /// <summary>A page of slow movers with their names and last sale (in scope); cost only when visible.</summary>
     public static async Task<List<SlowMoverDto>> ToSlowMoverRowsAsync(
         this List<StockValueRow> items, IGenericRepository<ProductVariant> variants,
-        IQueryable<SalesOrderLine> soldLines, bool costVisible, CancellationToken ct)
+        IQueryable<SalesOrderLine> soldLines, IQueryable<SalesOrder> orders, bool costVisible, CancellationToken ct)
     {
         var ids = items.Select(x => x.VariantId).ToList();
         var info = await variants.LoadAsync(ids, ct);
-        var lastSold = await soldLines.Where(l => ids.Contains(l.VariantId))
-            .GroupBy(l => l.VariantId)
-            .Select(g => new { VariantId = g.Key, At = g.Max(l => l.Order!.TransactionDateTime) })
+        // The sale joined, not navigated: a Max over the navigation inside GroupBy looked each item's
+        // sales up on its own, 12 s for 5,000 items of a big shop (regression B03).
+        var lastSold = await (
+                from l in soldLines.Where(l => ids.Contains(l.VariantId))
+                join o in orders on l.OrderId equals o.Id
+                select new { l.VariantId, At = o.TransactionDateTime })
+            .GroupBy(x => x.VariantId)
+            .Select(g => new { VariantId = g.Key, At = g.Max(x => x.At) })
             .ToDictionaryAsync(x => x.VariantId, x => x.At, ct);
         return items.Select(x =>
         {

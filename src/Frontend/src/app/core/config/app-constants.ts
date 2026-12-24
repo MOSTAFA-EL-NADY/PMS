@@ -9,9 +9,14 @@ export const PAGE_SIZES = {
   max: 200,
   /**
    * Rows per page of a bulk (cursor) list — mirrors `Paging.MaxBulkPageSize`. Used by
-   * `ApiService.getAllByCursor()` (the till's offline copy, labels, stock exports).
+   * `ApiService.getAllByCursor()` (the till's offline copy, labels).
    */
   bulk: 5000,
+  /**
+   * Rows per request of the two stock exports, the whole list at once: the server adds all the stock
+   * up for every page. Mirrors `Paging.MaxStockExportSize`.
+   */
+  stockExport: 200_000,
   /** Rows per page of the products table (search, filters and the total run on the server). */
   products: 50,
   /** Rows per page of the inventory table (the totals above it come from the server). */

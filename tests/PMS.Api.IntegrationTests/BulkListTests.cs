@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Pagination;
 using PMS.Application.Features.Reporting.Common;
 using PMS.Domain.Entities;
 using PMS.Infrastructure.Persistence;
@@ -214,6 +215,54 @@ public class BulkListTests : IClassFixture<CustomWebApplicationFactory>
             Assert.Equal(new[] { "TEE-S" }, slow.Select(r => r.Sku));
             Assert.Equal(slowScreen.Select(r => r.VariantId), slow.Select(r => r.VariantId));
         }
+    }
+
+    [Fact]
+    public async Task StockExports_GiveTheWholeListInOneRequest_WithEachItemsLastSaleInScope()
+    {
+        var shop = await SeedAsync();
+        var sold = new CheckoutRequest { StoreId = shop.StoreId };
+        sold.Lines.Add(new CheckoutLineRequest { VariantId = shop.Variants["LIN-1"], Quantity = 1 });
+        sold.Payments.Add(new CheckoutPaymentRequest { Method = "cash", Amount = 99.5m, TenderedAmount = 100 });
+        var order = await OkAsync<SalesOrderDto>(await shop.Client.PostAsJsonAsync("/api/pos/checkout", sold));
+        var other = await OkAsync<Guid>(await shop.Client.PostAsJsonAsync("/api/store", new { Name = "فرع المعادي", IsActive = true }));
+        await PosTestData.StockAsync(shop.Client, shop.Variants["LIN-1"], other, 3);
+
+        // The sale moves 100 days back: slow for 90 days, not for 180.
+        var soldAt = DateTime.UtcNow.AddDays(-100);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await db.SalesOrders.IgnoreQueryFilters().Where(o => o.Id == order.Id)
+                .ExecuteUpdateAsync(s => s.SetProperty(o => o.TransactionDateTime, soldAt));
+        }
+
+        const int whole = 200_000;
+        var valuation = await OkAsync<CursorPage<InventoryValuationRowDto>>(
+            await shop.Client.GetAsync($"/api/report/inventory-valuation/bulk?limit={whole}"));
+        Assert.Null(valuation.Next);
+        Assert.Equal(2, valuation.Items.Count());
+
+        async Task<Dictionary<string, DateTime?>> SlowAsync(int days, Guid? storeId = null)
+        {
+            var scopeQuery = storeId is { } s ? $"&storeId={s}" : "";
+            var page = await OkAsync<CursorPage<SlowMoverDto>>(
+                await shop.Client.GetAsync($"/api/report/slow-movers/bulk?days={days}&limit={whole}{scopeQuery}"));
+            Assert.Null(page.Next);
+            return page.Items.ToDictionary(r => r.Sku, r => r.LastSoldAt);
+        }
+
+        var all = await SlowAsync(90);
+        Assert.Equal(new[] { "LIN-1", "TEE-S" }, all.Keys.Order(StringComparer.Ordinal));
+        Assert.Null(all["TEE-S"]);
+        Assert.Equal(soldAt, all["LIN-1"]!.Value.ToUniversalTime(), TimeSpan.FromSeconds(1));
+        Assert.DoesNotContain("LIN-1", (await SlowAsync(180)).Keys);
+        // Sold at the main branch only: at the other one it never sold.
+        Assert.Null((await SlowAsync(180, other))["LIN-1"]);
+
+        // Only the stock exports take a list this long.
+        await FailsAsync(await shop.Client.GetAsync($"/api/report/slow-movers/bulk?limit={whole + 1}"), HttpStatusCode.BadRequest);
+        await FailsAsync(await shop.Client.GetAsync($"/api/product/bulk?limit={Paging.MaxBulkPageSize + 1}"), HttpStatusCode.BadRequest);
     }
 
     [Fact]

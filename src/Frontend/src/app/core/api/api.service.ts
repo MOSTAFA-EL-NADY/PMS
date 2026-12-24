@@ -81,8 +81,9 @@ export class ApiService {
    * previous page's `next`, until there is none. A single request is in flight, so scans and saves
    * never wait behind the download; unsubscribing stops it.
    */
-  getAllByCursor<T>(path: string, params?: Record<string, string | number | boolean | undefined>): Observable<T[]> {
-    return this.cursorPages<CursorPage<T>>(path, params).pipe(
+  getAllByCursor<T>(
+    path: string, params?: Record<string, string | number | boolean | undefined>, limit: number = PAGE_SIZES.bulk): Observable<T[]> {
+    return this.cursorPages<CursorPage<T>>(path, params, limit).pipe(
       reduce((all, page) => all.concat(page.items), [] as T[]));
   }
 
@@ -91,8 +92,8 @@ export class ApiService {
    * offline copy reads `asOf` and `removedIds`). Each page is asked for once the previous one arrived.
    */
   cursorPages<P extends { next?: string | null }>(
-    path: string, params?: Record<string, string | number | boolean | undefined>): Observable<P> {
-    const page = (cursor?: string) => this.get<P>(path, { ...params, limit: PAGE_SIZES.bulk, cursor });
+    path: string, params?: Record<string, string | number | boolean | undefined>, limit: number = PAGE_SIZES.bulk): Observable<P> {
+    const page = (cursor?: string) => this.get<P>(path, { ...params, limit, cursor });
     return page().pipe(expand(p => p.next ? page(p.next) : EMPTY));
   }
 
