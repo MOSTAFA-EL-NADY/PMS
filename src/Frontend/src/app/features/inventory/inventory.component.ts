@@ -217,8 +217,11 @@ export class InventoryComponent implements OnInit {
       // The chosen item stays listed (and chosen) even when the new search doesn't match it.
       this.pickerItems.set(selected && !found.some(i => positionKey(i) === selectedKey) ? [selected, ...found] : found);
       if (!selected && found.length) {
+        // Picking the first item for the user isn't a change of theirs.
+        const untouched = !this.formGuard.isDirty();
         if (this.pickerFor === 'adjust') this.adjustItemId = positionKey(found[0]);
         else { this.transferItemId = positionKey(found[0]); this.onTransferItemChange(); }
+        if (untouched) this.formGuard.mark();
       }
     });
 
