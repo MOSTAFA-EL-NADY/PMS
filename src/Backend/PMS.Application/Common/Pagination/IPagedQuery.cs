@@ -44,4 +44,12 @@ public static class Paging
     /// needs all of it (the till's offline copy, labels, exports). Ordinary lists stay at <see cref="MaxPageSize"/>.
     /// </summary>
     public const int MaxBulkPageSize = 5000;
+
+    /// <summary>
+    /// Largest page of the two stock exports (valuation, slow movers): the whole list in one answer.
+    /// Their order is a total over every stock row, so each page adds the shop's stock up again;
+    /// 21 pages of 5,000 took minutes on a 120,000-item shop (regression B03). A longer list still
+    /// continues with the cursor.
+    /// </summary>
+    public const int MaxStockExportSize = 200_000;
 }

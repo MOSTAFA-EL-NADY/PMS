@@ -12,10 +12,10 @@
   </div>
 
   <div class="kpi-grid">
-    <div class="kpi-card accent-teal"><div class="kpi-label">{{ t('customers.kpi.total') }}</div><div class="kpi-value">{{ (totals()?.activeCustomers ?? 0) | appNumber }}</div></div>
-    <div class="kpi-card accent-pink"><div class="kpi-label">{{ t('customers.kpi.platinum') }}</div><div class="kpi-value">{{ (totals()?.byTier?.Platinum ?? 0) | appNumber }}</div></div>
-    <div class="kpi-card accent-orange"><div class="kpi-label">{{ t('customers.kpi.avgSpend') }}</div><div class="kpi-value">{{ (totals()?.averageSpend ?? 0) | money }}</div></div>
-    <div class="kpi-card accent-blue"><div class="kpi-label">{{ t('customers.kpi.points') }}</div><div class="kpi-value">{{ (totals()?.pointsOutstanding ?? 0) | appNumber }}</div></div>
+    <div class="kpi-card accent-teal"><div class="kpi-label">{{ t('customers.kpi.total') }}</div><div class="kpi-value">{{ (totals()?.activeCustomers | appNumber) || '—' }}</div></div>
+    <div class="kpi-card accent-pink"><div class="kpi-label">{{ t('customers.kpi.platinum') }}</div><div class="kpi-value">{{ (totals()?.byTier?.Platinum | appNumber) || '—' }}</div></div>
+    <div class="kpi-card accent-orange"><div class="kpi-label">{{ t('customers.kpi.avgSpend') }}</div><div class="kpi-value">{{ (totals()?.averageSpend | money) || '—' }}</div></div>
+    <div class="kpi-card accent-blue"><div class="kpi-label">{{ t('customers.kpi.points') }}</div><div class="kpi-value">{{ (totals()?.pointsOutstanding | appNumber) || '—' }}</div></div>
   </div>
 
   <div class="filters">
@@ -93,7 +93,7 @@
     @if (loading() && !customers().length) {
       <div class="empty-state">{{ t('common.loading') }}</div>
     } @else if (error()) {
-      <div class="empty-state error" role="alert">{{ error() }}</div>
+      <app-load-error [message]="error()" (retry)="retry()" />
     } @else if (!customers().length) {
       <div class="empty-state">{{ t('customers.empty') }}</div>
     }

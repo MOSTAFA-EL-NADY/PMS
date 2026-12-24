@@ -74,7 +74,7 @@
   <!-- ================= SALES ================= -->
   @if (tab() === 'sales' && !rangeProblem()) {
     @if (salesError()) {
-      <div class="card report-message error" role="alert">{{ salesError() }}</div>
+      <app-load-error [message]="salesError()" (retry)="reload()" />
     }
     @if (summary()?.hasEstimatedCost) {
       <div class="estimate-note">{{ t('reports.estimatedCostNote') }}</div>
@@ -154,7 +154,7 @@
           <div class="card-header"><div class="card-title">{{ t('reports.salesByCategory') }}</div></div>
           <div class="card-body">
             @if (categories.error()) {
-              <div class="empty-state error" role="alert">{{ categories.error() }}</div>
+              <app-load-error [message]="categories.error()" (retry)="reload()" />
             } @else if (categories.items().length) {
               @for (cat of categories.items(); track cat.categoryId) {
                 <div class="cat-row" data-testid="category-row">
@@ -204,7 +204,7 @@
         <div class="card section" data-testid="store-sales">
           <div class="card-header"><div class="card-title">{{ t('reports.salesByStore') }}</div></div>
           @if (storeSales.error()) {
-            <div class="empty-state error" role="alert">{{ storeSales.error() }}</div>
+            <app-load-error [message]="storeSales.error()" (retry)="reload()" />
           } @else if (storeSales.items().length) {
             <div class="table-scroll">
               <table class="data-table">
@@ -277,7 +277,7 @@
     <div class="card section" data-testid="cashier-rows">
       <div class="card-header"><div><div class="card-title">{{ t('reports.cashiers.title') }}</div><div class="card-subtitle">{{ t('reports.cashiers.hint') }}</div></div></div>
       @if (cashierRows.error()) {
-        <div class="empty-state error" role="alert">{{ cashierRows.error() }}</div>
+        <app-load-error [message]="cashierRows.error()" (retry)="reload()" />
       } @else if (cashierRows.items().length) {
         <div class="table-scroll">
           <table class="data-table">
@@ -352,7 +352,7 @@
 
   @if (tab() === 'profit' && !rangeProblem()) {
     @if (profitError()) {
-      <div class="card report-message error" role="alert">{{ profitError() }}</div>
+      <app-load-error [message]="profitError()" (retry)="reload()" />
     }
     @if (profit(); as p) {
       @if (p.hasEstimatedCost) { <div class="estimate-note">{{ t('reports.estimatedCostNote') }}</div> }
@@ -444,7 +444,7 @@
     <div class="card section" data-testid="supplier-rows">
       <div class="card-header"><div class="card-title">{{ t('reports.suppliers.title') }}</div></div>
       @if (supplierRows.error()) {
-        <div class="empty-state error" role="alert">{{ supplierRows.error() }}</div>
+        <app-load-error [message]="supplierRows.error()" (retry)="reload()" />
       } @else if (supplierRows.items().length) {
         <div class="table-scroll">
           <table class="data-table">
@@ -481,7 +481,7 @@
     <div class="card section" data-testid="supplier-aging">
       <div class="card-header"><div><div class="card-title">{{ t('reports.suppliers.aging.title') }}</div><div class="card-subtitle">{{ t('reports.suppliers.aging.hint') }}</div></div></div>
       @if (supplierAging.error()) {
-        <div class="empty-state error" role="alert">{{ supplierAging.error() }}</div>
+        <app-load-error [message]="supplierAging.error()" (retry)="reload()" />
       } @else if (supplierAging.items().length) {
         <div class="table-scroll">
           <table class="data-table">
@@ -519,7 +519,7 @@
     <div class="card section" data-testid="cost-changes">
       <div class="card-header"><div><div class="card-title">{{ t('reports.suppliers.costChanges.title') }}</div><div class="card-subtitle">{{ t('reports.suppliers.costChanges.hint') }}</div></div></div>
       @if (costChanges.error()) {
-        <div class="empty-state error" role="alert">{{ costChanges.error() }}</div>
+        <app-load-error [message]="costChanges.error()" (retry)="reload()" />
       } @else if (costChanges.items().length) {
         <div class="table-scroll">
           <table class="data-table">
@@ -565,7 +565,7 @@
         </label>
       </div>
       @if (products.error()) {
-        <div class="empty-state error" role="alert">{{ products.error() }}</div>
+        <app-load-error [message]="products.error()" (retry)="reload()" />
       } @else if (products.items().length) {
         <div class="table-scroll">
           <table class="data-table" [class.is-loading]="products.loading()">
@@ -628,7 +628,7 @@
     <div class="card section" data-testid="stock-valuation">
       <div class="card-header"><div><div class="card-title">{{ t('reports.stock.valuation') }}</div><div class="card-subtitle">{{ t('reports.stock.valuationHint') }}</div></div></div>
       @if (valuation.error()) {
-        <div class="empty-state error" role="alert">{{ valuation.error() }}</div>
+        <app-load-error [message]="valuation.error()" (retry)="reload()" />
       } @else if (valuation.items().length) {
         <div class="table-scroll">
           <table class="data-table">
@@ -669,7 +669,7 @@
         </label>
       </div>
       @if (slowMovers.error()) {
-        <div class="empty-state error" role="alert">{{ slowMovers.error() }}</div>
+        <app-load-error [message]="slowMovers.error()" (retry)="reload()" />
       } @else if (slowMovers.items().length) {
         <div class="table-scroll">
           <table class="data-table">

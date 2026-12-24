@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../../shared/components/load-error/load-error.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -12,11 +13,11 @@ import { ErrorMessageService } from '../../../../core/i18n/error-message.service
 @Component({
   selector: 'app-payment-settings',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective],
+  imports: [LoadErrorComponent, FormsModule, TranslocoDirective],
   template: `
     <ng-container *transloco="let t">
       @if (loadError()) {
-        <div class="error-msg" role="alert">{{ loadError() }}</div>
+        <app-load-error [message]="loadError()" (retry)="load()" />
       } @else {
         <form class="settings-group" novalidate (ngSubmit)="save()">
           <fieldset class="methods" [disabled]="!loaded()">
@@ -78,7 +79,10 @@ export class PaymentSettingsComponent implements OnInit {
   saved = signal(false);
   error = signal<string | null>(null);
 
-  ngOnInit(): void {
+  ngOnInit(): void { this.load(); }
+
+  load(): void {
+    this.loadError.set(null);
     this.api.settings().subscribe({
       next: s => { this.apply(s); this.loaded.set(true); },
       error: e => this.loadError.set(this.errors.message(e)),

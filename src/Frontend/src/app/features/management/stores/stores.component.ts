@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { Component, OnInit, signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
@@ -23,7 +24,7 @@ interface StoreForm {
 @Component({
   selector: 'app-stores',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, AppNumberPipe, DialogDirective, TimeZoneSelectComponent],
+  imports: [LoadErrorComponent, FormsModule, TranslocoDirective, AppNumberPipe, DialogDirective, TimeZoneSelectComponent],
   templateUrl: './stores.component.html',
   styleUrl: './stores.component.scss'
 })

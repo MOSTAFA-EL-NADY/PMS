@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -50,7 +51,7 @@ type Pending = { kind: 'expense'; item: Expense } | { kind: 'recurring'; item: R
 @Component({
   selector: 'app-expenses',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ReportPagerComponent, DialogDirective, UnsavedHintComponent, ...LOCALE_PIPES],
+  imports: [LoadErrorComponent, FormsModule, TranslocoDirective, ReportPagerComponent, DialogDirective, UnsavedHintComponent, ...LOCALE_PIPES],
   templateUrl: './expenses.component.html',
   styleUrl: './expenses.component.scss'
 })
@@ -78,7 +79,8 @@ export class ExpensesComponent implements OnInit {
   storeId = '';
   search = '';
   expenses = signal<Expense[]>([]);
-  totals = signal<ExpenseTotals>({ count: 0, amount: 0 });
+  /** Null until they load, and when they failed to: the cards then show a dash, never a zero. */
+  totals = signal<ExpenseTotals | null>(null);
   total = signal(0);
   page = signal(1);
   loading = signal(false);
@@ -123,7 +125,7 @@ export class ExpensesComponent implements OnInit {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(result => {
       this.loading.set(false);
-      if (!result) return;
+      if (!result) { this.totals.set(null); return; }
       this.expenses.set(result.list.items);
       this.total.set(result.list.totalCount);
       this.page.set(result.list.page);
@@ -159,6 +161,9 @@ export class ExpensesComponent implements OnInit {
   reload(): void {
     this.load$.next(1);
   }
+
+  /** The list failed to load: ask again for the same page. */
+  retry(): void { this.load$.next(this.page()); }
 
   goToPage(page: number): void {
     if (page >= 1 && page <= this.pageCount()) this.load$.next(page);

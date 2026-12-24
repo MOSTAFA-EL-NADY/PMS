@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { Component, DestroyRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -22,7 +23,7 @@ type Period = 'today' | 'week' | 'month' | 'all';
 @Component({
   selector: 'app-returns',
   standalone: true,
-  imports: [FormsModule, TranslocoDirective, ReturnWizardComponent, ReturnSlipComponent, DialogDirective, ...LOCALE_PIPES],
+  imports: [LoadErrorComponent, FormsModule, TranslocoDirective, ReturnWizardComponent, ReturnSlipComponent, DialogDirective, ...LOCALE_PIPES],
   templateUrl: './returns.component.html',
   styleUrl: './returns.component.scss'
 })
@@ -40,7 +41,8 @@ export class ReturnsComponent implements OnInit {
 
   stores = signal<Store[]>([]);
   returns = signal<ReturnSummary[]>([]);
-  totals = signal<ReturnTotals>({ returnCount: 0, itemCount: 0, refundTotal: 0 });
+  /** Null until they load, and when they failed to: the cards then show a dash, never a zero. */
+  totals = signal<ReturnTotals | null>(null);
   totalCount = signal(0);
   page = signal(1);
   loading = signal(false);
@@ -84,7 +86,7 @@ export class ReturnsComponent implements OnInit {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(result => {
       this.loading.set(false);
-      if (!result) return;
+      if (!result) { this.totals.set(null); return; }
       this.returns.set(result.list.items);
       this.totalCount.set(result.list.totalCount);
       this.page.set(result.list.page);

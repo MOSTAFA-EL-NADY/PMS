@@ -13,9 +13,9 @@
 
   <!-- Totals for the current filters -->
   <div class="ret-summary">
-    <div class="ret-kpi"><div class="ret-val">{{ totals().returnCount | appNumber }}</div><div class="ret-lbl">{{ t('returns.kpi.total') }}</div></div>
-    <div class="ret-kpi"><div class="ret-val">{{ totals().itemCount | appNumber }}</div><div class="ret-lbl">{{ t('returns.kpi.items') }}</div></div>
-    <div class="ret-kpi"><div class="ret-val error">{{ totals().refundTotal | money }}</div><div class="ret-lbl">{{ t('returns.kpi.refunded') }}</div></div>
+    <div class="ret-kpi"><div class="ret-val">{{ (totals()?.returnCount | appNumber) || '—' }}</div><div class="ret-lbl">{{ t('returns.kpi.total') }}</div></div>
+    <div class="ret-kpi"><div class="ret-val">{{ (totals()?.itemCount | appNumber) || '—' }}</div><div class="ret-lbl">{{ t('returns.kpi.items') }}</div></div>
+    <div class="ret-kpi"><div class="ret-val error">{{ (totals()?.refundTotal | money) || '—' }}</div><div class="ret-lbl">{{ t('returns.kpi.refunded') }}</div></div>
   </div>
 
   <div class="ret-filters">
@@ -75,10 +75,7 @@
     @if (loading() && !returns().length) {
       <div class="empty-state">{{ t('common.loading') }}</div>
     } @else if (error()) {
-      <div class="empty-state error" role="alert">
-        <div>{{ error() }}</div>
-        <button type="button" class="btn-ghost retry-btn" (click)="retry()">{{ t('common.retry') }}</button>
-      </div>
+      <app-load-error [message]="error()" (retry)="retry()" />
     } @else if (!returns().length) {
       <div class="empty-state">{{ t('returns.empty') }}</div>
     }
@@ -122,10 +119,7 @@
         @if (detailLoading()) {
           <div class="empty-state">{{ t('common.loading') }}</div>
         } @else if (detailError()) {
-          <div class="empty-state error" role="alert">
-            <div>{{ detailError() }}</div>
-            <button type="button" class="btn-ghost retry-btn" (click)="retryDetail()">{{ t('common.retry') }}</button>
-          </div>
+          <app-load-error [message]="detailError()" (retry)="retryDetail()" />
         } @else if (selected(); as r) {
           <dl class="detail-facts">
             <div><dt>{{ t('returns.originalSale') }}</dt><dd><bdi dir="ltr">#{{ r.orderNumber }}</bdi> · {{ r.orderDateTime | appDate:'dateTime':zones.forStore(r.orderStoreId) }} · <span class="data">{{ r.orderStore }}</span></dd></div>

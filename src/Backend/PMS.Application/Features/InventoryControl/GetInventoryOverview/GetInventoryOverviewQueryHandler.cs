@@ -80,17 +80,12 @@ public class GetInventoryOverviewQueryHandler : IRequestHandler<GetInventoryOver
             };
 
         var since = DateTime.UtcNow.AddDays(-InventoryOverviewRules.SalesWindowDays);
-        var soldLines = _saleLines.Query()
-            .Where(l => l.Order!.Status != OrderStatus.Voided && l.Order.TransactionDateTime >= since);
-        if (storeId is { } window)
-            soldLines = soldLines.Where(l => l.Order!.StoreId == window);
-
-        // Slow movers: in stock in scope, and not sold in scope over the window (as the report has it).
-        // NOT EXISTS, never NOT IN (see StockValueRows.SlowMovers): NOT IN times out on a busy shop.
-        var slow = await inStock
-            .Where(r => !soldLines.Any(l => l.VariantId == r.VariantId))
+        // Slow movers: in stock in scope, and not sold in scope over the window: the report's own rows,
+        // one per item, so there is nothing to count apart (a DISTINCT over the stock rows sorted them on disk).
+        var slow = await StockValueRows.SlowMovers(
+                _stock.Query(), _variants.Query(), StockValueRows.SoldLines(_saleLines.Query(), storeId), storeId, since)
             .GroupBy(_ => 1)
-            .Select(g => new { Count = g.Select(r => r.VariantId).Distinct().Count(), Cost = g.Sum(r => r.OnHand * r.CostPrice) })
+            .Select(g => new { Count = g.Count(), Cost = g.Sum(r => r.CostValue) })
             .FirstOrDefaultAsync(ct);
 
         var categories = cells.GroupBy(c => c.CategoryId)

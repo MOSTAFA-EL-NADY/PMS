@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -18,7 +19,7 @@ import { LicenseSettingsComponent } from './desktop/license-settings.component';
 import { PrinterSettingsComponent } from './desktop/printer-settings.component';
 import { SupportSettingsComponent } from './desktop/support-settings.component';
 
-@Component({ selector:'app-settings', standalone:true, imports:[FormsModule, RouterLink, CategoriesComponent, LoyaltySettingsComponent, DiscountSettingsComponent, GeneralSettingsComponent, PaymentSettingsComponent, ReceiptSettingsComponent, BackupSettingsComponent, LicenseSettingsComponent, PrinterSettingsComponent, SupportSettingsComponent, TranslocoDirective], templateUrl:'./settings.component.html', styleUrl:'./settings.component.scss' })
+@Component({ selector:'app-settings', standalone:true, imports:[LoadErrorComponent, FormsModule, RouterLink, CategoriesComponent, LoyaltySettingsComponent, DiscountSettingsComponent, GeneralSettingsComponent, PaymentSettingsComponent, ReceiptSettingsComponent, BackupSettingsComponent, LicenseSettingsComponent, PrinterSettingsComponent, SupportSettingsComponent, TranslocoDirective], templateUrl:'./settings.component.html', styleUrl:'./settings.component.scss' })
 export class SettingsComponent implements OnInit {
   private taxRateApi = inject(TaxRateApi);
   private errors = inject(ErrorMessageService);
@@ -45,7 +46,10 @@ export class SettingsComponent implements OnInit {
   taxSaved   = signal(false);
   taxError   = signal<string | null>(null);
 
-  ngOnInit(): void {
+  ngOnInit(): void { this.loadTaxRate(); }
+
+  loadTaxRate(): void {
+    this.taxError.set(null);
     this.taxRateApi.getDefault().subscribe({
       next: rate => {
         this.taxName = rate?.name ?? '';

@@ -98,3 +98,9 @@ All UI follows the dark POS-inspired theme — see [[Dark Theme Design System]] 
 ## Regression fixes (2026-12-22)
 
 - **Bulk lists (2026-12-22):** `ApiService.getAll()` fetches at most `PAGE_FETCH_CONCURRENCY` (2) pages at once; `getAllByCursor()` / `cursorPages()` read bulk endpoints one page at a time. `PosOfflineCatalog.keepFresh()` keeps the till's copy up to date in place (whole once a day, else changes only).
+
+## List screens (2026-12-24)
+
+- **Address:** a list screen keeps its search, filters and page in the query string with `injectListUrl()` (`core/url/list-url.ts`): it reads them once in `ngOnInit` and writes them each time it loads, replacing the history entry. Defaults and page 1 are left out; an unknown value falls back to the default; a page past the last one loads the last.
+- **Failed load:** `<app-load-error [message] (retry)>` (`shared/components/load-error`), never a bare message.
+- **Figures:** null until they load and again when they fail, shown as "—"; a zero is only ever a real zero.

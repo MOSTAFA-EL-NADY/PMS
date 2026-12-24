@@ -59,6 +59,13 @@
   button { text-align: start; padding: 8px 12px; border: none; background: transparent; color: var(--text-primary);
     font-size: 13px; border-radius: var(--radius-sm); cursor: pointer;
     &:hover, &:focus-visible { background: rgba(255, 255, 255, 0.06); } } }
+/* On a phone the button is at either end of the header, depending on the title's length: the menu opens
+   under the header, as wide as it, never off the screen. */
+@media (max-width: 640px) {
+  .page-header { position: relative; }
+  .export-menu { position: static; }
+  .export-options { inset-inline: 0; }
+}
 
 /* Profit tab */
 .estimate-note.info { background: var(--color-primary-subtle); color: var(--text-primary); }
