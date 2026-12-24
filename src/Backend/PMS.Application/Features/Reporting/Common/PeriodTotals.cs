@@ -10,18 +10,29 @@ public sealed record SalesRepositories(
     IGenericRepository<SalesOrder> Orders, IGenericRepository<SalesOrderLine> OrderLines,
     IGenericRepository<SalesReturn> Returns, IGenericRepository<SalesReturnLine> ReturnLines);
 
+/// <summary>A period's totals, plus what customers still owe on its sales.</summary>
+public sealed record PeriodFigures(PeriodTotalsDto Totals, bool CostEstimated, decimal OutstandingBalance, int PartiallyPaidCount);
+
 /// <summary>
 /// A period's sales totals (net sales, cost of goods, gross profit…) — the one calculation the
 /// sales summary and the profit report share, so they can never disagree.
 /// </summary>
 public static class PeriodTotals
 {
-    public static async Task<(PeriodTotalsDto Totals, bool CostEstimated)> ComputeAsync(
+    public static async Task<PeriodFigures> ComputeAsync(
         this SalesRepositories repos, DateTime from, DateTime to, Guid? storeId, CancellationToken ct)
     {
         var sales = await repos.Orders.Query().Sold(from, to, storeId)
             .GroupBy(_ => 1)
-            .Select(g => new { Count = g.Count(), Gross = g.Sum(o => o.SubTotal - o.DiscountTotal), Discounts = g.Sum(o => o.DiscountTotal), Tax = g.Sum(o => o.TaxTotal) })
+            .Select(g => new
+            {
+                Count = g.Count(),
+                Gross = g.Sum(o => o.SubTotal - o.DiscountTotal),
+                Discounts = g.Sum(o => o.DiscountTotal),
+                Tax = g.Sum(o => o.TaxTotal),
+                Outstanding = g.Sum(o => o.BalanceDue),
+                PartiallyPaid = g.Count(o => o.BalanceDue > 0)
+            })
             .FirstOrDefaultAsync(ct);
         var soldLines = await repos.OrderLines.Query().SoldLines(from, to, storeId)
             .GroupBy(_ => 1)
@@ -82,6 +93,6 @@ public static class PeriodTotals
             MarginPercent = ReportMath.MarginPercent(profit, netSales)
         };
         var estimated = (soldLines?.Estimated ?? 0) == 1 || (returnedLines?.Estimated ?? 0) == 1;
-        return (totals, estimated);
+        return new PeriodFigures(totals, estimated, sales?.Outstanding ?? 0, sales?.PartiallyPaid ?? 0);
     }
 }

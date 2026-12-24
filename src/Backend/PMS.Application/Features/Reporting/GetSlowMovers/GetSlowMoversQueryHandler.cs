@@ -15,15 +15,17 @@ public class GetSlowMoversQueryHandler : IRequestHandler<GetSlowMoversQuery, Pag
 {
     private readonly IGenericRepository<InventoryStock> _stock;
     private readonly IGenericRepository<SalesOrderLine> _saleLines;
+    private readonly IGenericRepository<SalesOrder> _orders;
     private readonly IGenericRepository<ProductVariant> _variants;
     private readonly IPaginator _paginator;
     private readonly ICurrentUserPermissions _permissions;
 
     public GetSlowMoversQueryHandler(
         IGenericRepository<InventoryStock> stock, IGenericRepository<SalesOrderLine> saleLines,
+        IGenericRepository<SalesOrder> orders,
         IGenericRepository<ProductVariant> variants, IPaginator paginator, ICurrentUserPermissions permissions)
     {
-        _stock = stock; _saleLines = saleLines; _variants = variants; _paginator = paginator;
+        _stock = stock; _saleLines = saleLines; _orders = orders; _variants = variants; _paginator = paginator;
         _permissions = permissions;
     }
 
@@ -37,6 +39,6 @@ public class GetSlowMoversQueryHandler : IRequestHandler<GetSlowMoversQuery, Pag
 
         var rows = StockValueRows.SlowMovers(_stock.Query(), _variants.Query(), sold, storeId, since).MostValueFirst();
         return await _paginator.PaginateAsync(rows, request,
-            async (page, token) => await (await page.ToListAsync(token)).ToSlowMoverRowsAsync(_variants, sold, costVisible, token), ct);
+            async (page, token) => await (await page.ToListAsync(token)).ToSlowMoverRowsAsync(_variants, sold, _orders.Query(), costVisible, token), ct);
     }
 }
