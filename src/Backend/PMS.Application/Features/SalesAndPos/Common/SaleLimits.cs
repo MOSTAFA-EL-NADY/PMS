@@ -14,4 +14,10 @@ public static class SaleLimits
 
     /// <summary>How far ahead of the server clock an offline sale's time may be (device clock drift).</summary>
     public const int SyncClockSkewMinutes = 5;
+
+    /// <summary>
+    /// How far before the last copy's time a refresh of the till's offline copy looks. A save is stamped
+    /// when it starts and seen when it commits: one still running while the copy was read would be missed.
+    /// </summary>
+    public const int SnapshotOverlapMinutes = 5;
 }

@@ -62,6 +62,7 @@ public class RequestAccessMatrixTests
         ["RemoveAttributeCommand"] = "AM",
         ["GetProductsQuery"] = "AM",
         ["GetProductsBulkQuery"] = "AM",
+        ["GetLabelSummaryQuery"] = "AM",
         ["GetBelowCostCountQuery"] = "AM",
         ["GetProductByIdQuery"] = "AM",
         ["GetProductMediaQuery"] = "AM",

@@ -31,7 +31,7 @@
 
   <!-- Numbers about all the stock, totalled by the server (never counted from the table's page). -->
   <app-inventory-overview [overview]="overview()" [loading]="overviewLoading()" [error]="overviewError()"
-                          [allStores]="!storeFilter" [activeStatus]="statusFilter" (statusSelect)="toggleStatus($event)" (retry)="overview$.next()" />
+                          [allStores]="!storeFilter" [activeStatus]="statusFilter" (statusSelect)="toggleStatus($event)" (retry)="overview$.next(true)" />
 
   <!-- Filters -->
   <div class="filters-bar">

@@ -32,9 +32,15 @@
   display: flex; flex-direction: column; gap: 4px; padding-inline: 20px;
   &:first-child { padding-inline-start: 0; }
   & + .figure { border-inline-start: 1px solid var(--border-default); }
+  min-inline-size: 0; container-type: inline-size;
 }
 .figure-label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); font-weight: 500; }
-.figure-value { font-size: 24px; font-weight: 700; &.negative { color: var(--color-error); } }
+.figure-value {
+  font-size: 24px; font-weight: 700; overflow-wrap: anywhere;
+  &.negative { color: var(--color-error); }
+  /* An amount in the billions: smaller, so all of it shows on its line (as on the report cards). */
+  &.long { font-size: clamp(13px, 7.5cqi, 24px); }
+}
 .figure-sub   { font-size: 12px; color: var(--color-success); font-weight: 600; }
 .swatch {
   inline-size: 10px; block-size: 10px; border-radius: 3px; flex-shrink: 0;
@@ -82,7 +88,11 @@
 .row-end   { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; }
 .row-money { font-weight: 600; white-space: nowrap; }
 
-.breakdown { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+/* A shop can have hundreds of categories: the list scrolls in its card, so the stock table stays near. */
+.breakdown {
+  list-style: none; margin: 12px 0 0; padding: 0; padding-inline-end: 8px; display: flex; flex-direction: column; gap: 14px;
+  max-block-size: 340px; overflow-y: auto;
+}
 .bd-line { display: flex; justify-content: space-between; gap: 12px; }
 .bd-bar {
   block-size: 6px; margin: 6px 0 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); overflow: hidden;

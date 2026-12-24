@@ -7,7 +7,8 @@ import { watchConsole } from './support/scanner';
 /**
  * Regression B12 and B15, in each language with Arabic data: with many categories the Products
  * page filters with a list (not a button each), so the table starts on the first screen; and a
- * stock worth billions stays inside its report card.
+ * stock worth billions stays inside its report card. From the second pass (2026-12-24): the same on
+ * Inventory (NEW-08), and the reports' export menu stays on a phone's screen (NEW-05).
  */
 
 const CATEGORIES = 20; // above CATEGORY_LIMITS.filterPillsMax (12)
@@ -89,6 +90,39 @@ for (const lang of ['ar', 'en'] as Lang[]) {
         await expectInside(value, value.locator('xpath=ancestor::*[contains(@class,"kpi-card")][1]'));
       }
       await page.unroute('**/api/report/inventory-valuation/totals**');
+    });
+
+    test('NEW-08: the value of a stock worth billions shows whole above the inventory table', async () => {
+      await page.route('**/api/inventory/overview**', async route => {
+        const response = await route.fetch();
+        const body = await response.json();
+        Object.assign(body.data.value, { costValue: 18782991240.63, retailValue: 27043288396.58, potentialProfit: 8260297155.95 });
+        await route.fulfill({ response, json: body });
+      });
+      for (const width of [1440, 1280, 1024, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('/inventory');
+        for (const id of ['value-cost', 'value-retail', 'value-profit']) {
+          const value = page.getByTestId(id);
+          await expect(value).toHaveText(/\d{3}/);
+          await expectInside(value, value.locator('xpath=ancestor::*[contains(@class,"figure")][1]'));
+          // On one line: no taller than one and a half times its text.
+          expect(await value.evaluate(e => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).fontSize))).toBeLessThan(2);
+        }
+      }
+      await page.unroute('**/api/inventory/overview**');
+    });
+
+    test('NEW-05: the export menu stays on the screen of a phone', async () => {
+      for (const width of [1440, 390, 360]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/reports');
+        await page.getByRole('button', { name: t('reports.export.button') }).click();
+        const menu = (await page.locator('.export-options').boundingBox())!;
+        expect(menu.x).toBeGreaterThanOrEqual(0);
+        expect(menu.x + menu.width).toBeLessThanOrEqual(width);
+      }
+      await page.setViewportSize({ width: 1440, height: 900 });
     });
   });
 }
