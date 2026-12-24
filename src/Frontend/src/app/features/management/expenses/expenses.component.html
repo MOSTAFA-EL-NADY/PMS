@@ -58,7 +58,7 @@
         <app-load-error [message]="error()" (retry)="retry()" />
       } @else if (expenses().length) {
         <div class="table-scroll">
-          <table class="data-table">
+          <table class="data-table cards">
             <thead><tr>
               <th>{{ t('expenses.fields.date') }}</th><th>{{ t('expenses.fields.category') }}</th><th>{{ t('pos.store') }}</th>
               <th>{{ t('expenses.fields.note') }}</th><th class="num">{{ t('expenses.fields.amount') }}</th><th>{{ t('common.actions') }}</th>
@@ -66,14 +66,14 @@
             <tbody>
               @for (e of expenses(); track e.id) {
                 <tr class="exp-row">
-                  <td class="td-muted">{{ day(e.date) | appDate }}</td>
-                  <td class="data">{{ e.category }}
+                  <td [attr.data-label]="t('expenses.fields.date')" class="td-muted">{{ day(e.date) | appDate }}</td>
+                  <td class="cell-title data">{{ e.category }}
                     @if (e.recurringExpenseId) { <span class="badge badge-primary">{{ t('expenses.recurringBadge') }}</span> }
                   </td>
-                  <td class="td-muted data">{{ e.store ?? t('expenses.businessWide') }}</td>
-                  <td class="td-muted data">{{ e.note }}</td>
-                  <td class="num strong">{{ e.amount | money }}</td>
-                  <td>
+                  <td [attr.data-label]="t('pos.store')" class="td-muted data">{{ e.store ?? t('expenses.businessWide') }}</td>
+                  <td [attr.data-label]="t('expenses.fields.note')" class="td-muted data">{{ e.note }}</td>
+                  <td [attr.data-label]="t('expenses.fields.amount')" class="num strong">{{ e.amount | money }}</td>
+                  <td class="cell-actions">
                     <div class="action-btns">
                       <button type="button" class="btn-ghost btn-sm" (click)="openEditExpense(e)">{{ t('common.edit') }}</button>
                       <button type="button" class="btn-ghost btn-sm danger" (click)="confirmDelete({ kind: 'expense', item: e })">{{ t('common.delete') }}</button>
@@ -101,7 +101,7 @@
         <app-load-error [message]="recurringError()" (retry)="loadRecurring()" />
       } @else if (recurring().length) {
         <div class="table-scroll">
-          <table class="data-table">
+          <table class="data-table cards">
             <thead><tr>
               <th>{{ t('expenses.fields.category') }}</th><th class="num">{{ t('expenses.fields.amount') }}</th>
               <th>{{ t('expenses.fields.frequency') }}</th><th>{{ t('pos.store') }}</th>
@@ -110,16 +110,16 @@
             <tbody>
               @for (r of recurring(); track r.id) {
                 <tr class="rec-row">
-                  <td class="data">{{ r.category }}</td>
-                  <td class="num strong">{{ r.amount | money }}</td>
-                  <td>{{ t('expenses.frequency.' + r.frequency) }}</td>
-                  <td class="td-muted data">{{ r.store ?? t('expenses.businessWide') }}</td>
-                  <td class="td-muted">@if (r.nextDueDate) { {{ day(r.nextDueDate) | appDate }} } @else { {{ t('expenses.recurring.noNext') }} }</td>
-                  <td>
+                  <td class="cell-title data">{{ r.category }}</td>
+                  <td [attr.data-label]="t('expenses.fields.amount')" class="num strong">{{ r.amount | money }}</td>
+                  <td [attr.data-label]="t('expenses.fields.frequency')">{{ t('expenses.frequency.' + r.frequency) }}</td>
+                  <td [attr.data-label]="t('pos.store')" class="td-muted data">{{ r.store ?? t('expenses.businessWide') }}</td>
+                  <td [attr.data-label]="t('expenses.recurring.nextDue')" class="td-muted">@if (r.nextDueDate) { {{ day(r.nextDueDate) | appDate }} } @else { {{ t('expenses.recurring.noNext') }} }</td>
+                  <td [attr.data-label]="t('common.status')">
                     <span class="badge" [class]="r.isActive ? 'badge-success' : 'badge-warning'"><span class="badge-dot"></span>
                       {{ t(r.isActive ? 'expenses.recurring.active' : 'expenses.recurring.paused') }}</span>
                   </td>
-                  <td>
+                  <td class="cell-actions">
                     <div class="action-btns">
                       <button type="button" class="btn-ghost btn-sm" (click)="openEditRecurring(r)">{{ t('common.edit') }}</button>
                       <button type="button" class="btn-ghost btn-sm" (click)="toggleActive(r)">{{ t(r.isActive ? 'expenses.recurring.pause' : 'expenses.recurring.resume') }}</button>

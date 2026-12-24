@@ -9,6 +9,7 @@ import { watchConsole } from './support/scanner';
  * have the same inline padding and alignment as the cells under them, one-line labels, and a table
  * that scrolls inside its card instead of widening the page. Checked on every screen with a table,
  * in English and Arabic (RTL), on a desktop and a phone.
+ * A list that turns into cards on a phone is checked there for its width only.
  */
 
 const run = Date.now().toString(36);
@@ -83,6 +84,9 @@ async function tableProblems(page: Page): Promise<string[]> {
       if (!heads.length || !table.getClientRects().length) return;
       const card = (table.closest('.card') ?? table).getBoundingClientRect();
       if (card.left < 0 || card.right > doc.clientWidth + 0.5) problems.push(`table ${n}: its card is cut off (${Math.round(card.left)}–${Math.round(card.right)})`);
+
+      // On a phone a list table is cards, with no header row to line up (e2e/list-cards.spec.ts checks them).
+      if (table.matches('.cards') && getComputedStyle(table).display === 'block') return;
 
       for (const th of heads) {
         const style = getComputedStyle(th);

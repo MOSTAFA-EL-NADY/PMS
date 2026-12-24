@@ -56,19 +56,19 @@
   <!-- Table -->
   <div class="card">
     <div class="table-scroll">
-    <table class="data-table">
+    <table class="data-table cards">
       <thead>
-        <tr>
+        <tr [attr.data-label]="t('reports.sortBy')">
           <th appSort="name" [sort]="sort()" (sortChange)="setSort($event)">{{ t('inventory.columns.product') }}</th><th appSort="sku" [sort]="sort()" (sortChange)="setSort($event)">{{ t('fields.sku') }}</th><th appSort="store" [sort]="sort()" (sortChange)="setSort($event)">{{ t('fields.storeId') }}</th>
           <!-- Reserved / Available stay in the API but are hidden until reservations exist (they'd always read 0 / on hand). -->
           <th appSort="onHand" [sort]="sort()" (sortChange)="setSort($event)">{{ t('inventory.columns.onHand') }}</th>
-          <th appSort="reorderPoint" [sort]="sort()" (sortChange)="setSort($event)">{{ t('inventory.columns.reorderPoint') }}</th><th>{{ t('common.status') }}</th><th appSort="lastUpdated" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('inventory.columns.lastUpdated') }}</th><th>{{ t('common.actions') }}</th>
+          <th appSort="reorderPoint" [sort]="sort()" (sortChange)="setSort($event)">{{ t('inventory.columns.reorderPoint') }}</th><th>{{ t('common.status') }}</th><th class="col-wide" appSort="lastUpdated" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('inventory.columns.lastUpdated') }}</th><th>{{ t('common.actions') }}</th>
         </tr>
       </thead>
       <tbody>
         @for (item of items(); track key(item)) {
           <tr>
-            <td>
+            <td class="cell-title">
               <div class="cell-strong data">{{item.productName}}</div>
               <div class="cell-sub data">{{item.category}}</div>
               @if (attributePairs(item).length) {
@@ -79,10 +79,10 @@
                 </div>
               }
             </td>
-            <td class="td-muted data">{{item.sku}}</td>
-            <td class="data">{{item.store}}</td>
-            <td class="cell-qty">{{ item.onHand | appNumber }}</td>
-            <td>
+            <td [attr.data-label]="t('fields.sku')" class="td-muted data">{{item.sku}}</td>
+            <td [attr.data-label]="t('fields.storeId')" class="data">{{item.store}}</td>
+            <td [attr.data-label]="t('inventory.columns.onHand')" class="cell-qty">{{ item.onHand | appNumber }}</td>
+            <td [attr.data-label]="t('inventory.columns.reorderPoint')">
               @if (item.stocked && canAdjust) {
                 <button type="button" class="btn-ghost btn-sm reorder-btn"
                         (click)="openReorder(item)" [title]="t('inventory.reorder.editFor', { sku: item.sku })"
@@ -94,16 +94,16 @@
                 <span class="td-muted">{{ item.reorderPoint | appNumber }}</span>
               }
             </td>
-            <td>
+            <td [attr.data-label]="t('common.status')">
               <span class="badge" [class]="item.status==='in-stock'?'badge-success':item.status==='low'?'badge-warning':'badge-error'">
                 <span class="badge-dot"></span>
                 {{ t('inventory.status.' + item.status) }}
               </span>
             </td>
-            <td class="td-muted">
+            <td [attr.data-label]="t('inventory.columns.lastUpdated')" class="col-wide td-muted">
               @if (item.stocked) { {{ item.lastUpdated | appDate }} } @else { <span class="not-stocked">{{ t('inventory.notStocked') }}</span> }
             </td>
-            <td>
+            <td class="cell-actions">
               <div class="action-btns">
                 @if (canAdjust) { <button type="button" class="btn-ghost btn-sm" (click)="openAdjust(item)">{{ t('inventory.adjust') }}</button> }
                 @if (item.stocked && canTransfer) {

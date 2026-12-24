@@ -82,12 +82,12 @@
   <!-- Table -->
   <div class="card list-card">
     <div class="table-scroll">
-    <table class="data-table">
+    <table class="data-table cards">
       <thead>
-        <tr>
+        <tr [attr.data-label]="t('reports.sortBy')">
           <th appSort="name" [sort]="sort()" (sortChange)="setSort($event)">{{ t('inventory.columns.product') }}</th><th appSort="sku" [sort]="sort()" (sortChange)="setSort($event)">{{ t('fields.sku') }}</th><th appSort="category" [sort]="sort()" (sortChange)="setSort($event)">{{ t('fields.category') }}</th>
           <th class="num" appSort="price" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('fields.price') }}</th>
-          @if (canSeeCost) { <th class="num" appSort="cost" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('fields.cost') }}</th><th class="num">{{ t('products.margin') }}</th> }
+          @if (canSeeCost) { <th class="num" appSort="cost" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('fields.cost') }}</th><th class="col-wide num">{{ t('products.margin') }}</th> }
           <th>{{ t('products.stock') }}</th><th>{{ t('common.status') }}</th><th>{{ t('common.actions') }}</th>
         </tr>
       </thead>
@@ -95,7 +95,7 @@
         <!-- Rows are variants, so product ids repeat — variantId is the only unique track key. -->
         @for (p of products(); track p.variantId) {
           <tr>
-            <td>
+            <td class="cell-title">
               <div class="product-cell">
                 <div class="product-thumb">
                   @if (p.imageUrl | mediaSrc | async; as src) {
@@ -114,8 +114,8 @@
                 </div>
               </div>
             </td>
-            <td class="td-muted data">{{p.sku}}</td>
-            <td>
+            <td [attr.data-label]="t('fields.sku')" class="td-muted data">{{p.sku}}</td>
+            <td [attr.data-label]="t('fields.category')">
               <div class="data">{{p.category}}</div>
               @if (attributePairs(p).length) {
                 <!-- Each row is one variant, so these describe exactly this row. -->
@@ -126,7 +126,7 @@
                 </div>
               }
             </td>
-            <td class="num">
+            <td [attr.data-label]="t('fields.price')" class="num">
               {{ p.price | money }}
               @if (priceChangedDay && p.previousPrice != null) {
                 <div class="was-price" data-testid="product-was-price" [title]="t('products.priceChangedOn', { date: (p.priceChangedAt | appDate) })">{{ t('products.wasPrice', { price: (p.previousPrice | money) }) }}</div>
@@ -136,12 +136,12 @@
               }
             </td>
             @if (canSeeCost) {
-              <td class="num td-muted" data-testid="product-cost">{{ p.cost === null ? '—' : (p.cost | money) }}</td>
-              <td class="num" data-testid="product-margin" [class.margin-negative]="(p.marginPercent ?? 0) < 0">
+              <td [attr.data-label]="t('fields.cost')" class="num td-muted" data-testid="product-cost">{{ p.cost === null ? '—' : (p.cost | money) }}</td>
+              <td [attr.data-label]="t('products.margin')" class="col-wide num" data-testid="product-margin" [class.margin-negative]="(p.marginPercent ?? 0) < 0">
                 @if (p.marginPercent === null) { <span class="td-muted" [title]="t('products.noMargin')">—</span> } @else { {{ p.marginPercent | appPercent }} }
               </td>
             }
-            <td>
+            <td [attr.data-label]="t('products.stock')">
               @if (p.stock === null || p.stock === undefined) {
                 <span class="td-muted" [title]="t('products.stockUnavailable')">—</span>
               } @else {
@@ -155,11 +155,11 @@
                 }
               }
             </td>
-            <td>
+            <td [attr.data-label]="t('common.status')">
               <span class="badge" [class]="p.status==='active'?'badge-success':'badge-primary'">{{ t('products.status.' + p.status) }}</span>
               @if (!p.isSellable) { <span class="badge badge-warning not-for-sale" data-testid="not-for-sale" [title]="t('products.notForSaleHint')">{{ t('products.notForSale') }}</span> }
             </td>
-            <td>
+            <td class="cell-actions">
               <div class="action-btns">
                 <button class="btn-ghost btn-sm" (click)="openEdit(p)">{{ t('common.edit') }}</button>
               </div>

@@ -103,5 +103,6 @@ All UI follows the dark POS-inspired theme — see [[Dark Theme Design System]] 
 
 - **Address:** a list screen keeps its search, filters and page in the query string with `injectListUrl()` (`core/url/list-url.ts`): it reads them once in `ngOnInit` and writes them each time it loads, replacing the history entry. Defaults and page 1 are left out; an unknown value falls back to the default; a page past the last one loads the last. The sort is kept there too (`url.sort(columns)`).
 - **Sorting:** Products, Inventory, Customers, Sales and Purchases have sortable headers (`th[appSort]`, `shared/components/sort-header`): one way, the other way, then the list's own order. The server sorts every row (`SortKeys<T>`, `ISortedQuery`). Their pager is `<app-report-pager>`, with first and last page.
+- **Narrow screens:** list tables with `data-table cards` are cards up to 640 px (each value named by `data-label`, the sortable columns as buttons above) and leave out their `col-wide` columns between 641 and 1280 px.
 - **Failed load:** `<app-load-error [message] (retry)>` (`shared/components/load-error`), never a bare message.
 - **Figures:** null until they load and again when they fail, shown as "—"; a zero is only ever a real zero.
