@@ -130,3 +130,12 @@ public class GeneratedBarcodeDto
 {
     public string Barcode { get; set; } = string.Empty;
 }
+
+/// <summary>What "Print labels" would list, counted before anything is downloaded.</summary>
+public class LabelSummaryDto
+{
+    /// <summary>Items the filters match.</summary>
+    public int ItemCount { get; set; }
+    /// <summary>Those with units on hand (&gt; 0) at the store asked for.</summary>
+    public int InStockItemCount { get; set; }
+}

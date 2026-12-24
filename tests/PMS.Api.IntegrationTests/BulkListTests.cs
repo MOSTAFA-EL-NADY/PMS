@@ -192,6 +192,46 @@ public class BulkListTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task LabelSummary_CountsEveryMatchingItem_AndThoseInStockAtTheStore()
+    {
+        var shop = await SeedAsync();
+        // More items than one bulk page or list page would show, none of them ever stocked.
+        await PosTestData.CreateProductAsync(shop.Client, "جورب", "active",
+            Enumerable.Range(1, 60).Select(i => new SaveVariantRequest
+            {
+                Sku = $"SOCK-{i}", SellingPrice = 20, CostPrice = 10, IsPrimary = i == 1, AttributeValues = { ["مقاس"] = $"م{i}" }
+            }).ToArray());
+        var secondStoreId = await OkAsync<Guid>(await shop.Client.PostAsJsonAsync("/api/store",
+            new SaveStoreRequest { Name = "فرع المعادي", IsActive = true }));
+
+        async Task<LabelSummaryDto> SummaryAsync(string query)
+            => await OkAsync<LabelSummaryDto>(await shop.Client.GetAsync($"/api/product/labels/summary?{query}"));
+
+        var all = await SummaryAsync($"storeId={shop.StoreId}");
+        Assert.Equal((64, 2), (all.ItemCount, all.InStockItemCount));
+        var arabic = await SummaryAsync($"storeId={shop.StoreId}&search={Uri.EscapeDataString("قطن")}");
+        Assert.Equal((2, 1), (arabic.ItemCount, arabic.InStockItemCount)); // TEE-L was never stocked
+        var elsewhere = await SummaryAsync($"storeId={secondStoreId}");
+        Assert.Equal((64, 0), (elsewhere.ItemCount, elsewhere.InStockItemCount));
+
+        var inStock = await BulkAsync<ProductListItemDto>(
+            shop.Client, $"/api/product/bulk?storeId={shop.StoreId}&inStockOnly=true", limit: 1);
+        Assert.Equal(new[] { "LIN-1", "TEE-S" }, inStock.Select(r => r.Sku).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task LabelSummary_OfAnotherTenantsStore_Is404_AndNeverCountsItsItems()
+    {
+        var shop = await SeedAsync();
+        var (other, _) = await AuthTestHelpers.RegisterAndAuthenticateAsync(_factory);
+
+        var error = await FailsAsync(await other.GetAsync($"/api/product/labels/summary?storeId={shop.StoreId}"), HttpStatusCode.NotFound);
+        Assert.Equal(ErrorCodes.Store.NotFound, error.Code);
+        var own = await OkAsync<LabelSummaryDto>(await other.GetAsync("/api/product/labels/summary"));
+        Assert.Equal((0, 0), (own.ItemCount, own.InStockItemCount));
+    }
+
+    [Fact]
     public async Task StockExports_HoldTheScreensRows_InTheScreensOrder()
     {
         var shop = await SeedAsync();

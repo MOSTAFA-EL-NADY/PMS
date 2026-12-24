@@ -321,10 +321,10 @@ export const LABEL_PRINTING = {
   /** Most labels one print job takes (all lines together). */
   maxPerPrint: 1000,
   /**
-   * Above this many matching items, "Print labels" asks before preparing them all: that many rows
-   * take a while to download and to show (regression B06).
+   * Most items "Print labels" lists at once. More than this in stock is refused with a message before
+   * anything is downloaded: that many rows froze the browser for minutes (regression B06).
    */
-  confirmAboveItems: 2000,
+  maxItems: 1000,
   /** A roll of single 50 × 25 mm stickers (thermal label printers). */
   roll: { widthMm: 50, heightMm: 25 },
   /** An A4 sheet of 3 × 8 stickers, 70 × 37 mm each (the common 24-up sheet). */

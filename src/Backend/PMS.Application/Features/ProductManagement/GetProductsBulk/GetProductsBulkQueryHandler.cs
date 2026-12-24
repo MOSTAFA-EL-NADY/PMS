@@ -27,7 +27,8 @@ public class GetProductsBulkQueryHandler : IRequestHandler<GetProductsBulkQuery,
     {
         var costVisible = await _permissions.HasAsync(Permissions.Catalog.CostView, ct);
         var query = await _listing.FilterAsync(new ProductListFilter(
-            request.Search, request.Category, request.Status, request.StoreId, request.PriceCheck, request.PriceChangedSince),
+            request.Search, request.Category, request.Status, request.StoreId, request.PriceCheck, request.PriceChangedSince,
+            request.InStockOnly),
             costVisible, ct);
         if (CursorKey.Of(request.Cursor)?.Id is { } after)
             query = query.Where(v => v.Id.CompareTo(after) > 0);

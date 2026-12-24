@@ -10,6 +10,7 @@ namespace PMS.Application.Features.ProductManagement.GetProductsBulk;
 /// <summary>
 /// The same rows and filters as <c>GetProductsQuery</c>, for a client that needs every one (printing
 /// shelf labels): bulk pages ordered by variant id, with no count. The client orders them itself.
+/// <c>InStockOnly</c> leaves out what has no unit on hand at the store.
 /// </summary>
 [RequiresPermission(Permissions.Catalog.Manage, Permissions.Catalog.PricingManage, Permissions.Purchasing.Manage)]
 public record GetProductsBulkQuery(
@@ -19,5 +20,6 @@ public record GetProductsBulkQuery(
     Guid? StoreId = null,
     string? PriceCheck = null,
     DateTime? PriceChangedSince = null,
+    bool InStockOnly = false,
     string? Cursor = null,
     int Limit = Paging.MaxBulkPageSize) : IRequest<CursorPage<ProductListItemDto>>, ICursorQuery;
