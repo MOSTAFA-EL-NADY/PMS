@@ -1,6 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
 import { TranslocoDirective, TranslocoPipe } from '@jsverse/transloco';
 import { LOCALE_PIPES } from '../../../shared/pipes/locale-format.pipes';
+import { REPORTS } from '../../../core/config/app-constants';
 import { InventoryBreakdown, InventoryOverview } from '../../../core/models/inventory.models';
 
 /**
@@ -32,6 +33,11 @@ export class InventoryOverviewComponent {
     const cost = Math.min(v.costValue, v.retailValue);
     return { cost: cost / v.retailValue * 100, profit: Math.max(v.potentialProfit, 0) / v.retailValue * 100 };
   });
+
+  /** An amount too long for its figure at full size (it is shown smaller). */
+  isLong(formatted: string | null): boolean {
+    return (formatted?.length ?? 0) > REPORTS.longAmountChars;
+  }
 
   /** Width of each category's bar: its selling value against the largest one. */
   share(row: InventoryBreakdown, rows: InventoryBreakdown[]): number {

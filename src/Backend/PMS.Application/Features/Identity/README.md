@@ -24,7 +24,7 @@ Rate limit `auth` (`RateLimitSettings`): 10 requests per 60 s per client address
 
 ## Use cases
 
-- **RegisterTenant** — creates `Tenant` (unique slug from the name, any script; `-2`, `-3`… on clash), the three system roles with default permissions (`DefaultRolePermissions.CreateSystemRoles`), the first `Store` (default name "Main Store") and the Admin `User`; one `SaveChanges` = one transaction. Time zone from the browser, falls back to `TimeZones.Default` if unknown.
+- **RegisterTenant** — creates `Tenant` (unique slug from the name, any script; `-2`, `-3`… on clash, also when another business of the same name registers at the same moment: up to `AccountRules.RegistrationAttempts` tries), the three system roles with default permissions (`DefaultRolePermissions.CreateSystemRoles`), the first `Store` (default name "Main Store") and the Admin `User`; one `SaveChanges` = one transaction. Time zone from the browser, falls back to `TimeZones.Default` if unknown.
 - **Login** — finds the user by email past the tenant filter (optional `TenantSlug` narrows it), verifies the password, then the active flag; stamps `LastLoginAt`; returns the token and the role's permission keys.
 - **ForgotPassword** — for an active user of an active tenant: revokes their open links, stores the SHA-256 hash of a new random token (30 min), emails it in the user's language. Unknown/disabled/over-limit requests silently do nothing.
 - **ResetPassword** — one save: new password, link used, other open links revoked, `SessionVersion++`, `MustChangePassword = false`.

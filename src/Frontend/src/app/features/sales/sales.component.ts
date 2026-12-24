@@ -7,6 +7,7 @@ import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
 import { StoresApi } from '../../core/api/organization.api';
 import { PosApi } from '../../core/api/pos.api';
+import { LocaleFormatService } from '../../core/i18n/locale-format.service';
 import { ErrorMessageService } from '../../core/i18n/error-message.service';
 import { Store } from '../../core/models/inventory.models';
 import { CollectBalanceRequest, acceptedMoneyMethods, OrderStatusCode, PaymentStatusCode, SalesOrder, SalesOrderSummary } from '../../core/models/pos.models';
@@ -44,6 +45,7 @@ export class SalesComponent implements OnInit {
   private storesApi = inject(StoresApi);
   private errors = inject(ErrorMessageService);
   private transloco = inject(TranslocoService);
+  private format = inject(LocaleFormatService);
   private destroyRef = inject(DestroyRef);
   /** Public: each row shows its time in its own branch's zone. */
   readonly zones = inject(TimeZoneService);
@@ -251,7 +253,7 @@ export class SalesComponent implements OnInit {
     const method = this.collectMethod();
     if (method === 'cash' && this.collectTendered != null && this.collectTendered < order.balanceDue) {
       this.collectError.set(this.transloco.translate('errors.PAYMENT.TENDER_TOO_LOW',
-        { amount: order.balanceDue, tendered: this.collectTendered }));
+        { amount: this.format.money(order.balanceDue), tendered: this.format.money(this.collectTendered) }));
       return;
     }
     const request: CollectBalanceRequest = method === 'cash'

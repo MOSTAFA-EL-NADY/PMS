@@ -8,6 +8,9 @@ public static class AccountRules
     /// <summary>Upper bound on a password (hashing cost), well above any real one.</summary>
     public const int MaxPasswordLength = 128;
 
+    /// <summary>How often a registration is tried when another business takes its slug at the same moment.</summary>
+    public const int RegistrationAttempts = 5;
+
     /// <summary>Name of the first store when registration doesn't give one.</summary>
     public const string DefaultStoreName = "Main Store";
 }

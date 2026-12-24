@@ -64,3 +64,5 @@ Offline sales are always treated as valid and are never deleted. Conflicts are e
 ## Regression fixes (2026-12-22)
 
 - **Regression B01 (2026-12-22):** the till's offline copy comes from `GET /api/pos/items/snapshot` in bulk cursor pages of 5,000, one request at a time (scans and checkout never queue behind it; before, 588 parallel requests made the first scan wait 105–115 s on a 120,000-item catalog). Downloaded whole once (and again after 24 h); otherwise updated in place with `changedSince` = the last copy's server `asOf` (changed items + `removedIds`) when the till opens, every hour while the app is open (owner's choice) and after offline sales sync. A branch change stops the old download. Tests: `BulkListTests`, e2e `bulk-lists.spec.ts`.
+
+- **Refresh overlap (2026-12-24):** a refresh of the till's copy asks for changes from 5 minutes before the last copy (`SaleLimits.SnapshotOverlapMinutes`): a save is stamped when it starts, so one that committed after the copy was read used to be missed until the daily full download.
