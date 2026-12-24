@@ -134,3 +134,5 @@ The app runs `provideZoneChangeDetection({ eventCoalescing: true })`: Angular re
 
 - **Regression B01 (2026-12-22):** see [[Offline Sync]]: the offline copy downloads in the background, one request at a time, and is refreshed with only what changed.
 - **Regression B05, B08 (2026-12-22):** a checkout takes the branch's receipt number (a lock on the branch) before it reads stock, so tills selling the same item wait for each other instead of one getting 409. The same sale sent twice at the same moment sells once and both requests get it (`UniqueRaces.OrExistingAsync`). A 409 is sent once more after a random 150–600 ms wait (`POS.checkoutRetryDelayMs`). Anything a unique index still refuses is 409 `COMMON.DUPLICATE` (en/ar). Tests: `ConcurrentSavesTests`, `e2e/concurrent-saves.spec.ts`.
+
+- **Sales search keeps to the period (owner's decision, 2026-12-24):** a receipt number is found only inside the period chosen on the Sales screen (it opens on Today). For an older sale the user picks All time first. Kept on purpose, not a bug.
