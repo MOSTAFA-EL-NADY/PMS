@@ -8,7 +8,8 @@ import { field, modal, rows } from './support/ui';
  * Regression step 1 (the regression report of 2026-12-22), in each language with Arabic data:
  * - B01: the till downloads its offline copy in the background, one request at a time, so a scan
  *   during the download goes through at once; coming back, it asks only for what changed.
- * - B06: "Print labels" over a very large catalog asks before preparing every label.
+ * - B06: "Print labels" lists at most 1,000 items: more in stock is refused before any download, and
+ *   a large catalog with few items in stock lists only those.
  * - B14: Inventory → Add item searches the items not stocked at the branch, on the server.
  * - B07: a cashier's New return starts at their own branch.
  * (The API side: BulkListTests.)
@@ -108,26 +109,40 @@ for (const lang of ['ar', 'en'] as Lang[]) {
       await page.close();
     });
 
-    test('B06: Print labels over a very large catalog asks first, then prepares them all', async ({ browser }) => {
+    test('B06: Print labels refuses more than 1,000 items, before downloading any', async ({ browser }) => {
       const { page, problems } = await openAs(owner, browser);
-      // The count the dialog asks for first (page 1 of 1 row) reads as a catalog of 2,500 items.
-      await page.route(url => url.pathname.endsWith('/api/product') && url.searchParams.get('pageSize') === '1', async route => {
+      // The server's own count is tested in BulkListTests; here it is made to read as a big shop's.
+      let counts = { itemCount: 117_600, inStockItemCount: 98_300 };
+      const downloads: string[] = [];
+      await page.route(url => url.pathname.endsWith('/api/product/labels/summary'), async route => {
         const response = await route.fetch();
         const body = await response.json();
-        body.data.totalCount = 2500;
-        await route.fulfill({ response, json: body });
+        await route.fulfill({ response, json: { ...body, data: counts } });
       });
+      page.on('request', r => { if (r.url().includes('/api/product/bulk')) downloads.push(r.url()); });
 
       await page.goto('/products');
       await page.getByTestId('products-print-labels').click();
       const labels = page.locator('.labels-panel');
-      await expect(labels.locator('tbody')).toContainText(t('labels.manyConfirm', { count: '2,500' }));
+      await expect(labels.getByRole('alert')).toHaveText(t('labels.tooManyItems', { count: '98,300', max: '1,000' }));
+      await expect(labels.getByRole('button', { name: t('labels.print'), exact: true })).toBeDisabled();
       expect(await findUntranslated(page, lang, { data })).toEqual([]);
+      expect(downloads).toEqual([]);
+      await labels.locator('.modal-close').click();
 
-      await labels.getByTestId('labels-prepare-all').click();
-      await expect(labels.locator('tbody tr')).toHaveCount(3);
-      await expect(labels.getByTestId('labels-prepare-all')).toHaveCount(0);
+      // Many items but few in stock: only those are listed, and they can be printed.
+      counts = { itemCount: 2500, inStockItemCount: 2 };
+      await page.getByTestId('products-print-labels').click();
       await expect(labels.getByLabel(t('labels.countOf', { sku: rice.sku }))).toHaveValue('10');
+      await expect(labels.getByLabel(t('labels.countOf', { sku: sugar.sku }))).toHaveValue('10');
+      await expect(labels.locator('tbody tr')).toHaveCount(2); // the never-stocked oil is left out
+      await expect(labels.getByRole('button', { name: t('labels.print'), exact: true })).toBeEnabled();
+      await labels.locator('.modal-close').click();
+
+      // Many items and none in stock: the dialog says so.
+      counts = { itemCount: 2500, inStockItemCount: 0 };
+      await page.getByTestId('products-print-labels').click();
+      await expect(labels.locator('tbody')).toContainText(t('labels.noneInStock'));
 
       expect(problems.filter(p => !p.includes('Failed to load resource'))).toEqual([]);
       await page.close();

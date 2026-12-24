@@ -131,3 +131,10 @@ export interface CursorPage<T> {
 
 /** The products list's price-check filter (mirrors `ProductManagement/Common/PriceChecks`). */
 export const PRICE_CHECK_BELOW_COST = 'below-cost';
+
+/** How many items "Print labels" would list (`LabelSummaryDto`), counted by the server. */
+export interface LabelSummary {
+  itemCount: number;
+  /** Those with units on hand at the store asked for. */
+  inStockItemCount: number;
+}
