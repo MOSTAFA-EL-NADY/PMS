@@ -17,7 +17,7 @@
   border: 1px solid var(--border-input); border-radius: var(--radius-sm); background: var(--bg-input);
   transition: border-color 0.15s, background 0.15s;
   input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: inherit; }
-  &:hover:not(.locked) { border-color: var(--border-hover); }
+  &:hover:not(.locked) { border-color: var(--border-input-hover); }
   &:focus-within { border-color: var(--color-primary-light); box-shadow: var(--shadow-focus); }
   &.selected { border-color: var(--color-primary); background: var(--color-primary-subtle); }
   &.locked { cursor: not-allowed; opacity: 0.45; }
@@ -38,7 +38,7 @@
 .grant-group-name { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-block-end: 4px; }
 .grant-group ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 .grant-group li {
-  display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-disabled);
+  display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted);
   svg { inline-size: 14px; block-size: 14px; flex-shrink: 0; }
   &.granted { color: var(--text-primary); svg { color: var(--color-success); } }
 }

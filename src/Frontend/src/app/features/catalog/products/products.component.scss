@@ -117,7 +117,7 @@
   color: var(--color-error); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
   svg { width: 14px; height: 14px; flex-shrink: 0; }
   &:hover { filter: brightness(1.15); }
-  &.active { background: var(--color-error); color: #fff; }
+  &.active { background: var(--color-error-strong); color: #fff; }
   &:focus-visible { outline: 2px solid var(--color-error); outline-offset: 2px; }
 }
 .below-cost-badge { font-size: 11px; padding: 2px 8px; margin-top: 4px; }

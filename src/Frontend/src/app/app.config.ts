@@ -1,5 +1,5 @@
 import { ApplicationConfig, ErrorHandler, inject, isDevMode, provideAppInitializer, provideEnvironmentInitializer, provideZoneChangeDetection } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { TitleStrategy, provideRouter } from '@angular/router';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideTransloco } from '@jsverse/transloco';
 
@@ -7,6 +7,7 @@ import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { connectivityInterceptor } from './core/offline/connectivity.service';
 import { LanguageService, SUPPORTED_LANGUAGES } from './core/i18n/language.service';
+import { PageTitleStrategy } from './core/i18n/page-title.strategy';
 import { TranslocoHttpLoader } from './core/i18n/transloco-loader';
 import { GlobalErrorHandler } from './core/logging/global-error-handler';
 import { ClientLogService } from './core/logging/client-log.service';
@@ -18,6 +19,7 @@ export const appConfig: ApplicationConfig = {
     { provide: ErrorHandler, useClass: GlobalErrorHandler },
     provideEnvironmentInitializer(() => inject(ClientLogService).listenToWindow()),
     provideRouter(routes),
+    { provide: TitleStrategy, useExisting: PageTitleStrategy },
     provideHttpClient(withFetch(), withInterceptors([connectivityInterceptor, authInterceptor])),
     provideTransloco({
       config: {

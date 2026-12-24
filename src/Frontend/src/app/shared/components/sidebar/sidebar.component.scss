@@ -51,7 +51,7 @@
   border-radius: 9999px; font-size: 10px; font-weight: 600; color: white;
   display: flex; align-items: center; justify-content: center;
   &.primary { background: var(--color-primary); }
-  &.error   { background: var(--color-error);   }
+  &.error   { background: var(--color-error-strong); }
 }
 
 .sidebar-spacer { flex: 1; }

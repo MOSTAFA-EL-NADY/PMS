@@ -18,6 +18,8 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
   standalone: true,
   imports: [RouterOutlet, RouterLink, TopbarComponent, SidebarComponent, ParticleCanvasComponent, TranslocoDirective, ...LOCALE_PIPES],
   template: `
+    <!-- Not a plain #main link: with <base href> it would leave the screen. -->
+    <a class="skip-link" href="#main" (click)="$event.preventDefault(); main.focus()" *transloco="let t">{{ t('common.skipToContent') }}</a>
     <app-particle-canvas />
     <app-topbar />
     @if (licenseNotice(); as notice) {
@@ -28,7 +30,7 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
     }
     <div class="app-body">
       <app-sidebar />
-      <main class="main">
+      <main class="main" id="main" #main tabindex="-1">
         <router-outlet />
       </main>
     </div>

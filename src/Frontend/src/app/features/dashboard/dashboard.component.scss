@@ -1,15 +1,13 @@
 .content-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px; margin-bottom: 24px; }
 
 /* Low stock alert card */
-// White on the error red (#ef4444) is 3.8:1; this darker red clears AA for small text (4.8:1).
-$alert-count-bg: #dc2626;
 .card-title-row { display: flex; align-items: center; }
 .card-body.flush-bottom { padding-bottom: 0; }
 .alert-card { border-inline-start: 3px solid var(--color-warning); }
 .alert-count {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 20px; height: 20px; padding: 0 6px;
-  background: $alert-count-bg; color: white;
+  background: var(--color-error-strong); color: white;
   font-size: 12px; font-weight: 600; border-radius: 9999px; margin-inline-start: 8px;
 }
 .alert-list { list-style: none; }
