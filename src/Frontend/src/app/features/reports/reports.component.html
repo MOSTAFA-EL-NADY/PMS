@@ -87,7 +87,7 @@
             @if (changes()?.netSales != null) { <span [class]="trendClass(changes()?.netSales)">{{ changes()?.netSales | appPercent:true:1 }}</span> }
           </div>
           <div class="kpi-label">{{ t('reports.kpi.netSales') }}</div>
-          <div class="kpi-value" data-testid="report-net-sales">{{ c.netSales | money }}</div>
+          <div class="kpi-value" data-testid="report-net-sales" [class.long]="isLong(c.netSales | money)">{{ c.netSales | money }}</div>
           <div class="kpi-compare" data-testid="report-net-sales-previous">{{ t('common.vsLastPeriod', { value: (summary()!.previous.netSales | money) }) }}</div>
         </div>
         <div class="kpi-card accent-orange">
@@ -105,7 +105,7 @@
             @if (changes()?.grossProfit != null) { <span [class]="trendClass(changes()?.grossProfit)">{{ changes()?.grossProfit | appPercent:true:1 }}</span> }
           </div>
           <div class="kpi-label">{{ t('reports.kpi.grossProfit') }}</div>
-          <div class="kpi-value" data-testid="report-gross-profit">{{ c.grossProfit | money }}</div>
+          <div class="kpi-value" data-testid="report-gross-profit" [class.long]="isLong(c.grossProfit | money)">{{ c.grossProfit | money }}</div>
           <div class="kpi-compare" data-testid="report-margin">
             @if (c.marginPercent !== null) { {{ t('reports.marginOf', { value: (c.marginPercent | appPercent:false:1) }) }} } @else { {{ t('reports.noMargin') }} }
           </div>
@@ -116,7 +116,7 @@
             @if (changes()?.refundTotal != null) { <span [class]="trendClass(changes()?.refundTotal, false)">{{ changes()?.refundTotal | appPercent:true:1 }}</span> }
           </div>
           <div class="kpi-label">{{ t('reports.kpi.refunds') }}</div>
-          <div class="kpi-value" data-testid="report-refunds">{{ c.refundTotal | money }}</div>
+          <div class="kpi-value" data-testid="report-refunds" [class.long]="isLong(c.refundTotal | money)">{{ c.refundTotal | money }}</div>
           <div class="kpi-compare">{{ t('dashboard.returnCount', { count: (c.returnCount | appNumber) }) }}</div>
         </div>
       </div>
@@ -243,22 +243,22 @@
       <div class="kpi-grid">
         <div class="kpi-card accent-teal">
           <div class="kpi-label">{{ t('reports.cashiers.kpi.netSales') }}</div>
-          <div class="kpi-value" data-testid="cashiers-net-sales">{{ ct.netSales | money }}</div>
+          <div class="kpi-value" data-testid="cashiers-net-sales" [class.long]="isLong(ct.netSales | money)">{{ ct.netSales | money }}</div>
           <div class="kpi-compare">{{ t('reports.cashiers.kpi.salesBy', { sales: (ct.saleCount | appNumber), cashiers: (ct.cashierCount | appNumber) }) }}</div>
         </div>
         <div class="kpi-card accent-blue">
           <div class="kpi-label">{{ t('reports.cashiers.kpi.expectedCash') }}</div>
-          <div class="kpi-value" data-testid="cashiers-expected-cash">{{ ct.expectedCash | money }}</div>
+          <div class="kpi-value" data-testid="cashiers-expected-cash" [class.long]="isLong(ct.expectedCash | money)">{{ ct.expectedCash | money }}</div>
           <div class="kpi-compare">{{ t('reports.cashiers.kpi.expectedCashHint') }}</div>
         </div>
         <div class="kpi-card accent-orange">
           <div class="kpi-label">{{ t('reports.cashiers.kpi.collected') }}</div>
-          <div class="kpi-value" data-testid="cashiers-collected">{{ ct.collected | money }}</div>
+          <div class="kpi-value" data-testid="cashiers-collected" [class.long]="isLong(ct.collected | money)">{{ ct.collected | money }}</div>
           <div class="kpi-compare">{{ t('reports.cashiers.kpi.collections', { count: (ct.collectionCount | appNumber) }) }}</div>
         </div>
         <div class="kpi-card accent-pink">
           <div class="kpi-label">{{ t('reports.cashiers.kpi.outstanding') }}</div>
-          <div class="kpi-value" data-testid="cashiers-outstanding">{{ ct.outstandingBalance | money }}</div>
+          <div class="kpi-value" data-testid="cashiers-outstanding" [class.long]="isLong(ct.outstandingBalance | money)">{{ ct.outstandingBalance | money }}</div>
           <div class="kpi-compare">{{ t('reports.outstanding', { count: (ct.partiallyPaidCount | appNumber) }) }}</div>
         </div>
       </div>
@@ -360,7 +360,7 @@
       <div class="kpi-grid" [class.is-loading]="profitLoading()">
         <div class="kpi-card accent-teal">
           <div class="kpi-top"><div class="kpi-label">{{ t('reports.kpi.netSales') }}</div></div>
-          <div class="kpi-value" data-testid="profit-net-sales">{{ p.current.netSales | money }}</div>
+          <div class="kpi-value" data-testid="profit-net-sales" [class.long]="isLong(p.current.netSales | money)">{{ p.current.netSales | money }}</div>
           <div class="kpi-compare">{{ t('common.vsLastPeriod', { value: (p.previous.netSales | money) }) }}</div>
           @if (p.current.discounts > 0) { <div class="kpi-compare" data-testid="profit-discounts">{{ t('reports.profit.discountsGiven', { value: (p.current.discounts | money) }) }}</div> }
         </div>
@@ -369,7 +369,7 @@
             <div class="kpi-label">{{ t('reports.profit.kpi.grossProfit') }}</div>
             @if (profitChanges()?.grossProfit != null) { <span [class]="trendClass(profitChanges()?.grossProfit)">{{ profitChanges()?.grossProfit | appPercent:true:1 }}</span> }
           </div>
-          <div class="kpi-value" data-testid="profit-gross">{{ p.current.grossProfit | money }}</div>
+          <div class="kpi-value" data-testid="profit-gross" [class.long]="isLong(p.current.grossProfit | money)">{{ p.current.grossProfit | money }}</div>
           <div class="kpi-compare">@if (p.current.grossMarginPercent !== null) { {{ t('reports.marginOf', { value: (p.current.grossMarginPercent | appPercent:false:1) }) }} } @else { {{ t('reports.noMargin') }} }</div>
         </div>
         <div class="kpi-card accent-orange">
@@ -377,7 +377,7 @@
             <div class="kpi-label">{{ t('reports.profit.kpi.expenses') }}</div>
             @if (profitChanges()?.expenses != null) { <span [class]="trendClass(profitChanges()?.expenses, false)">{{ profitChanges()?.expenses | appPercent:true:1 }}</span> }
           </div>
-          <div class="kpi-value" data-testid="profit-expenses">{{ p.current.expenses | money }}</div>
+          <div class="kpi-value" data-testid="profit-expenses" [class.long]="isLong(p.current.expenses | money)">{{ p.current.expenses | money }}</div>
           <div class="kpi-compare">{{ t('common.vsLastPeriod', { value: (p.previous.expenses | money) }) }}</div>
         </div>
         <div class="kpi-card" [class.accent-pink]="p.current.netProfit < 0" [class.accent-teal]="p.current.netProfit >= 0">
@@ -385,7 +385,7 @@
             <div class="kpi-label">{{ t('reports.profit.kpi.netProfit') }}</div>
             @if (profitChanges()?.netProfit != null) { <span [class]="trendClass(profitChanges()?.netProfit)">{{ profitChanges()?.netProfit | appPercent:true:1 }}</span> }
           </div>
-          <div class="kpi-value" [class.negative]="p.current.netProfit < 0" data-testid="profit-net">{{ p.current.netProfit | money }}</div>
+          <div class="kpi-value" [class.negative]="p.current.netProfit < 0" data-testid="profit-net" [class.long]="isLong(p.current.netProfit | money)">{{ p.current.netProfit | money }}</div>
           <div class="kpi-compare">@if (p.current.netMarginPercent !== null) { {{ t('reports.profit.netMarginOf', { value: (p.current.netMarginPercent | appPercent:false:1) }) }} } @else { {{ t('reports.noMargin') }} }</div>
         </div>
       </div>
@@ -422,21 +422,21 @@
       <div class="kpi-grid">
         <div class="kpi-card accent-teal">
           <div class="kpi-label">{{ t('reports.suppliers.kpi.received') }}</div>
-          <div class="kpi-value" data-testid="suppliers-received">{{ st.receivedValue | money }}</div>
+          <div class="kpi-value" data-testid="suppliers-received" [class.long]="isLong(st.receivedValue | money)">{{ st.receivedValue | money }}</div>
           <div class="kpi-compare">{{ t('reports.suppliers.kpi.suppliersCount', { count: (st.suppliersWithDeliveries | appNumber) }) }}</div>
         </div>
         <div class="kpi-card accent-blue">
           <div class="kpi-label">{{ t('reports.suppliers.kpi.paid') }}</div>
-          <div class="kpi-value" data-testid="suppliers-paid">{{ st.paid | money }}</div>
+          <div class="kpi-value" data-testid="suppliers-paid" [class.long]="isLong(st.paid | money)">{{ st.paid | money }}</div>
         </div>
         <div class="kpi-card accent-orange">
           <div class="kpi-label">{{ t('reports.suppliers.kpi.owedNow') }}</div>
-          <div class="kpi-value" data-testid="suppliers-owed">{{ st.owedNow | money }}</div>
+          <div class="kpi-value" data-testid="suppliers-owed" [class.long]="isLong(st.owedNow | money)">{{ st.owedNow | money }}</div>
           <div class="kpi-compare">{{ t('reports.suppliers.owedIsNow') }}</div>
         </div>
         <div class="kpi-card accent-pink">
           <div class="kpi-label">{{ t('reports.suppliers.kpi.over90') }}</div>
-          <div class="kpi-value" data-testid="suppliers-over90">{{ st.aging.over90 | money }}</div>
+          <div class="kpi-value" data-testid="suppliers-over90" [class.long]="isLong(st.aging.over90 | money)">{{ st.aging.over90 | money }}</div>
         </div>
       </div>
     }
@@ -608,11 +608,11 @@
       <div class="kpi-grid">
         <div class="kpi-card accent-teal">
           <div class="kpi-label">{{ t('reports.stock.costValue') }}</div>
-          <div class="kpi-value" data-testid="stock-cost-value">{{ v.costValue | money }}</div>
+          <div class="kpi-value" data-testid="stock-cost-value" [class.long]="isLong(v.costValue | money)">{{ v.costValue | money }}</div>
         </div>
         <div class="kpi-card accent-blue">
           <div class="kpi-label">{{ t('reports.stock.retailValue') }}</div>
-          <div class="kpi-value" data-testid="stock-retail-value">{{ v.retailValue | money }}</div>
+          <div class="kpi-value" data-testid="stock-retail-value" [class.long]="isLong(v.retailValue | money)">{{ v.retailValue | money }}</div>
         </div>
         <div class="kpi-card accent-orange">
           <div class="kpi-label">{{ t('reports.stock.units') }}</div>

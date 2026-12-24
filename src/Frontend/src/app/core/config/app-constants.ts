@@ -115,6 +115,8 @@ export const EXPENSE_SUGGESTED_CATEGORIES = [
 /** Purchasing request limits — mirror `PurchaseLimits`. */
 /** Category limits — mirror `CategoryLimits`. */
 export const CATEGORY_LIMITS = {
+  /** Frontend only: up to this many categories the Products page filters with one button each, above it with a list (B12). */
+  filterPillsMax: 12,
   maxAttributesOnCreate: 10,   // CategoryLimits.MaxAttributesOnCreate
 } as const;
 
@@ -246,6 +248,8 @@ export const SALES_PERIOD_DAYS = { today: 1, week: 7, month: 30 } as const;
 
 /** Reports and dashboard. */
 export const REPORTS = {
+  /** A report card's amount longer than this (formatted) is set smaller so it fits its card (B15). */
+  longAmountChars: 14,
   /** Longest range a report covers — mirrors `ReportLimits.MaxRangeDays`. */
   maxRangeDays: 367,
   /** Mirrors `ReportLimits.DefaultSlowMoverDays`. */

@@ -1,3 +1,5 @@
+using PMS.Application.Features.Organization.Common;
+using PMS.Application.Common;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
@@ -26,9 +28,7 @@ public class UpdateStoreCommandHandler : IRequestHandler<UpdateStoreCommand, boo
         if (store is null) return false;
 
         var name = r.Name.Trim();
-        if (await _stores.Query().AnyAsync(s => s.Name.ToLower() == name.ToLower() && s.Id != store.Id, ct))
-            throw new BusinessRuleException(ErrorCodes.Store.NameTaken,
-                $"A store named '{name}' already exists.", ("name", name));
+        await _stores.EnsureFreeAsync(name, store.Id, ct);
 
         // A tenant with no active store has nowhere to sell from or hold stock.
         if (store.IsActive && !r.IsActive)
@@ -46,7 +46,8 @@ public class UpdateStoreCommandHandler : IRequestHandler<UpdateStoreCommand, boo
         if (r.TimeZone is not null) store.TimeZone = r.TimeZone.Trim();
 
         _stores.Update(store);
-        await _uow.SaveChangesAsync(ct);
+        // Another save may have taken the name since the check (B09): the index refuses it, the check names it.
+        await _uow.SaveCheckingAsync(() => _stores.EnsureFreeAsync(name, store.Id, ct), ct);
         return true;
     }
 }

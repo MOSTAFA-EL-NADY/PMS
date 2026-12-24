@@ -70,6 +70,11 @@ export class ReportsComponent implements OnInit {
   readonly sorts = PRODUCT_SORTS.filter(s => this.auth.can(COST_VIEW_PERMISSION) || (s !== 'profit' && s !== 'margin'));
   readonly slowMoverDayChoices = REPORTS.slowMoverDayChoices;
   readonly maxRangeDays = REPORTS.maxRangeDays;
+
+  /** A formatted amount too long for a card at full size (billions with a currency code). */
+  isLong(formatted: string | null | undefined): boolean {
+    return (formatted?.length ?? 0) > REPORTS.longAmountChars;
+  }
   /** Today in the report's zone: the chosen branch's, or the main zone for all branches. */
   get today(): string { return todayIn(this.zone()); }
 

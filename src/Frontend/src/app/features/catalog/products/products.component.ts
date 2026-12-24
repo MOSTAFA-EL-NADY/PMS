@@ -18,7 +18,7 @@ import {
 import { MediaSrcPipe } from '../../../shared/pipes/media-src.pipe';
 import { AsyncPipe } from '@angular/common';
 import { ErrorMessageService } from '../../../core/i18n/error-message.service';
-import { ALL_FILTER, FIELD_LENGTHS, PAGE_SIZES, UI_TIMINGS } from '../../../core/config/app-constants';
+import { ALL_FILTER, FIELD_LENGTHS, PAGE_SIZES, UI_TIMINGS, CATEGORY_LIMITS } from '../../../core/config/app-constants';
 import { buildSku, legacySkuToken, SKU_SEPARATOR, skuPrefixFromName, skuToken, skuWords, uniqueSku } from '../../../shared/utils/sku';
 import { isBelowCost } from '../../../shared/utils/below-cost';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -95,6 +95,7 @@ export class ProductsComponent implements OnInit {
   get currency(): string { return this.format.currency; }
 
   readonly allFilter = ALL_FILTER;
+  readonly filterPillsMax = CATEGORY_LIMITS.filterPillsMax;
   readonly lengths = FIELD_LENGTHS;
 
   searchQuery = '';

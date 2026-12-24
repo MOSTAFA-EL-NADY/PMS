@@ -1,3 +1,5 @@
+using PMS.Application.Features.Organization.Common;
+using PMS.Application.Common;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PMS.Application.Common.Exceptions;
@@ -27,10 +29,7 @@ public class CreateStoreCommandHandler : IRequestHandler<CreateStoreCommand, Gui
         var r = request.Request;
         var name = r.Name.Trim();
 
-        // Names are how staff pick a store in every dropdown, so keep them unambiguous per tenant.
-        if (await _stores.Query().AnyAsync(s => s.Name.ToLower() == name.ToLower(), ct))
-            throw new BusinessRuleException(ErrorCodes.Store.NameTaken,
-                $"A store named '{name}' already exists.", ("name", name));
+        await _stores.EnsureFreeAsync(name, null, ct);
 
         var store = new Store
         {
@@ -43,7 +42,8 @@ public class CreateStoreCommandHandler : IRequestHandler<CreateStoreCommand, Gui
         };
         await _stores.AddAsync(store, ct);
 
-        await _uow.SaveChangesAsync(ct);
+        // Another save may have taken the name since the check (B09): the index refuses it, the check names it.
+        await _uow.SaveCheckingAsync(() => _stores.EnsureFreeAsync(name, null, ct), ct);
         return store.Id;
     }
 }

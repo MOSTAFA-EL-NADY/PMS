@@ -77,3 +77,7 @@ status: partial
 - A cashier takes returns at their own branch only, and sees only the returns they took (list, totals, detail); the return wizard offers them their own branch.
 - Reports under `reports.sales` (sales summary, products, categories, slow movers) send cost, profit and margin only with `catalog.cost.view`; sorting products by profit or margin without it is 403.
 - Full list of what the pass found, fixed and left: `docs/documentation-findings.md` (project folder).
+
+## Regression fixes (2026-12-22)
+
+- **Regression B09 (2026-12-23):** branch names unique ignoring case in the database (`IX_Stores_TenantID_LowerName`); existing duplicates renamed " (2)" by the migration.
