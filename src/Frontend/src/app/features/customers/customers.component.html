@@ -57,7 +57,7 @@
         <tbody>
           @for (c of customers(); track c.id) {
             <tr>
-              <td class="card-title">
+              <td class="cell-title">
                 <a class="cust-link" [routerLink]="['/customers', c.id]">
                   <span class="cust-avatar" aria-hidden="true">{{ initials(c.name) }}</span>
                   <span>
@@ -77,7 +77,7 @@
                   <span class="badge-dot"></span>{{ t(c.isActive ? 'common.active' : 'common.inactive') }}
                 </span>
               </td>
-              <td class="card-actions">
+              <td class="cell-actions">
                 <div class="action-btns">
                   <button type="button" class="btn-ghost row-btn" (click)="openEdit(c)">{{ t('common.edit') }}</button>
                   <button type="button" class="btn-ghost row-btn" (click)="toggleActive(c)" [disabled]="toggling() === c.id">

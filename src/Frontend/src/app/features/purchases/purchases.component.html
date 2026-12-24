@@ -79,7 +79,7 @@
         <tbody>
           @for (po of orders(); track po.id) {
             <tr class="po-row" (click)="open(po)">
-              <td class="card-title mono"><a [routerLink]="['/purchases', po.id]" (click)="$event.stopPropagation()"><bdi dir="ltr">{{ t('purchases.number', { number: po.number }) }}</bdi></a></td>
+              <td class="cell-title mono"><a [routerLink]="['/purchases', po.id]" (click)="$event.stopPropagation()"><bdi dir="ltr">{{ t('purchases.number', { number: po.number }) }}</bdi></a></td>
               <td [attr.data-label]="t('purchases.supplier')" class="data">{{ po.supplier }}</td>
               <td [attr.data-label]="t('purchases.deliverTo')" class="data td-muted">{{ po.store }}</td>
               <td [attr.data-label]="t('purchases.created')" class="td-muted">{{ po.createdAt | appDate }}</td>

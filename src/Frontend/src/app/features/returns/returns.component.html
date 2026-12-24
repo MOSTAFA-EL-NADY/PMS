@@ -55,7 +55,7 @@
         <tbody>
           @for (r of returns(); track r.id) {
             <tr class="ret-row" (click)="open(r)">
-              <td class="card-title ret-no"><bdi dir="ltr">{{ t('returns.number', { number: r.number }) }}</bdi></td>
+              <td class="cell-title ret-no"><bdi dir="ltr">{{ t('returns.number', { number: r.number }) }}</bdi></td>
               <td [attr.data-label]="t('returns.originalSale')" class="ret-no"><bdi dir="ltr">#{{ r.orderNumber }}</bdi></td>
               <td [attr.data-label]="t('sales.time')" class="td-muted">{{ r.returnDateTime | appDate:'dateTime':zones.forStore(r.storeId) }}</td>
               <td [attr.data-label]="t('pos.store')" class="data">{{ r.store }}</td>
@@ -64,7 +64,7 @@
               <td [attr.data-label]="t('returns.wizard.reason')" class="td-muted">{{ t('returns.reasons.' + r.reason) }}</td>
               <td [attr.data-label]="t('returns.wizard.refundMethod')">{{ t('sales.payment.' + r.refundMethod) }}</td>
               <td [attr.data-label]="t('returns.refund')" class="num strong refund">{{ r.refundTotal | money }}</td>
-              <td class="card-actions">
+              <td class="cell-actions">
                 <button type="button" class="btn-ghost btn-sm" (click)="$event.stopPropagation(); open(r)">{{ t('sales.history.view') }}</button>
               </td>
             </tr>

@@ -57,7 +57,7 @@
         <tbody>
           @for (o of orders(); track o.id) {
             <tr class="sale-row" (click)="open(o)">
-              <td class="card-title order-no"><bdi dir="ltr">#{{ o.number }}</bdi></td>
+              <td class="cell-title order-no"><bdi dir="ltr">#{{ o.number }}</bdi></td>
               <td [attr.data-label]="t('sales.time')" class="td-muted">{{ o.transactionDateTime | appDate:'dateTime':zones.forStore(o.storeId) }}</td>
               <td [attr.data-label]="t('pos.store')" class="data">{{ o.store }}</td>
               <td [attr.data-label]="t('sales.history.cashier')" class="td-muted data">{{ o.cashier }}</td>
@@ -76,7 +76,7 @@
                   <div class="owed-tag" data-testid="partially-paid">{{ t('sales.paymentStatus.PartiallyPaid') }} <span class="owed-amount">{{ t('sales.paymentStatus.owes', { amount: (o.balanceDue | money) }) }}</span></div>
                 }
               </td>
-              <td class="card-actions">
+              <td class="cell-actions">
                 <button type="button" class="btn-ghost btn-sm" (click)="$event.stopPropagation(); open(o)">{{ t('sales.history.view') }}</button>
               </td>
             </tr>

@@ -51,7 +51,7 @@
         <tbody>
           @for (u of users(); track u.id) {
             <tr [class.row-muted]="!u.isActive">
-              <td class="card-title">
+              <td class="cell-title">
                 <div class="user-cell">
                   <span class="user-avatar-cell" aria-hidden="true">{{ initials(u.username) }}</span>
                   <span>
@@ -71,7 +71,7 @@
                 </div>
               </td>
               <td [attr.data-label]="t('users.lastLogin')" class="td-muted">{{ u.lastLoginAt ? (u.lastLoginAt | appDate:'dateTime') : t('users.neverSignedIn') }}</td>
-              <td class="card-actions col-actions">
+              <td class="cell-actions col-actions">
                 @if (u.canManage) {
                   <div class="action-btns">
                     <button type="button" class="btn-ghost row-btn" (click)="openEdit(u)" [attr.aria-label]="t('users.actions.editUser', { name: u.username })">{{ t('common.edit') }}</button>

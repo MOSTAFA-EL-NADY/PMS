@@ -74,7 +74,7 @@ for (const lang of ['ar', 'en'] as Lang[]) {
         expect(await overflow(page).catch(() => 0), `${path}: the list scrolls sideways`).toBeLessThanOrEqual(1);
         expect(await pageOverflow(page), `${path}: the page scrolls sideways`).toBeLessThanOrEqual(1);
         const cells = await card.locator('td').evaluateAll(tds => tds
-          .filter(td => !td.matches('.card-title, .card-actions'))
+          .filter(td => !td.matches('.cell-title, .cell-actions'))
           .map(td => ({ label: getComputedStyle(td, '::before').content, box: td.getBoundingClientRect() }))
           .map(c => ({ label: c.label, inside: c.box.left >= 0 && c.box.right <= innerWidth })));
         expect(cells.length, path).toBeGreaterThan(2);
@@ -101,6 +101,9 @@ for (const lang of ['ar', 'en'] as Lang[]) {
         for (const path of ['/products', '/inventory', '/customers', '/sales', '/purchases', '/returns', '/suppliers']) {
           await page.goto(path);
           await expect(rows(page).first(), path).toBeVisible();
+          // The card styles stay on the phone: here the first column is an ordinary cell.
+          const sizes = await rows(page).first().locator('td').evaluateAll(tds => tds.slice(0, 2).map(td => getComputedStyle(td).fontSize));
+          expect.soft(sizes[0], `${path} at ${width}`).toBe(sizes[1]);
           if (process.env['SHOT_DIR']) await page.screenshot({ path: `${process.env['SHOT_DIR']}/w${width}${path.replace('/', '-')}-${lang}.png` });
           expect.soft(await overflow(page), `${path} at ${width}`).toBeLessThanOrEqual(1);
         }

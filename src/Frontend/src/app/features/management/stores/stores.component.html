@@ -37,7 +37,7 @@
       <tbody>
         @for (store of stores(); track store.id) {
           <tr>
-            <td class="card-title cell-strong data">{{store.name}}</td>
+            <td class="cell-title cell-strong data">{{store.name}}</td>
             <td [attr.data-label]="t('stores.address')" class="td-muted">{{store.address || '—'}}</td>
             <td [attr.data-label]="t('stores.timeZone')" class="td-muted"><span class="data">{{ zoneLabel(store.timeZone) }}</span></td>
             <td [attr.data-label]="t('common.type')">
@@ -51,7 +51,7 @@
                 {{ t(store.isActive ? 'common.active' : 'common.inactive') }}
               </span>
             </td>
-            <td class="card-actions">
+            <td class="cell-actions">
               <div class="action-btns">
                 <button type="button" class="btn-ghost btn-sm" (click)="openEdit(store)">{{ t('common.edit') }}</button>
               </div>

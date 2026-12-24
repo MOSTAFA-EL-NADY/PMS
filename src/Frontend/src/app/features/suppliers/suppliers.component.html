@@ -44,7 +44,7 @@
         <tbody>
           @for (s of suppliers(); track s.id) {
             <tr>
-              <td class="card-title">
+              <td class="cell-title">
                 <div class="data strong">{{ s.name }}</div>
                 @if (s.email) { <div class="td-muted"><bdi dir="ltr">{{ s.email }}</bdi></div> }
               </td>
@@ -70,7 +70,7 @@
                   <span class="badge-dot"></span>{{ t(s.isActive ? 'common.active' : 'common.inactive') }}
                 </span>
               </td>
-              <td class="card-actions">
+              <td class="cell-actions">
                 <div class="action-btns">
                   <button type="button" class="btn-ghost row-btn" (click)="openEdit(s)">{{ t('common.edit') }}</button>
                   <button type="button" class="btn-ghost row-btn" (click)="toggleActive(s)" [disabled]="toggling() === s.id">
