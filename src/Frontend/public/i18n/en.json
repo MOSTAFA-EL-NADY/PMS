@@ -416,8 +416,6 @@
     "loading": "Loading…",
     "all": "All",
     "search": "Search",
-    "export": "Export",
-    "import": "Import",
     "home": "Home",
     "viewAll": "View All",
     "vsLastPeriod": "vs {{ value }} last period",
@@ -436,7 +434,7 @@
       "sat": "Sat",
       "sun": "Sun"
     },
-    "comingSoon": "Coming soon",
+    "skipToContent": "Skip to content",
     "retry": "Try again",
     "pager": {
       "first": "First page",

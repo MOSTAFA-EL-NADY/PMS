@@ -1,4 +1,4 @@
-import { AfterViewInit, Directive, ElementRef, HostListener, OnDestroy, inject, output } from '@angular/core';
+import { AfterViewInit, Directive, ElementRef, HostListener, OnChanges, OnDestroy, SimpleChanges, inject, input, output } from '@angular/core';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -13,10 +13,16 @@ let nextId = 0;
  * field, else the first button) and back to the opener on close, Tab kept inside, and Escape
  * emitting `dialogClose` — only for the top-most dialog, so a dialog opened from a dialog closes alone.
  *
+ * A dialog with steps passes the current one as `[dialogStep]`: the button that moved on is gone with
+ * its step, so focus goes into the new one the same way it did on open.
+ *
  *   <div class="modal-panel" appDialog (dialogClose)="close()"> … </div>
  */
 @Directive({ selector: '[appDialog]', standalone: true })
-export class DialogDirective implements AfterViewInit, OnDestroy {
+export class DialogDirective implements AfterViewInit, OnChanges, OnDestroy {
+  /** The step a multi-step dialog shows. */
+  readonly dialogStep = input<unknown>();
+
   /** Escape was pressed while this is the top-most dialog. */
   readonly dialogClose = output<void>();
 
@@ -35,7 +41,15 @@ export class DialogDirective implements AfterViewInit, OnDestroy {
         this.host.setAttribute('aria-labelledby', title.id);
       }
     }
-    // After the first render, so @if/@for content inside the panel exists.
+    this.focusInside();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['dialogStep'] && !changes['dialogStep'].firstChange) this.focusInside();
+  }
+
+  /** After the render, so @if/@for content inside the panel exists. Focus already in the panel stays. */
+  private focusInside(): void {
     setTimeout(() => {
       if (this.host.contains(document.activeElement)) return;
       const target =

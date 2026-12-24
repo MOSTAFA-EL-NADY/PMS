@@ -29,9 +29,12 @@
   --color-success-subtle: rgba(34, 197, 94, 0.12);
   --color-warning:        #eab308;
   --color-warning-subtle: rgba(234, 179, 8, 0.12);
-  --color-error:          #ef4444;
+  /* Red and blue as text: #ef4444 and #3b82f6 are under 4.5:1 on the cards and badges. */
+  --color-error:          #f87171;
+  /* Filled red with white text on it (4.8:1). */
+  --color-error-strong:   #dc2626;
   --color-error-subtle:   rgba(239, 68, 68, 0.12);
-  --color-info:           #3b82f6;
+  --color-info:           #60a5fa;
   --color-info-subtle:    rgba(59, 130, 246, 0.12);
 
   --accent-teal:   #14b8a6;
@@ -46,8 +49,9 @@
 
   --border-default: rgba(255, 255, 255, 0.06);
   --border-hover:   rgba(255, 255, 255, 0.12);
-  /* Form fields need a visible edge on the dark background (0.06 was close to invisible). */
-  --border-input:   rgba(255, 255, 255, 0.14);
+  /* A form field's edge is 3:1 against the cards and panels around it (WCAG 1.4.11). */
+  --border-input:   rgba(255, 255, 255, 0.4);
+  --border-input-hover: rgba(255, 255, 255, 0.55);
   /* Table header band (.data-table thead). */
   --bg-table-head:  rgba(255, 255, 255, 0.035);
 
@@ -92,6 +96,14 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--color-primary)
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* First Tab stop of the app: past the menu, straight to the screen (shell.component). */
+.skip-link {
+  position: fixed; z-index: 1000; inset-block-start: 8px; inset-inline-start: 8px; padding: 10px 16px;
+  background: var(--color-primary); color: #fff; font-size: 14px; font-weight: 600; border-radius: var(--radius-sm);
+  &:not(:focus) { transform: translateY(-200%); }
+}
+.main:focus { outline: none; }
 
 /* ── Particle canvas (global background) ── */
 #particle-canvas {
@@ -184,10 +196,11 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--color-primary)
   border-radius: var(--radius-sm); color: var(--text-primary); font-size: 14px; outline: none;
   transition: border-color 0.2s, box-shadow 0.2s;
   &::placeholder { color: rgba(255, 255, 255, 0.45); }
-  &:hover:not(:focus):not(:disabled) { border-color: rgba(255, 255, 255, 0.22); }
+  &:hover:not(:focus):not(:disabled) { border-color: var(--border-input-hover); }
   &:disabled { opacity: 0.6; cursor: not-allowed; }
   &:focus { border-color: var(--color-primary); box-shadow: var(--shadow-focus); }
 }
+textarea.form-input { height: auto; padding-block: 10px; }
 .form-select {
   @extend .form-input;
   cursor: pointer;
@@ -218,7 +231,7 @@ input[type='number'] {
   block-size: var(--stepper-size); min-inline-size: calc(var(--stepper-size) * 3);
   background: var(--bg-input); border: 1px solid var(--border-input); border-radius: var(--radius-sm);
   overflow: hidden; transition: border-color 0.15s, box-shadow 0.15s;
-  &:hover:not(.is-disabled):not(:focus-within) { border-color: rgba(255, 255, 255, 0.22); }
+  &:hover:not(.is-disabled):not(:focus-within) { border-color: var(--border-input-hover); }
   &:focus-within { border-color: var(--color-primary); box-shadow: var(--shadow-focus); }
   &.is-disabled { opacity: 0.55; }
   &.is-invalid:not(:focus-within) { border-color: var(--color-error); }
@@ -556,3 +569,10 @@ app-number-stepper.stepper-compact { inline-size: auto; }
 /* Modals render inside page panels, and a panel with backdrop-filter is its own stacking context, so
    an overlay can't rise above the fixed topbar and sidebar. While one is open, drop the shell below the page. */
 body:has(.modal-overlay) :is(.topbar, .sidebar) { z-index: 0; }
+
+/* Touch screens: controls a finger can hit (44px), whatever height a screen gives them.
+   Last in the file: it overrides the heights above. */
+@media (pointer: coarse) {
+  :is(.btn-primary, .btn-secondary, .btn-danger, .btn-ghost, .modal-close, .filter-pill) { min-block-size: 44px; min-inline-size: 44px; }
+  :is(.form-input, .form-select) { min-block-size: 44px; }
+}

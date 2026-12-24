@@ -22,8 +22,8 @@ Source: `CLAUDE.md`, `docs/PMS Rules.md` (Styling Guidelines), `docs/archive/pro
 | Border | `rgba(255,255,255,0.06)` |
 | Success | `#22c55e` |
 | Warning | `#eab308` |
-| Error | `#ef4444` |
-| Info | `#3b82f6` |
+| Error | `#f87171` for text and icons; `#dc2626` (`--color-error-strong`) under white text |
+| Info | `#60a5fa` |
 | Accents | Teal `#14b8a6`, Orange `#f97316`, Pink `#ec4899`, Blue `#3b82f6` |
 
 ## Typography
@@ -62,7 +62,12 @@ Font: **Inter** (400/500/600/700), with **IBM Plex Sans Arabic** as the fallback
 - Stock status badges: In stock = Success green, Low = Warning yellow, Out = Danger red
 
 ## Accessibility
-- WCAG AA — minimum 4.5:1 contrast ratio
+- WCAG AA — minimum 4.5:1 contrast ratio for text, 3:1 for a form field's edge (`--border-input`)
+- The first Tab stop is "Skip to content"; every screen has an `h1` and its own tab title (a route's `title` is a translation key, `core/i18n/page-title.strategy.ts`)
+- A dialog with steps passes `[dialogStep]` to `appDialog`, so focus follows the step
+- Motion stops when the device asks for it, the background included
+- On a touch screen (`pointer: coarse`) buttons are at least 44 px
+- Checked by `e2e/accessibility.spec.ts`
 - POS must be fully keyboard-operable (cashiers may use a wedge scanner + keyboard, not a mouse)
 - ARIA labels required on icon-only buttons and on live status updates (e.g. scan success, stock warnings)
 

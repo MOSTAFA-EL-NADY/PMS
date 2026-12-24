@@ -1,7 +1,7 @@
 <ng-container *transloco="let t">
 <!-- A backdrop click closes only where no work is lost (search, done); Escape is deliberate and closes at any step. -->
 <div class="modal-overlay open" (click)="$event.target===$event.currentTarget ? closeFromBackdrop() : null">
-  <div class="modal-panel return-wizard" appDialog (dialogClose)="close()" [attr.aria-label]="t('returns.wizard.title')">
+  <div class="modal-panel return-wizard" appDialog [dialogStep]="step()" (dialogClose)="close()" [attr.aria-label]="t('returns.wizard.title')">
     <div class="modal-header">
       <div>
         <div class="modal-title">{{ t('returns.wizard.title') }}</div>

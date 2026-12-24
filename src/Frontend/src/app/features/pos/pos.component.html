@@ -1,5 +1,6 @@
 <ng-container *transloco="let t">
 <div class="pos">
+  <h1 class="visually-hidden">{{ t('nav.pos') }}</h1>
   <!-- ============ Catalog ============ -->
   <section class="catalog" [attr.aria-label]="t('nav.products')">
     <!-- While the sale drawer is open (narrow screens) the catalog behind it is inert; the notice is not. -->
@@ -219,7 +220,7 @@
 @if (showPayment()) {
   <div class="modal-overlay open" (click)="$event.target===$event.currentTarget&&!completing()&&!lastOrder() ? closePayment() : null">
     <!-- Escape is handled by onKeydown (it must not close while a sale is completing). -->
-    <div class="modal-panel payment-panel" appDialog [attr.aria-label]="t('pos.payment')">
+    <div class="modal-panel payment-panel" appDialog [dialogStep]="!!lastOrder()" [attr.aria-label]="t('pos.payment')">
       @if (!lastOrder()) {
         <div class="modal-header">
           <div>
@@ -360,7 +361,7 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
             {{ t('pos.printReceipt') }}
           </button>
-          <button type="button" class="new-txn-btn" (click)="newTransaction()">
+          <button type="button" class="new-txn-btn" autofocus (click)="newTransaction()">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             {{ t('pos.newTransaction') }}
           </button>

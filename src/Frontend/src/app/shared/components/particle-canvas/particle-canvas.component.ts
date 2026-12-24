@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ElementRef, ViewChild, AfterViewInit } from '@angular/core';
+import { Component, OnDestroy, ElementRef, ViewChild, AfterViewInit } from '@angular/core';
 
 @Component({
   selector: 'app-particle-canvas',
@@ -13,6 +13,9 @@ export class ParticleCanvasComponent implements AfterViewInit, OnDestroy {
 
   private animationId = 0;
   private particles: any[] = [];
+  private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  /** Undoes the listeners. */
+  private stop = () => {};
   private w = 0;
   private h = 0;
 
@@ -44,10 +47,10 @@ export class ParticleCanvasComponent implements AfterViewInit, OnDestroy {
     };
 
     resize();
-    window.addEventListener('resize', resize);
     for (let i = 0; i < 100; i++) this.particles.push(createParticle());
 
     const draw = () => {
+      cancelAnimationFrame(this.animationId);
       ctx.clearRect(0, 0, this.w, this.h);
       for (const p of this.particles) {
         p.x += p.vx; p.y += p.vy;
@@ -62,12 +65,21 @@ export class ParticleCanvasComponent implements AfterViewInit, OnDestroy {
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fillStyle = p.color; ctx.fill();
       }
-      this.animationId = requestAnimationFrame(draw);
+      // The device asks for less motion: one still picture.
+      if (!this.calm.matches) this.animationId = requestAnimationFrame(draw);
+    };
+    const onResize = () => { resize(); if (this.calm.matches) draw(); };
+    window.addEventListener('resize', onResize);
+    this.calm.addEventListener('change', draw);
+    this.stop = () => {
+      window.removeEventListener('resize', onResize);
+      this.calm.removeEventListener('change', draw);
     };
     draw();
   }
 
   ngOnDestroy() {
+    this.stop();
     cancelAnimationFrame(this.animationId);
   }
 }

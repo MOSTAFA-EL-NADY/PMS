@@ -1,6 +1,6 @@
 <ng-container *transloco="let t">
 <div class="modal-overlay open import-overlay" (click)="$event.target === $event.currentTarget ? close() : null">
-  <div class="modal-panel import-panel" appDialog (dialogClose)="close()" data-testid="import-dialog">
+  <div class="modal-panel import-panel" appDialog [dialogStep]="step()" (dialogClose)="close()" data-testid="import-dialog">
     <div class="modal-header">
       <div class="title-block">
         <div class="modal-title">{{ t('purchases.import.title') }}</div>
