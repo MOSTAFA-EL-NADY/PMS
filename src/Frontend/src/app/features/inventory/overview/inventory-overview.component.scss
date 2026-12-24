@@ -88,7 +88,11 @@
 .row-end   { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; }
 .row-money { font-weight: 600; white-space: nowrap; }
 
-.breakdown { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+/* A shop can have hundreds of categories: the list scrolls in its card, so the stock table stays near. */
+.breakdown {
+  list-style: none; margin: 12px 0 0; padding: 0; padding-inline-end: 8px; display: flex; flex-direction: column; gap: 14px;
+  max-block-size: 340px; overflow-y: auto;
+}
 .bd-line { display: flex; justify-content: space-between; gap: 12px; }
 .bd-bar {
   block-size: 6px; margin: 6px 0 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); overflow: hidden;
