@@ -5,7 +5,7 @@ import { Component, DestroyRef, OnInit, computed, signal, inject } from '@angula
 import { AuthService } from '../../core/auth/auth.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
+import { NEVER, Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
 import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 import { DialogDirective } from '../../shared/directives/dialog.directive';
 import { DirtyGuard, UnsavedHintComponent } from '../../shared/utils/dirty-guard';
@@ -136,7 +136,9 @@ export class InventoryComponent implements OnInit {
   ) {}
 
   private list$ = new Subject<number>();
-  readonly overview$ = new Subject<void>();
+  /** true reads the figures; false drops a read in flight (they follow the table, see `load`). */
+  readonly overview$ = new Subject<boolean>();
+  private overviewDue = false;
 
   ngOnInit(): void {
     this.sort.set(this.url.sort(['name', 'sku', 'store', 'onHand', 'reorderPoint', 'lastUpdated']));
@@ -166,6 +168,7 @@ export class InventoryComponent implements OnInit {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(result => {
       this.loading.set(false);
+      if (this.overviewDue) { this.overviewDue = false; this.overview$.next(true); }
       if (!result) { this.items.set([]); this.total.set(0); return; }
       // A page past the last one (an address saved before rows left the list): show the last.
       if (!result.items.length && result.page > 1) { this.list$.next(Math.max(1, Math.ceil(result.totalCount / PAGE_SIZES.inventory))); return; }
@@ -175,9 +178,10 @@ export class InventoryComponent implements OnInit {
     });
 
     this.overview$.pipe(
-      switchMap(() => {
+      switchMap(read => {
         this.overviewLoading.set(true);
         this.overviewError.set(null);
+        if (!read) return NEVER;
         return this.inventoryApi.overview(this.storeFilter || undefined)
           .pipe(catchError(e => { this.overviewError.set(this.errors.message(e)); return of(null); }));
       }),
@@ -228,8 +232,11 @@ export class InventoryComponent implements OnInit {
       // The chosen item stays listed (and chosen) even when the new search doesn't match it.
       this.pickerItems.set(selected && !found.some(i => positionKey(i) === selectedKey) ? [selected, ...found] : found);
       if (!selected && found.length) {
+        // Picking the first item for the user isn't a change of theirs.
+        const untouched = !this.formGuard.isDirty();
         if (this.pickerFor === 'adjust') this.adjustItemId = positionKey(found[0]);
         else { this.transferItemId = positionKey(found[0]); this.onTransferItemChange(); }
+        if (untouched) this.formGuard.mark();
       }
     });
 
@@ -249,9 +256,13 @@ export class InventoryComponent implements OnInit {
     });
   }
 
-  /** Reloads the numbers and the table (after a change to the stock, it stays on the same page). */
+  /**
+   * Reloads the table, then the numbers (after a change to the stock, it stays on the same page). One
+   * after the other: the numbers add up all the stock, seconds in a big shop, and would slow the table down.
+   */
   load(page = this.page()) {
-    this.overview$.next();
+    this.overviewDue = true;
+    this.overview$.next(false);
     this.list$.next(page);
   }
 

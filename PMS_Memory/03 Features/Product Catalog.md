@@ -120,6 +120,7 @@ When a selling price changes, the barcode stays (the POS reads the price from th
 
 ## Regression fixes (2026-12-22)
 
-- **Regression B06 (2026-12-22):** Print labels reads the items through `GET /api/product/bulk` (same filters as the list, `Common/ProductListing`, cursor pages, sorted on the device by name / default variant / SKU) and asks before preparing more than 2,000 items (`LABEL_PRINTING.confirmAboveItems`).
+- **Regression B06 (2026-12-22):** Print labels reads the items through `GET /api/product/bulk` (same filters as the list, `Common/ProductListing`, cursor pages, sorted on the device by name / default variant / SKU). Until 2026-12-24 it asked before preparing more than 2,000 items; a big shop that said yes waited 116 s and then the browser froze for 343 s, for a print over the limit anyway.
+- **At most 1,000 items per label print (2026-12-24, the owner's rule):** `GET /api/product/labels/summary` counts the matching items and those in stock at the branch first. More than 1,000 in stock (`LABEL_PRINTING.maxItems`) shows `labels.tooManyItems` and downloads nothing; a larger catalog with fewer in stock lists only those (`product/bulk?inStockOnly=true`), and none in stock says `labels.noneInStock`. Printing in batches was declined.
 - **Regression B13 (2026-12-22):** two products saved with one SKU or barcode at the same moment: the second gets `PRODUCT.SKU_TAKEN` / `PRODUCT.BARCODE_TAKEN` with the value, not 500. A category added twice at the same moment is made once and both get it.
 - **Regression B09, B12 (2026-12-23):** category names unique ignoring case in the database; the Products page filters with a list instead of a button each above 12 categories (`CATEGORY_LIMITS.filterPillsMax`).

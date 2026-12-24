@@ -3,6 +3,7 @@ import { Observable, map } from 'rxjs';
 import { ApiService } from './api.service';
 import {
   CategoryDto,
+  LabelSummary,
   PagedResult,
   ProductDetail,
   ProductListItem,
@@ -44,12 +45,18 @@ export class ProductsApi {
     });
   }
 
+  /** How many items labels would be printed for: all the filters match, and those in stock at the store. */
+  labelSummary(filters: ProductListFilters = {}): Observable<LabelSummary> {
+    return this.api.get<LabelSummary>('product/labels/summary', filterParams(filters));
+  }
+
   /**
    * Every variant the filters match (the server filters), in bulk pages one at a time, in the list's
    * order: by product name, its default variant first, then SKU. E.g. for printing their labels.
+   * `inStockOnly` leaves out what has no unit on hand at the store.
    */
-  listAll(filters: ProductListFilters = {}): Observable<ProductListItem[]> {
-    return this.api.getAllByCursor<ProductListItem>('product/bulk', filterParams(filters)).pipe(
+  listAll(filters: ProductListFilters = {}, inStockOnly = false): Observable<ProductListItem[]> {
+    return this.api.getAllByCursor<ProductListItem>('product/bulk', { ...filterParams(filters), inStockOnly: inStockOnly || undefined }).pipe(
       map(items => items.sort((a, b) => a.name.localeCompare(b.name)
         || Number(b.isPrimary) - Number(a.isPrimary) || a.sku.localeCompare(b.sku))));
   }

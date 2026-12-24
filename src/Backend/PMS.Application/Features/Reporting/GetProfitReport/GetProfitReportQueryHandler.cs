@@ -52,7 +52,7 @@ public class GetProfitReportQueryHandler : IRequestHandler<GetProfitReportQuery,
 
     private async Task<(ProfitTotalsDto, bool)> TotalsAsync(DateTime from, DateTime to, Guid? storeId, TimeZoneInfo zone, CancellationToken ct)
     {
-        var (sales, estimated) = await _sales.ComputeAsync(from, to, storeId, ct);
+        var (sales, estimated, _, _) = await _sales.ComputeAsync(from, to, storeId, ct);
 
         // [from, to) are local midnights as UTC instants: the expense days are [first, afterLast).
         var first = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(from, zone));

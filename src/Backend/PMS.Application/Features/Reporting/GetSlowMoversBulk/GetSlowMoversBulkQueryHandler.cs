@@ -14,14 +14,16 @@ public class GetSlowMoversBulkQueryHandler : IRequestHandler<GetSlowMoversBulkQu
 {
     private readonly IGenericRepository<InventoryStock> _stock;
     private readonly IGenericRepository<SalesOrderLine> _saleLines;
+    private readonly IGenericRepository<SalesOrder> _orders;
     private readonly IGenericRepository<ProductVariant> _variants;
     private readonly ICurrentUserPermissions _permissions;
 
     public GetSlowMoversBulkQueryHandler(
         IGenericRepository<InventoryStock> stock, IGenericRepository<SalesOrderLine> saleLines,
+        IGenericRepository<SalesOrder> orders,
         IGenericRepository<ProductVariant> variants, ICurrentUserPermissions permissions)
     {
-        _stock = stock; _saleLines = saleLines; _variants = variants; _permissions = permissions;
+        _stock = stock; _saleLines = saleLines; _orders = orders; _variants = variants; _permissions = permissions;
     }
 
     public async Task<CursorPage<SlowMoverDto>> Handle(GetSlowMoversBulkQuery request, CancellationToken ct)
@@ -33,6 +35,6 @@ public class GetSlowMoversBulkQueryHandler : IRequestHandler<GetSlowMoversBulkQu
 
         return await CursorPaging.TakeAsync(
             StockValueRows.SlowMovers(_stock.Query(), _variants.Query(), sold, storeId, since).After(CursorKey.Of(request.Cursor)).MostValueFirst(),
-            request, StockValueRows.KeyOf, (rows, token) => rows.ToSlowMoverRowsAsync(_variants, sold, costVisible, token), ct);
+            request, StockValueRows.KeyOf, (rows, token) => rows.ToSlowMoverRowsAsync(_variants, sold, _orders.Query(), costVisible, token), ct);
     }
 }
