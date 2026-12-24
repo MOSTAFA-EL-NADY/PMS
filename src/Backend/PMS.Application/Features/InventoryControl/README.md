@@ -14,13 +14,15 @@ Controller: `InventoryController` (`api/inventory`, `[Authorize]`).
 
 | Method | Route | Request | Permission | Returns |
 |---|---|---|---|---|
-| GET | `/api/inventory?search&category&status&storeId&page&pageSize` | `GetInventoryQuery` (default page size `Paging.InventoryPageSize` = 100) | `inventory.view` | `PagedResult<InventoryItemDto>` (one row per item per branch) |
+| GET | `/api/inventory?search&category&status&storeId&sort&page&pageSize` | `GetInventoryQuery` (default page size `Paging.InventoryPageSize` = 100) | `inventory.view` | `PagedResult<InventoryItemDto>` (one row per item per branch) |
 | GET | `/api/inventory/overview?storeId` | `GetInventoryOverviewQuery` | `inventory.view` | `InventoryOverviewDto` |
 | GET | `/api/inventory/stockable?storeId&search&page&pageSize` | `GetStockableVariantsQuery` | any of `inventory.adjust`, `inventory.transfer` | `PagedResult<StockableVariantDto>` (active items with no stock row at that store; `search` matches name, SKU or barcode — the Add item picker shows one page of 20) |
 | POST | `/api/inventory/adjust` | `AdjustStockCommand(AdjustStockRequest)` | `inventory.adjust` | new on-hand quantity |
 | POST | `/api/inventory/transfer` | `CreateStockTransferCommand(CreateTransferRequest)` | `inventory.transfer` | transfer id |
 | GET | `/api/inventory/transfers?storeId&page&pageSize` | `GetStockTransfersQuery` | `inventory.view` | `PagedResult<StockTransferDto>` (newest first; `storeId` matches source or destination) |
 | PUT | `/api/inventory/reorder-point` | `SetReorderPointCommand(SetReorderPointRequest)` | `inventory.adjust` | the saved reorder point |
+
+**Sorting** (`sort`, "-" first for descending; before paging, over every row): `name`, `sku`, `store`, `onHand`, `reorderPoint`, `lastUpdated` (never stocked: last). Default: name. Anything else → 400 `VALIDATION.INVALID_OPTION`.
 
 ## Use cases
 

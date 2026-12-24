@@ -1,3 +1,5 @@
+import { ReportPagerComponent } from '../reports/report-pager.component';
+import { SortHeaderComponent } from '../../shared/components/sort-header/sort-header.component';
 import { injectListUrl } from '../../core/url/list-url';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
@@ -22,7 +24,7 @@ import { LOCALE_PIPES } from '../../shared/pipes/locale-format.pipes';
 @Component({
   selector: 'app-purchases',
   standalone: true,
-  imports: [LoadErrorComponent, FormsModule, RouterLink, TranslocoDirective, ...LOCALE_PIPES],
+  imports: [LoadErrorComponent, SortHeaderComponent, ReportPagerComponent, FormsModule, RouterLink, TranslocoDirective, ...LOCALE_PIPES],
   templateUrl: './purchases.component.html',
   styleUrl: './purchases.component.scss'
 })
@@ -35,6 +37,8 @@ export class PurchasesComponent implements OnInit {
   private errors = inject(ErrorMessageService);
   private router = inject(Router);
   private url = injectListUrl();
+  /** The list's order: a column's code, "-" first for descending, '' = the list's own (UX-02). */
+  readonly sort = signal('');
   private destroyRef = inject(DestroyRef);
 
   readonly statuses = PURCHASE_ORDER_STATUSES;
@@ -65,6 +69,7 @@ export class PurchasesComponent implements OnInit {
   private load$ = new Subject<number>();
 
   ngOnInit(): void {
+    this.sort.set(this.url.sort(['number', 'supplier', 'created', 'expected', 'total']));
     this.search = this.url.text('search');
     this.supplierId = this.url.text('supplierId');
     this.storeId = this.url.text('store');
@@ -83,7 +88,7 @@ export class PurchasesComponent implements OnInit {
         this.error.set(null);
         this.url.write({
           search: this.search.trim(), supplierId: this.supplierId, store: this.storeId, status: this.status(),
-          payment: this.payment, owedOnly: null, page,
+          payment: this.payment, owedOnly: null, sort: this.sort(), page,
         });
         const filter = {
           search: this.search.trim() || undefined,
@@ -92,7 +97,7 @@ export class PurchasesComponent implements OnInit {
         };
         return forkJoin({
           list: this.ordersApi.list({
-            ...filter, status: this.status() ?? undefined, page,
+            ...filter, status: this.status() ?? undefined, sort: this.sort() || undefined, page,
             paymentStatus: this.payment && this.payment !== 'owed' ? this.payment : undefined,
             owedOnly: this.payment === 'owed' || undefined,
           }),
@@ -116,6 +121,9 @@ export class PurchasesComponent implements OnInit {
 
   /** Any filter change starts again from page 1. */
   reload(): void { this.load$.next(1); }
+
+  /** A column header was clicked: the server sorts every row, so the list starts again from page 1. */
+  setSort(sort: string): void { this.sort.set(sort); this.reload(); }
 
   /** A status tile toggles that status as the filter. */
   setStatus(status: PurchaseOrderStatusCode | null): void {

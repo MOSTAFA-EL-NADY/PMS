@@ -18,4 +18,4 @@ public record GetInventoryQuery(
     string? Status = null,
     int Page = Paging.FirstPage,
     int PageSize = Paging.InventoryPageSize,
-    Guid? StoreId = null) : IRequest<PagedResult<InventoryItemDto>>, IPagedQuery;
+    Guid? StoreId = null, string? Sort = null) : IRequest<PagedResult<InventoryItemDto>>, IPagedQuery, ISortedQuery;

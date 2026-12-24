@@ -13,7 +13,7 @@ Controllers: `PurchaseOrdersController` (`api/purchase-orders`) and `SuppliersCo
 
 | Method | Route | Request | Permission | Returns |
 |---|---|---|---|---|
-| GET | `/api/purchase-orders?search&status&supplierId&storeId&paymentStatus&owedOnly&page&pageSize` | `GetPurchaseOrdersQuery` | `purchasing.manage` | `PagedResult<PurchaseOrderSummaryDto>` (newest first) |
+| GET | `/api/purchase-orders?search&status&supplierId&storeId&paymentStatus&owedOnly&sort&page&pageSize` | `GetPurchaseOrdersQuery` | `purchasing.manage` | `PagedResult<PurchaseOrderSummaryDto>` (newest first) |
 | GET | `/api/purchase-orders/totals?search&supplierId&storeId` | `GetPurchaseOrderTotalsQuery` | `purchasing.manage` | `PurchaseOrderTotalsDto` (count per status) |
 | GET | `/api/purchase-orders/variants?search&page&pageSize` | `GetPurchasableVariantsQuery` | `purchasing.manage` | `PagedResult<PurchasableVariantDto>` (active items with cost) |
 | GET | `/api/purchase-orders/variants/lookup?code` | `LookupPurchasableVariantQuery` | `purchasing.manage` | `PurchasableVariantDto`, or 404 `PURCHASE.ITEM_NOT_FOUND` |
@@ -33,6 +33,8 @@ Controllers: `PurchaseOrdersController` (`api/purchase-orders`) and `SuppliersCo
 | POST | `/api/suppliers` | `CreateSupplierCommand` | `purchasing.manage` | `SupplierDto` |
 | PUT | `/api/suppliers/{id}` | `UpdateSupplierCommand` | `purchasing.manage` | `SupplierDto` |
 | PUT | `/api/suppliers/{id}/active` | `SetSupplierActiveCommand` | `purchasing.manage` | `SupplierDto` (deactivate instead of delete) |
+
+**Sorting** (`sort`, "-" first for descending; before paging, over every row): `number`, `supplier`, `created`, `expected` (no date: last), `total`. Default: newest first. Anything else → 400 `VALIDATION.INVALID_OPTION`.
 
 Default roles: Admin has all three keys; Manager has `purchasing.manage` and `purchasing.receive` but not `purchasing.pay`; Cashier has none.
 

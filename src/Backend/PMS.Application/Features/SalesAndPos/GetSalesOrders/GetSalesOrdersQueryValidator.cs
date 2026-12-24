@@ -8,6 +8,7 @@ public class GetSalesOrdersQueryValidator : PagedQueryValidator<GetSalesOrdersQu
 {
     public GetSalesOrdersQueryValidator()
     {
+        this.RuleForSort(GetSalesOrdersQueryHandler.Sorts);
         RuleFor(x => x.Search).MaximumLength(FieldLengths.SearchTerm);
         RuleFor(x => x.To).GreaterThan(x => x.From).When(x => x.From.HasValue && x.To.HasValue);
     }

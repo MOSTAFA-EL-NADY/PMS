@@ -439,6 +439,8 @@
     "comingSoon": "قريبًا",
     "retry": "حاول مرة أخرى",
     "pager": {
+      "first": "أول صفحة",
+      "last": "آخر صفحة",
       "prev": "السابق",
       "next": "التالي",
       "pageOf": "صفحة {{ page }} من {{ pages }}"

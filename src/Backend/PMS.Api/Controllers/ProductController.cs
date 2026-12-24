@@ -34,10 +34,10 @@ public class ProductController : ControllerBase
         [FromQuery] string? search, [FromQuery] string? category, [FromQuery] string? status,
         [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.DefaultPageSize,
         [FromQuery] Guid? storeId = null, [FromQuery] string? priceCheck = null,
-        [FromQuery] DateTime? priceChangedSince = null, CancellationToken ct = default)
+        [FromQuery] DateTime? priceChangedSince = null, [FromQuery] string? sort = null, CancellationToken ct = default)
     {
         var result = await _sender.Send(
-            new GetProductsQuery(search, category, status, page, pageSize, storeId, priceCheck, priceChangedSince), ct);
+            new GetProductsQuery(search, category, status, page, pageSize, storeId, priceCheck, priceChangedSince, sort), ct);
         return Ok(ApiResponse<PagedResult<ProductListItemDto>>.Ok(result));
     }
 

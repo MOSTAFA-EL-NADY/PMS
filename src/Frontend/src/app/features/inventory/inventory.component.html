@@ -59,10 +59,10 @@
     <table class="data-table">
       <thead>
         <tr>
-          <th>{{ t('inventory.columns.product') }}</th><th>{{ t('fields.sku') }}</th><th>{{ t('fields.storeId') }}</th>
+          <th appSort="name" [sort]="sort()" (sortChange)="setSort($event)">{{ t('inventory.columns.product') }}</th><th appSort="sku" [sort]="sort()" (sortChange)="setSort($event)">{{ t('fields.sku') }}</th><th appSort="store" [sort]="sort()" (sortChange)="setSort($event)">{{ t('fields.storeId') }}</th>
           <!-- Reserved / Available stay in the API but are hidden until reservations exist (they'd always read 0 / on hand). -->
-          <th>{{ t('inventory.columns.onHand') }}</th>
-          <th>{{ t('inventory.columns.reorderPoint') }}</th><th>{{ t('common.status') }}</th><th>{{ t('inventory.columns.lastUpdated') }}</th><th>{{ t('common.actions') }}</th>
+          <th appSort="onHand" [sort]="sort()" (sortChange)="setSort($event)">{{ t('inventory.columns.onHand') }}</th>
+          <th appSort="reorderPoint" [sort]="sort()" (sortChange)="setSort($event)">{{ t('inventory.columns.reorderPoint') }}</th><th>{{ t('common.status') }}</th><th appSort="lastUpdated" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('inventory.columns.lastUpdated') }}</th><th>{{ t('common.actions') }}</th>
         </tr>
       </thead>
       <tbody>

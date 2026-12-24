@@ -43,13 +43,13 @@
       <table class="data-table">
         <thead>
           <tr>
-            <th>{{ t('sales.customer') }}</th>
+            <th appSort="name" [sort]="sort()" (sortChange)="setSort($event)">{{ t('sales.customer') }}</th>
             <th>{{ t('customers.phone') }}</th>
-            <th class="num">{{ t('customers.orders') }}</th>
-            <th class="num">{{ t('customers.spent') }}</th>
-            <th class="num">{{ t('customers.points') }}</th>
+            <th class="num" appSort="orders" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('customers.orders') }}</th>
+            <th class="num" appSort="spent" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('customers.spent') }}</th>
+            <th class="num" appSort="points" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('customers.points') }}</th>
             <th>{{ t('customers.tierLabel') }}</th>
-            <th>{{ t('customers.lastPurchase') }}</th>
+            <th appSort="lastPurchase" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('customers.lastPurchase') }}</th>
             <th>{{ t('common.status') }}</th>
             <th><span class="visually-hidden">{{ t('common.actions') }}</span></th>
           </tr>
@@ -97,19 +97,7 @@
     } @else if (!customers().length) {
       <div class="empty-state">{{ t('customers.empty') }}</div>
     }
-    @if (totalCount() > customers().length) {
-      <div class="pager">
-        <button type="button" class="btn-ghost" (click)="goToPage(page() - 1)" [disabled]="page() <= 1">
-          <svg class="flip-rtl" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-          {{ t('sales.history.previous') }}
-        </button>
-        <span class="td-muted">{{ t('customers.pageOf', { page: (page() | appNumber), pages: (pageCount() | appNumber), total: (totalCount() | appNumber) }) }}</span>
-        <button type="button" class="btn-ghost" (click)="goToPage(page() + 1)" [disabled]="page() >= pageCount()">
-          {{ t('sales.history.next') }}
-          <svg class="flip-rtl" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
-        </button>
-      </div>
-    }
+    <app-report-pager textKey="customers.pageOf" [page]="page()" [pageCount]="pageCount()" [total]="totalCount()" (pageChange)="goToPage($event)" />
   </div>
 </div>
 

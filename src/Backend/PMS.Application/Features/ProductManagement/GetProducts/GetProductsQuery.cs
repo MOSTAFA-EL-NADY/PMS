@@ -24,4 +24,4 @@ public record GetProductsQuery(
     int PageSize = Paging.DefaultPageSize,
     Guid? StoreId = null,
     string? PriceCheck = null,
-    DateTime? PriceChangedSince = null) : IRequest<PagedResult<ProductListItemDto>>, IPagedQuery;
+    DateTime? PriceChangedSince = null, string? Sort = null) : IRequest<PagedResult<ProductListItemDto>>, IPagedQuery, ISortedQuery;

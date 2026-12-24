@@ -30,6 +30,12 @@ export class ListUrl {
     return value !== null && allowed.includes(value) ? value : fallback;
   }
 
+  /** A sort like "total" or "-total" when its column is one of `columns`, else none. */
+  sort(columns: readonly string[]): string {
+    const value = this.text('sort');
+    return columns.includes(value.replace(/^-/, '')) ? value : '';
+  }
+
   page(): number {
     const page = Number(this.params.get('page'));
     return Number.isInteger(page) && page > 0 ? page : 1;

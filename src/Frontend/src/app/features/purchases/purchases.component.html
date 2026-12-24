@@ -63,13 +63,13 @@
       <table class="data-table">
         <thead>
           <tr>
-            <th>{{ t('purchases.poNumber') }}</th>
-            <th>{{ t('purchases.supplier') }}</th>
+            <th appSort="number" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('purchases.poNumber') }}</th>
+            <th appSort="supplier" [sort]="sort()" (sortChange)="setSort($event)">{{ t('purchases.supplier') }}</th>
             <th>{{ t('purchases.deliverTo') }}</th>
-            <th>{{ t('purchases.created') }}</th>
-            <th>{{ t('purchases.expected') }}</th>
+            <th appSort="created" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('purchases.created') }}</th>
+            <th appSort="expected" [sort]="sort()" (sortChange)="setSort($event)">{{ t('purchases.expected') }}</th>
             <th class="num">{{ t('fields.items') }}</th>
-            <th class="num">{{ t('common.total') }}</th>
+            <th class="num" appSort="total" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('common.total') }}</th>
             <th class="num">{{ t('purchases.payment.paid') }}</th>
             <th class="num">{{ t('purchases.payment.remaining') }}</th>
             <th>{{ t('common.status') }}</th>
@@ -104,19 +104,7 @@
     } @else if (!orders().length) {
       <div class="empty-state">{{ t('purchases.empty') }}</div>
     }
-    @if (totalCount() > orders().length) {
-      <div class="pager">
-        <button type="button" class="btn-ghost" (click)="goToPage(page() - 1)" [disabled]="page() <= 1">
-          <svg class="flip-rtl" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-          {{ t('sales.history.previous') }}
-        </button>
-        <span class="td-muted">{{ t('purchases.pageOf', { page: (page() | appNumber), pages: (pageCount() | appNumber), total: (totalCount() | appNumber) }) }}</span>
-        <button type="button" class="btn-ghost" (click)="goToPage(page() + 1)" [disabled]="page() >= pageCount()">
-          {{ t('sales.history.next') }}
-          <svg class="flip-rtl" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
-        </button>
-      </div>
-    }
+    <app-report-pager textKey="purchases.pageOf" [page]="page()" [pageCount]="pageCount()" [total]="totalCount()" (pageChange)="goToPage($event)" />
   </div>
 </div>
 </ng-container>

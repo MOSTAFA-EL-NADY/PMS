@@ -11,6 +11,13 @@ namespace PMS.Application.Features.Customers.GetCustomers;
 
 public class GetCustomersQueryHandler : IRequestHandler<GetCustomersQuery, PagedResult<CustomerDto>>
 {
+    internal static readonly SortKeys<CustomerDto> Sorts = new SortKeys<CustomerDto>()
+        .Add("name", c => c.Name)
+        .Add("orders", c => c.OrderCount)
+        .Add("spent", c => c.TotalSpent)
+        .Add("points", c => c.LoyaltyPoints)
+        .Add("lastPurchase", c => c.LastPurchaseAt, missing: c => c.LastPurchaseAt == null);
+
     private readonly IGenericRepository<Customer> _customers;
     private readonly IGenericRepository<SalesOrder> _orders;
     private readonly IGenericRepository<LoyaltySettings> _settings;
@@ -43,7 +50,10 @@ public class GetCustomersQueryHandler : IRequestHandler<GetCustomersQuery, Paged
                     || (c.PhoneDigits != null && c.PhoneDigits.Contains(digits)));
         }
 
+        var chosen = Sorts.Order(query.ToDtos(_orders.Query(), rules), request.Sort);
         return await _paginator.PaginateAsync(
-            query.OrderBy(c => c.Name).ThenBy(c => c.Id).ToDtos(_orders.Query(), rules), request, ct);
+            chosen?.ThenBy(c => c.Name).ThenBy(c => c.Id)
+                ?? query.OrderBy(c => c.Name).ThenBy(c => c.Id).ToDtos(_orders.Query(), rules),
+            request, ct);
     }
 }

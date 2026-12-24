@@ -1,3 +1,4 @@
+import { SortHeaderComponent } from '../../shared/components/sort-header/sort-header.component';
 import { injectListUrl } from '../../core/url/list-url';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { Component, DestroyRef, OnInit, computed, signal, inject } from '@angular/core';
@@ -23,7 +24,7 @@ import { InventoryOverviewComponent } from './overview/inventory-overview.compon
 @Component({
   selector: 'app-inventory',
   standalone: true,
-  imports: [LoadErrorComponent, NumberStepperComponent, ReportPagerComponent, InventoryOverviewComponent, FormsModule, ...LOCALE_PIPES, TranslocoDirective, DialogDirective, UnsavedHintComponent],
+  imports: [LoadErrorComponent, SortHeaderComponent, NumberStepperComponent, ReportPagerComponent, InventoryOverviewComponent, FormsModule, ...LOCALE_PIPES, TranslocoDirective, DialogDirective, UnsavedHintComponent],
   templateUrl: './inventory.component.html',
   styleUrl: './inventory.component.scss'
 })
@@ -35,6 +36,8 @@ export class InventoryComponent implements OnInit {
   readonly canTransfer = this.auth.can('inventory.transfer');
   private transloco = inject(TranslocoService);
   private url = injectListUrl();
+  /** The list's order: a column's code, "-" first for descending, '' = the list's own (UX-02). */
+  readonly sort = signal('');
   private destroyRef = inject(DestroyRef);
 
   readonly allFilter = ALL_FILTER;
@@ -136,6 +139,7 @@ export class InventoryComponent implements OnInit {
   readonly overview$ = new Subject<void>();
 
   ngOnInit(): void {
+    this.sort.set(this.url.sort(['name', 'sku', 'store', 'onHand', 'reorderPoint', 'lastUpdated']));
     this.searchQuery = this.url.text('search');
     this.categoryFilter = this.url.text('category');
     this.statusFilter = this.url.oneOf('status', this.statusFilters, ALL_FILTER);
@@ -147,13 +151,14 @@ export class InventoryComponent implements OnInit {
         this.loading.set(true);
         this.error.set(null);
         this.url.write({
-          search: this.searchQuery.trim(), category: this.categoryFilter, status: this.statusFilter, store: this.storeFilter, page,
+          search: this.searchQuery.trim(), category: this.categoryFilter, status: this.statusFilter, store: this.storeFilter, sort: this.sort(), page,
         });
         return this.inventoryApi.list({
           search: this.searchQuery.trim() || undefined,
           category: this.categoryFilter === ALL_FILTER ? undefined : this.categoryFilter,
           status: this.statusFilter === ALL_FILTER ? undefined : this.statusFilter,
           storeId: this.storeFilter || undefined,
+          sort: this.sort(),
           page,
           pageSize: PAGE_SIZES.inventory,
         }).pipe(catchError(e => { this.error.set(this.errors.message(e)); return of(null); }));
@@ -249,6 +254,9 @@ export class InventoryComponent implements OnInit {
     this.overview$.next();
     this.list$.next(page);
   }
+
+  /** A column header was clicked: the server sorts every row, so the list starts again from page 1. */
+  setSort(sort: string): void { this.sort.set(sort); this.reloadList(); }
 
   /** A filter of the table changed: back to its first page. The numbers don't depend on these filters. */
   reloadList() { this.list$.next(1); }

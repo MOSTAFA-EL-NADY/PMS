@@ -85,9 +85,9 @@
     <table class="data-table">
       <thead>
         <tr>
-          <th>{{ t('inventory.columns.product') }}</th><th>{{ t('fields.sku') }}</th><th>{{ t('fields.category') }}</th>
-          <th class="num">{{ t('fields.price') }}</th>
-          @if (canSeeCost) { <th class="num">{{ t('fields.cost') }}</th><th class="num">{{ t('products.margin') }}</th> }
+          <th appSort="name" [sort]="sort()" (sortChange)="setSort($event)">{{ t('inventory.columns.product') }}</th><th appSort="sku" [sort]="sort()" (sortChange)="setSort($event)">{{ t('fields.sku') }}</th><th appSort="category" [sort]="sort()" (sortChange)="setSort($event)">{{ t('fields.category') }}</th>
+          <th class="num" appSort="price" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('fields.price') }}</th>
+          @if (canSeeCost) { <th class="num" appSort="cost" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('fields.cost') }}</th><th class="num">{{ t('products.margin') }}</th> }
           <th>{{ t('products.stock') }}</th><th>{{ t('common.status') }}</th><th>{{ t('common.actions') }}</th>
         </tr>
       </thead>

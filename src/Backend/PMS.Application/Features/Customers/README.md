@@ -8,7 +8,7 @@ Controllers: `Api/Controllers/CustomersController.cs` (`api/customers`), `Api/Co
 
 | Method | Route | Request | Permission | Returns |
 |---|---|---|---|---|
-| GET | `/api/customers?search&tier&isActive&page&pageSize` | `GetCustomersQuery` | `customers.manage` or `pos.sell` | `PagedResult<CustomerDto>` |
+| GET | `/api/customers?search&tier&isActive&sort&page&pageSize` | `GetCustomersQuery` | `customers.manage` or `pos.sell` | `PagedResult<CustomerDto>` |
 | GET | `/api/customers/totals` | `GetCustomerTotalsQuery` | `customers.manage` | `CustomerTotalsDto` |
 | GET | `/api/customers/{id}` | `GetCustomerQuery` | `customers.manage` or `pos.sell` | `CustomerDto` (404 `CUSTOMER.NOT_FOUND`) |
 | POST | `/api/customers` | `CreateCustomerCommand` (`SaveCustomerRequest`) | `customers.manage` | `CustomerDto` |
@@ -18,6 +18,8 @@ Controllers: `Api/Controllers/CustomersController.cs` (`api/customers`), `Api/Co
 | POST | `/api/customers/{id}/loyalty/adjustments` | `AdjustLoyaltyPointsCommand` | `loyalty.adjust` | `CustomerDto` |
 | GET | `/api/loyalty/settings` | `GetLoyaltySettingsQuery` | `[AnyAuthenticatedUser]` | `LoyaltySettingsDto` |
 | PUT | `/api/loyalty/settings` | `UpdateLoyaltySettingsCommand` | `settings.manage` | `LoyaltySettingsDto` |
+
+**Sorting** (`sort`, "-" first for descending; before paging, over every row): `name`, `orders`, `spent`, `points`, `lastPurchase` (never bought: last). Default: name. Anything else → 400 `VALIDATION.INVALID_OPTION`.
 
 A customer's purchases are not here: they are `GET /api/pos/orders?customerId=` (SalesAndPos). Two permission keys in one attribute mean "any of them".
 

@@ -11,6 +11,7 @@ public class GetPurchaseOrdersQueryValidator : PagedQueryValidator<GetPurchaseOr
 {
     public GetPurchaseOrdersQueryValidator()
     {
+        this.RuleForSort(GetPurchaseOrdersQueryHandler.Sorts);
         RuleFor(x => x.Search).MaximumLength(FieldLengths.SearchTerm);
         RuleFor(x => x.Status)
             .Must(status => PurchaseStatusCodes.TryParse(status, out _))
