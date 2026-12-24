@@ -37,7 +37,7 @@
 
   <div class="card">
     <div class="table-scroll">
-      <table class="data-table">
+      <table class="data-table cards">
         <thead>
           <tr>
             <th>{{ t('users.user') }}</th>
@@ -51,7 +51,7 @@
         <tbody>
           @for (u of users(); track u.id) {
             <tr [class.row-muted]="!u.isActive">
-              <td>
+              <td class="card-title">
                 <div class="user-cell">
                   <span class="user-avatar-cell" aria-hidden="true">{{ initials(u.username) }}</span>
                   <span>
@@ -60,9 +60,9 @@
                   </span>
                 </div>
               </td>
-              <td><span class="badge" [class]="roleBadge(u.role)">{{ t('roles.' + u.role) }}</span></td>
-              <td><span class="data">{{ u.storeName ?? t('users.allStores') }}</span></td>
-              <td>
+              <td [attr.data-label]="t('users.role')"><span class="badge" [class]="roleBadge(u.role)">{{ t('roles.' + u.role) }}</span></td>
+              <td [attr.data-label]="t('users.branch')"><span class="data">{{ u.storeName ?? t('users.allStores') }}</span></td>
+              <td [attr.data-label]="t('common.status')">
                 <div class="status-cell">
                   <span class="badge" [class]="u.isActive ? 'badge-success' : 'badge-error'">
                     <span class="badge-dot"></span>{{ t(u.isActive ? 'users.status.active' : 'users.status.inactive') }}
@@ -70,8 +70,8 @@
                   @if (u.mustChangePassword) { <span class="badge badge-warning">{{ t('users.temporaryPassword') }}</span> }
                 </div>
               </td>
-              <td class="td-muted">{{ u.lastLoginAt ? (u.lastLoginAt | appDate:'dateTime') : t('users.neverSignedIn') }}</td>
-              <td class="col-actions">
+              <td [attr.data-label]="t('users.lastLogin')" class="td-muted">{{ u.lastLoginAt ? (u.lastLoginAt | appDate:'dateTime') : t('users.neverSignedIn') }}</td>
+              <td class="card-actions col-actions">
                 @if (u.canManage) {
                   <div class="action-btns">
                     <button type="button" class="btn-ghost row-btn" (click)="openEdit(u)" [attr.aria-label]="t('users.actions.editUser', { name: u.username })">{{ t('common.edit') }}</button>

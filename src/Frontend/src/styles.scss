@@ -271,6 +271,38 @@ app-number-stepper.stepper-compact { inline-size: auto; }
   tbody tr:last-child td { border-bottom: none; }
 }
 
+/* A list as cards on a phone (UX-05): `.data-table.cards` with, on each td, `[attr.data-label]` (its
+   column's name), `.card-title` or `.card-actions`. The columns that sort stay above as buttons.
+   `.col-wide` marks a th and its td that a narrow desktop leaves out, so the table fits without
+   scrolling sideways; a card shows them all. */
+@media (min-width: 641px) and (max-width: 1280px) { .data-table.cards .col-wide { display: none; } }
+@media (max-width: 640px) {
+  .data-table.cards {
+    display: block;
+    thead { display: block; }
+    thead tr[data-label] {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 10px 14px;
+      border-bottom: 1px solid var(--border-hover);
+      &::before { content: attr(data-label); font-size: 12px; color: var(--text-muted); }
+    }
+    thead th { display: none; }
+    thead th[appSort] { display: block; padding: 0; background: none; border: 0; }
+    tbody { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+    tbody tr {
+      display: grid; gap: 8px; padding: 14px;
+      background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-md);
+    }
+    tbody td {
+      display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 2px 16px;
+      padding: 0; border: 0; min-inline-size: 0; overflow-wrap: anywhere;
+      &[data-label]::before { content: attr(data-label); flex: none; font-size: 12px; color: var(--text-muted); unicode-bidi: isolate; }
+    }
+    .card-title { display: block; font-size: 15px; font-weight: 600; }
+    .card-actions { padding-block-start: 10px; border-block-start: 1px solid var(--border-default); .action-btns { justify-content: flex-start; } }
+    .card-actions:empty { display: none; }
+  }
+}
+
 /* ── Status Badges ── */
 .badge {
   display: inline-flex; align-items: center; gap: 4px;

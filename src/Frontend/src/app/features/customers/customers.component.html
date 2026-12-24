@@ -40,16 +40,16 @@
 
   <div class="card">
     <div class="table-scroll">
-      <table class="data-table">
+      <table class="data-table cards">
         <thead>
-          <tr>
+          <tr [attr.data-label]="t('reports.sortBy')">
             <th appSort="name" [sort]="sort()" (sortChange)="setSort($event)">{{ t('sales.customer') }}</th>
             <th>{{ t('customers.phone') }}</th>
-            <th class="num" appSort="orders" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('customers.orders') }}</th>
+            <th class="col-wide num" appSort="orders" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('customers.orders') }}</th>
             <th class="num" appSort="spent" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('customers.spent') }}</th>
             <th class="num" appSort="points" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('customers.points') }}</th>
             <th>{{ t('customers.tierLabel') }}</th>
-            <th appSort="lastPurchase" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('customers.lastPurchase') }}</th>
+            <th class="col-wide" appSort="lastPurchase" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('customers.lastPurchase') }}</th>
             <th>{{ t('common.status') }}</th>
             <th><span class="visually-hidden">{{ t('common.actions') }}</span></th>
           </tr>
@@ -57,7 +57,7 @@
         <tbody>
           @for (c of customers(); track c.id) {
             <tr>
-              <td>
+              <td class="card-title">
                 <a class="cust-link" [routerLink]="['/customers', c.id]">
                   <span class="cust-avatar" aria-hidden="true">{{ initials(c.name) }}</span>
                   <span>
@@ -66,18 +66,18 @@
                   </span>
                 </a>
               </td>
-              <td class="td-muted">@if (c.phone) { <bdi dir="ltr">{{ c.phone }}</bdi> } @else { — }</td>
-              <td class="num">{{ c.orderCount | appNumber }}</td>
-              <td class="num strong">{{ c.totalSpent | money }}</td>
-              <td class="num" [class.negative]="c.loyaltyPoints < 0">{{ c.loyaltyPoints | appNumber }}</td>
-              <td><span class="badge" [class]="tierBadge[c.tier]">{{ t('customers.tier.' + c.tier) }}</span></td>
-              <td class="td-muted">{{ c.lastPurchaseAt ? (c.lastPurchaseAt | appDate) : '—' }}</td>
-              <td>
+              <td [attr.data-label]="t('customers.phone')" class="td-muted">@if (c.phone) { <bdi dir="ltr">{{ c.phone }}</bdi> } @else { — }</td>
+              <td [attr.data-label]="t('customers.orders')" class="col-wide num">{{ c.orderCount | appNumber }}</td>
+              <td [attr.data-label]="t('customers.spent')" class="num strong">{{ c.totalSpent | money }}</td>
+              <td [attr.data-label]="t('customers.points')" class="num" [class.negative]="c.loyaltyPoints < 0">{{ c.loyaltyPoints | appNumber }}</td>
+              <td [attr.data-label]="t('customers.tierLabel')"><span class="badge" [class]="tierBadge[c.tier]">{{ t('customers.tier.' + c.tier) }}</span></td>
+              <td [attr.data-label]="t('customers.lastPurchase')" class="col-wide td-muted">{{ c.lastPurchaseAt ? (c.lastPurchaseAt | appDate) : '—' }}</td>
+              <td [attr.data-label]="t('common.status')">
                 <span class="badge" [class]="c.isActive ? 'badge-success' : 'badge-error'">
                   <span class="badge-dot"></span>{{ t(c.isActive ? 'common.active' : 'common.inactive') }}
                 </span>
               </td>
-              <td>
+              <td class="card-actions">
                 <div class="action-btns">
                   <button type="button" class="btn-ghost row-btn" (click)="openEdit(c)">{{ t('common.edit') }}</button>
                   <button type="button" class="btn-ghost row-btn" (click)="toggleActive(c)" [disabled]="toggling() === c.id">

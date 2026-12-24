@@ -60,17 +60,17 @@
 
   <div class="card">
     <div class="table-scroll">
-      <table class="data-table">
+      <table class="data-table cards">
         <thead>
-          <tr>
+          <tr [attr.data-label]="t('reports.sortBy')">
             <th appSort="number" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('purchases.poNumber') }}</th>
             <th appSort="supplier" [sort]="sort()" (sortChange)="setSort($event)">{{ t('purchases.supplier') }}</th>
             <th>{{ t('purchases.deliverTo') }}</th>
             <th appSort="created" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('purchases.created') }}</th>
-            <th appSort="expected" [sort]="sort()" (sortChange)="setSort($event)">{{ t('purchases.expected') }}</th>
-            <th class="num">{{ t('fields.items') }}</th>
+            <th class="col-wide" appSort="expected" [sort]="sort()" (sortChange)="setSort($event)">{{ t('purchases.expected') }}</th>
+            <th class="col-wide num">{{ t('fields.items') }}</th>
             <th class="num" appSort="total" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('common.total') }}</th>
-            <th class="num">{{ t('purchases.payment.paid') }}</th>
+            <th class="col-wide num">{{ t('purchases.payment.paid') }}</th>
             <th class="num">{{ t('purchases.payment.remaining') }}</th>
             <th>{{ t('common.status') }}</th>
             <th>{{ t('purchases.payment.title') }}</th>
@@ -79,17 +79,17 @@
         <tbody>
           @for (po of orders(); track po.id) {
             <tr class="po-row" (click)="open(po)">
-              <td class="mono"><a [routerLink]="['/purchases', po.id]" (click)="$event.stopPropagation()"><bdi dir="ltr">{{ t('purchases.number', { number: po.number }) }}</bdi></a></td>
-              <td class="data">{{ po.supplier }}</td>
-              <td class="data td-muted">{{ po.store }}</td>
-              <td class="td-muted">{{ po.createdAt | appDate }}</td>
-              <td class="td-muted">{{ po.expectedDate ? (localDate(po.expectedDate) | appDate) : '—' }}</td>
-              <td class="num">{{ po.unitCount | appNumber }}</td>
-              <td class="num strong">{{ po.orderedTotal | money }}</td>
-              <td class="num">{{ po.paymentStatus ? (po.paidTotal | money) : '—' }}</td>
-              <td class="num" [class.owed]="po.paymentStatus && po.remaining > 0">{{ po.paymentStatus ? (po.remaining | money) : '—' }}</td>
-              <td><span class="badge" [class]="badge[po.status]"><span class="badge-dot"></span>{{ t('purchases.status.' + po.status) }}</span></td>
-              <td>
+              <td class="card-title mono"><a [routerLink]="['/purchases', po.id]" (click)="$event.stopPropagation()"><bdi dir="ltr">{{ t('purchases.number', { number: po.number }) }}</bdi></a></td>
+              <td [attr.data-label]="t('purchases.supplier')" class="data">{{ po.supplier }}</td>
+              <td [attr.data-label]="t('purchases.deliverTo')" class="data td-muted">{{ po.store }}</td>
+              <td [attr.data-label]="t('purchases.created')" class="td-muted">{{ po.createdAt | appDate }}</td>
+              <td [attr.data-label]="t('purchases.expected')" class="col-wide td-muted">{{ po.expectedDate ? (localDate(po.expectedDate) | appDate) : '—' }}</td>
+              <td [attr.data-label]="t('fields.items')" class="col-wide num">{{ po.unitCount | appNumber }}</td>
+              <td [attr.data-label]="t('common.total')" class="num strong">{{ po.orderedTotal | money }}</td>
+              <td [attr.data-label]="t('purchases.payment.paid')" class="col-wide num">{{ po.paymentStatus ? (po.paidTotal | money) : '—' }}</td>
+              <td [attr.data-label]="t('purchases.payment.remaining')" class="num" [class.owed]="po.paymentStatus && po.remaining > 0">{{ po.paymentStatus ? (po.remaining | money) : '—' }}</td>
+              <td [attr.data-label]="t('common.status')"><span class="badge" [class]="badge[po.status]"><span class="badge-dot"></span>{{ t('purchases.status.' + po.status) }}</span></td>
+              <td [attr.data-label]="t('purchases.payment.title')">
                 @if (po.paymentStatus; as ps) { <span class="badge" [class]="paymentBadge[ps]">{{ t('purchases.paymentStatus.' + ps) }}</span> } @else { <span class="td-muted">—</span> }
               </td>
             </tr>

@@ -37,7 +37,7 @@
 
   <div class="card">
     <div class="table-scroll">
-      <table class="data-table">
+      <table class="data-table cards">
         <thead>
           <tr>
             <th>{{ t('returns.returnId') }}</th>
@@ -45,7 +45,7 @@
             <th>{{ t('sales.time') }}</th>
             <th>{{ t('pos.store') }}</th>
             <th>{{ t('returns.processedBy') }}</th>
-            <th>{{ t('sales.history.items') }}</th>
+            <th class="col-wide">{{ t('sales.history.items') }}</th>
             <th>{{ t('returns.wizard.reason') }}</th>
             <th>{{ t('returns.wizard.refundMethod') }}</th>
             <th class="num">{{ t('returns.refund') }}</th>
@@ -55,16 +55,16 @@
         <tbody>
           @for (r of returns(); track r.id) {
             <tr class="ret-row" (click)="open(r)">
-              <td class="ret-no"><bdi dir="ltr">{{ t('returns.number', { number: r.number }) }}</bdi></td>
-              <td class="ret-no"><bdi dir="ltr">#{{ r.orderNumber }}</bdi></td>
-              <td class="td-muted">{{ r.returnDateTime | appDate:'dateTime':zones.forStore(r.storeId) }}</td>
-              <td class="data">{{ r.store }}</td>
-              <td class="td-muted data">{{ r.user }}</td>
-              <td>{{ r.itemCount | appNumber }}</td>
-              <td class="td-muted">{{ t('returns.reasons.' + r.reason) }}</td>
-              <td>{{ t('sales.payment.' + r.refundMethod) }}</td>
-              <td class="num strong refund">{{ r.refundTotal | money }}</td>
-              <td>
+              <td class="card-title ret-no"><bdi dir="ltr">{{ t('returns.number', { number: r.number }) }}</bdi></td>
+              <td [attr.data-label]="t('returns.originalSale')" class="ret-no"><bdi dir="ltr">#{{ r.orderNumber }}</bdi></td>
+              <td [attr.data-label]="t('sales.time')" class="td-muted">{{ r.returnDateTime | appDate:'dateTime':zones.forStore(r.storeId) }}</td>
+              <td [attr.data-label]="t('pos.store')" class="data">{{ r.store }}</td>
+              <td [attr.data-label]="t('returns.processedBy')" class="td-muted data">{{ r.user }}</td>
+              <td [attr.data-label]="t('sales.history.items')" class="col-wide">{{ r.itemCount | appNumber }}</td>
+              <td [attr.data-label]="t('returns.wizard.reason')" class="td-muted">{{ t('returns.reasons.' + r.reason) }}</td>
+              <td [attr.data-label]="t('returns.wizard.refundMethod')">{{ t('sales.payment.' + r.refundMethod) }}</td>
+              <td [attr.data-label]="t('returns.refund')" class="num strong refund">{{ r.refundTotal | money }}</td>
+              <td class="card-actions">
                 <button type="button" class="btn-ghost btn-sm" (click)="$event.stopPropagation(); open(r)">{{ t('sales.history.view') }}</button>
               </td>
             </tr>

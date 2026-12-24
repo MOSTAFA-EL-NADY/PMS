@@ -30,28 +30,28 @@
 
   <div class="card">
     <div class="table-scroll">
-    <table class="data-table">
+    <table class="data-table cards">
       <thead>
         <tr><th>{{ t('common.name') }}</th><th>{{ t('stores.address') }}</th><th>{{ t('stores.timeZone') }}</th><th>{{ t('common.type') }}</th><th>{{ t('common.status') }}</th><th>{{ t('common.actions') }}</th></tr>
       </thead>
       <tbody>
         @for (store of stores(); track store.id) {
           <tr>
-            <td class="cell-strong data">{{store.name}}</td>
-            <td class="td-muted">{{store.address || '—'}}</td>
-            <td class="td-muted"><span class="data">{{ zoneLabel(store.timeZone) }}</span></td>
-            <td>
+            <td class="card-title cell-strong data">{{store.name}}</td>
+            <td [attr.data-label]="t('stores.address')" class="td-muted">{{store.address || '—'}}</td>
+            <td [attr.data-label]="t('stores.timeZone')" class="td-muted"><span class="data">{{ zoneLabel(store.timeZone) }}</span></td>
+            <td [attr.data-label]="t('common.type')">
               <span class="badge" [class]="store.isWarehouse ? 'badge-primary' : 'badge-info'">
                 {{ t(store.isWarehouse ? 'stores.warehouse' : 'stores.retail') }}
               </span>
             </td>
-            <td>
+            <td [attr.data-label]="t('common.status')">
               <span class="badge" [class]="store.isActive ? 'badge-success' : 'badge-error'">
                 <span class="badge-dot"></span>
                 {{ t(store.isActive ? 'common.active' : 'common.inactive') }}
               </span>
             </td>
-            <td>
+            <td class="card-actions">
               <div class="action-btns">
                 <button type="button" class="btn-ghost btn-sm" (click)="openEdit(store)">{{ t('common.edit') }}</button>
               </div>

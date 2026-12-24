@@ -39,15 +39,15 @@
 
   <div class="card">
     <div class="table-scroll">
-      <table class="data-table">
+      <table class="data-table cards">
         <thead>
-          <tr>
+          <tr [attr.data-label]="t('reports.sortBy')">
             <th appSort="number" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('sales.orderId') }}</th>
             <th appSort="time" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('sales.time') }}</th>
             <th>{{ t('pos.store') }}</th>
             <th appSort="cashier" [sort]="sort()" (sortChange)="setSort($event)">{{ t('sales.history.cashier') }}</th>
             <th>{{ t('sales.customer') }}</th>
-            <th>{{ t('sales.history.items') }}</th>
+            <th class="col-wide">{{ t('sales.history.items') }}</th>
             <th>{{ t('sales.paymentMethod') }}</th>
             <th class="num" appSort="total" descFirst [sort]="sort()" (sortChange)="setSort($event)">{{ t('pos.total') }}</th>
             <th>{{ t('common.status') }}</th>
@@ -57,17 +57,17 @@
         <tbody>
           @for (o of orders(); track o.id) {
             <tr class="sale-row" (click)="open(o)">
-              <td class="order-no"><bdi dir="ltr">#{{ o.number }}</bdi></td>
-              <td class="td-muted">{{ o.transactionDateTime | appDate:'dateTime':zones.forStore(o.storeId) }}</td>
-              <td class="data">{{ o.store }}</td>
-              <td class="td-muted data">{{ o.cashier }}</td>
-              @if (o.customer) { <td class="data">{{ o.customer }}</td> } @else { <td class="td-muted">{{ t('sales.walkIn') }}</td> }
-              <td>{{ o.itemCount | appNumber }}</td>
-              <td>
+              <td class="card-title order-no"><bdi dir="ltr">#{{ o.number }}</bdi></td>
+              <td [attr.data-label]="t('sales.time')" class="td-muted">{{ o.transactionDateTime | appDate:'dateTime':zones.forStore(o.storeId) }}</td>
+              <td [attr.data-label]="t('pos.store')" class="data">{{ o.store }}</td>
+              <td [attr.data-label]="t('sales.history.cashier')" class="td-muted data">{{ o.cashier }}</td>
+              @if (o.customer) { <td [attr.data-label]="t('sales.customer')" class="data">{{ o.customer }}</td> } @else { <td [attr.data-label]="t('sales.customer')" class="td-muted">{{ t('sales.walkIn') }}</td> }
+              <td [attr.data-label]="t('sales.history.items')" class="col-wide">{{ o.itemCount | appNumber }}</td>
+              <td [attr.data-label]="t('sales.paymentMethod')">
                 @for (m of o.paymentMethods; track m; let last = $last) {{{ t('sales.payment.' + m) }}@if (!last) { · }}
               </td>
-              <td class="num strong">{{ o.totalAmount | money }}</td>
-              <td>
+              <td [attr.data-label]="t('pos.total')" class="num strong">{{ o.totalAmount | money }}</td>
+              <td [attr.data-label]="t('common.status')">
                 <span class="badge" [class]="statusBadge(o.status)">
                   <span class="badge-dot"></span>{{ t('sales.status.' + o.status) }}
                 </span>
@@ -76,7 +76,7 @@
                   <div class="owed-tag" data-testid="partially-paid">{{ t('sales.paymentStatus.PartiallyPaid') }} <span class="owed-amount">{{ t('sales.paymentStatus.owes', { amount: (o.balanceDue | money) }) }}</span></div>
                 }
               </td>
-              <td>
+              <td class="card-actions">
                 <button type="button" class="btn-ghost btn-sm" (click)="$event.stopPropagation(); open(o)">{{ t('sales.history.view') }}</button>
               </td>
             </tr>

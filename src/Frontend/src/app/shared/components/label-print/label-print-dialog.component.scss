@@ -1,4 +1,5 @@
-.labels-panel { inline-size: min(880px, calc(100vw - 32px)); }
+/* Wider than the usual dialog (.modal-panel caps at 520px): the items and the preview side by side (UX-06). */
+.labels-panel { inline-size: min(880px, calc(100vw - 32px)); max-inline-size: none; }
 
 .labels-layout {
   display: grid;
@@ -8,6 +9,8 @@
 }
 @media (max-width: 760px) {
   .labels-layout { grid-template-columns: minmax(0, 1fr); }
+  .labels-items .data-table { --table-cell-pad-inline: 6px; }
+  .labels-items .num { white-space: normal; }
 }
 
 .labels-items .table-scroll { max-block-size: 48vh; overflow: auto; }

@@ -29,7 +29,7 @@
 
   <div class="card">
     <div class="table-scroll">
-      <table class="data-table">
+      <table class="data-table cards">
         <thead>
           <tr>
             <th>{{ t('purchases.supplier') }}</th>
@@ -44,17 +44,17 @@
         <tbody>
           @for (s of suppliers(); track s.id) {
             <tr>
-              <td>
+              <td class="card-title">
                 <div class="data strong">{{ s.name }}</div>
                 @if (s.email) { <div class="td-muted"><bdi dir="ltr">{{ s.email }}</bdi></div> }
               </td>
-              <td>
+              <td [attr.data-label]="t('suppliers.contact')">
                 <div class="data">{{ s.contactName || '—' }}</div>
                 @if (s.phone) { <div class="td-muted"><bdi dir="ltr">{{ s.phone }}</bdi></div> }
               </td>
-              <td class="num">{{ s.orderCount | appNumber }}</td>
-              <td class="num strong">{{ s.receivedTotal | money }}</td>
-              <td class="num">
+              <td [attr.data-label]="t('suppliers.orders')" class="num">{{ s.orderCount | appNumber }}</td>
+              <td [attr.data-label]="t('suppliers.received')" class="num strong">{{ s.receivedTotal | money }}</td>
+              <td [attr.data-label]="t('suppliers.owed')" class="num">
                 @if (s.owed > 0) {
                   <a class="owed" [routerLink]="['/purchases']" [queryParams]="{ supplierId: s.id, owedOnly: true }"
                      [attr.aria-label]="t('suppliers.owedLink', { amount: (s.owed | money), supplier: s.name })">{{ s.owed | money }}</a>
@@ -65,12 +65,12 @@
                   <span class="td-muted">{{ s.owed | money }}</span>
                 }
               </td>
-              <td>
+              <td [attr.data-label]="t('common.status')">
                 <span class="badge" [class]="s.isActive ? 'badge-success' : 'badge-error'">
                   <span class="badge-dot"></span>{{ t(s.isActive ? 'common.active' : 'common.inactive') }}
                 </span>
               </td>
-              <td>
+              <td class="card-actions">
                 <div class="action-btns">
                   <button type="button" class="btn-ghost row-btn" (click)="openEdit(s)">{{ t('common.edit') }}</button>
                   <button type="button" class="btn-ghost row-btn" (click)="toggleActive(s)" [disabled]="toggling() === s.id">
