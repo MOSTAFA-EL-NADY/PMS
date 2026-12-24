@@ -44,7 +44,7 @@ public class GetPosItemsSnapshotQueryHandler : IRequestHandler<GetPosItemsSnapsh
             return new PosItemsSnapshotPageDto { Items = page.Items, Next = page.Next, AsOf = asOf };
         }
 
-        var since = ReportMath.AsUtc(changedSince);
+        var since = ReportMath.AsUtc(changedSince).AddMinutes(-SaleLimits.SnapshotOverlapMinutes);
         var storeId = request.StoreId;
         var changed = _variants.Query().Where(v =>
             v.CreatedAt > since || v.UpdatedAt > since
