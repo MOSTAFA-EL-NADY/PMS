@@ -170,11 +170,13 @@ for (const lang of ['ar', 'en'] as Lang[]) {
           for (const text of await page.locator(figure).allInnerTexts()) expect(text.trim(), path).toBe('—');
         }
         await page.unroute(/\/api\/(?!auth|client-logs)/);
-        // One press per part that failed (the inventory's figures and its table, for one).
-        for (let left = await retry.count(); left > 0; left = await retry.count()) {
-          await retry.first().click();
-          await expect.poll(() => retry.count(), { message: path }).toBeLessThan(left);
-        }
+        // Press until every part that failed is back; one press may bring back several (the inventory's figures and its table).
+        await expect(async () => {
+          if (await retry.count()) await retry.first().click({ timeout: 1_000 });
+          expect(await retry.count(), path).toBe(0);
+        }).toPass();
+        // The roles come back with the list: without them nobody can be added.
+        if (path === '/users') await expect(page.getByRole('button', { name: t('users.add') })).toBeVisible();
         if (figure && !['/customers', '/pricing', '/stores'].includes(path)) {
           await expect(page.locator(figure).first(), path).toContainText('0');
         }
