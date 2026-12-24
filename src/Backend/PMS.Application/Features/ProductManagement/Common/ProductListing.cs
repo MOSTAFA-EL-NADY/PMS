@@ -12,9 +12,11 @@ using PMS.SharedKernel.Dtos;
 
 namespace PMS.Application.Features.ProductManagement.Common;
 
-/// <summary>The catalog list's filters, shared by the paged list and the bulk one (labels).</summary>
+/// <summary>The catalog list's filters, shared by the paged list and the bulk one (labels).
+/// <c>InStockOnly</c> keeps the items with units on hand (&gt; 0) at the store, or at any store without one.</summary>
 public sealed record ProductListFilter(
-    string? Search, string? Category, string? Status, Guid? StoreId, string? PriceCheck, DateTime? PriceChangedSince);
+    string? Search, string? Category, string? Status, Guid? StoreId, string? PriceCheck, DateTime? PriceChangedSince,
+    bool InStockOnly = false);
 
 /// <summary>
 /// The one place that decides which variants the catalog lists and how a row is shaped, so the
@@ -78,6 +80,13 @@ public sealed class ProductListing
             var status = f.Status.Equals("draft", StringComparison.OrdinalIgnoreCase)
                 ? ProductStatus.Draft : ProductStatus.Active;
             query = query.Where(v => v.Product!.Status == status);
+        }
+
+        if (f.InStockOnly)
+        {
+            var inStock = _stock.Query().Where(s => s.QuantityOnHand > 0);
+            if (f.StoreId is { } only) inStock = inStock.Where(s => s.StoreId == only);
+            query = query.Where(v => inStock.Any(s => s.VariantId == v.Id));
         }
 
         return query;
