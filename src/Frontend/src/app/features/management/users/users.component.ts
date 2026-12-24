@@ -50,6 +50,9 @@ export class UsersComponent implements OnInit {
   page = signal(1);
   loading = signal(false);
   error = signal<string | null>(null);
+  /** The roles failed to load (without them nobody can be added): kept apart, so the list's own load doesn't hide it. */
+  private rolesError = signal<string | null>(null);
+  readonly loadError = computed(() => this.error() ?? this.rolesError());
   readonly pageCount = computed(() => Math.max(1, Math.ceil(this.totalCount() / PAGE_SIZES.users)));
 
   roles = signal<RoleInfo[]>([]);
@@ -96,7 +99,14 @@ export class UsersComponent implements OnInit {
       this.page.set(result.page);
     });
     this.reload();
-    this.api.roles().subscribe({ next: r => this.roles.set(r), error: e => this.error.set(this.errors.message(e)) });
+    this.loadLookups();
+  }
+
+  private loadLookups(): void {
+    this.api.roles().subscribe({
+      next: r => { this.roles.set(r); this.rolesError.set(null); },
+      error: e => this.rolesError.set(this.errors.message(e)),
+    });
     this.storesApi.list().subscribe({ next: s => this.stores.set(s), error: () => this.stores.set([]) });
   }
 
@@ -104,8 +114,8 @@ export class UsersComponent implements OnInit {
   setRole(role: RoleFilter): void { this.role = role; this.reload(); }
   setStatus(status: StatusFilter): void { this.status = status; this.reload(); }
 
-  /** The list failed to load: ask again for the same page. */
-  retry(): void { this.load$.next(this.page()); }
+  /** The list, or the roles, failed to load: ask again for the same page, and for the roles and branches. */
+  retry(): void { this.loadLookups(); this.load$.next(this.page()); }
 
   goToPage(page: number): void {
     if (page < 1 || page > this.pageCount()) return;
