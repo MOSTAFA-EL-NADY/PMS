@@ -23,10 +23,10 @@ Controller: `Api/Controllers/ReportController.cs` (`api/report`). `from` / `to` 
 | GET | `/cashiers/totals?from&to&storeId` | `GetCashierReportTotalsQuery` | same as above | `CashierReportTotalsDto` |
 | GET | `/products?from&to&storeId&sort&page&pageSize` | `GetProductPerformanceQuery` | `reports.sales` | `PagedResult<ProductPerformanceDto>` |
 | GET | `/inventory-valuation?storeId&page&pageSize` | `GetInventoryValuationQuery` | `reports.profit` | `PagedResult<InventoryValuationRowDto>` |
-| GET | `/inventory-valuation/bulk?storeId&cursor&limit` | `GetInventoryValuationBulkQuery` | `reports.profit` | `CursorPage<InventoryValuationRowDto>` — every row, in the screen's order (most money tied up first, then variant id descending), for the export |
+| GET | `/inventory-valuation/bulk?storeId&cursor&limit` | `GetInventoryValuationBulkQuery` | `reports.profit` | `CursorPage<InventoryValuationRowDto>` — every row, in the screen's order (most money tied up first, then variant id descending), for the export; `limit` up to `Paging.MaxStockExportSize` (200,000), so the export is one request |
 | GET | `/inventory-valuation/totals?storeId` | `GetInventoryValuationTotalsQuery` | `reports.profit` | `InventoryValuationTotalsDto` |
 | GET | `/slow-movers?storeId&days&page&pageSize` | `GetSlowMoversQuery` | `reports.sales` | `PagedResult<SlowMoverDto>` |
-| GET | `/slow-movers/bulk?storeId&days&cursor&limit` | `GetSlowMoversBulkQuery` | `reports.sales` | `CursorPage<SlowMoverDto>` — every slow mover, in the screen's order, for the export |
+| GET | `/slow-movers/bulk?storeId&days&cursor&limit` | `GetSlowMoversBulkQuery` | `reports.sales` | `CursorPage<SlowMoverDto>` — every slow mover, in the screen's order, for the export; same `limit` |
 | GET | `/suppliers?from&to&storeId&page&pageSize` | `GetSupplierReportQuery` | `reports.profit` | `PagedResult<SupplierReportRowDto>` |
 | GET | `/suppliers/totals?from&to&storeId` | `GetSupplierReportTotalsQuery` | `reports.profit` | `SupplierReportTotalsDto` |
 | GET | `/suppliers/aging?storeId&page&pageSize` | `GetSupplierAgingQuery` | `reports.profit` | `PagedResult<SupplierAgingRowDto>` |

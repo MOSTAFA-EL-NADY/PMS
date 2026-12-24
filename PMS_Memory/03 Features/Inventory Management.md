@@ -60,3 +60,4 @@ status: built
 - **Regression B04, B11, B14 (2026-12-23):** positions are one left-join pass; overview figures and the list count come from `StockPositionStats` (no item × branch pairs); second-half pages read from the end. Overview 3.4 s → 1 s, first/last page 0.8 → 0.2 s on 120,000 items × 6 branches; middle pages still ~1.5 s. Adjust/Transfer pickers and the dashboard alerts get faster with it.
 
 - **Adjust / Transfer and Escape (2026-12-24, NEW-03):** the dialogs pick the first item themselves; that no longer counts as an unsaved change, so Escape or an outside click closes an untouched dialog. e2e `dialog-defaults.spec.ts`.
+- **Second regression pass, B04 (2026-12-24):** the screen loads the table first, then the figures (4.8 s → 3.7 s on 120,000 items). The category and branch lists scroll inside their cards: with hundreds of categories they pushed the table 20,000 px down. e2e `big-shop-loading.spec.ts`.

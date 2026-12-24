@@ -116,15 +116,16 @@ export class ReportsApi {
     return this.api.getAll<ProductPerformance>('report/products', { ...range, sort });
   }
 
-  // The stock lists can hold every item of the catalog: bulk pages (no count, no skipping), one at a
-  // time, in the screen's order. A row that moved between two pages while stock changed is kept once.
+  // The stock lists can hold every item of the catalog: read whole in one request, in the screen's
+  // order (the server adds all the stock up for every page). Past the limit it goes on with the cursor; a
+  // row that moved between two pages while stock changed is kept once.
 
   allInventoryValuation(storeId: string | undefined): Observable<InventoryValuationRow[]> {
-    return this.api.getAllByCursor<InventoryValuationRow>('report/inventory-valuation/bulk', { storeId }).pipe(map(uniqueByVariant));
+    return this.api.getAllByCursor<InventoryValuationRow>('report/inventory-valuation/bulk', { storeId }, PAGE_SIZES.stockExport).pipe(map(uniqueByVariant));
   }
 
   allSlowMovers(storeId: string | undefined, days: number): Observable<SlowMover[]> {
-    return this.api.getAllByCursor<SlowMover>('report/slow-movers/bulk', { storeId, days }).pipe(map(uniqueByVariant));
+    return this.api.getAllByCursor<SlowMover>('report/slow-movers/bulk', { storeId, days }, PAGE_SIZES.stockExport).pipe(map(uniqueByVariant));
   }
 
   private paging(paging: Paging) {

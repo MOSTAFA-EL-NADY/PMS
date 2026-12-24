@@ -36,8 +36,8 @@ public class GetSalesSummaryQueryHandler : IRequestHandler<GetSalesSummaryQuery,
         var (prevFrom, prevTo) = ReportMath.PreviousPeriod(from, to);
 
         var repos = new SalesRepositories(_orders, _orderLines, _returns, _returnLines);
-        var (current, estimated) = await repos.ComputeAsync(from, to, request.StoreId, ct);
-        var (previous, _) = await repos.ComputeAsync(prevFrom, prevTo, request.StoreId, ct);
+        var (current, estimated, outstanding, partiallyPaid) = await repos.ComputeAsync(from, to, request.StoreId, ct);
+        var (previous, _, _, _) = await repos.ComputeAsync(prevFrom, prevTo, request.StoreId, ct);
         // Cost and margin go out only with catalog.cost.view (CLAUDE.md, RBAC phase 4).
         var costVisible = await _permissions.HasAsync(Permissions.Catalog.CostView, ct);
         var grossProfitChange = ReportMath.PercentChange(current.GrossProfit.GetValueOrDefault(), previous.GrossProfit.GetValueOrDefault());
@@ -63,8 +63,8 @@ public class GetSalesSummaryQueryHandler : IRequestHandler<GetSalesSummaryQuery,
                 RefundTotal = ReportMath.PercentChange(current.RefundTotal, previous.RefundTotal)
             },
             PaymentMix = await PaymentMixAsync(from, to, request.StoreId, ct),
-            OutstandingBalance = await _orders.Query().Sold(from, to, request.StoreId).SumAsync(o => o.BalanceDue, ct),
-            PartiallyPaidCount = await _orders.Query().Sold(from, to, request.StoreId).CountAsync(o => o.BalanceDue > 0, ct),
+            OutstandingBalance = outstanding,
+            PartiallyPaidCount = partiallyPaid,
             HasEstimatedCost = estimated
         };
     }
@@ -80,12 +80,20 @@ public class GetSalesSummaryQueryHandler : IRequestHandler<GetSalesSummaryQuery,
     {
         // Money counts on the day it was taken: the rest of a sale paid in part on the day it was
         // collected, not the day of the sale. Voided sales' payments went back, so they don't count.
-        var received = await _payments.Query()
-            .Where(p => p.PaidAt >= from && p.PaidAt < to && p.Order!.Status != OrderStatus.Voided)
-            .Where(p => storeId == null || storeId == Guid.Empty || p.Order!.StoreId == storeId)
-            .GroupBy(p => p.Method)
-            .Select(g => new { Method = g.Key, Amount = g.Sum(p => p.Amount) })
-            .ToDictionaryAsync(x => x.Method, x => x.Amount, ct);
+        var taken = _payments.Query().Where(p => p.PaidAt >= from && p.PaidAt < to);
+        Dictionary<PaymentMethod, decimal> received;
+        if (storeId is { } store && store != Guid.Empty)
+        {
+            received = await ByMethodAsync(taken.Where(p => p.Order!.StoreId == store && p.Order.Status != OrderStatus.Voided), ct);
+        }
+        else
+        {
+            // Everything taken less the few voided sales' payments: leaving the voided ones out one by
+            // one looks up the sale of every payment of the period (regression B10).
+            received = await ByMethodAsync(taken, ct);
+            foreach (var (method, amount) in await ByMethodAsync(taken.Where(p => p.Order!.Status == OrderStatus.Voided), ct))
+                received[method] = received.GetValueOrDefault(method) - amount;
+        }
         var refunded = await _returns.Query().Returned(from, to, storeId)
             .GroupBy(r => r.RefundMethod)
             // What came off a customer's debt was never paid back.
@@ -110,4 +118,9 @@ public class GetSalesSummaryQueryHandler : IRequestHandler<GetSalesSummaryQuery,
             };
         }).ToList();
     }
+
+    private static Task<Dictionary<PaymentMethod, decimal>> ByMethodAsync(IQueryable<Payment> payments, CancellationToken ct)
+        => payments.GroupBy(p => p.Method)
+            .Select(g => new { Method = g.Key, Amount = g.Sum(p => p.Amount) })
+            .ToDictionaryAsync(x => x.Method, x => x.Amount, ct);
 }

@@ -6,7 +6,7 @@ namespace PMS.Application.Features.Reporting.GetSlowMoversBulk;
 
 public class GetSlowMoversBulkQueryValidator : CursorQueryValidator<GetSlowMoversBulkQuery>
 {
-    public GetSlowMoversBulkQueryValidator()
+    public GetSlowMoversBulkQueryValidator() : base(Paging.MaxStockExportSize)
     {
         RuleFor(x => x.Days).InclusiveBetween(1, ReportLimits.MaxSlowMoverDays);
     }
