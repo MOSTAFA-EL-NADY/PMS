@@ -173,31 +173,20 @@ jobs:
     name: E2E (Playwright, en + ar)
     runs-on: ubuntu-latest
     needs: [backend, frontend]
-    services:
-      postgres:
-        # The official postgres image from its AWS mirror, not Docker Hub: the runner pulls service
-        # images before any step can clear the stale Docker Hub login some runner images carry.
-        image: public.ecr.aws/docker/library/postgres:17-alpine
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: pms
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     env:
       # Secrets are never in appsettings: the API that Playwright starts reads them from env vars
-      # (the throwaway service DB above; Jwt__Key is generated per run in a step below).
+      # (the throwaway DB started below; Jwt__Key is generated per run in a step below).
       ConnectionStrings__Postgres: Host=localhost;Port=5432;Database=pms;Username=postgres;Password=postgres
     defaults:
       run:
         working-directory: src/Frontend
     steps:
       - uses: actions/checkout@v7
+
+      # A step, not a `services:` container: a service image has one source, and when that registry
+      # refuses the pull (rate limit) the job stops before any step. The script tries several.
+      - name: Start PostgreSQL
+        run: bash ../../scripts/ci/start-postgres.sh
 
       - uses: actions/setup-dotnet@v6
         with:
