@@ -72,6 +72,34 @@ public class QueryShapeTests : IClassFixture<CustomWebApplicationFactory>, IDisp
         Assert.All(ours, sql => Assert.False(AggregateSubquery.IsMatch(sql), sql));
     }
 
+    /// <summary>
+    /// The category report never joins sale lines to the catalog in SQL: on a shop PostgreSQL has no
+    /// statistics for yet, that join became a nested loop and the report never answered.
+    /// </summary>
+    [Fact]
+    public async Task CategorySales_NeverJoinSaleLinesToTheCatalog()
+    {
+        var shop = await CustomerTestData.SeedAsync(_factory);
+        await CustomerTestData.SellAsync(shop, null, ("TEE-S", 2), ("LIN-1", 1));
+        var tenant = shop.Auth.User.TenantId;
+
+        var from = Uri.EscapeDataString(DateTime.UtcNow.Date.AddDays(-30).ToString("O"));
+        var to = Uri.EscapeDataString(DateTime.UtcNow.Date.AddDays(1).ToString("O"));
+        _commands.Clear();
+        var response = await shop.Client.GetAsync($"/api/report/categories?from={from}&to={to}");
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+
+        var ours = _commands.Where(c => c.Tenant == tenant).Select(c => c.Sql).ToList();
+        Assert.Contains(ours, sql => sql.Contains("\"SalesOrderLines\""));
+        Assert.Contains(ours, sql => sql.Contains("\"ProductVariants\""));
+        Assert.All(ours.Where(sql => sql.Contains("\"SalesOrderLines\"")), sql =>
+        {
+            Assert.DoesNotContain("\"ProductVariants\"", sql);
+            Assert.DoesNotContain("\"Products\"", sql);
+        });
+        Assert.All(ours.Where(sql => sql.Contains("\"ProductVariants\"")), sql => Assert.DoesNotContain("\"Products\"", sql));
+    }
+
     /// <summary>Collects every command EF runs, with the tenant its filter was for.</summary>
     private sealed class ListenerObserver(ConcurrentBag<(Guid?, string)> commands) : IObserver<DiagnosticListener>
     {

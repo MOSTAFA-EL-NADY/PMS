@@ -35,17 +35,35 @@ public class GetCategorySalesQueryHandler : IRequestHandler<GetCategorySalesQuer
     {
         // Profit goes out only with catalog.cost.view.
         var costVisible = await _permissions.HasAsync(Permissions.Catalog.CostView, ct);
-        // Every line joined to its item's category, then added up per category: one pass, hashed
-        // (0.9 s for a year of a 750,000-sale shop). Adding up per item first and looking each
-        // item's category up after took 2.2 s, and a join after that per-item total let PostgreSQL
-        // recompute the total once per catalog row (regression B10).
-        var rows = (
-                from f in SalesFacts.LineFacts(_saleLines, _returnLines,
-                    ReportMath.AsUtc(request.From), ReportMath.AsUtc(request.To), request.StoreId)
-                join v in _variants.Query() on f.VariantId equals v.Id
-                join p in _products.Query() on v.ProductId equals p.Id
-                select new { p.CategoryId, f.Quantity, f.NetSales, f.Cost })
-            .GroupBy(x => x.CategoryId)
+        // Only sales are added up in the database, per item; which category an item belongs to is read
+        // separately and joined here. Joining the sale lines to the catalog in SQL is a little faster
+        // on a big shop, but on a shop PostgreSQL has no statistics for yet (just opened, or just
+        // loaded with sales) it picks a nested loop over the catalog and the report never answers
+        // (see LineFact; checked by QueryShapeTests).
+        var items = await SalesFacts.LineFacts(_saleLines, _returnLines,
+                ReportMath.AsUtc(request.From), ReportMath.AsUtc(request.To), request.StoreId)
+            .GroupBy(f => f.VariantId)
+            .Select(g => new
+            {
+                VariantId = g.Key,
+                Quantity = g.Sum(x => x.Quantity),
+                NetSales = g.Sum(x => x.NetSales),
+                Cost = g.Sum(x => x.Cost)
+            })
+            .ToListAsync(ct);
+
+        var variantIds = items.Select(x => x.VariantId).ToList();
+        var productOf = await _variants.Query().Where(v => variantIds.Contains(v.Id))
+            .Select(v => new { v.Id, v.ProductId })
+            .ToDictionaryAsync(v => v.Id, v => v.ProductId, ct);
+        var productIds = productOf.Values.Distinct().ToList();
+        var categoryOf = await _products.Query().Where(p => productIds.Contains(p.Id))
+            .Select(p => new { p.Id, p.CategoryId })
+            .ToDictionaryAsync(p => p.Id, p => p.CategoryId, ct);
+
+        // One row per category, so the whole answer is small: it is paged here.
+        var all = items
+            .GroupBy(x => categoryOf[productOf[x.VariantId]])
             .Select(g => new
             {
                 CategoryId = g.Key,
@@ -53,11 +71,8 @@ public class GetCategorySalesQueryHandler : IRequestHandler<GetCategorySalesQuer
                 NetSales = g.Sum(x => x.NetSales),
                 Cost = g.Sum(x => x.Cost)
             })
-            .OrderByDescending(x => x.NetSales).ThenBy(x => x.CategoryId);
-
-        // One row per category, so the whole answer is small: read it once and page it here. Paging
-        // it in the database added the year's lines up twice, once to count (regression B10).
-        var all = await rows.ToListAsync(ct);
+            .OrderByDescending(x => x.NetSales).ThenBy(x => x.CategoryId)
+            .ToList();
         var ids = all.Select(x => x.CategoryId).ToList();
         var names = await _categories.Query().Where(c => ids.Contains(c.Id))
             .ToDictionaryAsync(c => c.Id, c => c.Name, ct);
