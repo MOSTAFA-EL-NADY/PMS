@@ -38,6 +38,9 @@ public class AdminApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     private readonly string _keysDirectory = Path.Combine(Path.GetTempPath(), $"pms-admin-keys-{Guid.NewGuid():N}");
     private string _connectionString = string.Empty;
 
+    /// <summary>Sign-in requests allowed per minute: high, so tests never meet it, except <see cref="AdminRateLimitTests"/>.</summary>
+    protected virtual int AuthPermitLimit => 100_000;
+
     public string ConnectionString => _connectionString;
     public FakeTimeProvider Clock { get; } = new(DateTimeOffset.UtcNow);
     public CapturedLogs Logs { get; } = new();
@@ -56,7 +59,7 @@ public class AdminApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:Postgres", _connectionString);
         builder.UseSetting("AdminJwt:Key", TestJwtKey);
         builder.UseSetting("AdminSecurity:KeysPath", _keysDirectory);
-        builder.UseSetting("RateLimiting:AuthPermitLimit", "100000");
+        builder.UseSetting("RateLimiting:AuthPermitLimit", AuthPermitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture));
         builder.UseSetting("Diagnostics:FilePath", string.Empty);
         builder.ConfigureTestServices(services =>
         {

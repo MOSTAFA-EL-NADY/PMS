@@ -50,6 +50,9 @@ export default defineConfig({
       reuseExistingServer: true,
       timeout: 180_000,
       stdout: process.env['CI'] ? 'pipe' : 'ignore',
+      // The run signs in a dozen times a minute from one address; the real limit (10 a minute) is
+      // checked by the admin API's integration tests.
+      env: { RateLimiting__AuthPermitLimit: '10000' },
     },
     {
       command: 'npm run start:admin',
