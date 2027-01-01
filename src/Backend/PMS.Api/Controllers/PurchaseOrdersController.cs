@@ -1,7 +1,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using PMS.Api.Extensions;
+using PMS.Hosting.Extensions;
 using PMS.Application.Common.Pagination;
 using PMS.Application.Features.Purchasing.CancelPurchaseOrder;
 using PMS.Application.Features.Purchasing.ClosePurchaseOrder;

@@ -1,4 +1,4 @@
-using PMS.Api.Extensions;
+using PMS.Hosting.Extensions;
 using PMS.Application.Common.Interfaces;
 
 namespace PMS.Api.Services;

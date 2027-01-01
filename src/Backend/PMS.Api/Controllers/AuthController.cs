@@ -2,7 +2,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using PMS.Api.Extensions;
+using PMS.Hosting.Extensions;
 using PMS.Application.Features.Identity.ChangeMyPassword;
 using PMS.Application.Features.Identity.ForgotPassword;
 using PMS.Application.Features.Identity.GetCurrentUser;

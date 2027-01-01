@@ -28,6 +28,17 @@ public static class FieldLengths
     /// <summary>An IANA time zone id (e.g. <c>Africa/Cairo</c>; the longest ids are about 32 characters).</summary>
     public const int TimeZone = 64;
 
+    // Platform admin (PMS.Admin.Api)
+    public const int AdminName = 150;
+    /// <summary>A TOTP secret, encrypted with ASP.NET Data Protection (base64url of the ciphertext).</summary>
+    public const int ProtectedSecret = 512;
+    /// <summary>A platform audit action code (<c>PlatformAuditActions</c>).</summary>
+    public const int AuditAction = 64;
+    /// <summary>What an audit entry changed, as a small JSON object (ids and codes, never personal data).</summary>
+    public const int AuditDetails = 4000;
+    /// <summary>An IPv6 address in text is at most 45 characters.</summary>
+    public const int IpAddress = 45;
+
     // Organization
     public const int StoreName = 200;
     public const int Address = 500;

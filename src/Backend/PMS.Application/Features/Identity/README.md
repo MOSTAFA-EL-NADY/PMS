@@ -49,7 +49,7 @@ Rate limit `auth` (`RateLimitSettings`): 10 requests per 60 s per client address
 | `User` | `Users` | Composite FKs `(TenantID, RoleId)` → Roles (restrict) and `(TenantID, StoreId)` → Stores (restrict). Unique index on `Email` across every tenant (`IX_Users_Email`, migration `UniqueUserEmail`, 2026-12-21; it replaced the per-tenant `(TenantID, Email)` index), which also serves login. `SessionVersion`, `MustChangePassword`, `PreferredLanguage` (default `en`). |
 | `PasswordResetToken` | `PasswordResetTokens` | Only the hash is stored; `TokenHash` unique everywhere; index `(TenantID, UserId, CreatedAt)` for the hourly limit; composite FK to Users (cascade); `xmin` concurrency token (two resets with one link → one wins, 409). |
 
-Login, registration, `Common/UserEmails` and `Common/PasswordResetLookups` are the only places allowed to use `IgnoreQueryFilters` (Semgrep ERROR rule).
+Login, registration, `PMS.Application/Common/Identity/UserEmails` (shared with the admin app, which also checks `PlatformAdmins`) and `Common/PasswordResetLookups` are the only places allowed to use `IgnoreQueryFilters` (Semgrep ERROR rule).
 
 ## Business rules
 
@@ -85,4 +85,4 @@ None of money. Slug: lower-cased name, runs of non-letter/digit (`[^\p{L}\p{M}\p
 
 - Vault: `PMS_Memory/03 Features/Multi-Store & RBAC.md`, `PMS_Memory/01 Architecture/Multi-Tenancy.md`
 - Plans: `docs/rbac-plan.md` (roles, decisions 2/6/7), `docs/logging-plan.md` (what is never logged)
-- Code outside the module: `Common/Security/` (`AuthorizationBehavior`, `CurrentUserPermissions`, `DefaultRolePermissions`), `PMS.SharedKernel/Security/Permissions.cs`, `PMS.Api/AuthRateLimiting.cs`
+- Code outside the module: `Common/Security/` (`AuthorizationBehavior`, `CurrentUserPermissions`, `DefaultRolePermissions`), `PMS.SharedKernel/Security/Permissions.cs`, `PMS.Hosting/AuthRateLimiting.cs`

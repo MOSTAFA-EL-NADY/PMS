@@ -1,0 +1,41 @@
+.shell {
+  min-block-size: 100vh;
+  display: grid; grid-template-columns: 240px 1fr;
+  border-block-start: 3px solid var(--color-primary);
+}
+
+.side {
+  display: flex; flex-direction: column; gap: 24px; padding: 24px 16px;
+  background: var(--bg-sidebar); border-inline-end: 1px solid var(--border-default);
+  position: sticky; inset-block-start: 0; block-size: calc(100vh - 3px);
+}
+.side-brand { display: flex; align-items: center; gap: 10px; padding-inline: 8px; font-size: 17px; font-weight: 700; }
+.side-mark { inline-size: 24px; block-size: 24px; color: var(--color-primary-light); }
+
+.side-links { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.side-links a {
+  display: block; padding: 10px 12px; border-radius: var(--radius-sm);
+  color: var(--text-secondary); font-size: 14px; font-weight: 500;
+  &:hover { background: var(--bg-card-hover); color: var(--text-primary); }
+  &.active { background: var(--color-primary-subtle); color: var(--text-primary);
+    box-shadow: inset 3px 0 0 var(--color-primary); }
+}
+:host-context([dir='rtl']) .side-links a.active { box-shadow: inset -3px 0 0 var(--color-primary); }
+
+.side-foot { margin-block-start: auto; padding: 12px 8px 0; border-block-start: 1px solid var(--border-default); }
+.side-who { font-size: 14px; font-weight: 600; }
+.side-email { font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; text-align: start; margin-block-start: 2px; }
+:host-context([dir='rtl']) .side-email { text-align: end; }
+.side-actions { display: flex; gap: 8px; align-items: center; margin-block-start: 14px; flex-wrap: wrap; }
+
+.content { padding: 40px 48px; min-inline-size: 0; &:focus { outline: none; } }
+
+@media (max-width: 800px) {
+  .shell { grid-template-columns: 1fr; }
+  .side { position: static; block-size: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 12px 16px; gap: 12px; }
+  .side-links { flex-direction: row; }
+  .side-foot { margin-block-start: 0; margin-inline-start: auto; border: 0; padding: 0; display: flex; align-items: center; gap: 12px; }
+  .side-who, .side-email { display: none; }
+  .side-actions { margin-block-start: 0; }
+  .content { padding: 24px 16px; }
+}

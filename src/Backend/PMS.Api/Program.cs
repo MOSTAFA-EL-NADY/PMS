@@ -4,11 +4,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using PMS.Api;
 using PMS.Api.Desktop;
-using PMS.Api.Logging;
-using PMS.Api.Middleware;
 using PMS.Api.Services;
 using PMS.Application;
 using PMS.Application.Common.Interfaces;
+using PMS.Hosting;
+using PMS.Hosting.Logging;
+using PMS.Hosting.Middleware;
 using PMS.Infrastructure;
 using PMS.Infrastructure.Persistence;
 using PMS.Infrastructure.Services;
@@ -27,7 +28,7 @@ var jwtSettings = builder.ReadJwtSettings();
 
 // Logs: console + rolling JSON file + Seq when Diagnostics:SeqUrl is set (Logging/LoggingSetup).
 var diagnosticsSettings = builder.ConfigureLogging();
-builder.Services.AddCorsPolicy(FrontendCors);
+builder.Services.AddCorsPolicy(FrontendCors, "http://localhost:4200", "https://localhost:4200");
 builder.Services.AddApplication();
 builder.Services.AddEditionServices(edition, desktop);
 builder.Services.AddInfrastructure(builder.Configuration, jwtSettings);

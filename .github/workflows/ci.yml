@@ -115,6 +115,10 @@ jobs:
       - name: Desktop build
         run: npm run build:desktop
 
+      # The platform admin's panel (projects/admin), a second app in the same workspace.
+      - name: Admin build
+        run: npm run build:admin
+
       # Report-only for now: runtime dependencies with High/Critical advisories.
       - name: npm audit (report-only)
         continue-on-error: true
@@ -212,17 +216,30 @@ jobs:
       - name: Generate JWT signing key
         run: echo "Jwt__Key=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
 
+      # The admin API signs its tokens with a key of its own, also fresh per run.
+      - name: Generate admin JWT signing key
+        run: echo "AdminJwt__Key=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+
       # Pre-build so Playwright's webServer start fits its timeout.
       - name: Build API
         run: dotnet build ../Backend/PMS.Api
 
+      - name: Build admin API
+        run: dotnet build ../Backend/PMS.Admin.Api
+
       - name: Run e2e
         run: npm run e2e
+
+      # The admin panel: sign-in with two-step codes, change password, en + ar. Runs even when the
+      # shop's e2e failed, so one report doesn't hide the other.
+      - name: Run admin e2e
+        if: ${{ !cancelled() }}
+        run: npm run e2e:admin
 
       - name: Print the page state of failed tests
         if: failure()
         run: |
-          find test-results -name error-context.md | while read -r f; do
+          find test-results test-results-admin -name error-context.md 2>/dev/null | while read -r f; do
             echo "::group::$f"; head -c 12000 "$f"; echo; echo "::endgroup::"
           done
 
@@ -234,6 +251,8 @@ jobs:
           path: |
             src/Frontend/e2e-report
             src/Frontend/test-results
+            src/Frontend/e2e-admin-report
+            src/Frontend/test-results-admin
           retention-days: 7
 
   e2e-desktop:

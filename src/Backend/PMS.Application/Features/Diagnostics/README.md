@@ -1,6 +1,6 @@
 # Diagnostics
 
-Takes the errors the web app caught in the browser and writes them to the server log, next to the API's own lines. That way a problem on a till shows up in the log files or in Seq without anyone opening the browser's developer tools. The browser collects errors (`src/Frontend/src/app/core/logging/global-error-handler.ts`), folds repeats into one entry with a count, and sends them in batches (`client-log.service.ts`). This module only validates a batch and logs one Warning per error. It stores nothing in the database. Part of the logging work (plan `docs/logging-plan.md`, PR #69); the log pipeline itself (Serilog, correlation ids, request context) lives in `PMS.Api/Logging/`.
+Takes the errors the web app caught in the browser and writes them to the server log, next to the API's own lines. That way a problem on a till shows up in the log files or in Seq without anyone opening the browser's developer tools. The browser collects errors (`src/Frontend/src/app/core/logging/global-error-handler.ts`), folds repeats into one entry with a count, and sends them in batches (`client-log.service.ts`). This module only validates a batch and logs one Warning per error. It stores nothing in the database. Part of the logging work (plan `docs/logging-plan.md`, PR #69); the log pipeline itself (Serilog, correlation ids, request context) lives in `PMS.Hosting/Logging/` (shared by the shop and admin APIs).
 
 ## Endpoints
 
@@ -42,7 +42,7 @@ None. Output goes to the configured Serilog sinks:
 | A batch has at least one error and at most `LogLimits.ClientErrorsPerBatch` = 20 | `VALIDATION.REQUIRED` / `VALIDATION.LESS_THAN_OR_EQUAL` | Validator |
 | `message` required, max 1000 characters; `stack` max 4000; `route` max 200; `userAgent` max 300; `language` max 10; `reference` max 64 | `VALIDATION.REQUIRED` / `VALIDATION.MAX_LENGTH` | Validator (`LogLimits`) |
 | `count` between 1 and `LogLimits.ClientErrorMaxCount` = 10,000 | `VALIDATION.BETWEEN` | Validator |
-| At most `RateLimiting:ClientLogPermitLimit` (default 30) requests per `ClientLogWindowSeconds` (default 60) per signed-in user, counted per client IP when there is no user id. Over the limit → 429, and the refusal is logged as a Warning with the client IP. | `COMMON.TOO_MANY_REQUESTS` (429) | `Api/AuthRateLimiting.cs`, `[EnableRateLimiting(RateLimitSettings.ClientLogPolicy)]` |
+| At most `RateLimiting:ClientLogPermitLimit` (default 30) requests per `ClientLogWindowSeconds` (default 60) per signed-in user, counted per client IP when there is no user id. Over the limit → 429, and the refusal is logged as a Warning with the client IP. | `COMMON.TOO_MANY_REQUESTS` (429) | `PMS.Hosting/AuthRateLimiting.cs`, `[EnableRateLimiting(RateLimitSettings.ClientLogPolicy)]` |
 | Log injection: control characters become spaces, so a message can't fake extra lines in a plain-text log. Line breaks are kept only in the stack. | — | Handler (`LogText.Clean`) |
 | Level: browser errors are Warning, not Error. Error is kept for unexpected server failures. | — | Handler |
 

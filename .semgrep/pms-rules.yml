@@ -13,7 +13,7 @@ rules:
       exclude:
         - "**/Features/Identity/Login/LoginCommandHandler.cs"
         - "**/Features/Identity/RegisterTenant/RegisterTenantCommandHandler.cs"
-        - "**/Features/Identity/Common/UserEmails.cs"
+        - "**/Common/Identity/UserEmails.cs"
         - "**/Features/Identity/Common/PasswordResetLookups.cs"
 
   - id: pms-raw-sql-not-constant

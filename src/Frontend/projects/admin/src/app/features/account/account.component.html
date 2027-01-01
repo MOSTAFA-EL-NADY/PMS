@@ -1,0 +1,39 @@
+<ng-container *transloco="let t">
+  <h1 class="page-title">{{ t('account.title') }}</h1>
+  <p class="account-sub">{{ t('account.subtitle') }}</p>
+
+  <section class="card account-card" aria-labelledby="password-heading">
+    <div class="card-header"><h2 class="card-title" id="password-heading">{{ t('account.passwordHeading') }}</h2></div>
+    <form class="card-body" (ngSubmit)="save()" novalidate>
+      <div class="form-group">
+        <label class="form-label" for="current">{{ t('fields.currentPassword') }}</label>
+        <input class="form-input" type="password" id="current" name="current" [(ngModel)]="current" autocomplete="current-password"
+               [maxlength]="maxPassword">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="new">{{ t('fields.newPassword') }}</label>
+        <input class="form-input" type="password" id="new" name="new" [(ngModel)]="next" autocomplete="new-password"
+               [maxlength]="maxPassword" aria-describedby="new-hint">
+        <p class="account-hint" id="new-hint">{{ t('account.rule', { min: minPassword }) }}</p>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="repeat">{{ t('account.repeat') }}</label>
+        <input class="form-input" type="password" id="repeat" name="repeat" [(ngModel)]="repeat" autocomplete="new-password"
+               [maxlength]="maxPassword">
+      </div>
+
+      @if (problem(); as key) {
+        <div class="auth-error" role="alert">{{ t(key, { min: minPassword }) }}</div>
+      }
+      @if (error(); as message) {
+        <div class="auth-error" role="alert">{{ message }}</div>
+      }
+      @if (saved()) {
+        <div class="auth-success" role="status" data-testid="password-changed">{{ t('account.saved') }}</div>
+      }
+      <button type="submit" class="btn-primary" [disabled]="saving()">
+        {{ saving() ? t('account.saving') : t('account.submit') }}
+      </button>
+    </form>
+  </section>
+</ng-container>

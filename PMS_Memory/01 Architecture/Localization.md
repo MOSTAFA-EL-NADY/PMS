@@ -91,6 +91,8 @@ A feature isn't done until all of these hold:
 
 - [[Desktop Offline]] — built 2026-12-22 (PR #75): namespaces `setup.*` and `desktop.*` (backups, license, printers, support, recovery key), `settings.sections.{backups,license,printers,support}`, `permissions.system.manage`; errors `DESKTOP.*` (`NOT_AVAILABLE`, `SETUP_ALREADY_DONE`, `EMAIL_RESET_UNAVAILABLE`, `INVALID_RECOVERY_KEY`, `BACKUP_*`, `RESTORE_FAILED`) and `LICENSE.*` (`REQUIRED`, `INVALID`, `WRONG_KEY`, `OTHER_MACHINE`, `EXPIRED`). The activation code and recovery key are technical tokens shown in a monospace box. Backup file names are data. The printed recovery-key sheet is fixed text in both English and Arabic, like the printed receipt's labels.
 
+- Platform admin panel (2027-01-02, PR A1): a second app with its own `projects/admin/public/i18n/{en,ar}.json` (namespaces `app`, `language`, `signIn`, `twoFactor`, `shell`, `home`, `account`, `fields`, `errors`) and its own language choice (`localStorage` `pms_admin_lang`; admins aren't `Users`, so no `PreferredLanguage`). New codes `PLATFORM.FORBIDDEN`, `TOTP_INVALID`, `TOTP_SETUP_NOT_STARTED`, `ACCOUNT_LOCKED` (param `minutes`) are translated there only; the shared `COMMON.*` / `AUTH.*` / `VALIDATION.*` codes the admin API sends are copied in. `npm run i18n:check` checks both apps (parity + codes each can receive). The authenticator code's six boxes stay LTR in Arabic; an admin's name is data and shows as typed.
+
 ## Testing
 - `npm run i18n:check` — en/ar key parity and backend code coverage.
 - `npm run e2e` (Playwright, `src/Frontend/e2e/`):

@@ -50,3 +50,5 @@ Thumbs.db
 *.local.json
 /ui-shots
 /ui-shots-before
+/e2e-admin-report
+/test-results-admin

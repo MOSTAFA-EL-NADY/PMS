@@ -4,7 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using PMS.Api.Logging;
+using PMS.Hosting.Logging;
 using PMS.Application.Common.Security;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;

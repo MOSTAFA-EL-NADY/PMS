@@ -39,6 +39,8 @@ cd src/Frontend && npm install && npm start                        # http://loca
 
 Open http://localhost:4200, choose **Register** and create your business; you're signed in as its Admin.
 
+The platform admin's panel (for the people who run PMS, not for shops) is a separate API and app: `PMS.Admin.Api` on https://localhost:5004 and `npm run start:admin` on http://localhost:4300. Its secrets and the command that makes the first admin are in [`CLAUDE.md`](CLAUDE.md#backend).
+
 Optional settings (SMTP for password-reset email, Seq for logs, `App:PublicUrl` outside Development) are in [`CLAUDE.md`](CLAUDE.md#backend).
 
 ## Tests
@@ -47,6 +49,7 @@ Optional settings (SMTP for password-reset email, Seq for logs, `App:PublicUrl` 
 dotnet test                              # unit, integration (Testcontainers PostgreSQL) and architecture tests
 cd src/Frontend && npm run i18n:check    # English and Arabic translations match
 cd src/Frontend && npm run e2e           # Playwright, every screen in en + ar (needs PostgreSQL)
+cd src/Frontend && npm run e2e:admin     # Playwright, the admin panel (shop API + admin API + panel)
 ```
 
 CI (GitHub Actions) runs all of these on every pull request, plus a secret scan, Semgrep and a NuGet advisory check.
@@ -54,9 +57,11 @@ CI (GitHub Actions) runs all of these on every pull request, plus a secret scan,
 ## Repository layout
 
 ```
-src/Backend/    PMS.Domain · PMS.Application (Features/<Feature>/<UseCase>/) · PMS.Infrastructure · PMS.SharedKernel · PMS.Api
+src/Backend/    PMS.Domain · PMS.Application (Features/<Feature>/<UseCase>/) · PMS.Infrastructure · PMS.SharedKernel · PMS.Hosting · PMS.Api
+                PMS.Admin.Application · PMS.Admin.Api (the platform admin)
 src/Frontend/   Angular app (core/, features/, shared/), translations in public/i18n/{en,ar}.json, e2e/ Playwright suite
-tests/          PMS.Application.UnitTests · PMS.Api.IntegrationTests · PMS.ArchitectureTests
+                projects/admin: the platform admin's app, with its own translations
+tests/          PMS.Application.UnitTests · PMS.Api.IntegrationTests · PMS.Admin.Api.IntegrationTests · PMS.ArchitectureTests
 docs/           feature plans, what's left (PMS_Unimplemented_Features.md), archive/ (original specs)
 PMS_Memory/     Obsidian vault: architecture, database, every feature and its implementation status
 scripts/        CI checks and the project status workbook generator
