@@ -1,0 +1,114 @@
+{
+  "app": {
+    "name": "PMS Admin"
+  },
+  "language": {
+    "en": "English",
+    "ar": "العربية",
+    "switchTo": "Switch the panel to {{ language }}"
+  },
+  "common": {
+    "tryAgain": "Try again"
+  },
+  "signIn": {
+    "title": "Sign in to PMS Admin",
+    "subtitle": "The panel for the people who run PMS. Shop owners and their staff sign in to their shop's app instead.",
+    "lead": "Where the people who run PMS look after the shops that use it.",
+    "stepsLabel": "Signing in",
+    "stepPassword": "Email and password",
+    "stepCode": "Code from your authenticator app",
+    "showPassword": "Show password",
+    "missing": "Enter your email and password.",
+    "checking": "Checking…",
+    "submit": "Continue"
+  },
+  "twoFactor": {
+    "codeLabel": "6-digit code",
+    "codeHint": "The code changes every 30 seconds. Type the one your app shows now.",
+    "checking": "Checking the code…",
+    "startOver": "Sign in with another account",
+    "setup": {
+      "title": "Turn on two-step sign-in",
+      "subtitle": "Every sign-in to this panel needs a code from your phone as well as your password. Scan the QR code with an authenticator app, such as Google Authenticator or Microsoft Authenticator.",
+      "qrAlt": "QR code to add PMS Admin to your authenticator app",
+      "manualKey": "Can't scan it? Type this key into the app instead:",
+      "account": "Account:",
+      "loading": "Preparing your QR code…",
+      "submit": "Turn on and sign in"
+    },
+    "verify": {
+      "title": "Enter the code from your app",
+      "subtitle": "Open your authenticator app and type the code it shows for PMS Admin.",
+      "submit": "Sign in"
+    }
+  },
+  "shell": {
+    "menu": "Admin menu",
+    "skipToContent": "Skip to the screen",
+    "signOut": "Sign out"
+  },
+  "home": {
+    "title": "Home",
+    "welcome": "You're signed in as {{ name }}.",
+    "lastSignIn": "Signed in",
+    "next": "Shops, their users, their subscriptions and their payments will be managed from this panel."
+  },
+  "account": {
+    "title": "My account",
+    "subtitle": "Your sign-in details for this panel.",
+    "passwordHeading": "Change password",
+    "repeat": "New password again",
+    "rule": "At least {{ min }} characters.",
+    "missing": "Enter your current password and a new one.",
+    "tooShort": "The new password needs at least {{ min }} characters.",
+    "noMatch": "The two new passwords are not the same.",
+    "saving": "Saving…",
+    "submit": "Change password",
+    "saved": "Password changed. Other sessions of this account were signed out."
+  },
+  "fields": {
+    "_default": "This field",
+    "email": "Email",
+    "password": "Password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "code": "Code"
+  },
+  "errors": {
+    "COMMON": {
+      "UNEXPECTED": "Something went wrong. Please try again.",
+      "UNEXPECTED_WITH_REFERENCE": "Something went wrong. Please try again. If it keeps happening, send this reference to support: {{ reference }}",
+      "NETWORK": "Can't reach the server. Check your connection and try again.",
+      "TOO_MANY_REQUESTS": "Too many attempts from this device. Try again in {{ seconds }} seconds.",
+      "CONCURRENCY_CONFLICT": "This record was changed by someone else. Reload and try again.",
+      "MALFORMED_REQUEST": "Some of the information sent was not in the expected format.",
+      "DUPLICATE": "Someone saved the same thing at the same moment. Try again."
+    },
+    "AUTH": {
+      "INVALID_CREDENTIALS": "Invalid email or password.",
+      "INVALID_TOKEN": "Your session is invalid. Please sign in again.",
+      "SESSION_CHANGED": "This account's password or two-step sign-in changed, so you were signed out. Sign in again.",
+      "WRONG_PASSWORD": "The current password is wrong.",
+      "PASSWORD_UNCHANGED": "Choose a new password that is different from the current one.",
+      "USER_NOT_FOUND": "User not found.",
+      "EMAIL_TAKEN": "An account with this email already exists.",
+      "USER_DISABLED": "This admin account has been turned off. Another admin of PMS can turn it back on."
+    },
+    "VALIDATION": {
+      "REQUIRED": "{{ field }} is required.",
+      "MAX_LENGTH": "{{ field }} must be at most {{ maxLength }} characters.",
+      "MIN_LENGTH": "{{ field }} must be at least {{ minLength }} characters.",
+      "LENGTH_RANGE": "{{ field }} must be between {{ minLength }} and {{ maxLength }} characters.",
+      "EMAIL": "Enter a valid email address.",
+      "NOT_EQUAL": "{{ field }} has an invalid value.",
+      "INVALID_FORMAT": "{{ field }} is not in the correct format.",
+      "EQUAL": "{{ field }} is not the expected value."
+    },
+    "PLATFORM": {
+      "FORBIDDEN": "This panel can't do that with your account.",
+      "TOTP_INVALID": "That code is wrong, has expired or was already used. Type the code your app shows now.",
+      "TOTP_SETUP_NOT_STARTED": "The QR code for this sign-in is no longer there. Sign in again to get a new one.",
+      "ACCOUNT_LOCKED": "Too many wrong passwords or codes. Sign-in is paused for {{ minutes }} more minutes."
+    }
+  }
+}

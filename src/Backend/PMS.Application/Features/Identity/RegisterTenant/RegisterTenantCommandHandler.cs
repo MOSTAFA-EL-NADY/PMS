@@ -1,3 +1,4 @@
+using PMS.Application.Common.Identity;
 using System.Text.RegularExpressions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +23,7 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
     private readonly IGenericRepository<Store> _stores;
     private readonly IGenericRepository<Role> _roles;
     private readonly IGenericRepository<User> _users;
+    private readonly IGenericRepository<PlatformAdmin> _admins;
     private readonly IPasswordHasher _hasher;
     private readonly IJwtTokenGenerator _jwt;
     private readonly IUnitOfWork _uow;
@@ -30,8 +32,10 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
     public RegisterTenantCommandHandler(
         IGenericRepository<Tenant> tenants, IGenericRepository<Store> stores,
         IGenericRepository<Role> roles, IGenericRepository<User> users,
-        IPasswordHasher hasher, IJwtTokenGenerator jwt, IUnitOfWork uow, IEditionInfo edition, ILogger<RegisterTenantCommandHandler> logger)
+        IPasswordHasher hasher, IJwtTokenGenerator jwt, IUnitOfWork uow, IEditionInfo edition, ILogger<RegisterTenantCommandHandler> logger,
+        IGenericRepository<PlatformAdmin> admins)
     {
+        _admins = admins;
         _tenants = tenants; _stores = stores; _roles = roles; _users = users;
         _hasher = hasher; _jwt = jwt; _uow = uow; _edition = edition; _logger = logger;
     }
@@ -63,7 +67,7 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
             throw new BusinessRuleException(ErrorCodes.Desktop.SetupAlreadyDone, "This PC already has its shop.");
 
         // Globally-unique email guard (ignore tenant filter — no tenant context yet).
-        if (await _users.Query().IsTakenAnywhereAsync(UserEmails.Normalize(r.Email), ct))
+        if (await _users.Query().IsTakenAnywhereAsync(_admins.Query(), UserEmails.Normalize(r.Email), ct))
             throw new BusinessRuleException(ErrorCodes.Auth.EmailTaken, "An account with this email already exists.");
 
         var slug = await GenerateUniqueSlugAsync(r.OrganizationName, ct);
@@ -113,7 +117,7 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
         await _users.AddAsync(user, ct);
 
         // Single SaveChanges = one atomic transaction (Tenant + Roles + Store + User).
-        await _uow.SaveNewAccountAsync(_users.Query(), user.Email, ErrorCodes.Auth.EmailTaken, ct);
+        await _uow.SaveNewAccountAsync(_users.Query(), _admins.Query(), user.Email, ErrorCodes.Auth.EmailTaken, ct);
         _logger.LogInformation("Tenant {TenantId} registered with admin user {UserId}", user.TenantID, user.Id);
 
         var token = _jwt.Generate(user, adminRole.Code);

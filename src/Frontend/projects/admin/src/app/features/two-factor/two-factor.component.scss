@@ -1,0 +1,40 @@
+// The QR code sits on white (phone cameras read it best) inside a frame whose purple corners say
+// "point your camera here".
+.scan {
+  display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center;
+  margin-block-end: 28px;
+}
+.scan-frame {
+  position: relative; padding: 14px; background: #fff; border-radius: var(--radius-md);
+  --corner: 22px; --edge: 3px;
+  background-image:
+    linear-gradient(var(--color-primary), var(--color-primary)), linear-gradient(var(--color-primary), var(--color-primary)),
+    linear-gradient(var(--color-primary), var(--color-primary)), linear-gradient(var(--color-primary), var(--color-primary)),
+    linear-gradient(var(--color-primary), var(--color-primary)), linear-gradient(var(--color-primary), var(--color-primary)),
+    linear-gradient(var(--color-primary), var(--color-primary)), linear-gradient(var(--color-primary), var(--color-primary));
+  background-repeat: no-repeat;
+  background-size:
+    var(--corner) var(--edge), var(--edge) var(--corner), var(--corner) var(--edge), var(--edge) var(--corner),
+    var(--corner) var(--edge), var(--edge) var(--corner), var(--corner) var(--edge), var(--edge) var(--corner);
+  background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%;
+  background-color: #fff;
+}
+.scan-qr { display: block; inline-size: 168px; block-size: 168px; image-rendering: pixelated; }
+
+.scan-manual { min-inline-size: 0; }
+.scan-manual-label { font-size: 13px; color: var(--text-muted); margin-block-end: 8px; }
+.scan-key {
+  display: block; padding: 10px 12px; border-radius: var(--radius-sm);
+  background: var(--bg-input); border: 1px dashed var(--border-input);
+  font-size: 15px; font-weight: 600; letter-spacing: 0.04em; word-break: break-all; user-select: all;
+  text-align: start;
+}
+.scan-account { margin-block-start: 10px; font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
+
+.code-hint { margin-block: 10px 20px; font-size: 13px; color: var(--text-muted); }
+.loading { color: var(--text-muted); }
+
+@media (max-width: 480px) {
+  .scan { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .scan-key { text-align: center; }
+}

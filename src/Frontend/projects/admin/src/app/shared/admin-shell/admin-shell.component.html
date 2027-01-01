@@ -1,0 +1,32 @@
+<ng-container *transloco="let t">
+  <a class="skip-link" href="#main">{{ t('shell.skipToContent') }}</a>
+  <div class="shell">
+    <nav class="side" [attr.aria-label]="t('shell.menu')">
+      <div class="side-brand">
+        <svg class="side-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+        <span>{{ t('app.name') }}</span>
+      </div>
+      <ul class="side-links">
+        <li><a routerLink="/home" routerLinkActive="active" ariaCurrentWhenActive="page">{{ t('home.title') }}</a></li>
+        <li><a routerLink="/account" routerLinkActive="active" ariaCurrentWhenActive="page">{{ t('account.title') }}</a></li>
+      </ul>
+      <div class="side-foot">
+        @if (admin(); as a) {
+          <p class="side-who"><bdi>{{ a.name }}</bdi></p>
+          <p class="side-email" dir="ltr">{{ a.email }}</p>
+        }
+        <div class="side-actions">
+          <admin-language-toggle />
+          <button type="button" class="btn-ghost" (click)="signOut()" data-testid="sign-out">{{ t('shell.signOut') }}</button>
+        </div>
+      </div>
+    </nav>
+    <main id="main" class="content" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</ng-container>

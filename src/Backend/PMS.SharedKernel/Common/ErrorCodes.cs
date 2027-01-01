@@ -420,4 +420,20 @@ public static class ErrorCodes
         /// <summary>The license's end date has passed. Param: expiresAt.</summary>
         public const string Expired = "LICENSE.EXPIRED";
     }
+
+    /// <summary>
+    /// The platform admin (PMS.Admin.Api and its app). Translated in the admin app's files
+    /// (<c>src/Frontend/projects/admin/public/i18n</c>), not the shops' app.
+    /// </summary>
+    public static class Platform
+    {
+        /// <summary>The request isn't one a platform admin's session may send, or it declares no access (403).</summary>
+        public const string Forbidden = "PLATFORM.FORBIDDEN";
+        /// <summary>The two-factor code is wrong, expired or already used (400).</summary>
+        public const string TotpInvalid = "PLATFORM.TOTP_INVALID";
+        /// <summary>A code was sent to confirm two-factor setup before the setup was started (400).</summary>
+        public const string TotpSetupNotStarted = "PLATFORM.TOTP_SETUP_NOT_STARTED";
+        /// <summary>Too many wrong passwords or codes: sign-in is paused. Param: minutes (400).</summary>
+        public const string AccountLocked = "PLATFORM.ACCOUNT_LOCKED";
+    }
 }

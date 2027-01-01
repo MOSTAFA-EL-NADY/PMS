@@ -1,0 +1,32 @@
+<div class="frame" *transloco="let t">
+  <aside class="frame-aside">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        <path d="M9 12l2 2 4-4"/>
+      </svg>
+      <span class="brand-name">{{ t('app.name') }}</span>
+    </div>
+    <p class="frame-lead">{{ t('signIn.lead') }}</p>
+
+    <ol class="steps" [attr.aria-label]="t('signIn.stepsLabel')">
+      <li class="step" [class.step--current]="step() === 1" [class.step--done]="step() > 1"
+          [attr.aria-current]="step() === 1 ? 'step' : null">
+        <span class="step-index" aria-hidden="true">1</span>
+        <span>{{ t('signIn.stepPassword') }}</span>
+      </li>
+      <li class="step" [class.step--current]="step() === 2" [attr.aria-current]="step() === 2 ? 'step' : null">
+        <span class="step-index" aria-hidden="true">2</span>
+        <span>{{ t('signIn.stepCode') }}</span>
+      </li>
+    </ol>
+  </aside>
+
+  <main class="frame-main">
+    <div class="frame-tools"><admin-language-toggle /></div>
+    <div class="frame-content">
+      <ng-content />
+    </div>
+  </main>
+</div>

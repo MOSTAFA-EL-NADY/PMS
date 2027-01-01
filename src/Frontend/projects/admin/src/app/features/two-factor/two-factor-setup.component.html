@@ -1,0 +1,40 @@
+<admin-auth-frame [step]="2" *transloco="let t">
+  <h1 class="auth-heading">{{ t('twoFactor.setup.title') }}</h1>
+  <p class="auth-sub">{{ t('twoFactor.setup.subtitle') }}</p>
+
+  @if (loadError(); as message) {
+    <div class="auth-error" role="alert">{{ message }}</div>
+    <button type="button" class="btn-secondary" (click)="load()">{{ t('common.tryAgain') }}</button>
+  } @else if (setup(); as s) {
+    <div class="scan">
+      <div class="scan-frame">
+        <img class="scan-qr" [src]="s.qrCode" [alt]="t('twoFactor.setup.qrAlt')" width="200" height="200">
+      </div>
+      <div class="scan-manual">
+        <p class="scan-manual-label" id="manual-key-label">{{ t('twoFactor.setup.manualKey') }}</p>
+        <code class="scan-key" dir="ltr" aria-labelledby="manual-key-label" data-testid="manual-key">{{ s.manualKey }}</code>
+        <p class="scan-account">{{ t('twoFactor.setup.account') }} <bdi dir="ltr">{{ s.accountName }}</bdi></p>
+      </div>
+    </div>
+
+    <form class="auth-form" (ngSubmit)="confirm()" novalidate>
+      <label class="form-label" for="code">{{ t('twoFactor.codeLabel') }}</label>
+      <admin-code-input inputId="code" describedBy="code-hint" [(value)]="code" [invalid]="!!error()"
+                        [disabled]="confirming()" (complete)="confirm()" />
+      <p class="code-hint" id="code-hint">{{ t('twoFactor.codeHint') }}</p>
+
+      @if (error(); as message) {
+        <div class="auth-error" role="alert">{{ message }}</div>
+      }
+      <button type="submit" class="btn-primary" [disabled]="confirming() || code().length < 6">
+        {{ confirming() ? t('twoFactor.checking') : t('twoFactor.setup.submit') }}
+      </button>
+    </form>
+  } @else {
+    <p class="loading" role="status">{{ t('twoFactor.setup.loading') }}</p>
+  }
+
+  <div class="auth-footer">
+    <button type="button" class="link-button" (click)="startOver()">{{ t('twoFactor.startOver') }}</button>
+  </div>
+</admin-auth-frame>

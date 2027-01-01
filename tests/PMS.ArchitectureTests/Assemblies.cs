@@ -9,4 +9,7 @@ internal static class Assemblies
     public static readonly Assembly Application = typeof(PMS.Application.DependencyInjection).Assembly;
     public static readonly Assembly Infrastructure = typeof(PMS.Infrastructure.DependencyInjection).Assembly;
     public static readonly Assembly Api = typeof(Program).Assembly;
+    public static readonly Assembly Hosting = typeof(PMS.Hosting.HostingSetup).Assembly;
+    public static readonly Assembly AdminApplication = typeof(PMS.Admin.Application.DependencyInjection).Assembly;
+    public static readonly Assembly AdminApi = typeof(PMS.Admin.Api.Program).Assembly;
 }

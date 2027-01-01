@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
-import { ApiError, ApiRequestError, CLIENT_ERROR_CODES } from '../api/api.service';
+import { ApiError, ApiRequestError, CLIENT_ERROR_CODES } from '../api/api-errors';
 import { isolate } from '../../shared/utils/bidi';
 
 /** `errors.COMMON.UNEXPECTED` with the request's reference, when the server sent one. */

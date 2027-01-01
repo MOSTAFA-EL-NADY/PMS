@@ -1,0 +1,52 @@
+// Six cells, one strip: the single bold element of the sign-in screens.
+:host { display: block; }
+
+.code {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  cursor: text;
+}
+
+// The real input covers the cells, invisible; the caret is drawn by .cell--next.
+.code-field {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  opacity: 0; border: 0; padding: 0;
+  font-size: 16px; // no zoom on iOS
+  caret-color: transparent;
+  cursor: text;
+}
+
+.cell {
+  display: grid; place-items: center;
+  block-size: 64px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--border-input);
+  font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.cell--filled { background: var(--color-primary-subtle); border-color: var(--color-primary-light); }
+
+// Where the next digit goes, while the field has focus.
+.code:focus-within .cell--next {
+  border-color: var(--color-primary-light);
+  box-shadow: var(--shadow-focus);
+  &::after {
+    content: ''; inline-size: 2px; block-size: 28px; background: var(--color-primary-light);
+    animation: caret 1s steps(1) infinite;
+  }
+}
+.code:focus-within:not(:has(.cell--next)) .cell:last-child { box-shadow: var(--shadow-focus); }
+
+.code--error .cell { border-color: var(--color-error); }
+
+@keyframes caret { 50% { opacity: 0; } }
+
+@media (max-width: 380px) {
+  .code { gap: 6px; }
+  .cell { block-size: 54px; font-size: 24px; }
+}

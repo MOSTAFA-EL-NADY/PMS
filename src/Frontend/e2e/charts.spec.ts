@@ -61,6 +61,13 @@ for (const lang of ['ar', 'en'] as const satisfies readonly Lang[]) {
       for (const [route, testId] of [['/dashboard', 'dashboard-trend'], ['/reports', 'report-trend']] as const) {
         await page.goto(route);
         const chart = page.getByTestId(testId);
+        // The report opens on "this month", which on the 1st is a single day with no empty days to
+        // draw: the last 7 days always hold days without sales, whatever the date.
+        if (route === '/reports') {
+          await expect(chart.locator('.chart-bar').first()).toBeVisible();
+          await page.getByRole('button', { name: t('reports.periods.week'), exact: true }).click();
+          await expect(chart.locator('.chart-bar')).toHaveCount(7);
+        }
         await expect(chart.locator('.chart-bar').first()).toBeVisible();
         await expect(chart.locator('.chart-label').first()).toBeVisible();
         await expectLabelsFit(chart);

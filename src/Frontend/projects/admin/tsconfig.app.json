@@ -1,0 +1,14 @@
+/* The admin app (docs/admin-app-plan.md): its own build (`ng build admin` → dist/admin), sharing the
+   workspace's packages and the shops' app's design tokens, pipes and translation plumbing. */
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../out-tsc/admin",
+    "types": [],
+    "paths": {
+      "@pms/*": ["../../src/app/*"]
+    }
+  },
+  "files": ["src/main.ts"],
+  "include": ["src/**/*.d.ts"]
+}

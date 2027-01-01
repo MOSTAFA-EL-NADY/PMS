@@ -81,6 +81,12 @@ Full picture, decisions and the new-feature checklist: [[Localization]].
 - Desktop-only routes: `/setup`, `/setup/recovery-key`, `/recover-password`; Settings sections Backups, License, Printers, Support; a license banner in the shell. `ConnectivityService` ignores `navigator.onLine` on desktop (offline = API unreachable). Receipts and labels print through the bridge when a printer is chosen.
 - Desktop e2e: `playwright.desktop.config.ts`, `e2e/desktop/` (the normal e2e run ignores that folder).
 
+## Admin app (2027-01-02, PR A1)
+- `src/Frontend/projects/admin`: the platform admin's panel, a second Angular project in the same workspace (`angular.json` project `admin`; `npm run start:admin` on :4300, `build:admin` → `dist/admin`). It talks only to `PMS.Admin.Api` (:5004) and shares code with the shop app through the path alias `@pms/*` → `src/app/*` (ApiRequestError and error codes in `core/api/api-errors.ts`, `ErrorMessageService`, the Transloco loader, `styles.scss`).
+- Screens: `/sign-in`, `/two-factor/setup` (QR + manual key + code), `/two-factor` (code), then inside `AdminShellComponent` (sidebar): `/home`, `/account` (change password). Guards: `guestGuard`, `stepGuard(purpose)`, `sessionGuard`. The session token lives in `sessionStorage` (`pms_admin_session`), the step token in memory only; the interceptor adds the token only to the admin API and sends a 401 back to sign-in with the reason.
+- Its own translations (`projects/admin/public/i18n/{en,ar}.json`, language kept in `localStorage` `pms_admin_lang`, `<html dir>` follows it), its own title strategy (`… · PMS Admin`) and date pipe.
+- E2E: `playwright.admin.config.ts`, `e2e/admin/` (the normal run ignores that folder); the global setup makes the admin with `platform-admin create --password-stdin`, and `e2e/admin/totp.ts` computes the codes an authenticator app would.
+
 ## Routing & guards
 - `app.routes.ts` defines the route tree; `auth.guard.ts` protects authenticated routes; `auth.interceptor.ts` attaches the JWT to outgoing requests.
 - `ShellComponent` wraps authenticated routes with `SidebarComponent` + `TopbarComponent`.

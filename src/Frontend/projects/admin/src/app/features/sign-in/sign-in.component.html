@@ -1,0 +1,36 @@
+<admin-auth-frame [step]="1" *transloco="let t">
+  <h1 class="auth-heading">{{ t('signIn.title') }}</h1>
+  <p class="auth-sub">{{ t('signIn.subtitle') }}</p>
+
+  @if (reason) {
+    <div class="auth-note" role="status" data-testid="signed-out-reason">{{ t('errors.' + reason) }}</div>
+  }
+
+  <!-- novalidate: the browser's own "required" bubbles are in the browser's language, not the panel's. -->
+  <form class="auth-form" (ngSubmit)="submit()" novalidate>
+    <div class="form-group">
+      <label class="form-label" for="email">{{ t('fields.email') }}</label>
+      <input class="form-input" type="email" id="email" name="email" [(ngModel)]="email" autocomplete="username"
+             dir="ltr" required>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="password">{{ t('fields.password') }}</label>
+      <input class="form-input" [type]="showPassword ? 'text' : 'password'" id="password" name="password"
+             [(ngModel)]="password" autocomplete="current-password" required>
+      <label class="show-password">
+        <input type="checkbox" name="showPassword" [(ngModel)]="showPassword"> {{ t('signIn.showPassword') }}
+      </label>
+    </div>
+
+    @if (missingFields()) {
+      <div class="auth-error" role="alert">{{ t('signIn.missing') }}</div>
+    }
+    @if (error(); as message) {
+      <div class="auth-error" role="alert">{{ message }}</div>
+    }
+
+    <button type="submit" class="btn-primary" [disabled]="loading()">
+      {{ loading() ? t('signIn.checking') : t('signIn.submit') }}
+    </button>
+  </form>
+</admin-auth-frame>
