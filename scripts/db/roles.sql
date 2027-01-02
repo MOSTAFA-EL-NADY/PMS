@@ -26,6 +26,10 @@ REVOKE INSERT, UPDATE, DELETE ON "__EFMigrationsHistory" FROM :"app_role";
 -- ... and nothing of the platform admin's, but the admins' emails (one email, one account anywhere).
 REVOKE ALL ON "PlatformAdmins", "PlatformAuditLog", "PlatformTenantNotes" FROM :"app_role";
 GRANT SELECT ("Email") ON "PlatformAdmins" TO :"app_role";
+-- Subscriptions: the shops read their plan, the platform settings and their own subscription, and
+-- registration makes the trial; only the admin changes them (a shop can't extend itself).
+REVOKE INSERT, UPDATE, DELETE ON "Plans", "PlatformSettings" FROM :"app_role";
+REVOKE UPDATE, DELETE ON "TenantSubscriptions" FROM :"app_role";
 
 -- The admin API: reads everything (its statistics), writes its own tables ...
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO :"admin_role";
@@ -41,3 +45,8 @@ GRANT UPDATE ("IsActive", "SuspendedAt", "SuspendReasonCode", "UpdatedAt") ON "T
 GRANT UPDATE ("IsActive", "UpdatedAt") ON "Users" TO :"admin_role";
 GRANT INSERT ON "PasswordResetTokens" TO :"admin_role";
 GRANT UPDATE ("RevokedAt", "UpdatedAt") ON "PasswordResetTokens" TO :"admin_role";
+-- ... and subscriptions: a shop's plan, cycle and dates (never deleted), the plans' names and prices
+-- (new plans come with a migration), and the platform settings.
+GRANT INSERT, UPDATE ON "TenantSubscriptions" TO :"admin_role";
+GRANT UPDATE ON "Plans" TO :"admin_role";
+GRANT INSERT, UPDATE ON "PlatformSettings" TO :"admin_role";

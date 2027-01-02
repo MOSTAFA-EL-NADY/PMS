@@ -1,3 +1,4 @@
+using PMS.Application.Common.Subscriptions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -21,10 +22,12 @@ public class ChangeMyPasswordCommandHandler : IRequestHandler<ChangeMyPasswordCo
     private readonly IUnitOfWork _uow;
 
     public ChangeMyPasswordCommandHandler(IGenericRepository<User> users, IPasswordHasher hasher, IJwtTokenGenerator jwt, IGenericRepository<PasswordResetToken> tokens,
-        IUnitOfWork uow, ILogger<ChangeMyPasswordCommandHandler> logger)
+        IUnitOfWork uow, ILogger<ChangeMyPasswordCommandHandler> logger, ICurrentSubscriptionStatus subscription)
     {
-        _users = users; _hasher = hasher; _jwt = jwt; _tokens = tokens; _uow = uow; _logger = logger;
+        _users = users; _hasher = hasher; _jwt = jwt; _tokens = tokens; _uow = uow; _logger = logger; _subscription = subscription;
     }
+
+    private readonly ICurrentSubscriptionStatus _subscription;
 
     public async Task<AuthResultDto> Handle(ChangeMyPasswordCommand request, CancellationToken ct)
     {
@@ -65,6 +68,7 @@ public class ChangeMyPasswordCommandHandler : IRequestHandler<ChangeMyPasswordCo
                 PreferredLanguage = user.PreferredLanguage,
                 CurrencyCode = user.Tenant.CurrencyCode,
                 TimeZone = user.Tenant.TimeZone,
+                Subscription = await _subscription.GetAsync(ct),
             },
         };
     }

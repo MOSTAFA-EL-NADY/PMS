@@ -1,7 +1,8 @@
 import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { SubscriptionSummaryComponent } from '../../../shared/components/subscription/subscription-summary.component';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { CategoriesComponent } from '../categories/categories.component';
 import { LoyaltySettingsComponent } from './loyalty-settings/loyalty-settings.component';
@@ -19,7 +20,7 @@ import { LicenseSettingsComponent } from './desktop/license-settings.component';
 import { PrinterSettingsComponent } from './desktop/printer-settings.component';
 import { SupportSettingsComponent } from './desktop/support-settings.component';
 
-@Component({ selector:'app-settings', standalone:true, imports:[LoadErrorComponent, FormsModule, RouterLink, CategoriesComponent, LoyaltySettingsComponent, DiscountSettingsComponent, GeneralSettingsComponent, PaymentSettingsComponent, ReceiptSettingsComponent, BackupSettingsComponent, LicenseSettingsComponent, PrinterSettingsComponent, SupportSettingsComponent, TranslocoDirective], templateUrl:'./settings.component.html', styleUrl:'./settings.component.scss' })
+@Component({ selector:'app-settings', standalone:true, imports:[LoadErrorComponent, FormsModule, RouterLink, CategoriesComponent, LoyaltySettingsComponent, DiscountSettingsComponent, GeneralSettingsComponent, PaymentSettingsComponent, ReceiptSettingsComponent, BackupSettingsComponent, LicenseSettingsComponent, PrinterSettingsComponent, SupportSettingsComponent, SubscriptionSummaryComponent, TranslocoDirective], templateUrl:'./settings.component.html', styleUrl:'./settings.component.scss' })
 export class SettingsComponent implements OnInit {
   private taxRateApi = inject(TaxRateApi);
   private errors = inject(ErrorMessageService);
@@ -29,6 +30,8 @@ export class SettingsComponent implements OnInit {
   /** Section codes → `settings.sections.*`. */
   activeSection = 'general';
   sections = ['general', 'stores', 'payments', 'taxes', 'discounts', 'loyalty', 'categories', 'receipts', 'security',
+    // Web edition: the shop's plan, its dates and how to pay (the desktop's license is a signed file).
+    ...(IS_DESKTOP ? [] : ['subscription']),
     // Desktop edition: printers are this PC's; backups, license and logs are the owner's (system.manage).
     ...(IS_DESKTOP ? ['printers'] : []),
     ...(IS_DESKTOP && this.auth.can('system.manage') ? ['backups', 'license', 'support'] : [])];
@@ -46,7 +49,14 @@ export class SettingsComponent implements OnInit {
   taxSaved   = signal(false);
   taxError   = signal<string | null>(null);
 
-  ngOnInit(): void { this.loadTaxRate(); }
+  private route = inject(ActivatedRoute);
+
+  ngOnInit(): void {
+    // A link can open a section (the subscription banner's "Renew").
+    const section = this.route.snapshot.queryParamMap.get('section');
+    if (section && this.sections.includes(section)) this.activeSection = section;
+    this.loadTaxRate();
+  }
 
   loadTaxRate(): void {
     this.taxError.set(null);

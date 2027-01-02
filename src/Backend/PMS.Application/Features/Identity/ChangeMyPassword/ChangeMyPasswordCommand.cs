@@ -1,3 +1,4 @@
+using PMS.Application.Common.Subscriptions;
 using MediatR;
 using PMS.Application.Common.Security;
 using PMS.SharedKernel.Dtos;
@@ -10,4 +11,5 @@ namespace PMS.Application.Features.Identity.ChangeMyPassword;
 /// </summary>
 [AnyAuthenticatedUser]
 [AllowedWithTemporaryPassword]
+[AllowedWithoutSubscription]
 public record ChangeMyPasswordCommand(Guid UserId, ChangePasswordRequest Request) : IRequest<AuthResultDto>;

@@ -11,3 +11,11 @@
 .owner { display: flex; flex-direction: column; gap: 2px; }
 .owner-email { font-size: 12px; color: var(--text-muted); text-align: start; }
 :host-context([dir='rtl']) .shop-slug, :host-context([dir='rtl']) .owner-email { text-align: end; }
+
+.sub-filter { display: flex; align-items: center; gap: 8px; }
+.sub-filter .form-label { margin: 0; white-space: nowrap; }
+.sub-filter .form-input { min-width: 160px; }
+.sub-state { display: block; }
+.sub-state.warn { color: var(--color-warning); }
+.sub-state.bad { color: var(--color-error); }
+.sub-ends { display: block; font-size: 12px; color: var(--text-secondary); }

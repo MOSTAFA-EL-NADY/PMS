@@ -1,6 +1,20 @@
 /** UI languages; must match the backend's SupportedLanguages. */
 export type AppLanguage = 'en' | 'ar';
 
+/** Where the shop's subscription stands (web edition; missing on the desktop). Mirrors `SubscriptionStatusDto`. */
+export interface SubscriptionStatus {
+  /** trial, active, grace, expired or suspended (`subscription.state.*`). */
+  state: 'trial' | 'active' | 'grace' | 'expired' | 'suspended';
+  planCode?: string | null;
+  /** monthly, yearly or none (`subscription.cycle.*`). */
+  cycle?: string | null;
+  endsAt?: string | null;
+  graceEndsAt?: string | null;
+  daysLeft: number;
+  /** The server decided the end is near (or passed): the app shows its warning bar. */
+  showWarning: boolean;
+}
+
 export interface AuthUser {
   id: string;
   username: string;
@@ -22,6 +36,8 @@ export interface AuthUser {
   currencyCode?: string;
   /** The business's main IANA time zone. Missing on sessions cached before it was added. */
   timeZone?: string;
+  /** The shop's subscription (web edition). Filled by `/me`; missing right after sign-in and on the desktop. */
+  subscription?: SubscriptionStatus | null;
 }
 
 export interface AuthResult {

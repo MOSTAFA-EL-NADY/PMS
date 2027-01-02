@@ -39,4 +39,6 @@ public class Tenant : AuditableEntity
     public long LastInternalBarcodeNumber { get; set; }
 
     public ICollection<Store> Stores { get; set; } = new List<Store>();
+    /// <summary>The shop's subscription (web edition); null on the desktop edition.</summary>
+    public TenantSubscription? Subscription { get; set; }
 }

@@ -47,6 +47,11 @@ public class DatabaseRolesScriptTests : IClassFixture<CustomWebApplicationFactor
             await AssertDeniedAsync(app, "SELECT count(*) FROM \"PlatformAuditLog\"");
             await AssertDeniedAsync(app, "SELECT count(*) FROM \"PlatformTenantNotes\"");
             await AssertDeniedAsync(app, "DELETE FROM \"__EFMigrationsHistory\"");
+            // Subscriptions: read, and the trial made at registration; a shop can never extend itself.
+            await ExecAsync(app, "SELECT count(*) FROM \"Plans\" JOIN \"TenantSubscriptions\" ON true JOIN \"PlatformSettings\" ON true");
+            await AssertDeniedAsync(app, "UPDATE \"TenantSubscriptions\" SET \"CurrentPeriodEnd\" = NULL WHERE false");
+            await AssertDeniedAsync(app, "UPDATE \"Plans\" SET \"PriceMonthly\" = 1 WHERE false");
+            await AssertDeniedAsync(app, "UPDATE \"PlatformSettings\" SET \"GraceDays\" = 99 WHERE false");
 
             // The admin's login: reads everything, writes its own tables, never rewrites the audit log.
             await ExecAsync(admin, "SELECT count(*) FROM \"SalesOrders\"");
@@ -60,6 +65,11 @@ public class DatabaseRolesScriptTests : IClassFixture<CustomWebApplicationFactor
             await AssertDeniedAsync(admin, "UPDATE \"Tenants\" SET \"Name\" = 'x' WHERE false");
             await AssertDeniedAsync(admin, "UPDATE \"Users\" SET \"PasswordHash\" = 'x' WHERE false");
             await AssertDeniedAsync(admin, "UPDATE \"PasswordResetTokens\" SET \"UsedAt\" = NULL WHERE false");
+            // ... and subscriptions, plans and the platform settings, never deleted.
+            await ExecAsync(admin, "UPDATE \"TenantSubscriptions\" SET \"CurrentPeriodEnd\" = \"CurrentPeriodEnd\" WHERE false");
+            await ExecAsync(admin, "UPDATE \"Plans\" SET \"PriceMonthly\" = \"PriceMonthly\" WHERE false");
+            await ExecAsync(admin, "UPDATE \"PlatformSettings\" SET \"GraceDays\" = \"GraceDays\" WHERE false");
+            await AssertDeniedAsync(admin, "DELETE FROM \"TenantSubscriptions\" WHERE false");
         }
         finally
         {

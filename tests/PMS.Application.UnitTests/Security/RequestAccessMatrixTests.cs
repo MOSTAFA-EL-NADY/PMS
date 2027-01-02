@@ -37,6 +37,8 @@ public class RequestAccessMatrixTests
         ["ActivateLicenseCommand"] = "A",
         ["ExportLogsQuery"] = "A",
         ["GetCurrentUserQuery"] = "AMC",
+        ["GetMySubscriptionQuery"] = "AMC",
+        ["GetSupportInfoQuery"] = "anonymous",
         ["UpdateMyPreferencesCommand"] = "AMC",
         ["ChangeMyPasswordCommand"] = "AMC",
         // Users: a manager manages cashiers only (checked in the handlers).

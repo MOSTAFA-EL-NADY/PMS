@@ -55,7 +55,7 @@
     "title": "Home",
     "welcome": "You're signed in as {{ name }}.",
     "lastSignIn": "Signed in",
-    "next": "Shops and their users are in Shops and Users. Plans, subscriptions and payments come next."
+    "next": "Shops, their users and subscriptions are in Shops; prices in Plans; trial days, payment accounts and support in Settings. Payments come next."
   },
   "account": {
     "title": "My account",
@@ -79,7 +79,24 @@
     "code": "Code",
     "text": "The note",
     "note": "The note",
-    "reasonCode": "The reason"
+    "reasonCode": "The reason",
+    "months": "The period",
+    "until": "The day",
+    "days": "The days",
+    "planId": "The plan",
+    "cycle": "The cycle",
+    "trialDays": "The trial days",
+    "graceDays": "The grace days",
+    "nameAr": "The Arabic name",
+    "nameEn": "The English name",
+    "priceMonthly": "The monthly price",
+    "priceYearly": "The yearly price",
+    "supportEmail": "The support email",
+    "instaPayAccount": "The InstaPay account",
+    "vodafoneCashNumber": "The Vodafone Cash number",
+    "paymentAccountName": "The account name",
+    "supportPhone": "The support phone",
+    "supportWhatsApp": "The WhatsApp number"
   },
   "errors": {
     "COMMON": {
@@ -110,7 +127,12 @@
       "NOT_EQUAL": "{{ field }} has an invalid value.",
       "INVALID_FORMAT": "{{ field }} is not in the correct format.",
       "EQUAL": "{{ field }} is not the expected value.",
-      "INVALID_OPTION": "{{ field }} has an unsupported value."
+      "INVALID_OPTION": "{{ field }} has an unsupported value.",
+      "BETWEEN": "{{ field }} must be between {{ from }} and {{ to }}.",
+      "GREATER_THAN": "{{ field }} must be greater than {{ comparisonValue }}.",
+      "GREATER_THAN_OR_EQUAL": "{{ field }} must be {{ comparisonValue }} or more.",
+      "LESS_THAN_OR_EQUAL": "{{ field }} must be {{ comparisonValue }} or less.",
+      "PRECISION": "{{ field }} has too many digits."
     },
     "PLATFORM": {
       "FORBIDDEN": "This panel can't do that with your account.",
@@ -122,7 +144,11 @@
       "TENANT_NOT_SUSPENDED": "This shop isn't suspended, so there is nothing to resume.",
       "TENANT_SUSPENDED": "The shop is suspended, so a password link wouldn't work. Resume the shop first.",
       "USER_INACTIVE": "This user is off, so a password link wouldn't work. Turn them on first.",
-      "RESET_LIMIT_REACHED": "This user was already sent {{ max }} password links in the last hour. Try again later."
+      "RESET_LIMIT_REACHED": "This user was already sent {{ max }} password links in the last hour. Try again later.",
+      "PLAN_NOT_FOUND": "This plan doesn't exist.",
+      "CYCLE_UNAVAILABLE": "This plan is turned off, or has no price for that billing cycle. Set its price on the Plans screen first.",
+      "SUBSCRIPTION_MISSING": "This shop has no subscription yet. Choose its plan and cycle first.",
+      "SUBSCRIPTION_HAS_NO_END": "This shop's subscription has no billing cycle, so it has no end date to move. Choose a monthly or yearly cycle first."
     },
     "USER": {
       "LAST_ADMIN": "The organization needs at least one active Admin.",
@@ -158,7 +184,8 @@
       "users": "Users",
       "products": "Products",
       "joined": "Signed up",
-      "lastSignIn": "Last sign-in"
+      "lastSignIn": "Last sign-in",
+      "subscription": "Subscription"
     },
     "detail": {
       "title": "Shop",
@@ -176,7 +203,8 @@
       "overview": "Overview",
       "users": "Users",
       "timeline": "Timeline",
-      "notes": "Notes"
+      "notes": "Notes",
+      "subscription": "Subscription"
     },
     "suspend": {
       "action": "Suspend shop",
@@ -200,7 +228,9 @@
       "ownerRequest": "The owner asked",
       "abuse": "Misuse of PMS",
       "other": "Another reason"
-    }
+    },
+    "subscriptionFilter": "Subscription",
+    "anySubscription": "Any"
   },
   "tenantUsers": {
     "search": "Search by name or email",
@@ -260,8 +290,16 @@
       "tenant.noteAdded": "Note added",
       "user.disabled": "User turned off:",
       "user.enabled": "User turned on:",
-      "user.passwordLinkSent": "Password link sent to"
-    }
+      "user.passwordLinkSent": "Password link sent to",
+      "subscription.changed": "Plan or cycle changed",
+      "subscription.extended": "End date set",
+      "subscription.trialStarted": "New free trial",
+      "plan.updated": "Plan updated",
+      "settings.updated": "Settings updated"
+    },
+    "change": "From {{ from }} to {{ to }}",
+    "ends": "Ended on {{ from }}, now ends on {{ to }}",
+    "trial": "{{ days }} days, until {{ to }}"
   },
   "notes": {
     "new": "New note",
@@ -278,5 +316,108 @@
     "hint": "Type at least {{ min }} letters of the email.",
     "none": "No user has an email like this.",
     "shop": "Shop"
+  },
+  "subscription": {
+    "state": {
+      "trial": "Free trial",
+      "active": "Active",
+      "grace": "Grace days",
+      "expired": "Expired",
+      "suspended": "Suspended"
+    },
+    "cycle": {
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "none": "No billing"
+    },
+    "planCode": {
+      "standard": "Standard",
+      "internal": "Internal"
+    },
+    "daysLeft": "{{ days }} days left",
+    "plan": "Plan",
+    "cycleLabel": "Billing cycle",
+    "trialEnds": "Trial ends",
+    "periodEnds": "Paid until",
+    "graceEnds": "Grace days end",
+    "noEnd": "No end date",
+    "noRow": "No subscription yet",
+    "noEndHint": "A shop with no billing cycle has no end date. Choose monthly or yearly to set one.",
+    "change": {
+      "action": "Change plan or cycle",
+      "title": "Change the plan or cycle?",
+      "lead": "{{ name }} moves to the plan and cycle you choose. Its dates stay as they are; set a new end date afterwards if it paid.",
+      "hint": "A cycle without a price on the plan can't be chosen. \"No billing\" means no end date.",
+      "confirm": "Save",
+      "done": "The plan and cycle are saved."
+    },
+    "extend": {
+      "action": "Set end date",
+      "title": "When should the paid period end?",
+      "lead": "{{ name }} can use PMS until the date you set, and for the grace days after it.",
+      "how": "Set it by",
+      "month": "One month more",
+      "year": "One year more",
+      "until": "A day I choose",
+      "day": "Ends at the end of",
+      "dayHint": "A day in the shop's own time zone. A day in the past ends the subscription now (the grace days still follow).",
+      "missingDay": "Choose the day.",
+      "confirm": "Save",
+      "done": "The end date is saved."
+    },
+    "trial": {
+      "action": "New free trial",
+      "title": "Give a new free trial?",
+      "lead": "{{ name }} gets a free trial starting now.",
+      "days": "How many days",
+      "confirm": "Start the trial",
+      "done": "The free trial has started."
+    }
+  },
+  "plans": {
+    "title": "Plans",
+    "subtitle": "What PMS sells. Prices are in Egyptian pounds; an empty price means that cycle isn't offered.",
+    "columns": {
+      "name": "Plan",
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "shown": "Shown",
+      "shops": "Shops",
+      "actions": "Actions"
+    },
+    "saving": "Saves {{ percent }}%",
+    "public": "On the public page",
+    "internal": "Internal (not on sale)",
+    "off": "Turned off",
+    "edit": "Edit",
+    "editTitle": "Edit the plan",
+    "nameAr": "Name in Arabic",
+    "nameEn": "Name in English",
+    "priceMonthly": "Monthly price ({{ currency }})",
+    "priceYearly": "Yearly price ({{ currency }})",
+    "priceHint": "Leave a price empty to stop offering that cycle. Shops already on the plan keep their dates.",
+    "isActive": "Takes new shops",
+    "isPublic": "Shown on the public page",
+    "save": "Save plan",
+    "saved": "The plan is saved."
+  },
+  "platformSettings": {
+    "title": "Settings",
+    "subtitle": "Trial and grace days, where shops send money, and how they reach support.",
+    "days": "Trial and grace",
+    "trialDays": "Free trial (days)",
+    "trialHint": "For shops that sign up from now on.",
+    "graceDays": "Grace after the end (days)",
+    "graceHint": "Counts for every shop at once: they keep working this long after their period ends.",
+    "payment": "Payment accounts",
+    "instaPay": "InstaPay address or number",
+    "vodafoneCash": "Vodafone Cash number",
+    "accountName": "Name on the accounts",
+    "support": "Support",
+    "supportPhone": "Phone",
+    "supportWhatsApp": "WhatsApp",
+    "supportEmail": "Email",
+    "save": "Save settings",
+    "saved": "The settings are saved."
   }
 }

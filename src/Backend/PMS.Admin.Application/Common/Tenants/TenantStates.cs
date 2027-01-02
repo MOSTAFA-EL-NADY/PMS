@@ -1,8 +1,8 @@
 namespace PMS.Admin.Application.Common.Tenants;
 
 /// <summary>
-/// A shop's state in the admin panel, sent as a code (<c>tenants.state.*</c> in the admin app).
-/// A3 adds the subscription's states (trial, grace, expired).
+/// Whether PMS suspended a shop, sent as a code (<c>tenants.state.*</c> in the admin app). Where its
+/// subscription stands is a separate code (<c>SubscriptionStates</c>).
 /// </summary>
 public static class TenantStates
 {

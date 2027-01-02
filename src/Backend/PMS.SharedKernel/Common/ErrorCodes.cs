@@ -452,5 +452,24 @@ public static class ErrorCodes
         public const string UserInactive = "PLATFORM.USER_INACTIVE";
         /// <summary>This user was sent as many password links this hour as anyone may ask for. Param: max (400).</summary>
         public const string ResetLimitReached = "PLATFORM.RESET_LIMIT_REACHED";
+        /// <summary>No plan with this id (404).</summary>
+        public const string PlanNotFound = "PLATFORM.PLAN_NOT_FOUND";
+        /// <summary>The plan has no price for this billing cycle, or is turned off (400). Param: cycle.</summary>
+        public const string CycleUnavailable = "PLATFORM.CYCLE_UNAVAILABLE";
+        /// <summary>The shop has no subscription to change (made before subscriptions, or the desktop edition) (400).</summary>
+        public const string SubscriptionMissing = "PLATFORM.SUBSCRIPTION_MISSING";
+        /// <summary>A shop on a plan with no end (the internal plan) has no period to move (400).</summary>
+        public const string SubscriptionHasNoEnd = "PLATFORM.SUBSCRIPTION_HAS_NO_END";
+    }
+
+    public static class Subscription
+    {
+        /// <summary>
+        /// The shop's trial or paid period ended, grace days included: only the renewal and support page
+        /// opens. Param: endedAt (ISO, UTC) (403).
+        /// </summary>
+        public const string Expired = "SUBSCRIPTION.EXPIRED";
+        /// <summary>The desktop edition has no subscriptions (404).</summary>
+        public const string NotAvailable = "SUBSCRIPTION.NOT_AVAILABLE";
     }
 }

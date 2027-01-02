@@ -124,6 +124,17 @@ public class DesktopSetupTests
     });
 
     [Fact]
+    public Task Subscriptions_AreWebOnly() => Desktop.WithAsync<DesktopWebApplicationFactory>(async factory =>
+    {
+        var (client, auth, _) = await Desktop.SetUpAsync(factory);
+        // No trial, no subscription and no lock: the desktop's license is a signed file.
+        Assert.Null(auth.User.Subscription);
+        Assert.Null((await client.GetFromJsonAsync<ApiResponse<UserDto>>("/api/auth/me"))!.Data!.Subscription);
+        await Desktop.FailsAsync(await client.GetAsync("/api/subscription"), HttpStatusCode.NotFound, ErrorCodes.Subscription.NotAvailable);
+        await Desktop.FailsAsync(await factory.CreateClient().GetAsync("/api/public/support"), HttpStatusCode.NotFound, ErrorCodes.Subscription.NotAvailable);
+    });
+
+    [Fact]
     public Task ForgotPassword_IsRefused_TheRecoveryKeySetsANewOne() => Desktop.WithAsync<DesktopWebApplicationFactory>(async factory =>
     {
         var (client, _, email) = await Desktop.SetUpAsync(factory);

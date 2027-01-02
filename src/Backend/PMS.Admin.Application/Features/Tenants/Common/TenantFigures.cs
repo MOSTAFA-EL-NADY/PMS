@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using PMS.Admin.Application.Common;
+using PMS.Admin.Application.Common.Subscriptions;
 using PMS.Application.Common.Interfaces;
 using PMS.Domain.Entities;
 using PMS.SharedKernel.Security;
@@ -17,11 +18,32 @@ public sealed class TenantFigures
     private readonly IGenericRepository<User> _users;
     private readonly IGenericRepository<Product> _products;
     private readonly IGenericRepository<SalesOrder> _sales;
+    private readonly IGenericRepository<TenantSubscription> _subscriptions;
+    private readonly IGenericRepository<PlatformSettings> _settings;
+    private readonly TimeProvider _clock;
 
     public TenantFigures(IGenericRepository<Store> stores, IGenericRepository<User> users,
-        IGenericRepository<Product> products, IGenericRepository<SalesOrder> sales)
+        IGenericRepository<Product> products, IGenericRepository<SalesOrder> sales,
+        IGenericRepository<TenantSubscription> subscriptions, IGenericRepository<PlatformSettings> settings, TimeProvider clock)
     {
         _stores = stores; _users = users; _products = products; _sales = sales;
+        _subscriptions = subscriptions; _settings = settings; _clock = clock;
+    }
+
+    /// <summary>The platform's grace days.</summary>
+    public Task<int> GraceDaysAsync(CancellationToken ct) => _settings.Query().GraceDaysAsync(ct);
+
+    /// <summary>Now, by the admin API's clock.</summary>
+    public DateTime Now => _clock.GetUtcNow().UtcDateTime;
+
+    /// <summary>The subscriptions of these shops (<paramref name="tenantActive"/>: whether each is switched on), by tenant.</summary>
+    public async Task<IReadOnlyDictionary<Guid, TenantSubscriptionDto>> SubscriptionsAsync(
+        IReadOnlyDictionary<Guid, bool> tenantActive, CancellationToken ct)
+    {
+        if (tenantActive.Count == 0) return new Dictionary<Guid, TenantSubscriptionDto>();
+        var grace = await GraceDaysAsync(ct);
+        var found = await _subscriptions.Query().ForAsync(tenantActive.Keys.ToList(), tenantActive, grace, Now, ct);
+        return tenantActive.ToDictionary(t => t.Key, t => found.GetValueOrDefault(t.Key) ?? SubscriptionReads.None(t.Value));
     }
 
     public sealed record Figures(int Branches, int Users, int ActiveUsers, int Products, DateTime? LastSignInAt,

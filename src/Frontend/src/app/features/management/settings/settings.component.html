@@ -44,6 +44,12 @@
         </div>
       }
 
+      @if (activeSection === 'subscription') {
+        <div class="settings-section">
+          <h2 class="section-title">{{ t('settings.sections.subscription') }}</h2>
+          <app-subscription-summary />
+        </div>
+      }
       @if (activeSection === 'general') {
         <div class="settings-section">
           <h2 class="section-title">{{ t('settings.general.title') }}</h2>

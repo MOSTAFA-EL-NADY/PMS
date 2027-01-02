@@ -19,6 +19,10 @@ export class AuthService {
   readonly isAuthenticated = computed(() => !!this._user());
   /** The password was set by someone else: only the change-password page is open until it's replaced. */
   readonly mustChangePassword = computed(() => !!this._user()?.mustChangePassword);
+  /** The shop's subscription (web edition), as `/me` last said; null until it has. */
+  readonly subscription = computed(() => this._user()?.subscription ?? null);
+  /** Only the renewal and support page opens (the API refuses the rest with SUBSCRIPTION.EXPIRED). */
+  readonly subscriptionExpired = computed(() => this.subscription()?.state === 'expired');
   /**
    * The one branch this user sells at, or null for every branch. A cashier is tied to the branch on
    * their record; managers and owners are not. Mirrors `StoreBinding` (Application/Common/Security);
@@ -108,6 +112,13 @@ export class AuthService {
   setMainTimeZone(timeZone: string): void {
     const user = this._user();
     if (user) this.storeUser({ ...user, timeZone });
+  }
+
+  /** The API refused a request because the subscription expired: remember it until `/me` says otherwise. */
+  markSubscriptionExpired(): void {
+    const user = this._user();
+    if (!user || user.subscription?.state === 'expired') return;
+    this.storeUser({ ...user, subscription: { ...(user.subscription ?? { daysLeft: 0, showWarning: false }), state: 'expired', daysLeft: 0 } });
   }
 
   /** Changes the user's own password. Their other sessions end; this one gets a fresh token. */

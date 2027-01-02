@@ -3,12 +3,14 @@ import { Observable } from 'rxjs';
 import { ADMIN_PAGE_SIZE } from './admin-constants';
 import { AdminApiService } from './admin-api.service';
 import {
-  FoundUser, PagedResult, SuspendReason, TenantDetail, TenantEvent, TenantListItem, TenantNote, TenantState, TenantUser,
+  BillingCycle, FoundUser, PagedResult, Plan, PlatformSettings, SubscriptionState, SuspendReason, TenantDetail, TenantEvent,
+  TenantListItem, TenantNote, TenantState, TenantUser,
 } from './tenant.models';
 
 export interface TenantListQuery {
   search?: string;
   state?: TenantState | null;
+  subscription?: SubscriptionState | null;
   sort?: string;
   page: number;
 }
@@ -19,7 +21,9 @@ export class TenantsApiService {
   private api = inject(AdminApiService);
 
   list(q: TenantListQuery): Observable<PagedResult<TenantListItem>> {
-    return this.api.get('/tenants', { search: q.search, state: q.state, sort: q.sort, page: q.page, pageSize: ADMIN_PAGE_SIZE });
+    return this.api.get('/tenants', {
+      search: q.search, state: q.state, subscription: q.subscription, sort: q.sort, page: q.page, pageSize: ADMIN_PAGE_SIZE,
+    });
   }
 
   get(id: string): Observable<TenantDetail> {
@@ -32,6 +36,36 @@ export class TenantsApiService {
 
   resume(id: string, note: string): Observable<TenantDetail> {
     return this.api.post(`/tenants/${id}/resume`, { note: note.trim() || null });
+  }
+
+  changeSubscription(id: string, planId: string, cycle: BillingCycle, note: string): Observable<TenantDetail> {
+    return this.api.put(`/tenants/${id}/subscription`, { planId, cycle, note: note.trim() || null });
+  }
+
+  /** `months` more, or to the end of `until` (yyyy-MM-dd, a day in the shop's time zone). */
+  extend(id: string, change: { months: number } | { until: string }, note: string): Observable<TenantDetail> {
+    const body = 'months' in change ? { months: change.months, until: null } : { months: null, until: change.until };
+    return this.api.post(`/tenants/${id}/extend`, { ...body, note: note.trim() || null });
+  }
+
+  startTrial(id: string, days: number, note: string): Observable<TenantDetail> {
+    return this.api.post(`/tenants/${id}/trial`, { days, note: note.trim() || null });
+  }
+
+  plans(page = 1): Observable<PagedResult<Plan>> {
+    return this.api.get('/plans', { page, pageSize: ADMIN_PAGE_SIZE });
+  }
+
+  updatePlan(id: string, p: Pick<Plan, 'nameAr' | 'nameEn' | 'priceMonthly' | 'priceYearly' | 'isPublic' | 'isActive'>): Observable<Plan> {
+    return this.api.put(`/plans/${id}`, p);
+  }
+
+  settings(): Observable<PlatformSettings> {
+    return this.api.get('/settings');
+  }
+
+  saveSettings(s: PlatformSettings): Observable<PlatformSettings> {
+    return this.api.put('/settings', s);
   }
 
   events(id: string, page: number): Observable<PagedResult<TenantEvent>> {

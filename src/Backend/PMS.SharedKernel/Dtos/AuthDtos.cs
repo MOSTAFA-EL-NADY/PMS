@@ -46,6 +46,8 @@ public class UserDto
     public string CurrencyCode { get; set; } = "USD";
     /// <summary>The tenant's main IANA time zone: the UI shows dates in it and builds "all branches" days with it.</summary>
     public string TimeZone { get; set; } = string.Empty;
+    /// <summary>Where the shop's subscription stands (web edition); null on the desktop edition and in the sign-in answer (the app reads it from <c>/me</c>).</summary>
+    public SubscriptionStatusDto? Subscription { get; set; }
 }
 
 public class ChangePasswordRequest

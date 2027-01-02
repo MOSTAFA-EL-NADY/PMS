@@ -10,6 +10,7 @@ import { TopbarComponent } from '../topbar/topbar.component';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { ParticleCanvasComponent } from '../particle-canvas/particle-canvas.component';
 import { OfflineSalesService } from '../../../core/offline/offline-sales.service';
+import { RENEW_ROUTE } from '../../../core/subscription/subscription.models';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -26,6 +27,14 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
       <div class="license-banner" [class.blocked]="notice.blocked" role="status" *transloco="let t" data-testid="license-banner">
         <span>{{ notice.blocked ? t('desktop.license.bannerBlocked') : t('desktop.license.bannerTrial', { date: (notice.endsAt | appDate) }) }}</span>
         @if (canManageLicense) { <a routerLink="/settings" class="banner-link">{{ t('desktop.license.bannerAction') }}</a> }
+      </div>
+    }
+    @if (subscriptionNotice(); as s) {
+      <div class="license-banner" [class.blocked]="s.state === 'grace'" role="status" *transloco="let t" data-testid="subscription-banner">
+        <span>{{ t('subscription.banner.' + s.state, { days: (s.daysLeft | appNumber), date: (s.endsAt | appDate) }) }}</span>
+        @if (canManageSettings) {
+          <a routerLink="/settings" [queryParams]="{ section: 'subscription' }" class="banner-link">{{ t('subscription.banner.action') }}</a>
+        }
       </div>
     }
     <div class="app-body">
@@ -48,7 +57,19 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 })
 export class ShellComponent {
   private desktop = inject(DesktopStatusService);
-  readonly canManageLicense = inject(AuthService).can('system.manage');
+  private auth = inject(AuthService);
+  readonly canManageLicense = this.auth.can('system.manage');
+  readonly canManageSettings = this.auth.can('settings.manage');
+
+  /**
+   * Web edition: the trial or paid period ends soon, or ended and the grace days are running (the
+   * server decides, `showWarning`). For the owner and managers; a cashier can't renew.
+   */
+  readonly subscriptionNotice = computed(() => {
+    const s = this.auth.subscription();
+    if (!s?.showWarning || this.auth.user()?.role === 'Cashier') return null;
+    return s.state === 'trial' || s.state === 'active' || s.state === 'grace' ? s : null;
+  });
 
   /** Desktop edition: the trial is ending soon, or over (changes are off until a license is activated). */
   readonly licenseNotice = computed(() => {
@@ -71,7 +92,11 @@ export class ShellComponent {
     const auth = inject(AuthService);
     const router = inject(Router);
     auth.refresh().subscribe({
-      next: () => { if (!auth.canOpen(router.url)) router.navigateByUrl(auth.landingRoute()); },
+      next: () => {
+        // The subscription ran out since the last visit: only the renewal page opens.
+        if (auth.subscriptionExpired()) router.navigateByUrl(RENEW_ROUTE);
+        else if (!auth.canOpen(router.url)) router.navigateByUrl(auth.landingRoute());
+      },
       error: () => undefined,
     });
   }

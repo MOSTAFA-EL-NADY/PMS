@@ -294,6 +294,10 @@
       "WRONG_KEY": "This license wasn't made with this program's key, or it was changed after it was made. Make it again with the PMS private key and choose the file itself.",
       "OTHER_MACHINE": "This license was made for another PC.",
       "EXPIRED": "This license has expired."
+    },
+    "SUBSCRIPTION": {
+      "EXPIRED": "This business's subscription has ended, so only the renewal page opens until it's renewed.",
+      "NOT_AVAILABLE": "The desktop edition has no subscriptions."
     }
   },
   "auth": {
@@ -1812,7 +1816,8 @@
       "backups": "Backups",
       "license": "License",
       "printers": "Printers",
-      "support": "Support"
+      "support": "Support",
+      "subscription": "Subscription"
     },
     "general": {
       "title": "General Settings",
@@ -1954,7 +1959,8 @@
       "syncedSection": "Synced this session",
       "syncedAs": "Synced as #{{ number }}",
       "shortfall": "Stock below zero: {{ skus }}",
-      "customerDropped": "Kept without their customer, who no longer exists: {{ count }}."
+      "customerDropped": "Kept without their customer, who no longer exists: {{ count }}.",
+      "subscriptionEnded": "The subscription has ended, so this device can't ring up new sales offline. Sales already saved here will still sync."
     },
     "customer": {
       "add": "Add customer",
@@ -2277,6 +2283,69 @@
       "logs": "Support logs",
       "logsHint": "A zip of PMS's log files to send to support yourself. PMS sends nothing anywhere, and the logs hold no passwords, emails or phone numbers.",
       "export": "Export logs"
+    }
+  },
+  "subscription": {
+    "state": {
+      "trial": "Free trial",
+      "active": "Active",
+      "grace": "Ended, grace days running",
+      "expired": "Ended",
+      "suspended": "Suspended"
+    },
+    "cycle": {
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "none": "No billing"
+    },
+    "method": {
+      "instapay": "InstaPay",
+      "vodafoneCash": "Vodafone Cash"
+    },
+    "banner": {
+      "trial": "Your free trial ends in {{ days }} days, on {{ date }}.",
+      "active": "Your subscription ends in {{ days }} days, on {{ date }}.",
+      "grace": "Your subscription ended on {{ date }}. Everything keeps working for {{ days }} more days; renew to keep the shop open.",
+      "action": "See how to renew"
+    },
+    "status": {
+      "title": "Where it stands"
+    },
+    "when": {
+      "trial": "Free until {{ date }} ({{ days }} days left).",
+      "active": "Paid until {{ date }} ({{ days }} days left).",
+      "grace": "Ended on {{ date }}. It keeps working until {{ grace }}.",
+      "expired": "Ended on {{ date }}; the grace days ended on {{ grace }}.",
+      "suspended": "PMS has suspended this business.",
+      "noEnd": "No end date."
+    },
+    "plan": {
+      "title": "Plan",
+      "monthly": "{{ price }} a month",
+      "yearly": "{{ price }} a year",
+      "saving": "Save {{ percent }}",
+      "noPrice": "The prices aren't set yet. Contact PMS support."
+    },
+    "pay": {
+      "title": "How to pay",
+      "accountName": "In the name of",
+      "howTo": "Send the amount from your phone, then send PMS support the transfer's reference number and the number you sent it from. Your subscription is renewed once the payment is confirmed.",
+      "noAccounts": "The payment details aren't set yet. Contact PMS support.",
+      "askOwner": "The shop's owner renews the subscription. Ask them, or contact PMS support."
+    },
+    "support": {
+      "title": "PMS support",
+      "phone": "Phone",
+      "whatsApp": "WhatsApp",
+      "email": "Email",
+      "none": "Support details will be added soon."
+    },
+    "renew": {
+      "title": "Renew your subscription",
+      "leadOwner": "Your subscription has ended. Renew it to open the shop again; your data is kept as it was.",
+      "leadStaff": "This shop's subscription has ended. The owner can renew it; your work is kept as it was.",
+      "checkAgain": "Check again",
+      "stillExpired": "It hasn't been renewed yet. Once PMS confirms the payment, check again."
     }
   }
 }

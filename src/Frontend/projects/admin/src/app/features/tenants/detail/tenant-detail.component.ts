@@ -12,8 +12,9 @@ import { AdminNumberPipe } from '../../../shared/admin-number.pipe';
 import { TenantNotesComponent } from './tenant-notes.component';
 import { TenantTimelineComponent } from './tenant-timeline.component';
 import { TenantUsersComponent } from './tenant-users.component';
+import { TenantSubscriptionComponent } from './tenant-subscription.component';
 
-export const TENANT_TABS = ['overview', 'users', 'timeline', 'notes'] as const;
+export const TENANT_TABS = ['overview', 'subscription', 'users', 'timeline', 'notes'] as const;
 export type TenantTab = typeof TENANT_TABS[number];
 
 /**
@@ -23,7 +24,7 @@ export type TenantTab = typeof TENANT_TABS[number];
 @Component({
   selector: 'admin-tenant-detail',
   imports: [TranslocoDirective, RouterLink, FormsModule, DialogDirective, AdminDatePipe, AdminNumberPipe,
-    TenantUsersComponent, TenantTimelineComponent, TenantNotesComponent],
+    TenantUsersComponent, TenantTimelineComponent, TenantNotesComponent, TenantSubscriptionComponent],
   templateUrl: './tenant-detail.component.html',
   styleUrl: './tenant-detail.component.scss',
 })
@@ -84,6 +85,12 @@ export class TenantDetailComponent implements OnInit {
   onUsersChanged(): void {
     this.changes.update(n => n + 1);
     this.load();
+  }
+
+  /** The subscription changed: show the shop as the server now has it, and reload its timeline. */
+  onSubscriptionChanged(t: TenantDetail): void {
+    this.tenant.set(t);
+    this.changes.update(n => n + 1);
   }
 
   open(kind: 'suspend' | 'resume'): void {

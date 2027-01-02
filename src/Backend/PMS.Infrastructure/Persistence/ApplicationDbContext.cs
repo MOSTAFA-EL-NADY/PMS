@@ -31,6 +31,10 @@ public class ApplicationDbContext : DbContext
     public DbSet<PlatformAdmin> PlatformAdmins => Set<PlatformAdmin>();
     public DbSet<PlatformAuditEntry> PlatformAuditLog => Set<PlatformAuditEntry>();
     public DbSet<PlatformTenantNote> PlatformTenantNotes => Set<PlatformTenantNote>();
+    // Subscriptions (web edition). Plans and PlatformSettings are platform-wide; TenantSubscriptions is tenant-scoped.
+    public DbSet<Plan> Plans => Set<Plan>();
+    public DbSet<PlatformSettings> PlatformSettings => Set<PlatformSettings>();
+    public DbSet<TenantSubscription> TenantSubscriptions => Set<TenantSubscription>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<ProductAttribute> ProductAttributes => Set<ProductAttribute>();
     public DbSet<ProductAttributeValue> ProductAttributeValues => Set<ProductAttributeValue>();

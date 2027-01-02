@@ -28,9 +28,21 @@ public static class PlatformAuditActions
     /// <summary>A password link was emailed to a shop's user; target: the user.</summary>
     public const string PasswordLinkSent = "user.passwordLinkSent";
 
+    /// <summary>A shop's plan or billing cycle changed; details: before → after.</summary>
+    public const string SubscriptionChanged = "subscription.changed";
+    /// <summary>A shop's paid period was set to end on another day; details: before → after.</summary>
+    public const string SubscriptionExtended = "subscription.extended";
+    /// <summary>A shop got a new free trial; details: the days and when it ends.</summary>
+    public const string TrialStarted = "subscription.trialStarted";
+    /// <summary>A plan's names, prices or visibility changed; target: the plan.</summary>
+    public const string PlanUpdated = "plan.updated";
+    /// <summary>The platform settings changed (trial and grace days, payment accounts, support).</summary>
+    public const string SettingsUpdated = "settings.updated";
+
     public static readonly IReadOnlyList<string> All =
     [
         AdminCreated, SignedIn, TotpEnabled, TotpReset, PasswordChanged,
         TenantSuspended, TenantResumed, TenantNoteAdded, UserDisabled, UserEnabled, PasswordLinkSent,
+        SubscriptionChanged, SubscriptionExtended, TrialStarted, PlanUpdated, SettingsUpdated,
     ];
 }
