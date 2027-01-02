@@ -38,6 +38,8 @@ public class RequestAccessMatrixTests
         ["ExportLogsQuery"] = "A",
         ["GetCurrentUserQuery"] = "AMC",
         ["GetMySubscriptionQuery"] = "AMC",
+        ["GetMySubscriptionPaymentsQuery"] = "A",
+        ["ReportSubscriptionPaymentCommand"] = "A",
         ["GetSupportInfoQuery"] = "anonymous",
         ["UpdateMyPreferencesCommand"] = "AMC",
         ["ChangeMyPasswordCommand"] = "AMC",

@@ -70,3 +70,41 @@ public static class SubscriptionRules
     /// <summary>The most months an admin can add at once.</summary>
     public const int MaxExtendMonths = 36;
 }
+
+/// <summary>How a shop pays PMS (<c>SubscriptionPayments.Method</c>), sent to both apps, which translate it.</summary>
+public static class SubscriptionPaymentMethods
+{
+    public const string InstaPay = "instapay";
+    public const string VodafoneCash = "vodafoneCash";
+    public static readonly IReadOnlyList<string> All = [InstaPay, VodafoneCash];
+}
+
+/// <summary>Where a reported payment stands (<c>SubscriptionPayments.Status</c>). A public contract.</summary>
+public static class SubscriptionPaymentStatuses
+{
+    /// <summary>Reported by the shop, waiting for a platform admin.</summary>
+    public const string Pending = "pending";
+    /// <summary>Confirmed: the paid period moved on by one cycle.</summary>
+    public const string Confirmed = "confirmed";
+    /// <summary>Rejected with a reason the shop sees; its reference can be reported again.</summary>
+    public const string Rejected = "rejected";
+    public static readonly IReadOnlyList<string> All = [Pending, Confirmed, Rejected];
+}
+
+/// <summary>The rules of subscription payments.</summary>
+public static class SubscriptionPaymentRules
+{
+    /// <summary>The window of the panel's "confirmed lately" figures, in days.</summary>
+    public const int RecentDays = 30;
+
+    /// <summary>
+    /// A transfer reference as stored and compared: no spaces or dashes, upper case, so
+    /// "ab 12-34" and "AB1234" are one reference.
+    /// </summary>
+    public static string NormalizeReference(string reference)
+        => new string(reference.Where(c => !char.IsWhiteSpace(c) && c != '-').ToArray()).ToUpperInvariant();
+
+    /// <summary>The instant a confirmed payment's period starts: when the current one ends, or now if that has passed (or there is none).</summary>
+    public static DateTime PeriodStart(DateTime? currentEnd, DateTime nowUtc)
+        => currentEnd is { } end && end > nowUtc ? end : nowUtc;
+}

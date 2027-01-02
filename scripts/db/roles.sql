@@ -30,6 +30,8 @@ GRANT SELECT ("Email") ON "PlatformAdmins" TO :"app_role";
 -- registration makes the trial; only the admin changes them (a shop can't extend itself).
 REVOKE INSERT, UPDATE, DELETE ON "Plans", "PlatformSettings" FROM :"app_role";
 REVOKE UPDATE, DELETE ON "TenantSubscriptions" FROM :"app_role";
+-- Payments: a shop reports one ("I paid") and reads its own; only the admin confirms or rejects it.
+REVOKE UPDATE, DELETE ON "SubscriptionPayments" FROM :"app_role";
 
 -- The admin API: reads everything (its statistics), writes its own tables ...
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO :"admin_role";
@@ -50,3 +52,5 @@ GRANT UPDATE ("RevokedAt", "UpdatedAt") ON "PasswordResetTokens" TO :"admin_role
 GRANT INSERT, UPDATE ON "TenantSubscriptions" TO :"admin_role";
 GRANT UPDATE ON "Plans" TO :"admin_role";
 GRANT INSERT, UPDATE ON "PlatformSettings" TO :"admin_role";
+-- ... and payments: confirm, reject, record one (never deleted).
+GRANT INSERT, UPDATE ON "SubscriptionPayments" TO :"admin_role";

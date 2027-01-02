@@ -60,3 +60,28 @@ public sealed class MySubscriptionDto
     /// <summary>Null for users without <c>settings.manage</c>: paying is the owner's.</summary>
     public PaymentAccountsDto? PaymentAccounts { get; init; }
 }
+
+/// <summary>A payment the shop sent PMS, as the shop's owner sees it (<c>GET /api/subscription/payments</c>).</summary>
+public sealed class SubscriptionPaymentDto
+{
+    public Guid Id { get; init; }
+    /// <summary><c>instapay</c> or <c>vodafoneCash</c>.</summary>
+    public string Method { get; init; } = string.Empty;
+    public decimal Amount { get; init; }
+    public string CurrencyCode { get; init; } = string.Empty;
+    /// <summary><c>monthly</c> or <c>yearly</c>.</summary>
+    public string Cycle { get; init; } = string.Empty;
+    public string Reference { get; init; } = string.Empty;
+    public string? PayerNumber { get; init; }
+    /// <summary><c>pending</c>, <c>confirmed</c> or <c>rejected</c>.</summary>
+    public string Status { get; init; } = string.Empty;
+    /// <summary>When it was reported (or recorded by PMS), UTC.</summary>
+    public DateTime ReportedAt { get; init; }
+    public DateTime? DecidedAt { get; init; }
+    /// <summary>Until when the confirmation paid, UTC.</summary>
+    public DateTime? PeriodTo { get; init; }
+    /// <summary>Why PMS rejected it, as PMS typed it.</summary>
+    public string? RejectReason { get; init; }
+    /// <summary>True when PMS recorded it (the owner sent it another way), false when the shop reported it.</summary>
+    public bool RecordedByPms { get; init; }
+}

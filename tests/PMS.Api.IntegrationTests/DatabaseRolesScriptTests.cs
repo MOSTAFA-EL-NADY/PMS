@@ -52,6 +52,10 @@ public class DatabaseRolesScriptTests : IClassFixture<CustomWebApplicationFactor
             await AssertDeniedAsync(app, "UPDATE \"TenantSubscriptions\" SET \"CurrentPeriodEnd\" = NULL WHERE false");
             await AssertDeniedAsync(app, "UPDATE \"Plans\" SET \"PriceMonthly\" = 1 WHERE false");
             await AssertDeniedAsync(app, "UPDATE \"PlatformSettings\" SET \"GraceDays\" = 99 WHERE false");
+            // Payments: a shop reports and reads them, never confirms its own.
+            await ExecAsync(app, "SELECT count(*) FROM \"SubscriptionPayments\"");
+            await AssertDeniedAsync(app, "UPDATE \"SubscriptionPayments\" SET \"Status\" = 'confirmed' WHERE false");
+            await AssertDeniedAsync(app, "DELETE FROM \"SubscriptionPayments\" WHERE false");
 
             // The admin's login: reads everything, writes its own tables, never rewrites the audit log.
             await ExecAsync(admin, "SELECT count(*) FROM \"SalesOrders\"");
@@ -70,6 +74,8 @@ public class DatabaseRolesScriptTests : IClassFixture<CustomWebApplicationFactor
             await ExecAsync(admin, "UPDATE \"Plans\" SET \"PriceMonthly\" = \"PriceMonthly\" WHERE false");
             await ExecAsync(admin, "UPDATE \"PlatformSettings\" SET \"GraceDays\" = \"GraceDays\" WHERE false");
             await AssertDeniedAsync(admin, "DELETE FROM \"TenantSubscriptions\" WHERE false");
+            await ExecAsync(admin, "UPDATE \"SubscriptionPayments\" SET \"Status\" = \"Status\" WHERE false");
+            await AssertDeniedAsync(admin, "DELETE FROM \"SubscriptionPayments\" WHERE false");
         }
         finally
         {

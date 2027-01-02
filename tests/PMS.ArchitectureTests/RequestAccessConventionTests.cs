@@ -90,7 +90,8 @@ public class RequestAccessConventionTests
             .Where(t => t.IsDefined(typeof(PMS.Application.Common.Subscriptions.AllowedWithoutSubscriptionAttribute), false))
             .Select(t => t.Name).Order().ToList();
 
-        Assert.Equal(["ChangeMyPasswordCommand", "GetCurrentUserQuery", "GetMySubscriptionQuery", "ReportClientErrorsCommand",
+        Assert.Equal(["ChangeMyPasswordCommand", "GetCurrentUserQuery", "GetMySubscriptionPaymentsQuery", "GetMySubscriptionQuery", "ReportClientErrorsCommand",
+            "ReportSubscriptionPaymentCommand",
             "SyncOfflineSalesCommand", "UpdateMyPreferencesCommand"], allowed);
     }
 }

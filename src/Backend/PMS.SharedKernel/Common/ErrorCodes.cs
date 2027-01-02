@@ -472,4 +472,23 @@ public static class ErrorCodes
         /// <summary>The desktop edition has no subscriptions (404).</summary>
         public const string NotAvailable = "SUBSCRIPTION.NOT_AVAILABLE";
     }
+
+    /// <summary>Money a shop sends PMS for its subscription (InstaPay, Vodafone Cash), not a sale's payment.</summary>
+    public static class SubscriptionPayment
+    {
+        /// <summary>A payment with this method and reference was already reported, by this shop or another (400). Param: reference.</summary>
+        public const string ReferenceUsed = "SUBSCRIPTION_PAYMENT.REFERENCE_USED";
+        /// <summary>The shop already has a payment waiting for PMS to check it (400).</summary>
+        public const string PendingExists = "SUBSCRIPTION_PAYMENT.PENDING_EXISTS";
+        /// <summary>The payment was already confirmed or rejected. Param: status (400).</summary>
+        public const string AlreadyDecided = "SUBSCRIPTION_PAYMENT.ALREADY_DECIDED";
+        /// <summary>No payment with this id (404).</summary>
+        public const string NotFound = "SUBSCRIPTION_PAYMENT.NOT_FOUND";
+        /// <summary>The shop's plan has no price for this billing cycle. Param: cycle (400).</summary>
+        public const string CycleUnavailable = "SUBSCRIPTION_PAYMENT.CYCLE_UNAVAILABLE";
+        /// <summary>PMS hasn't set up this way of paying yet (no account number). Param: method (400).</summary>
+        public const string MethodUnavailable = "SUBSCRIPTION_PAYMENT.METHOD_UNAVAILABLE";
+        /// <summary>A shop with no billing cycle (the internal plan) has nothing to pay (400).</summary>
+        public const string NothingToPay = "SUBSCRIPTION_PAYMENT.NOTHING_TO_PAY";
+    }
 }

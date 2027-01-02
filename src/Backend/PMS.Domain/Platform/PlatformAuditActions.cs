@@ -39,10 +39,18 @@ public static class PlatformAuditActions
     /// <summary>The platform settings changed (trial and grace days, payment accounts, support).</summary>
     public const string SettingsUpdated = "settings.updated";
 
+    /// <summary>A payment the shop reported was confirmed; target: the payment; details: period end before → after.</summary>
+    public const string PaymentConfirmed = "payment.confirmed";
+    /// <summary>A payment the shop reported was rejected; target: the payment; details: the reason.</summary>
+    public const string PaymentRejected = "payment.rejected";
+    /// <summary>An admin recorded a payment, confirmed at once; target: the payment; details: period end before → after.</summary>
+    public const string PaymentRecorded = "payment.recorded";
+
     public static readonly IReadOnlyList<string> All =
     [
         AdminCreated, SignedIn, TotpEnabled, TotpReset, PasswordChanged,
         TenantSuspended, TenantResumed, TenantNoteAdded, UserDisabled, UserEnabled, PasswordLinkSent,
         SubscriptionChanged, SubscriptionExtended, TrialStarted, PlanUpdated, SettingsUpdated,
+        PaymentConfirmed, PaymentRejected, PaymentRecorded,
     ];
 }

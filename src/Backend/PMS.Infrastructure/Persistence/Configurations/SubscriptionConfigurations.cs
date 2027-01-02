@@ -62,3 +62,41 @@ public class TenantSubscriptionConfiguration : IEntityTypeConfiguration<TenantSu
         b.Property<uint>("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
     }
 }
+
+/// <summary>
+/// Payments a shop reports (or an admin records). Partial unique indexes keep the rules even when two
+/// requests race: one pending payment per shop, one live (not rejected) payment per method and
+/// reference across every shop, one row per reporting screen's id.
+/// </summary>
+public class SubscriptionPaymentConfiguration : IEntityTypeConfiguration<SubscriptionPayment>
+{
+    public void Configure(EntityTypeBuilder<SubscriptionPayment> b)
+    {
+        b.ToTable("SubscriptionPayments");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Amount).HasPrecision(DecimalPrecision.AmountDigits, DecimalPrecision.MoneyScale);
+        b.Property(x => x.CurrencyCode).IsRequired().HasMaxLength(FieldLengths.CurrencyCode);
+        b.Property(x => x.Method).IsRequired().HasMaxLength(FieldLengths.SubscriptionCode);
+        b.Property(x => x.Reference).IsRequired().HasMaxLength(FieldLengths.PaymentReference);
+        b.Property(x => x.PayerNumber).HasMaxLength(FieldLengths.Phone);
+        b.Property(x => x.Cycle).IsRequired().HasMaxLength(FieldLengths.SubscriptionCode);
+        b.Property(x => x.Status).IsRequired().HasMaxLength(FieldLengths.SubscriptionCode);
+        b.Property(x => x.RejectReason).HasMaxLength(FieldLengths.PaymentNote);
+
+        b.HasOne(x => x.Tenant).WithMany().HasForeignKey(x => x.TenantID).OnDelete(DeleteBehavior.Cascade);
+        // Restrict: users are turned off, never deleted.
+        b.HasOne(x => x.ReportedBy).WithMany()
+            .HasForeignKey(x => new { x.TenantID, x.ReportedByUserId })
+            .HasPrincipalKey(u => new { u.TenantID, u.Id })
+            .OnDelete(DeleteBehavior.Restrict);
+
+        b.HasIndex(x => new { x.TenantID, x.ClientRequestId }).IsUnique().HasFilter("\"ClientRequestId\" IS NOT NULL");
+        b.HasIndex(x => new { x.Method, x.Reference }).IsUnique().HasFilter("\"Status\" <> 'rejected'");
+        b.HasIndex(x => x.TenantID).IsUnique().HasFilter("\"Status\" = 'pending'")
+            .HasDatabaseName("IX_SubscriptionPayments_TenantID_Pending");
+        b.HasIndex(x => new { x.TenantID, x.CreatedAt });
+        b.HasIndex(x => new { x.Status, x.CreatedAt });
+        // Two admins deciding the same payment at the same moment: the second is refused.
+        b.Property<uint>("xmin").HasColumnType("xid").ValueGeneratedOnAddOrUpdate().IsConcurrencyToken();
+    }
+}
