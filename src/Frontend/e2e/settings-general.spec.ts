@@ -58,9 +58,11 @@ for (const lang of LANGS) {
     const general = await ok<{ businessName: string; contactPhone: string | null }>(api.get('settings/general'));
     expect([general.businessName, general.contactPhone]).toEqual([newName, phone]);
 
-    // Security: links, no placeholder; Integrations is gone.
+    // Security: links, no placeholder; Integrations is gone. Ten sections on the web edition: the
+    // nine shop settings and the shop's subscription.
     await expect(page.locator('.settings-nav-item', { hasText: tr(lang, 'settings.sections.security') })).toBeVisible();
-    await expect(page.locator('.settings-nav-item')).toHaveCount(9);
+    await expect(page.locator('.settings-nav-item', { hasText: tr(lang, 'settings.sections.subscription') })).toBeVisible();
+    await expect(page.locator('.settings-nav-item')).toHaveCount(10);
     await page.locator('.settings-nav-item', { hasText: tr(lang, 'settings.sections.security') }).click();
     await expect(page.locator('.placeholder-msg')).toHaveCount(0);
     // Scoped to the section: the sidebar has its own change-password link with the same words in Arabic.
