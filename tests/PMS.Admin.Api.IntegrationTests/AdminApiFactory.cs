@@ -66,6 +66,8 @@ public class AdminApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Diagnostics:FilePath", string.Empty);
         builder.UseSetting("Email:PickupDirectory", MailDirectory);
         builder.UseSetting("App:PublicUrl", "http://shop.test");
+        // The tests run the subscription emails themselves (SubscriptionNotifier), on the fake clock.
+        builder.UseSetting("Notifications:Enabled", "false");
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<TimeProvider>(Clock);

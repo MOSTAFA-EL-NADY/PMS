@@ -34,6 +34,9 @@ public static class FieldLengths
     public const int SuspendReasonCode = 32;
     /// <summary>A platform admin's note on a shop, or on why they suspended or resumed it.</summary>
     public const int AdminNote = 1000;
+    /// <summary><c>PlatformNotices.Kind</c> and <c>Key</c> (a tenant id and an ISO instant, or a payment id).</summary>
+    public const int NoticeKind = 32;
+    public const int NoticeKey = 100;
     /// <summary>A plan's stable code (<c>standard</c>, <c>internal</c>).</summary>
     public const int PlanCode = 32;
     /// <summary>A plan's name, in Arabic or English.</summary>

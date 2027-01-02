@@ -75,6 +75,9 @@ public class DatabaseRolesScriptTests : IClassFixture<CustomWebApplicationFactor
             await ExecAsync(admin, "UPDATE \"PlatformSettings\" SET \"GraceDays\" = \"GraceDays\" WHERE false");
             await AssertDeniedAsync(admin, "DELETE FROM \"TenantSubscriptions\" WHERE false");
             await ExecAsync(admin, "UPDATE \"SubscriptionPayments\" SET \"Status\" = \"Status\" WHERE false");
+            await ExecAsync(admin, "SELECT count(*) FROM \"PlatformNotices\"");
+            await AssertDeniedAsync(admin, "DELETE FROM \"PlatformNotices\" WHERE false");
+            await AssertDeniedAsync(app, "SELECT count(*) FROM \"PlatformNotices\"");
             await AssertDeniedAsync(admin, "DELETE FROM \"SubscriptionPayments\" WHERE false");
         }
         finally

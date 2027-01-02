@@ -32,3 +32,9 @@ export const MAX_PAYMENT_ACCOUNT_NAME = 150;
 /** Mirror `FieldLengths.PaymentReference` / `PaymentNote` (a rejection's reason, which the shop sees). */
 export const MAX_PAYMENT_REFERENCE = 100;
 export const MAX_REJECT_REASON = 500;
+
+/** The periods the statistics can cover, in days (mirror StatsRules.MinDays..MaxDays on the server). */
+export const STATS_DAY_CHOICES = [30, 90, 365] as const;
+export const TENANT_STATS_DAY_CHOICES = [30, 90] as const;
+/** Rows of the busiest-shops table (StatsRules.TopTenantsPageSize on the server). */
+export const TOP_TENANTS_PAGE_SIZE = 10;

@@ -21,15 +21,18 @@ public sealed class RecordPaymentCommandHandler : IRequestHandler<RecordPaymentC
     private readonly IGenericRepository<TenantSubscription> _subscriptions;
     private readonly IGenericRepository<PlatformAuditEntry> _audit;
     private readonly ICurrentAdmin _admin;
+    private readonly ISubscriptionEmails _emails;
+    private readonly IGenericRepository<User> _users;
+    private readonly IGenericRepository<Tenant> _shops;
     private readonly TimeProvider _clock;
     private readonly IUnitOfWork _uow;
     private readonly ILogger<RecordPaymentCommandHandler> _logger;
 
     public RecordPaymentCommandHandler(IGenericRepository<Tenant> tenants, IGenericRepository<SubscriptionPayment> payments,
-        IGenericRepository<TenantSubscription> subscriptions, IGenericRepository<PlatformAuditEntry> audit, ICurrentAdmin admin,
+        IGenericRepository<TenantSubscription> subscriptions, IGenericRepository<PlatformAuditEntry> audit, ICurrentAdmin admin, ISubscriptionEmails emails, IGenericRepository<User> users, IGenericRepository<Tenant> shops,
         TimeProvider clock, IUnitOfWork uow, ILogger<RecordPaymentCommandHandler> logger)
     {
-        _tenants = tenants; _payments = payments; _subscriptions = subscriptions; _audit = audit; _admin = admin;
+        _tenants = tenants; _payments = payments; _subscriptions = subscriptions; _audit = audit; _admin = admin; _emails = emails; _users = users; _shops = shops;
         _clock = clock; _uow = uow; _logger = logger;
     }
 
@@ -71,6 +74,8 @@ public sealed class RecordPaymentCommandHandler : IRequestHandler<RecordPaymentC
 
         _logger.LogInformation("Admin {AdminId} recorded payment {PaymentId} for tenant {TenantId}; period ends {End:O}",
             _admin.AdminId, payment.Id, payment.TenantID, payment.PeriodTo);
+        // After the save: an email that fails never undoes the decision.
+        await _emails.TellShopAsync(_users.Query(), _shops.Query(), payment, ct);
         return await _payments.Query().RowAsync(payment.Id, ct);
     }
 }

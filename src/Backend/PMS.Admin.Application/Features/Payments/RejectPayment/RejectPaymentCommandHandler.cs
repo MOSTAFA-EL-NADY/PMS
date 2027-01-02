@@ -16,14 +16,17 @@ public sealed class RejectPaymentCommandHandler : IRequestHandler<RejectPaymentC
     private readonly IGenericRepository<SubscriptionPayment> _payments;
     private readonly IGenericRepository<PlatformAuditEntry> _audit;
     private readonly ICurrentAdmin _admin;
+    private readonly ISubscriptionEmails _emails;
+    private readonly IGenericRepository<User> _users;
+    private readonly IGenericRepository<Tenant> _shops;
     private readonly TimeProvider _clock;
     private readonly IUnitOfWork _uow;
     private readonly ILogger<RejectPaymentCommandHandler> _logger;
 
     public RejectPaymentCommandHandler(IGenericRepository<SubscriptionPayment> payments, IGenericRepository<PlatformAuditEntry> audit,
-        ICurrentAdmin admin, TimeProvider clock, IUnitOfWork uow, ILogger<RejectPaymentCommandHandler> logger)
+        ICurrentAdmin admin, ISubscriptionEmails emails, IGenericRepository<User> users, IGenericRepository<Tenant> shops, TimeProvider clock, IUnitOfWork uow, ILogger<RejectPaymentCommandHandler> logger)
     {
-        _payments = payments; _audit = audit; _admin = admin; _clock = clock; _uow = uow; _logger = logger;
+        _payments = payments; _audit = audit; _admin = admin; _emails = emails; _users = users; _shops = shops; _clock = clock; _uow = uow; _logger = logger;
     }
 
     public async Task<PlatformPaymentDto> Handle(RejectPaymentCommand request, CancellationToken ct)
@@ -42,6 +45,8 @@ public sealed class RejectPaymentCommandHandler : IRequestHandler<RejectPaymentC
         await PaymentDecisions.SaveAsync(_uow, _payments, request.PaymentId, ct);
 
         _logger.LogInformation("Admin {AdminId} rejected payment {PaymentId} of tenant {TenantId}", _admin.AdminId, payment.Id, payment.TenantID);
+        // After the save: an email that fails never undoes the decision.
+        await _emails.TellShopAsync(_users.Query(), _shops.Query(), payment, ct);
         return await _payments.Query().RowAsync(payment.Id, ct);
     }
 }
