@@ -47,8 +47,13 @@ function dayFromToday(days: number): string {
   return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
+/** A link of the side menu (a shop's page also has a "Back to Shops" link). */
+function menuLink(name: string) {
+  return page.getByRole('navigation', { name: /Admin menu|قائمة/ }).getByRole('link', { name, exact: true });
+}
+
 async function openShop(): Promise<void> {
-  await page.getByRole('link', { name: 'Shops' }).click();
+  await menuLink('Shops').click();
   await page.getByTestId('tenant-search').fill(tag);
   await page.locator('tbody tr').filter({ hasText: shopName }).getByRole('link', { name: shopName }).click();
 }
@@ -62,7 +67,7 @@ test.beforeAll(async ({ browser }) => {
 test.afterAll(async () => { await page?.context().close(); });
 
 test('the admin sets a price and both accounts, and ends the shop\'s period', async () => {
-  await page.getByRole('link', { name: 'Plans' }).click();
+  await menuLink('Plans').click();
   const standard = page.getByTestId('plan-standard');
   await standard.getByRole('button', { name: 'Edit' }).click();
   await page.getByLabel('Monthly price (EGP)').fill('300');
@@ -70,7 +75,7 @@ test('the admin sets a price and both accounts, and ends the shop\'s period', as
   await page.getByTestId('save-plan').click();
   await expect(page.getByTestId('plan-saved')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Settings' }).click();
+  await menuLink('Settings').click();
   await page.getByLabel('InstaPay address or number').fill('pms@instapay');
   await page.getByLabel('Vodafone Cash number').fill('01011112222');
   await page.getByTestId('save-settings').click();
@@ -116,7 +121,7 @@ test('the owner reports the transfer, the admin confirms it, and the shop opens'
   await api.dispose();
 
   // The admin: waiting on the Payments screen, with the shop and the amount.
-  await page.getByRole('link', { name: 'Payments' }).click();
+  await menuLink('Payments').click();
   await expect(page.locator('h1')).toHaveText('Payments');
   await expect(page.getByTestId('status-pending')).toHaveAttribute('aria-pressed', 'true');
   await page.getByTestId('payment-search').fill(tag);
@@ -187,7 +192,7 @@ test('a second payment is rejected with a reason the owner reads in Settings', a
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(row.getByTestId('payment-status')).toHaveText('اترفضت');
   await expectTranslated(page);
-  await page.getByRole('link', { name: 'المدفوعات' }).click();
+  await menuLink('المدفوعات').click();
   await expect(page.locator('h1')).toHaveText('المدفوعات');
   await expectTranslated(page);
   await page.getByRole('button', { name: 'تغيير لغة اللوحة إلى English' }).click();
