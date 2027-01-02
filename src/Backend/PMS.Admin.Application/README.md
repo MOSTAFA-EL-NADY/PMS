@@ -40,6 +40,11 @@ Shops (`Controllers/TenantsController.cs`, `api/tenants`) and users (`Controller
 | POST | `/api/tenants/{id}/extend` | `ExtendSubscriptionCommand` (`months` 1–36 **or** `until`, a day in the shop's main time zone, may be past; `note`) | `TenantDetailDto` (months count from when it ends now, or from now if that passed; a trial becomes paid) |
 | POST | `/api/tenants/{id}/trial` | `StartTrialCommand` (`days` 1–365, `note`) | `TenantDetailDto` |
 | GET / PUT | `/api/plans` · `/api/plans/{id}` | `GetPlansQuery` (paged) / `UpdatePlanCommand` (names ar + en, prices or null, `isPublic`, `isActive`) | `PlanDto` (with its shop count and the yearly saving) |
+| GET | `/api/payments` | `GetPaymentsQuery` (paged; `status` pending/confirmed/rejected, `tenantId`, `method`, `search` = reference or shop name, `sort` reportedAt/amount/decidedAt) | `PagedResult<PlatformPaymentDto>` (with the shop's plan price for the cycle and whether the amount differs) |
+| GET | `/api/payments/summary` | `GetPaymentsSummaryQuery` | `PaymentsSummaryDto`: waiting count, confirmed in the last 30 days (count, total by currency), over every shop |
+| POST | `/api/payments/{id}/confirm` | `ConfirmPaymentCommand` (`note`) | `PlatformPaymentDto`; the shop's period moves on by the payment's cycle from when it ends (a trial's end too), or from now if it has ended; the shop is active again |
+| POST | `/api/payments/{id}/reject` | `RejectPaymentCommand` (`reason`, required, the owner sees it) | `PlatformPaymentDto`; the period stays; the reference is free again |
+| POST | `/api/payments` | `RecordPaymentCommand` (`tenantId`, `method`, `cycle`, `amount`, `reference`, `payerNumber`?, `note`) | `PlatformPaymentDto`, confirmed at once (money sent another way) |
 | GET / PUT | `/api/settings` | `GetPlatformSettingsQuery` / `UpdatePlatformSettingsCommand` (trial days 1–365, grace days 0–365, InstaPay, Vodafone Cash, account name, support phone, WhatsApp, email) | `PlatformSettingsDto` |
 
 The shops list also takes `subscription=trial|active|grace|expired` (judged in the database with the same rule as `SubscriptionState.Effective`, `Common/Subscriptions/TenantSubscriptionFilters`) and sorts by `endsAt`; each row and the detail carry the subscription's state, cycle and end (`TenantSubscriptionDto` on the detail).
@@ -71,8 +76,9 @@ The password is typed twice, hidden, or read as one line from stdin; it is never
 - `Tenants/GetTenantEvents` — the shop's timeline: its `PlatformAuditLog` rows.
 - `Tenants/GetTenantNotes`, `AddTenantNote` — notes only admins see (`PlatformTenantNotes`).
 - `Users/GetTenantUsers`, `SetTenantUserActive`, `SendTenantUserPasswordLink`, `SearchUsers`.
+- `Payments/GetPayments`, `GetPaymentsSummary`, `ConfirmPayment`, `RejectPayment`, `RecordPayment` (PR A4) — `Features/Payments/Common/PaymentPeriods.Confirm` moves a period on; `PaymentDecisions` allows a decision on a pending payment only, once.
 
-Every success and security event is written to `PlatformAuditLog` (`PlatformAuditActions`: `admin.created`, `admin.signedIn`, `admin.totpEnabled`, `admin.totpReset`, `admin.passwordChanged`, `tenant.suspended`, `tenant.resumed`, `tenant.noteAdded`, `user.disabled`, `user.enabled`, `user.passwordLinkSent`, `subscription.changed`, `subscription.extended`, `subscription.trialStarted`, `plan.updated`, `settings.updated`; a subscription change keeps its before and after in the row's `From` / `To`) and logged by admin id only.
+Every success and security event is written to `PlatformAuditLog` (`PlatformAuditActions`: `admin.created`, `admin.signedIn`, `admin.totpEnabled`, `admin.totpReset`, `admin.passwordChanged`, `tenant.suspended`, `tenant.resumed`, `tenant.noteAdded`, `user.disabled`, `user.enabled`, `user.passwordLinkSent`, `subscription.changed`, `subscription.extended`, `subscription.trialStarted`, `plan.updated`, `settings.updated`, `payment.confirmed`, `payment.rejected`, `payment.recorded`; a subscription change or a payment keeps its before and after in the row's `From` / `To`) and logged by admin id only.
 
 **What a suspension does in the shop app:** the shop's login answers 403 `AUTH.TENANT_SUSPENDED` after the right password (a wrong one still gets `AUTH.INVALID_CREDENTIALS`, so it tells a guesser nothing), every request of a signed-in user answers 401 `AUTH.TENANT_SUSPENDED` (`Common/Security/CurrentUserPermissions`, read from the database on every request), the shop app signs them out and its sign-in page says to contact PMS support, and forgot-password sends nothing. A user turned off gets `AUTH.USER_DISABLED` the same way.
 
@@ -117,7 +123,11 @@ Every success and security event is written to `PlatformAuditLog` (`PlatformAudi
 | Extending or a trial for a shop with no subscription row | `PLATFORM.SUBSCRIPTION_MISSING` | `Features/Subscriptions/Common/SubscriptionLookups` |
 | Extending a subscription with no billing cycle | `PLATFORM.SUBSCRIPTION_HAS_NO_END` | `ExtendSubscription` |
 | Extending with both or neither of `months` and `until` | `VALIDATION.INVALID_OPTION` | `ExtendSubscriptionValidator` |
+| Confirming or rejecting a payment that isn't pending; two confirmations at the same moment (the payment's xmin refuses the second: the period moves once) | `SUBSCRIPTION_PAYMENT.ALREADY_DECIDED` (param `status`) | `Payments/Common/PaymentDecisions` |
+| No such payment | `SUBSCRIPTION_PAYMENT.NOT_FOUND` (404) | `Payments/Common/PaymentRows` |
+| Recording a reference any shop already has (not rejected) | `SUBSCRIPTION_PAYMENT.REFERENCE_USED` | `RecordPayment` (checked again if the unique index refuses the save) |
+| Rejecting without a reason | `VALIDATION.REQUIRED` | `RejectPaymentValidator` |
 
 ## Tests
 
-`tests/PMS.Admin.Api.IntegrationTests` (sign-in, setup, codes reused, lockout, rate limit, password change, provisioning; a fake clock for codes and locks; `AdminTenantTests` and `AdminTenantUserTests` for A2, with more shops than one page; `AdminSubscriptionTests` for A3), `tests/PMS.Api.IntegrationTests/TenantSuspensionTests`, `tests/PMS.ArchitectureTests/AdminIsolationTests`, `tests/PMS.Api.IntegrationTests/PlatformAdminEmailTests` and `DatabaseRolesScriptTests`, and the admin app's Playwright run (`src/Frontend/e2e/admin`, `npm run e2e:admin`).
+`tests/PMS.Admin.Api.IntegrationTests` (sign-in, setup, codes reused, lockout, rate limit, password change, provisioning; a fake clock for codes and locks; `AdminTenantTests` and `AdminTenantUserTests` for A2, with more shops than one page; `AdminSubscriptionTests` for A3; `AdminPaymentTests` for A4: confirm from a trial's end, from now when expired, reject and reuse the reference, record, four confirmations at once, list and figures against the database), `tests/PMS.Api.IntegrationTests/TenantSuspensionTests`, `tests/PMS.ArchitectureTests/AdminIsolationTests`, `tests/PMS.Api.IntegrationTests/PlatformAdminEmailTests` and `DatabaseRolesScriptTests`, and the admin app's Playwright run (`src/Frontend/e2e/admin`, `npm run e2e:admin`).

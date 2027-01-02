@@ -28,3 +28,7 @@ export const MAX_PHONE = 40;
 export const MAX_EMAIL = 256;
 export const MAX_PAYMENT_ACCOUNT = 100;
 export const MAX_PAYMENT_ACCOUNT_NAME = 150;
+
+/** Mirror `FieldLengths.PaymentReference` / `PaymentNote` (a rejection's reason, which the shop sees). */
+export const MAX_PAYMENT_REFERENCE = 100;
+export const MAX_REJECT_REASON = 500;

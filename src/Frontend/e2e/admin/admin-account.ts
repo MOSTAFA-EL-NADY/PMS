@@ -6,7 +6,7 @@ export interface E2eAdmin {
 }
 
 /** Which spec file an admin is for. */
-export const ADMIN_KEYS = ['signIn', 'tenants', 'subscriptions'] as const;
+export const ADMIN_KEYS = ['signIn', 'tenants', 'subscriptions', 'payments'] as const;
 export type AdminKey = typeof ADMIN_KEYS[number];
 
 export const ADMIN_ENV = 'PMS_E2E_ADMINS';

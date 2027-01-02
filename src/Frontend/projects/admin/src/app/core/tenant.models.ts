@@ -153,3 +153,52 @@ export interface FoundUser {
   tenantName: string;
   tenantState: TenantState;
 }
+
+export type PaymentMethod = 'instapay' | 'vodafoneCash';
+export const PAYMENT_METHODS: readonly PaymentMethod[] = ['instapay', 'vodafoneCash'];
+export type PaymentStatus = 'pending' | 'confirmed' | 'rejected';
+export const PAYMENT_STATUSES: readonly PaymentStatus[] = ['pending', 'confirmed', 'rejected'];
+export type PaidCycle = 'monthly' | 'yearly';
+export const PAID_CYCLES: readonly PaidCycle[] = ['monthly', 'yearly'];
+
+/** A shop's subscription payment (PlatformPaymentDto). `source` is `shop` (reported) or `pms` (recorded from the panel). */
+export interface PlatformPayment {
+  id: string;
+  tenantId: string;
+  tenantName: string;
+  method: PaymentMethod;
+  amount: number;
+  currencyCode: string;
+  cycle: PaidCycle;
+  reference: string;
+  payerNumber: string | null;
+  status: PaymentStatus;
+  source: 'shop' | 'pms';
+  reportedByName: string | null;
+  reportedAt: string;
+  decidedAt: string | null;
+  periodFrom: string | null;
+  periodTo: string | null;
+  rejectReason: string | null;
+  /** The shop's plan price for the cycle now; the panel marks an amount that differs. */
+  expectedAmount: number | null;
+  amountDiffers: boolean;
+}
+
+/** The payments screen's figures, over every shop (PaymentsSummaryDto). */
+export interface PaymentsSummary {
+  pendingCount: number;
+  recentDays: number;
+  confirmedRecentCount: number;
+  confirmedRecentTotals: { currencyCode: string; amount: number }[];
+}
+
+export interface RecordPayment {
+  tenantId: string;
+  method: PaymentMethod;
+  cycle: PaidCycle;
+  amount: number;
+  reference: string;
+  payerNumber: string | null;
+  note: string | null;
+}

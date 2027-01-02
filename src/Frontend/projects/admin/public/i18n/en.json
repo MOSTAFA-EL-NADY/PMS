@@ -153,6 +153,11 @@
     "USER": {
       "LAST_ADMIN": "The organization needs at least one active Admin.",
       "NOT_FOUND": "User not found."
+    },
+    "SUBSCRIPTION_PAYMENT": {
+      "REFERENCE_USED": "This reference was already used for a payment (by this shop or another).",
+      "ALREADY_DECIDED": "This payment was already confirmed or rejected. Reload to see it.",
+      "NOT_FOUND": "This payment wasn't found."
     }
   },
   "pager": {
@@ -204,7 +209,8 @@
       "users": "Users",
       "timeline": "Timeline",
       "notes": "Notes",
-      "subscription": "Subscription"
+      "subscription": "Subscription",
+      "payments": "Payments"
     },
     "suspend": {
       "action": "Suspend shop",
@@ -295,7 +301,10 @@
       "subscription.extended": "End date set",
       "subscription.trialStarted": "New free trial",
       "plan.updated": "Plan updated",
-      "settings.updated": "Settings updated"
+      "settings.updated": "Settings updated",
+      "payment.confirmed": "Payment confirmed",
+      "payment.rejected": "Payment rejected",
+      "payment.recorded": "Payment recorded"
     },
     "change": "From {{ from }} to {{ to }}",
     "ends": "Ended on {{ from }}, now ends on {{ to }}",
@@ -372,6 +381,10 @@
       "days": "How many days",
       "confirm": "Start the trial",
       "done": "The free trial has started."
+    },
+    "method": {
+      "instapay": "InstaPay",
+      "vodafoneCash": "Vodafone Cash"
     }
   },
   "plans": {
@@ -419,5 +432,74 @@
     "supportEmail": "Email",
     "save": "Save settings",
     "saved": "The settings are saved."
+  },
+  "payments": {
+    "title": "Payments",
+    "count": "{{ count }} payments",
+    "figures": "Payment figures",
+    "summary": {
+      "pending": "Waiting for you",
+      "confirmed": "Confirmed in the last {{ days }} days",
+      "total": "Received in the last {{ days }} days"
+    },
+    "search": "Search payments",
+    "searchPlaceholder": "Reference or shop name",
+    "statusFilter": "Status",
+    "allStatuses": "All",
+    "status": {
+      "pending": "Waiting",
+      "confirmed": "Confirmed",
+      "rejected": "Rejected"
+    },
+    "none": "No payments match.",
+    "nonePending": "No payments are waiting for you.",
+    "noneForShop": "This shop hasn't sent any payments yet.",
+    "tabLead": "Payments this shop reported or you recorded. Confirming one moves its paid period on by its cycle.",
+    "sortBy": "Sort by",
+    "columns": {
+      "shop": "Shop",
+      "amount": "Amount",
+      "method": "Paid with",
+      "reference": "Reference",
+      "payer": "Sent from",
+      "reported": "Reported",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "source": {
+      "shop": "By the shop",
+      "pms": "Recorded by PMS"
+    },
+    "differs": "The plan's price is {{ price }}",
+    "until": "Paid until {{ date }}",
+    "confirm": {
+      "action": "Confirm",
+      "title": "Confirm this payment?",
+      "lead": "{{ name }} says it sent {{ amount }} by {{ method }} for the {{ cycle }} cycle. Check that the money arrived first: confirming moves its paid period on by one cycle and opens the shop.",
+      "confirmButton": "Confirm payment",
+      "done": "Payment confirmed. The shop's period moved on."
+    },
+    "reject": {
+      "action": "Reject",
+      "title": "Reject this payment?",
+      "lead": "{{ name }} says it sent {{ amount }} by {{ method }} for the {{ cycle }} cycle. Its period stays as it is.",
+      "reason": "Why (the shop's owner sees this)",
+      "hint": "For example: the money didn't arrive, or the amount is different.",
+      "required": "Write why, so the owner knows what to fix.",
+      "confirmButton": "Reject payment",
+      "done": "Payment rejected. The owner sees your reason."
+    },
+    "record": {
+      "action": "Record a payment",
+      "title": "Record a payment",
+      "lead": "Money {{ name }} sent you another way (on WhatsApp, say). It's confirmed at once and moves the paid period on.",
+      "cycle": "Pays for",
+      "amountRequired": "Enter the amount received.",
+      "referenceRequired": "Enter the transfer's reference.",
+      "payer": "Sent from (optional)",
+      "hint": "A reference can be recorded once across every shop.",
+      "confirmButton": "Record and confirm",
+      "done": "Payment recorded. The shop's period moved on."
+    }
   }
 }

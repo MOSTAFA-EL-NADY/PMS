@@ -7,17 +7,18 @@ import { LocaleFormatService } from '../../../core/i18n/locale-format.service';
 import { LOCALE_PIPES } from '../../pipes/locale-format.pipes';
 import { LoadErrorComponent } from '../load-error/load-error.component';
 import { SupportContactComponent } from './support-contact.component';
+import { SubscriptionPaymentsComponent } from './subscription-payments.component';
 
 /**
  * The shop's subscription: where it stands and until when, its plan and prices, how to pay (for the
  * owner: the platform's InstaPay and Vodafone Cash accounts) and PMS support. Settings → Subscription
- * and the renewal page both show it. Paying is reported in the next step (A4); for now the owner
- * sends the transfer's reference to support.
+ * and the renewal page both show it. The owner reports a transfer with the form below the accounts
+ * (`app-subscription-payments`); PMS confirms it and the period moves on.
  */
 @Component({
   selector: 'app-subscription-summary',
   standalone: true,
-  imports: [TranslocoDirective, LoadErrorComponent, SupportContactComponent, ...LOCALE_PIPES],
+  imports: [TranslocoDirective, LoadErrorComponent, SupportContactComponent, SubscriptionPaymentsComponent, ...LOCALE_PIPES],
   template: `
     <div class="summary" *transloco="let t" data-testid="subscription-summary">
       @if (error(); as message) {
@@ -68,6 +69,7 @@ import { SupportContactComponent } from './support-contact.component';
             } @else {
               <p class="muted">{{ t('subscription.pay.noAccounts') }}</p>
             }
+            <app-subscription-payments [subscription]="d" />
           } @else {
             <p class="muted" data-testid="ask-owner">{{ t('subscription.pay.askOwner') }}</p>
           }

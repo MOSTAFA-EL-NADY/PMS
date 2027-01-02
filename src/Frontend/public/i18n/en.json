@@ -298,6 +298,15 @@
     "SUBSCRIPTION": {
       "EXPIRED": "This business's subscription has ended, so only the renewal page opens until it's renewed.",
       "NOT_AVAILABLE": "The desktop edition has no subscriptions."
+    },
+    "SUBSCRIPTION_PAYMENT": {
+      "REFERENCE_USED": "This transfer reference was already reported. Check the number in the confirmation message.",
+      "PENDING_EXISTS": "You already have a payment waiting for PMS to check it.",
+      "ALREADY_DECIDED": "This payment was already confirmed or rejected.",
+      "NOT_FOUND": "This payment wasn't found.",
+      "CYCLE_UNAVAILABLE": "Your plan has no price for this period yet. Contact PMS support.",
+      "METHOD_UNAVAILABLE": "PMS hasn't set up this way of paying yet. Pick another one or contact support.",
+      "NOTHING_TO_PAY": "This business's plan has nothing to pay."
     }
   },
   "auth": {
@@ -2329,7 +2338,7 @@
     "pay": {
       "title": "How to pay",
       "accountName": "In the name of",
-      "howTo": "Send the amount from your phone, then send PMS support the transfer's reference number and the number you sent it from. Your subscription is renewed once the payment is confirmed.",
+      "howTo": "Send the amount from your phone to one of these accounts, then tell PMS below: the reference number and the number you sent it from. Your subscription is renewed once PMS confirms it.",
       "noAccounts": "The payment details aren't set yet. Contact PMS support.",
       "askOwner": "The shop's owner renews the subscription. Ask them, or contact PMS support."
     },
@@ -2346,6 +2355,34 @@
       "leadStaff": "This shop's subscription has ended. The owner can renew it; your work is kept as it was.",
       "checkAgain": "Check again",
       "stillExpired": "It hasn't been renewed yet. Once PMS confirms the payment, check again."
+    },
+    "payments": {
+      "title": "Payments you sent",
+      "empty": "No payments yet.",
+      "open": "I sent the money",
+      "formTitle": "Tell PMS about your payment",
+      "method": "Paid with",
+      "cycle": "Pays for",
+      "amount": "Amount sent ({{ currency }})",
+      "amountRequired": "Enter the amount you sent.",
+      "reference": "Transfer reference number",
+      "referenceHint": "The number in the transfer's confirmation message.",
+      "referenceRequired": "Enter the transfer's reference number.",
+      "referenceShort": "Reference",
+      "payer": "Sent from (number or account)",
+      "payerRequired": "Enter the number or account you sent it from.",
+      "submit": "Send to PMS",
+      "sending": "Sending…",
+      "sent": "Sent. PMS will check it and renew your subscription.",
+      "pendingLine": "PMS is checking your payment of {{ amount }} by {{ method }}, sent {{ date }}. Your subscription is renewed once it's confirmed.",
+      "status": {
+        "pending": "Waiting for PMS",
+        "confirmed": "Confirmed",
+        "rejected": "Not accepted"
+      },
+      "paidUntil": "Paid until {{ date }}.",
+      "rejectedBecause": "PMS said:",
+      "recordedByPms": "Recorded by PMS"
     }
   }
 }
