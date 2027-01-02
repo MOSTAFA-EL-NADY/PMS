@@ -5,7 +5,7 @@ import { catchError, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 
 /** 401 codes that end the session for a reason the login page explains (`errors.AUTH.*`). */
-export const SIGN_OUT_REASONS = ['AUTH.USER_DISABLED', 'AUTH.SESSION_CHANGED'] as const;
+export const SIGN_OUT_REASONS = ['AUTH.USER_DISABLED', 'AUTH.SESSION_CHANGED', 'AUTH.TENANT_SUSPENDED'] as const;
 const PASSWORD_CHANGE_REQUIRED = 'AUTH.PASSWORD_CHANGE_REQUIRED';
 const FORBIDDEN = 'AUTH.FORBIDDEN';
 
@@ -13,7 +13,7 @@ const errorCode = (error: HttpErrorResponse): string | undefined =>
   (error.error as { errors?: { code?: string }[] } | null)?.errors?.[0]?.code;
 
 /**
- * Attaches the bearer token. On 401 (expired/invalid token, disabled user, password changed
+ * Attaches the bearer token. On 401 (expired/invalid token, disabled user, suspended business, password changed
  * elsewhere) it signs out and goes to /login, with the reason when there is one; on 403
  * AUTH.PASSWORD_CHANGE_REQUIRED it sends the user to change their temporary password; on 403
  * AUTH.FORBIDDEN it reloads the user's permissions (no sign-out; the screen shows the message).

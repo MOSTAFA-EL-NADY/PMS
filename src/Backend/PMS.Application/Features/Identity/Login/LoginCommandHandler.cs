@@ -54,6 +54,11 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResultDto>
             throw new BusinessRuleException(ErrorCodes.Auth.InvalidCredentials, "Invalid email or password.");
         }
         // Only after the password is right, so the message tells a stranger nothing about the account.
+        if (!user.Tenant!.IsActive)
+        {
+            _logger.LogWarning("Sign-in refused: tenant {TenantId} of user {UserId} is suspended", user.TenantID, user.Id);
+            throw new ForbiddenException(ErrorCodes.Auth.TenantSuspended, "This business has been suspended.");
+        }
         if (!user.IsActive)
         {
             _logger.LogWarning("Sign-in refused: user {UserId} of tenant {TenantId} is disabled", user.Id, user.TenantID);

@@ -30,6 +30,10 @@ public static class FieldLengths
 
     // Platform admin (PMS.Admin.Api)
     public const int AdminName = 150;
+    /// <summary>A <c>TenantSuspendReasons</c> code.</summary>
+    public const int SuspendReasonCode = 32;
+    /// <summary>A platform admin's note on a shop, or on why they suspended or resumed it.</summary>
+    public const int AdminNote = 1000;
     /// <summary>A TOTP secret, encrypted with ASP.NET Data Protection (base64url of the ciphertext).</summary>
     public const int ProtectedSecret = 512;
     /// <summary>A platform audit action code (<c>PlatformAuditActions</c>).</summary>

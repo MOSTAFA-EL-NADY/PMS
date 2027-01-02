@@ -710,6 +710,39 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.ToTable("PlatformAuditLog", (string)null);
                 });
 
+            modelBuilder.Entity("PMS.Domain.Entities.PlatformTenantNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AdminId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdminId");
+
+                    b.HasIndex("TenantId", "CreatedAt")
+                        .IsDescending(false, true);
+
+                    b.ToTable("PlatformTenantNotes", (string)null);
+                });
+
             modelBuilder.Entity("PMS.Domain.Entities.PosSettings", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2132,6 +2165,13 @@ namespace PMS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("SuspendReasonCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime?>("SuspendedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("TimeZone")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -2436,6 +2476,25 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.Navigation("Order");
 
                     b.Navigation("ReceivedBy");
+                });
+
+            modelBuilder.Entity("PMS.Domain.Entities.PlatformTenantNote", b =>
+                {
+                    b.HasOne("PMS.Domain.Entities.PlatformAdmin", "Admin")
+                        .WithMany()
+                        .HasForeignKey("AdminId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PMS.Domain.Entities.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Admin");
+
+                    b.Navigation("Tenant");
                 });
 
             modelBuilder.Entity("PMS.Domain.Entities.PosSettings", b =>

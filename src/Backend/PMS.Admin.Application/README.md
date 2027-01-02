@@ -1,10 +1,11 @@
 # Platform admin (PMS.Admin.Application + PMS.Admin.Api)
 
-The panel for the people who run PMS, apart from every shop. Plan: `docs/admin-app-plan.md` (in the project folder). PR A1 (2027-01-02) built the admin accounts and their sign-in; shops, subscriptions, payments and statistics follow in A2–A5.
+The panel for the people who run PMS, apart from every shop. Plan: `docs/admin-app-plan.md` (in the project folder). PR A1 (2027-01-02) built the admin accounts and their sign-in; PR A2 the shops and their users (list, detail, suspend and resume, turn a user off or on, password link, notes, timeline, search by email). Subscriptions, payments and statistics follow in A3–A5.
 
 - `PMS.Admin.Application` holds the use cases (`Features/<Area>/<UseCase>/`, the same vertical slices as the shop), its own MediatR pipeline (`AdminAuthorizationBehavior` first, then `ValidationBehavior`) and its access attributes. It uses `PMS.Application.Common` (repositories, exceptions, validation, `Common/Identity/UserEmails`) and never `PMS.Application.Features`.
 - `PMS.Admin.Api` is the host: `https://localhost:5004` in Development, its own JWT key (`AdminJwt:Key`, issuer and audience `PMS.Admin`), the TOTP and QR services, the secret protector (ASP.NET Data Protection, keys in `AdminSecurity:KeysPath`, default `App_Data/keys`) and the command line (`Cli/AdminCli.cs`). It shares logging, the exception middleware and rate limits with the shop API through `PMS.Hosting`, and the database through `PMS.Infrastructure.AddPersistence`.
 - No shop project references anything `PMS.Admin`; `AdminIsolationTests` checks it.
+- **Reading across shops** goes only through `Common/CrossTenantReads.AcrossTenants()` (the one place the admin turns the tenant filter off; Semgrep's `IgnoreQueryFilters` rule excludes that file alone). The admin has no tenant of its own, so without it every shop query would come back empty. Writes keep the rows' own `TenantID`: an insert (a password link) sets it explicitly.
 
 ## Endpoints
 
@@ -20,6 +21,21 @@ Controller: `PMS.Admin.Api/Controllers/AuthController.cs` (`api/auth`). All but 
 | POST | `/api/auth/change-password` | `ChangeAdminPasswordCommand` (`currentPassword`, `newPassword`) | `[PlatformAdminOnly]`, rate limit `auth` | `AdminSessionDto` (a new token for this session) |
 
 A code may be sent with spaces (`123 456`); the controller keeps the digits.
+
+Shops (`Controllers/TenantsController.cs`, `api/tenants`) and users (`Controllers/UsersController.cs`, `api/users`), all `[PlatformAdminOnly]`:
+
+| Method | Route | Request | Returns |
+|---|---|---|---|
+| GET | `/api/tenants?search=&state=active\|suspended&sort=name\|-createdAt…&page=&pageSize=` | `GetTenantsQuery` (paged, sorted on the server; search = shop name, slug or any of its users' email) | `PagedResult<TenantListItemDto>` (name, slug, state, owner, branches, users, products, signed up, last sign-in) |
+| GET | `/api/tenants/{id}` | `GetTenantQuery` | `TenantDetailDto` (the same figures, active users, contact, currency, time zone, last sale, suspended since and why) |
+| POST | `/api/tenants/{id}/suspend` | `SuspendTenantCommand` (`reasonCode`: `nonPayment`, `ownerRequest`, `abuse`, `other`; `note` optional) | `TenantDetailDto` |
+| POST | `/api/tenants/{id}/resume` | `ResumeTenantCommand` (`note` optional) | `TenantDetailDto` |
+| GET | `/api/tenants/{id}/events` | `GetTenantEventsQuery` (paged, newest first) | `PagedResult<TenantEventDto>` (action, admin, the user it was about, reason, note) |
+| GET / POST | `/api/tenants/{id}/notes` | `GetTenantNotesQuery` / `AddTenantNoteCommand` (`text`) | `PagedResult<TenantNoteDto>` / `TenantNoteDto` |
+| GET | `/api/tenants/{id}/users?search=` | `GetTenantUsersQuery` (paged) | `PagedResult<TenantUserDto>` (name, email, role, branch, on or off, last sign-in) |
+| POST | `/api/tenants/{id}/users/{userId}/disable` · `/enable` | `SetTenantUserActiveCommand` | `TenantUserDto` |
+| POST | `/api/tenants/{id}/users/{userId}/send-reset` | `SendTenantUserPasswordLinkCommand` | nothing (the user gets the shop's usual reset email; the admin never sees a password or the link) |
+| GET | `/api/users?email=` | `SearchUsersQuery` (paged; at least 3 letters) | `PagedResult<UserSearchResultDto>` (the user and their shop) |
 
 ## Command line
 
@@ -43,7 +59,15 @@ The password is typed twice, hidden, or read as one line from stdin; it is never
 - `ChangeAdminPassword` — needs the current password; ends every other session.
 - `Provisioning/PlatformAdminProvisioning` — what the command line calls (create, reset 2FA, reset password).
 
-Every success and security event is written to `PlatformAuditLog` (`PlatformAuditActions`: `admin.created`, `admin.signedIn`, `admin.totpEnabled`, `admin.totpReset`, `admin.passwordChanged`) and logged by admin id only.
+- `Tenants/GetTenants`, `GetTenant` — the figures are counted in the database for the shops on the page (`Features/Tenants/Common/TenantFigures`, grouped queries, no per-row subqueries); the owner is the shop's first Admin.
+- `Tenants/SuspendTenant`, `ResumeTenant` — set `Tenants.IsActive`, `SuspendedAt`, `SuspendReasonCode`; the reason and note go in the audit row's `Details`.
+- `Tenants/GetTenantEvents` — the shop's timeline: its `PlatformAuditLog` rows.
+- `Tenants/GetTenantNotes`, `AddTenantNote` — notes only admins see (`PlatformTenantNotes`).
+- `Users/GetTenantUsers`, `SetTenantUserActive`, `SendTenantUserPasswordLink`, `SearchUsers`.
+
+Every success and security event is written to `PlatformAuditLog` (`PlatformAuditActions`: `admin.created`, `admin.signedIn`, `admin.totpEnabled`, `admin.totpReset`, `admin.passwordChanged`, `tenant.suspended`, `tenant.resumed`, `tenant.noteAdded`, `user.disabled`, `user.enabled`, `user.passwordLinkSent`) and logged by admin id only.
+
+**What a suspension does in the shop app:** the shop's login answers 403 `AUTH.TENANT_SUSPENDED` after the right password (a wrong one still gets `AUTH.INVALID_CREDENTIALS`, so it tells a guesser nothing), every request of a signed-in user answers 401 `AUTH.TENANT_SUSPENDED` (`Common/Security/CurrentUserPermissions`, read from the database on every request), the shop app signs them out and its sign-in page says to contact PMS support, and forgot-password sends nothing. A user turned off gets `AUTH.USER_DISABLED` the same way.
 
 ## Tokens and access
 
@@ -55,8 +79,10 @@ Every success and security event is written to `PlatformAuditLog` (`PlatformAudi
 ## Tables
 
 - `PlatformAdmins` — the accounts (email unique, and never a shop user's email: `UserEmails.IsTakenAnywhereAsync` checks both tables). TOTP secrets are stored encrypted.
-- `PlatformAuditLog` — append-only.
-- Neither is tenant-scoped. `scripts/db/roles.sql` keeps the shop's database login (`pms_app`) away from them, except the `Email` column for the uniqueness check, and lets the admin's login (`pms_admin`) read every table but write only these two.
+- `PlatformAuditLog` — append-only; a shop's timeline is read by `(TenantId, CreatedAt)`.
+- `PlatformTenantNotes` — admins' notes on a shop (`TenantId`, `AdminId`, `Text` up to `FieldLengths.AdminNote` = 1000; index `(TenantId, CreatedAt desc)`).
+- `Tenants.SuspendedAt`, `Tenants.SuspendReasonCode` (migration `AdminTenantManagement`).
+- None of the admin's tables is tenant-scoped. `scripts/db/roles.sql` keeps the shop's database login (`pms_app`) away from them, except the `Email` column for the uniqueness check, and lets the admin's login (`pms_admin`) read every table but write only its own tables (the audit log by INSERT only) and these columns: `Tenants(IsActive, SuspendedAt, SuspendReasonCode, UpdatedAt)`, `Users(IsActive, UpdatedAt)`, and new rows plus `RevokedAt` on `PasswordResetTokens`. It can't change a shop's name, a user's password or anything the shop sells.
 
 ## Business rules
 
@@ -73,7 +99,13 @@ Every success and security event is written to `PlatformAuditLog` (`PlatformAudi
 | Wrong current password / the same new password | `AUTH.WRONG_PASSWORD` / `AUTH.PASSWORD_UNCHANGED` | `ChangeAdminPassword` |
 | Password length 8–128 (`Domain/Common/PasswordRules`, same as shop users) | `VALIDATION.LENGTH_RANGE` | validators |
 | An email already used by an admin or a shop user | `AUTH.EMAIL_TAKEN` | provisioning; the shop's registration and new users check admins too |
+| A shop or a user of it that doesn't exist (a user of another shop too) | `PLATFORM.TENANT_NOT_FOUND`, `USER.NOT_FOUND` (404) | `Tenants/Common/TenantLookups` |
+| Suspending a suspended shop / resuming an active one | `PLATFORM.TENANT_ALREADY_SUSPENDED` / `PLATFORM.TENANT_NOT_SUSPENDED` | `SuspendTenant`, `ResumeTenant` |
+| A suspend reason outside the list; a note over 1,000 characters | `VALIDATION.INVALID_OPTION`, `VALIDATION.MAX_LENGTH` | validators |
+| Turning off the shop's last active Admin | `USER.LAST_ADMIN` | `SetTenantUserActive` |
+| A password link for a suspended shop, a user who is off, or a 4th in an hour | `PLATFORM.TENANT_SUSPENDED`, `PLATFORM.USER_INACTIVE`, `PLATFORM.RESET_LIMIT_REACHED` (param `max`, `Common/Identity/PasswordResetRules`) | `SendTenantUserPasswordLink` |
+| A user search shorter than 3 letters | `VALIDATION.MIN_LENGTH` (param `minLength`) | `SearchUsersValidator` |
 
 ## Tests
 
-`tests/PMS.Admin.Api.IntegrationTests` (sign-in, setup, codes reused, lockout, rate limit, password change, provisioning; a fake clock for codes and locks), `tests/PMS.ArchitectureTests/AdminIsolationTests`, `tests/PMS.Api.IntegrationTests/PlatformAdminEmailTests` and `DatabaseRolesScriptTests`, and the admin app's Playwright run (`src/Frontend/e2e/admin`, `npm run e2e:admin`).
+`tests/PMS.Admin.Api.IntegrationTests` (sign-in, setup, codes reused, lockout, rate limit, password change, provisioning; a fake clock for codes and locks; `AdminTenantTests` and `AdminTenantUserTests` for A2, with more shops than one page), `tests/PMS.Api.IntegrationTests/TenantSuspensionTests`, `tests/PMS.ArchitectureTests/AdminIsolationTests`, `tests/PMS.Api.IntegrationTests/PlatformAdminEmailTests` and `DatabaseRolesScriptTests`, and the admin app's Playwright run (`src/Frontend/e2e/admin`, `npm run e2e:admin`).

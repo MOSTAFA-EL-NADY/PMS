@@ -45,6 +45,7 @@ public class DatabaseRolesScriptTests : IClassFixture<CustomWebApplicationFactor
             await ExecAsync(app, "SELECT EXISTS (SELECT 1 FROM \"PlatformAdmins\" WHERE \"Email\" = 'x')");
             await AssertDeniedAsync(app, "SELECT \"PasswordHash\" FROM \"PlatformAdmins\"");
             await AssertDeniedAsync(app, "SELECT count(*) FROM \"PlatformAuditLog\"");
+            await AssertDeniedAsync(app, "SELECT count(*) FROM \"PlatformTenantNotes\"");
             await AssertDeniedAsync(app, "DELETE FROM \"__EFMigrationsHistory\"");
 
             // The admin's login: reads everything, writes its own tables, never rewrites the audit log.
@@ -53,6 +54,12 @@ public class DatabaseRolesScriptTests : IClassFixture<CustomWebApplicationFactor
             await AssertDeniedAsync(admin, "UPDATE \"PlatformAuditLog\" SET \"Action\" = 'x'");
             await AssertDeniedAsync(admin, "DELETE FROM \"PlatformAuditLog\"");
             await AssertDeniedAsync(admin, "DELETE FROM \"Products\"");
+            // Of the shops' rows, only what suspending a shop and turning a user off change.
+            await ExecAsync(admin, "UPDATE \"Tenants\" SET \"IsActive\" = \"IsActive\", \"SuspendedAt\" = NULL, \"SuspendReasonCode\" = NULL WHERE false");
+            await ExecAsync(admin, "UPDATE \"Users\" SET \"IsActive\" = \"IsActive\" WHERE false");
+            await AssertDeniedAsync(admin, "UPDATE \"Tenants\" SET \"Name\" = 'x' WHERE false");
+            await AssertDeniedAsync(admin, "UPDATE \"Users\" SET \"PasswordHash\" = 'x' WHERE false");
+            await AssertDeniedAsync(admin, "UPDATE \"PasswordResetTokens\" SET \"UsedAt\" = NULL WHERE false");
         }
         finally
         {

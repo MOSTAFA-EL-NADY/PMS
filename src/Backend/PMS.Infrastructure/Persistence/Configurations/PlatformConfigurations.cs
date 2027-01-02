@@ -47,3 +47,17 @@ public class PlatformAuditEntryConfiguration : IEntityTypeConfiguration<Platform
         b.HasIndex(x => new { x.TenantId, x.CreatedAt }).IsDescending(false, true);
     }
 }
+
+public class PlatformTenantNoteConfiguration : IEntityTypeConfiguration<PlatformTenantNote>
+{
+    public void Configure(EntityTypeBuilder<PlatformTenantNote> b)
+    {
+        b.ToTable("PlatformTenantNotes");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Text).IsRequired().HasMaxLength(FieldLengths.AdminNote);
+        // A shop or an admin with notes is never deleted (neither is deleted today).
+        b.HasOne(x => x.Tenant).WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.Admin).WithMany().HasForeignKey(x => x.AdminId).OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => new { x.TenantId, x.CreatedAt }).IsDescending(false, true);
+    }
+}

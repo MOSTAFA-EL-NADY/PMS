@@ -1,9 +1,12 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace PMS.Application.Features.Identity.Common;
+namespace PMS.Application.Common.Identity;
 
-/// <summary>How "forgot password" links are made and how often they may be asked for.</summary>
+/// <summary>
+/// How password links are made and how often one user may be sent one: by "forgot password" and by
+/// the platform admin's "send a password link" (PMS.Admin.Application), so the two share one limit.
+/// </summary>
 public static class PasswordResetRules
 {
     /// <summary>How long a link works (decided 2026-12-19).</summary>

@@ -36,6 +36,9 @@ public class AdminApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     private readonly string _databaseName = $"pms_admin_test_{Guid.NewGuid():N}";
     private readonly string _keysDirectory = Path.Combine(Path.GetTempPath(), $"pms-admin-keys-{Guid.NewGuid():N}");
+
+    /// <summary>Where the emails the admin API "sends" land (no SMTP in tests): one JSON file each.</summary>
+    public string MailDirectory { get; } = Path.Combine(Path.GetTempPath(), $"pms-admin-mail-{Guid.NewGuid():N}");
     private string _connectionString = string.Empty;
 
     /// <summary>Sign-in requests allowed per minute: high, so tests never meet it, except <see cref="AdminRateLimitTests"/>.</summary>
@@ -61,6 +64,8 @@ public class AdminApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("AdminSecurity:KeysPath", _keysDirectory);
         builder.UseSetting("RateLimiting:AuthPermitLimit", AuthPermitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture));
         builder.UseSetting("Diagnostics:FilePath", string.Empty);
+        builder.UseSetting("Email:PickupDirectory", MailDirectory);
+        builder.UseSetting("App:PublicUrl", "http://shop.test");
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<TimeProvider>(Clock);
@@ -74,6 +79,7 @@ public class AdminApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.EnsureDeletedAsync();
         await base.DisposeAsync();
         if (Directory.Exists(_keysDirectory)) Directory.Delete(_keysDirectory, recursive: true);
+        if (Directory.Exists(MailDirectory)) Directory.Delete(MailDirectory, recursive: true);
     }
 
     /// <summary>An admin made the way the command line makes one.</summary>

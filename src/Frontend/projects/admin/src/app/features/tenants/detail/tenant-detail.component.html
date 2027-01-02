@@ -1,0 +1,124 @@
+<ng-container *transloco="let t">
+  <nav class="crumb" [attr.aria-label]="t('tenants.breadcrumb')">
+    <a routerLink="/tenants">
+      <svg class="flip-rtl" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      {{ t('tenants.title') }}
+    </a>
+  </nav>
+
+  @if (loadError(); as message) {
+    <h1 class="page-title">{{ t('tenants.detail.title') }}</h1>
+    <div class="empty-state error" role="alert">
+      <div>{{ message }}</div>
+      <button type="button" class="btn-ghost retry" (click)="load()">{{ t('common.tryAgain') }}</button>
+    </div>
+  } @else if (tenant(); as s) {
+    <header class="shop-head">
+      <div class="shop-id">
+        <h1 class="page-title data" data-testid="tenant-name">{{ s.name }}</h1>
+        <div class="shop-meta">
+          <span class="badge" [class.badge-success]="s.state === 'active'" [class.badge-error]="s.state === 'suspended'" data-testid="tenant-state">
+            <span class="badge-dot"></span>{{ t('tenants.state.' + s.state) }}
+          </span>
+          <span class="shop-slug" dir="ltr">{{ s.slug }}</span>
+        </div>
+      </div>
+      @if (suspended()) {
+        <button type="button" class="btn-primary" (click)="open('resume')" data-testid="resume-tenant">{{ t('tenants.resume.action') }}</button>
+      } @else {
+        <button type="button" class="btn-danger" (click)="open('suspend')" data-testid="suspend-tenant">{{ t('tenants.suspend.action') }}</button>
+      }
+    </header>
+
+    @if (suspended()) {
+      <div class="suspended-note" role="status" data-testid="suspended-note">
+        <strong>{{ t('tenants.detail.suspendedSince', { date: (s.suspendedAt | adminDate) }) }}</strong>
+        @if (s.suspendReasonCode) { <span>{{ t('tenants.suspendReason.' + s.suspendReasonCode) }}</span> }
+        <span class="suspended-hint">{{ t('tenants.detail.suspendedHint') }}</span>
+      </div>
+    }
+
+    <div class="tabs" role="tablist" [attr.aria-label]="t('tenants.detail.sections')">
+      @for (tabName of tabs; track tabName; let i = $index) {
+        <button type="button" role="tab" class="tab" [id]="'tab-' + tabName" [class.active]="tab() === tabName"
+                [attr.aria-selected]="tab() === tabName" [attr.aria-controls]="'panel-' + tabName"
+                [attr.tabindex]="tab() === tabName ? 0 : -1" (click)="select(tabName)" (keydown)="onTabKey($event, i)">
+          {{ t('tenants.tabs.' + tabName) }}
+        </button>
+      }
+    </div>
+
+    <section class="tab-panel" role="tabpanel" [id]="'panel-' + tab()" [attr.aria-labelledby]="'tab-' + tab()">
+      @switch (tab()) {
+        @case ('overview') {
+          <div class="figures">
+            <div class="figure"><span class="figure-label">{{ t('tenants.columns.branches') }}</span><span class="figure-value">{{ s.branches | adminNumber }}</span></div>
+            <div class="figure">
+              <span class="figure-label">{{ t('tenants.columns.users') }}</span>
+              <span class="figure-value">{{ s.users | adminNumber }}</span>
+              <span class="figure-sub">{{ t('tenants.detail.activeUsers', { count: (s.activeUsers | adminNumber) }) }}</span>
+            </div>
+            <div class="figure"><span class="figure-label">{{ t('tenants.columns.products') }}</span><span class="figure-value">{{ s.products | adminNumber }}</span></div>
+          </div>
+          <dl class="facts">
+            <div><dt>{{ t('tenants.columns.owner') }}</dt><dd>@if (s.ownerEmail) { <bdi>{{ s.ownerName }}</bdi> · <span dir="ltr">{{ s.ownerEmail }}</span> } @else { — }</dd></div>
+            <div><dt>{{ t('tenants.detail.contactEmail') }}</dt><dd dir="ltr">{{ s.contactEmail || '—' }}</dd></div>
+            <div><dt>{{ t('tenants.detail.contactPhone') }}</dt><dd dir="ltr">{{ s.contactPhone || '—' }}</dd></div>
+            <div><dt>{{ t('tenants.detail.currency') }}</dt><dd dir="ltr">{{ s.currencyCode }}</dd></div>
+            <div><dt>{{ t('tenants.detail.timeZone') }}</dt><dd dir="ltr">{{ s.timeZone }}</dd></div>
+            <div><dt>{{ t('tenants.columns.joined') }}</dt><dd>{{ s.createdAt | adminDate }}</dd></div>
+            <div><dt>{{ t('tenants.columns.lastSignIn') }}</dt><dd>{{ s.lastSignInAt | adminDate }}</dd></div>
+            <div><dt>{{ t('tenants.detail.lastSale') }}</dt><dd>{{ s.lastSaleAt | adminDate }}</dd></div>
+          </dl>
+        }
+        @case ('users') { <admin-tenant-users [tenantId]="s.id" [suspended]="suspended()" (changed)="onUsersChanged()" /> }
+        @case ('timeline') { <admin-tenant-timeline [tenantId]="s.id" [reload]="changes()" /> }
+        @case ('notes') { <admin-tenant-notes [tenantId]="s.id" /> }
+      }
+    </section>
+
+    @if (dialog(); as kind) {
+      <div class="modal-overlay open" (click)="$event.target === $event.currentTarget ? close() : null">
+        <div class="modal-panel" appDialog (dialogClose)="close()" role="alertdialog">
+          <form (ngSubmit)="confirm()" novalidate>
+            <div class="modal-header">
+              <div class="modal-title">{{ t(kind === 'suspend' ? 'tenants.suspend.title' : 'tenants.resume.title') }}</div>
+              <button type="button" class="modal-close" (click)="close()" [attr.aria-label]="t('common.close')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            <div class="modal-body">
+              <p class="dialog-lead">{{ t(kind === 'suspend' ? 'tenants.suspend.lead' : 'tenants.resume.lead', { name: s.name }) }}</p>
+              @if (kind === 'suspend') {
+                <fieldset class="reasons">
+                  <legend class="form-label">{{ t('tenants.suspend.reason') }}</legend>
+                  @for (r of reasons; track r) {
+                    <label class="reason">
+                      <input type="radio" name="reason" [value]="r" [(ngModel)]="reason" (change)="missingReason.set(false)">
+                      {{ t('tenants.suspendReason.' + r) }}
+                    </label>
+                  }
+                </fieldset>
+                @if (missingReason()) { <div class="auth-error" role="alert">{{ t('tenants.suspend.missingReason') }}</div> }
+              }
+              <div class="form-group">
+                <label class="form-label" for="note">{{ t('tenants.dialog.note') }}</label>
+                <textarea class="form-input note-input" id="note" name="note" [(ngModel)]="note" [attr.maxlength]="maxNote" rows="3" dir="auto"></textarea>
+              </div>
+              @if (dialogError(); as message) { <div class="auth-error" role="alert">{{ message }}</div> }
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn-secondary" (click)="close()">{{ t('common.cancel') }}</button>
+              <button type="submit" [class]="kind === 'suspend' ? 'btn-danger' : 'btn-primary'" [disabled]="saving()" data-testid="confirm-dialog">
+                {{ saving() ? t('common.saving') : t(kind === 'suspend' ? 'tenants.suspend.confirm' : 'tenants.resume.confirm') }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    }
+  } @else {
+    <h1 class="page-title">{{ t('tenants.detail.title') }}</h1>
+    <p class="empty-state" role="status">{{ t('common.loading') }}</p>
+  }
+</ng-container>

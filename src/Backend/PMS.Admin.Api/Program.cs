@@ -50,6 +50,8 @@ public class Program
         builder.Services.AddCorsPolicy(AdminCors, builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? []);
         builder.Services.AddAdminApplication();
         builder.Services.AddPersistence(builder.Configuration, Project);
+        // "Send a password link" emails a shop's user the same link their own "forgot password" would.
+        builder.Services.AddAccountEmails(builder.ReadEmailSettings(), builder.ReadAppLinkSettings());
         builder.Services.AddAuthRateLimiting(builder.Configuration.GetSection("RateLimiting").Get<RateLimitSettings>() ?? new RateLimitSettings());
 
         builder.Services.AddHttpContextAccessor();

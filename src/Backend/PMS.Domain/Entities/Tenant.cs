@@ -13,7 +13,15 @@ public class Tenant : AuditableEntity
     public string CurrencyCode { get; set; } = "USD";
     public string? ContactEmail { get; set; }
     public string? ContactPhone { get; set; }
+    /// <summary>
+    /// False while PMS has suspended the business (platform admin): nobody signs in, and anyone
+    /// signed in is signed out on their next request (AUTH.TENANT_SUSPENDED).
+    /// </summary>
     public bool IsActive { get; set; } = true;
+    /// <summary>When the business was last suspended (UTC); null while it never was or has been resumed.</summary>
+    public DateTime? SuspendedAt { get; set; }
+    /// <summary>Why, as a <see cref="Platform.TenantSuspendReasons"/> code; null while not suspended.</summary>
+    public string? SuspendReasonCode { get; set; }
     /// <summary>
     /// The business's main IANA time zone (<see cref="TimeZones"/>): new branches start with it, and
     /// it decides the calendar day of "all branches" reports and of anything with no branch.

@@ -15,5 +15,22 @@ public static class PlatformAuditActions
     public const string TotpReset = "admin.totpReset";
     public const string PasswordChanged = "admin.passwordChanged";
 
-    public static readonly IReadOnlyList<string> All = [AdminCreated, SignedIn, TotpEnabled, TotpReset, PasswordChanged];
+    /// <summary>A shop was suspended; details: reason code and note.</summary>
+    public const string TenantSuspended = "tenant.suspended";
+    /// <summary>A suspended shop was turned back on; details: note.</summary>
+    public const string TenantResumed = "tenant.resumed";
+    /// <summary>A note was added to a shop (the note itself is in <c>PlatformTenantNotes</c>).</summary>
+    public const string TenantNoteAdded = "tenant.noteAdded";
+    /// <summary>A shop's user was turned off; target: the user.</summary>
+    public const string UserDisabled = "user.disabled";
+    /// <summary>A shop's user was turned back on; target: the user.</summary>
+    public const string UserEnabled = "user.enabled";
+    /// <summary>A password link was emailed to a shop's user; target: the user.</summary>
+    public const string PasswordLinkSent = "user.passwordLinkSent";
+
+    public static readonly IReadOnlyList<string> All =
+    [
+        AdminCreated, SignedIn, TotpEnabled, TotpReset, PasswordChanged,
+        TenantSuspended, TenantResumed, TenantNoteAdded, UserDisabled, UserEnabled, PasswordLinkSent,
+    ];
 }

@@ -1,0 +1,13 @@
+.list-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-block-end: 20px; }
+.list-sub { margin-block-start: 6px; font-size: 14px; color: var(--text-muted); }
+.list-tools { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-block-end: 16px; }
+.list-search { flex: 1 1 280px; max-inline-size: 420px; height: 40px; }
+.list-filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.list-card { overflow: hidden; }
+.retry { margin-block-start: 8px; }
+
+.shop-link { display: block; font-weight: 600; color: var(--text-primary); &:hover { color: var(--color-primary-light); text-decoration: underline; } }
+.shop-slug { display: block; font-size: 12px; color: var(--text-muted); margin-block-start: 2px; text-align: start; }
+.owner { display: flex; flex-direction: column; gap: 2px; }
+.owner-email { font-size: 12px; color: var(--text-muted); text-align: start; }
+:host-context([dir='rtl']) .shop-slug, :host-context([dir='rtl']) .owner-email { text-align: end; }

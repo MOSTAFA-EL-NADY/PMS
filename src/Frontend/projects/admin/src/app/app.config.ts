@@ -1,6 +1,6 @@
 import { ApplicationConfig, inject, isDevMode, provideAppInitializer, provideZoneChangeDetection } from '@angular/core';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
-import { TitleStrategy, provideRouter } from '@angular/router';
+import { TitleStrategy, provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideTransloco } from '@jsverse/transloco';
 import { TranslocoHttpLoader } from '@pms/core/i18n/transloco-loader';
 import { routes } from './app.routes';
@@ -11,7 +11,7 @@ import { AdminTitleStrategy } from './core/admin-title.strategy';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection({ eventCoalescing: true }),
-    provideRouter(routes),
+    provideRouter(routes, withComponentInputBinding()),
     { provide: TitleStrategy, useExisting: AdminTitleStrategy },
     provideHttpClient(withFetch(), withInterceptors([adminAuthInterceptor])),
     provideTransloco({

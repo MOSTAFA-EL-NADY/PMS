@@ -24,6 +24,7 @@ public class TenantConfiguration : IEntityTypeConfiguration<Tenant>
         b.Property(x => x.ContactEmail).HasMaxLength(FieldLengths.Email);
         b.Property(x => x.ContactPhone).HasMaxLength(FieldLengths.Phone);
         b.Property(x => x.TimeZone).IsRequired().HasMaxLength(FieldLengths.TimeZone);
+        b.Property(x => x.SuspendReasonCode).HasMaxLength(FieldLengths.SuspendReasonCode);
         b.HasIndex(x => x.Slug).IsUnique();
     }
 }

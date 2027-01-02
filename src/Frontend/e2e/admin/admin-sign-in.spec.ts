@@ -15,7 +15,7 @@ let secret = '';
 let lastStep: number | null = null;
 
 test.beforeAll(() => {
-  admin = e2eAdmin();
+  admin = e2eAdmin('signIn');
   password = admin.password;
 });
 

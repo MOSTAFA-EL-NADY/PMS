@@ -90,11 +90,13 @@ Written by `CreateReturnCommand` in one transaction with `InventoryStock` and `I
 - **Tenants.LastInternalBarcodeNumber** `bigint` default 0 — internal EAN-13 counter (`200` + 9-digit sequence + check digit), atomic `UPDATE … RETURNING` in `ReceiptNumberAllocator.NextInternalBarcodeAsync` (migration `AddInternalBarcodeCounter`, 2026-12-18)
 - A receipt raises `InventoryStock` at the order's store, writes one `InventoryAuditLog` row per item (`TransactionType = Receipt`, `ReferenceType = GoodsReceipt`) and sets `ProductVariants.CostPrice` to the received cost — all in one transaction
 
-## 8. Platform admin — ✅ built (migration `AddPlatformAdmins`, 2027-01-02, PR A1)
+## 8. Platform admin — ✅ built (migrations `AddPlatformAdmins`, PR A1, and `AdminTenantManagement`, PR A2, 2027-01-02)
 Not tenant-scoped (no `TenantID` filter): the people who run PMS, apart from every shop. Written only by `PMS.Admin.Api`.
 - **PlatformAdmins** — `Id` uuid, `Email` `varchar(256)` unique (normalized like `Users.Email`; an email can't be both an admin's and a shop user's), `Name` `varchar(150)`, `PasswordHash`, `TotpSecret` / `PendingTotpSecret` `varchar(512)` (encrypted with ASP.NET Data Protection, null until two-step sign-in is set up), `LastTotpStep` bigint (the last code's time step: a code is never taken twice), `IsActive`, `SessionVersion` int, `FailedSignIns` int, `LockedUntil`, `LastLoginAt`, `CreatedAt`, `UpdatedAt`, xmin concurrency token.
 - **PlatformAuditLog** — append-only: `Id` uuid, `AdminId` (nullable, no FK: the log outlives an admin), `Action` `varchar(64)` (`PlatformAuditActions`), `TenantId` / `TargetId` (nullable, no FK), `Details` `varchar(4000)`, `IpAddress` `varchar(45)`, `CreatedAt`. Indexes `(CreatedAt desc)`, `(TenantId, CreatedAt desc)`.
-- **Database logins** (`scripts/db/roles.sql`): `pms_app` (shops) has no access to these two tables but `SELECT ("Email")` on `PlatformAdmins`; `pms_admin` reads every table and writes only these two (the log by INSERT only).
+- **PlatformTenantNotes** (migration `AdminTenantManagement`, PR A2) — admins' notes on a shop: `Id` uuid, `TenantId` FK → Tenants, `AdminId` FK → PlatformAdmins (both Restrict), `Text` `varchar(1000)` (`FieldLengths.AdminNote`), `CreatedAt`, `UpdatedAt`. Index `(TenantId, CreatedAt desc)`. Not tenant-scoped: the shop never reads it.
+- **Tenants.SuspendedAt** (nullable) and **Tenants.SuspendReasonCode** `varchar(32)` (`TenantSuspendReasons`: `nonPayment`, `ownerRequest`, `abuse`, `other`) — same migration; `Tenants.IsActive = false` means PMS suspended the shop. A shop's timeline is its `PlatformAuditLog` rows.
+- **Database logins** (`scripts/db/roles.sql`): `pms_app` (shops) has no access to the admin's tables but `SELECT ("Email")` on `PlatformAdmins`; `pms_admin` reads every table, writes only its own (the log by INSERT only) and, of the shops' tables, only `Tenants(IsActive, SuspendedAt, SuspendReasonCode, UpdatedAt)`, `Users(IsActive, UpdatedAt)` and new `PasswordResetTokens` rows plus their `RevokedAt`.
 
 ## Indexing strategy (critical for POS performance)
 | Table | Index | Why |
