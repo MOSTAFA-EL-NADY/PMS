@@ -1,0 +1,164 @@
+<ng-container *transloco="let t">
+  <header class="home-head">
+    <h1 class="page-title">{{ t('home.title') }}</h1>
+    @if (admin(); as a) { <p class="home-welcome">{{ t('home.welcome', { name: a.name }) }}</p> }
+  </header>
+
+  @if (overviewError(); as message) {
+    <div class="card empty-state error" role="alert">
+      <div>{{ message }}</div>
+      <button type="button" class="btn-ghost retry" (click)="retryOverview()">{{ t('common.tryAgain') }}</button>
+    </div>
+  }
+
+  <section class="block" aria-labelledby="shops-heading">
+    <h2 class="block-title" id="shops-heading">{{ t('home.shops') }}</h2>
+    <ul class="states">
+      @for (s of states; track s) {
+        <li>
+          <a class="card state" [class]="'state-' + s" routerLink="/tenants" [queryParams]="stateLink(s)" [attr.data-testid]="'state-' + s">
+            <span class="state-label">{{ t('subscription.state.' + s) }}</span>
+            <span class="state-value">{{ count(s) | adminNumber }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="block" aria-labelledby="figures-heading">
+    <h2 class="block-title" id="figures-heading">{{ t('home.lastDays', { days: ((overview()?.days ?? 30) | adminNumber) }) }}</h2>
+    <div class="figures">
+      <div class="card figure" data-testid="figure-signups">
+        <span class="figure-label">{{ t('home.signups') }}</span>
+        <span class="figure-value">{{ overview()?.signups | adminNumber }}</span>
+        @if (overview(); as o) {
+          <span class="figure-sub" [class.up]="(o.signupsChangePercent ?? 0) > 0" [class.down]="(o.signupsChangePercent ?? 0) < 0">
+            @if (o.signupsChangePercent !== null) { {{ t('home.change', { percent: (o.signupsChangePercent | adminPercent), before: (o.signupsBefore | adminNumber) }) }} }
+            @else { {{ t('home.noneBefore') }} }
+          </span>
+        }
+      </div>
+      <div class="card figure" data-testid="figure-revenue">
+        <span class="figure-label">{{ t('home.revenue') }}</span>
+        <span class="figure-value amounts">
+          @if (overview(); as o) {
+            @for (r of o.revenue; track r.currencyCode) { <span>{{ r.amount | adminMoney: r.currencyCode }}</span> } @empty { <span>{{ 0 | adminNumber }}</span> }
+          } @else { — }
+        </span>
+        <span class="figure-sub">{{ t('home.revenueHint') }}</span>
+      </div>
+      <div class="card figure" data-testid="figure-recurring">
+        <span class="figure-label">{{ t('home.recurring') }}</span>
+        <span class="figure-value amounts">
+          @if (overview(); as o) {
+            @for (r of o.monthlyRecurring; track r.currencyCode) { <span>{{ r.amount | adminMoney: r.currencyCode }}</span> } @empty { <span>{{ 0 | adminNumber }}</span> }
+          } @else { — }
+        </span>
+        <span class="figure-sub">{{ t('home.recurringHint') }}</span>
+      </div>
+      <div class="card figure" data-testid="figure-sales">
+        <span class="figure-label">{{ t('home.sales') }}</span>
+        <span class="figure-value amounts">
+          @if (overview(); as o) {
+            @for (r of o.sales; track r.currencyCode) { <span>{{ r.amount | adminMoney: r.currencyCode }}</span> } @empty { <span>{{ 0 | adminNumber }}</span> }
+          } @else { — }
+        </span>
+        @if (overview(); as o) {
+          <span class="figure-sub">{{ t('home.salesCount', { count: (o.salesCount | adminNumber) }) }}</span>
+        }
+      </div>
+      <div class="card figure" data-testid="figure-users">
+        <span class="figure-label">{{ t('home.activeUsers') }}</span>
+        <span class="figure-value">{{ overview()?.activeUsers | adminNumber }}</span>
+        <span class="figure-sub">{{ t('home.activeUsersHint') }}</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="attention-heading">
+    <h2 class="block-title" id="attention-heading">{{ t('home.attention') }}</h2>
+    <div class="figures">
+      <a class="card figure link" routerLink="/payments" data-testid="figure-pending">
+        <span class="figure-label">{{ t('home.pendingPayments') }}</span>
+        <span class="figure-value" [class.warn]="(overview()?.pendingPayments ?? 0) > 0">{{ overview()?.pendingPayments | adminNumber }}</span>
+        <span class="figure-sub">{{ t('home.pendingHint') }}</span>
+      </a>
+      <a class="card figure link" routerLink="/tenants" [queryParams]="{ sort: 'endsAt' }" data-testid="figure-ending">
+        <span class="figure-label">{{ t('home.endingSoon', { days: ((overview()?.endingSoonDays ?? 7) | adminNumber) }) }}</span>
+        <span class="figure-value" [class.warn]="(overview()?.endingSoon ?? 0) > 0">{{ overview()?.endingSoon | adminNumber }}</span>
+        <span class="figure-sub">{{ t('home.endingHint') }}</span>
+      </a>
+    </div>
+  </section>
+
+  <div class="period" role="group" [attr.aria-label]="t('home.period')">
+    <span class="period-label">{{ t('home.period') }}</span>
+    @for (d of dayChoices; track d) {
+      <button type="button" class="filter-pill" [class.active]="days() === d" [attr.aria-pressed]="days() === d" (click)="setDays(d)"
+              [attr.data-testid]="'days-' + d">{{ t('home.days', { days: (d | adminNumber) }) }}</button>
+    }
+  </div>
+
+  <section class="card block chart-card" aria-labelledby="trend-heading" [attr.aria-busy]="!trend() && !trendError()">
+    <div class="chart-head">
+      <h2 class="block-title" id="trend-heading">{{ t('home.trend') }}</h2>
+      @if (trend(); as tr) { <span class="chart-total" data-testid="trend-total">{{ t('home.trendTotal', { count: (tr.total | adminNumber) }) }}</span> }
+    </div>
+    @if (trendError(); as message) {
+      <div class="empty-state error" role="alert">
+        <div>{{ message }}</div>
+        <button type="button" class="btn-ghost retry" (click)="retryTrend()">{{ t('common.tryAgain') }}</button>
+      </div>
+    } @else if (trend(); as tr) {
+      <admin-bar-chart [bars]="bars()" [title]="t('home.trend')"
+                       [firstLabel]="tr.days[0].date | adminDay: 'short'" [lastLabel]="tr.days[tr.days.length - 1].date | adminDay: 'short'" />
+      <p class="chart-note">{{ t('home.trendZone', { zone: tr.timeZone }) }}</p>
+    } @else {
+      <p class="empty-state" role="status">{{ t('common.loading') }}</p>
+    }
+  </section>
+
+  <section class="card block list-card" aria-labelledby="top-heading" [attr.aria-busy]="!top() && !topError()">
+    <h2 class="block-title top-title" id="top-heading">{{ t('home.top') }}</h2>
+    @if (topError(); as message) {
+      <div class="empty-state error" role="alert">
+        <div>{{ message }}</div>
+        <button type="button" class="btn-ghost retry" (click)="retryTop()">{{ t('common.tryAgain') }}</button>
+      </div>
+    } @else if (top(); as r) {
+      @if (r.items.length === 0) {
+        <p class="empty-state">{{ t('home.topNone') }}</p>
+      } @else {
+        <div class="table-scroll">
+          <table class="data-table cards" data-testid="top-table">
+            <thead>
+              <tr>
+                <th class="num">{{ t('home.rank') }}</th>
+                <th>{{ t('tenants.columns.shop') }}</th>
+                <th>{{ t('tenants.columns.subscription') }}</th>
+                <th class="num">{{ t('home.orders') }}</th>
+                <th class="num">{{ t('home.amount') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of r.items; track row.tenantId; let i = $index) {
+                <tr>
+                  <td class="num col-rank" [attr.data-label]="t('home.rank')">{{ (r.page - 1) * topPageSize + i + 1 | adminNumber }}</td>
+                  <td class="cell-title"><a class="row-link" [routerLink]="['/tenants', row.tenantId]"><bdi>{{ row.name }}</bdi></a></td>
+                  <td [attr.data-label]="t('tenants.columns.subscription')">
+                    <span class="sub-state" [class.warn]="row.state === 'grace'" [class.bad]="row.state === 'expired' || row.state === 'suspended'">{{ t('subscription.state.' + row.state) }}</span>
+                  </td>
+                  <td class="num" [attr.data-label]="t('home.orders')">{{ row.orders | adminNumber }}</td>
+                  <td class="num" [attr.data-label]="t('home.amount')">{{ row.amount | adminMoney: row.currencyCode }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <admin-pager [page]="r.page" [total]="r.totalCount" [pageSize]="topPageSize" (pageChange)="setTopPage($event)" />
+      }
+    } @else {
+      <p class="empty-state" role="status">{{ t('common.loading') }}</p>
+    }
+  </section>
+</ng-container>

@@ -1,7 +1,7 @@
-namespace PMS.Application.Features.Reporting.Common;
+namespace PMS.Application.Common.Time;
 
 /// <summary>
-/// Database functions reports use inside LINQ queries. They only run in SQL — the translations
+/// Database functions reports (and the platform admin's statistics) use inside LINQ queries. They only run in SQL — the translations
 /// are registered by the DbContext (Infrastructure) — and throw if called in memory.
 /// </summary>
 public static class ReportDbFunctions

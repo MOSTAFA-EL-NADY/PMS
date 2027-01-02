@@ -39,6 +39,7 @@ A shop pays PMS by the month or the year. Plan: `docs/subscriptions-plan.md` (in
 | The cycle must have a price in the shop's plan; the method must have a PMS account; a plan with no billing cycle has nothing to pay | `SUBSCRIPTION_PAYMENT.CYCLE_UNAVAILABLE` / `METHOD_UNAVAILABLE` / `NOTHING_TO_PAY` | handler |
 | Method, paid cycle, amount (> 0, money precision), reference (required), payer number (required) | `VALIDATION.*` | `Common/Subscriptions/SubscriptionPaymentFields` (shared with the admin's record) |
 | The reference and the payer number never reach a log (ids and codes only) | — | handler |
+| Emails (PR A5, sent by the admin API, each once through `PlatformNotices`): the shop's active Admins hear 3 days before a trial ends, 7 before a paid period ends, when it has ended, and when PMS confirms (until when) or rejects (why) their payment; PMS's admins hear of a reported payment. In the owner's language, dates in the shop's time zone, with a link to Settings → Subscription (`App:PublicUrl`). A failed email is logged with its kind only and changes nothing | — | `Common/Interfaces/ISubscriptionEmails`, `Infrastructure/Email/SubscriptionEmails`, `PMS.Admin.Application/Common/Notifications/SubscriptionNotifier` |
 
 ## Frontend
 

@@ -61,3 +61,16 @@ public class PlatformTenantNoteConfiguration : IEntityTypeConfiguration<Platform
         b.HasIndex(x => new { x.TenantId, x.CreatedAt }).IsDescending(false, true);
     }
 }
+
+public class PlatformNoticeConfiguration : IEntityTypeConfiguration<PlatformNotice>
+{
+    public void Configure(EntityTypeBuilder<PlatformNotice> b)
+    {
+        b.ToTable("PlatformNotices");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Kind).IsRequired().HasMaxLength(FieldLengths.NoticeKind);
+        b.Property(x => x.Key).IsRequired().HasMaxLength(FieldLengths.NoticeKey);
+        // Sent once: the row goes in before the email does.
+        b.HasIndex(x => new { x.Kind, x.Key }).IsUnique();
+    }
+}

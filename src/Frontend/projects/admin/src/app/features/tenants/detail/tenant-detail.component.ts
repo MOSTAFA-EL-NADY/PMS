@@ -14,6 +14,7 @@ import { TenantTimelineComponent } from './tenant-timeline.component';
 import { TenantUsersComponent } from './tenant-users.component';
 import { TenantSubscriptionComponent } from './tenant-subscription.component';
 import { TenantPaymentsComponent } from './tenant-payments.component';
+import { TenantStatsComponent } from './tenant-stats.component';
 
 export const TENANT_TABS = ['overview', 'subscription', 'payments', 'users', 'timeline', 'notes'] as const;
 export type TenantTab = typeof TENANT_TABS[number];
@@ -25,7 +26,7 @@ export type TenantTab = typeof TENANT_TABS[number];
 @Component({
   selector: 'admin-tenant-detail',
   imports: [TranslocoDirective, RouterLink, FormsModule, DialogDirective, AdminDatePipe, AdminNumberPipe,
-    TenantUsersComponent, TenantTimelineComponent, TenantNotesComponent, TenantSubscriptionComponent, TenantPaymentsComponent],
+    TenantUsersComponent, TenantTimelineComponent, TenantNotesComponent, TenantSubscriptionComponent, TenantPaymentsComponent, TenantStatsComponent],
   templateUrl: './tenant-detail.component.html',
   styleUrl: './tenant-detail.component.scss',
 })

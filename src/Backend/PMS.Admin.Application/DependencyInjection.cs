@@ -31,6 +31,7 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<IPlatformAdminProvisioning, PlatformAdminProvisioning>();
         services.AddScoped<TenantFigures>();
+        services.AddScoped<Common.Notifications.SubscriptionNotifier>();
         return services;
     }
 }

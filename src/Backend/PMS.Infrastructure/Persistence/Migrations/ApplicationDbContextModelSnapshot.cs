@@ -773,6 +773,39 @@ namespace PMS.Infrastructure.Persistence.Migrations
                     b.ToTable("PlatformAuditLog", (string)null);
                 });
 
+            modelBuilder.Entity("PMS.Domain.Entities.PlatformNotice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Kind", "Key")
+                        .IsUnique();
+
+                    b.ToTable("PlatformNotices", (string)null);
+                });
+
             modelBuilder.Entity("PMS.Domain.Entities.PlatformSettings", b =>
                 {
                     b.Property<Guid>("Id")

@@ -75,6 +75,7 @@
             <div><dt>{{ t('tenants.columns.lastSignIn') }}</dt><dd>{{ s.lastSignInAt | adminDate }}</dd></div>
             <div><dt>{{ t('tenants.detail.lastSale') }}</dt><dd>{{ s.lastSaleAt | adminDate }}</dd></div>
           </dl>
+          <admin-tenant-stats [tenantId]="s.id" />
         }
         @case ('subscription') { <admin-tenant-subscription [shop]="s" (changed)="onSubscriptionChanged($event)" /> }
         @case ('payments') { <admin-tenant-payments [shop]="s" (changed)="onPaymentsChanged()" /> }

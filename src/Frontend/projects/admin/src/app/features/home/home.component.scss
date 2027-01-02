@@ -1,0 +1,45 @@
+.home-head { margin-block-end: 24px; }
+.home-welcome { margin-block-start: 6px; font-size: 15px; color: var(--text-secondary); }
+
+.block { margin-block-end: 24px; }
+.block-title { font-size: 15px; font-weight: 600; color: var(--text-secondary); margin-block-end: 12px; }
+
+.states { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.state {
+  display: grid; gap: 4px; padding: 14px 16px; text-decoration: none; color: inherit;
+  border-inline-start: 3px solid var(--color-primary);
+  &:hover, &:focus-visible { background: var(--bg-card-hover, var(--bg-card)); }
+}
+.state-trial { border-inline-start-color: var(--color-primary-light); }
+.state-active { border-inline-start-color: var(--color-success); }
+.state-grace { border-inline-start-color: var(--color-warning); }
+.state-expired, .state-suspended { border-inline-start-color: var(--color-error); }
+.state-label { font-size: 13px; color: var(--text-secondary); }
+.state-value { font-size: 28px; font-weight: 700; }
+
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.figure { display: grid; align-content: start; gap: 6px; padding: 16px; }
+.figure.link { text-decoration: none; color: inherit; &:hover, &:focus-visible { background: var(--bg-card-hover, var(--bg-card)); } }
+.figure-label { color: var(--text-secondary); font-size: 13px; }
+.figure-value { font-size: 24px; font-weight: 700; }
+.figure-value.warn { color: var(--color-warning); }
+.amounts { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.figure-sub { font-size: 12px; color: var(--text-muted); }
+.figure-sub.up { color: var(--color-success); }
+.figure-sub.down { color: var(--color-error); }
+
+.period { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 8px 16px; }
+.period-label { font-size: 13px; color: var(--text-secondary); margin-inline-end: 4px; }
+
+.chart-card { padding: 18px 20px; }
+.chart-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.chart-total { font-size: 13px; color: var(--text-muted); }
+.chart-note { margin-block-start: 10px; font-size: 12px; color: var(--text-muted); }
+
+.list-card { overflow: hidden; }
+.top-title { padding: 16px 16px 0; }
+.row-link { color: inherit; font-weight: 600; text-decoration: none; &:hover { text-decoration: underline; } }
+.sub-state { font-size: 13px; }
+.sub-state.warn { color: var(--color-warning); }
+.sub-state.bad { color: var(--color-error); }
+.retry { margin-block-start: 8px; }

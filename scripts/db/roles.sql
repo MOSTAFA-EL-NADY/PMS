@@ -24,7 +24,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO :"app_rol
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO :"app_role";
 REVOKE INSERT, UPDATE, DELETE ON "__EFMigrationsHistory" FROM :"app_role";
 -- ... and nothing of the platform admin's, but the admins' emails (one email, one account anywhere).
-REVOKE ALL ON "PlatformAdmins", "PlatformAuditLog", "PlatformTenantNotes" FROM :"app_role";
+REVOKE ALL ON "PlatformAdmins", "PlatformAuditLog", "PlatformTenantNotes", "PlatformNotices" FROM :"app_role";
 GRANT SELECT ("Email") ON "PlatformAdmins" TO :"app_role";
 -- Subscriptions: the shops read their plan, the platform settings and their own subscription, and
 -- registration makes the trial; only the admin changes them (a shop can't extend itself).
@@ -39,6 +39,8 @@ REVOKE ALL ON "__EFMigrationsHistory" FROM :"admin_role";
 GRANT SELECT ON "__EFMigrationsHistory" TO :"admin_role";
 GRANT INSERT, UPDATE ON "PlatformAdmins" TO :"admin_role";
 GRANT INSERT ON "PlatformTenantNotes" TO :"admin_role";
+-- The emails it sent once (reminders, "a payment is waiting"): added, never changed.
+GRANT INSERT ON "PlatformNotices" TO :"admin_role";
 -- The audit log is append-only for the admin: no UPDATE, no DELETE.
 GRANT INSERT ON "PlatformAuditLog" TO :"admin_role";
 -- ... and, of the shops' data, only what suspending a shop, turning a user off and sending a

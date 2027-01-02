@@ -3,7 +3,7 @@ using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Query.SqlExpressions;
 using PMS.Application.Common.Interfaces;
-using PMS.Application.Features.Reporting.Common;
+using PMS.Application.Common.Time;
 using PMS.Domain.Entities;
 
 namespace PMS.Infrastructure.Persistence;
@@ -36,6 +36,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<PlatformSettings> PlatformSettings => Set<PlatformSettings>();
     public DbSet<TenantSubscription> TenantSubscriptions => Set<TenantSubscription>();
     public DbSet<SubscriptionPayment> SubscriptionPayments => Set<SubscriptionPayment>();
+    public DbSet<PlatformNotice> PlatformNotices => Set<PlatformNotice>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<ProductAttribute> ProductAttributes => Set<ProductAttribute>();
     public DbSet<ProductAttributeValue> ProductAttributeValues => Set<ProductAttributeValue>();

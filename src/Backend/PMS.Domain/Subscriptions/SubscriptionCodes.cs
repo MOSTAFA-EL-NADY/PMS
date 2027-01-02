@@ -108,3 +108,16 @@ public static class SubscriptionPaymentRules
     public static DateTime PeriodStart(DateTime? currentEnd, DateTime nowUtc)
         => currentEnd is { } end && end > nowUtc ? end : nowUtc;
 }
+
+/// <summary>The emails the platform sends on its own (<c>PlatformNotices.Kind</c>). A public contract.</summary>
+public static class PlatformNoticeKinds
+{
+    /// <summary>To the shop's admins, <see cref="SubscriptionRules.TrialWarningDays"/> days before the trial ends.</summary>
+    public const string TrialEnding = "trialEnding";
+    /// <summary>To the shop's admins, <see cref="SubscriptionRules.RenewalWarningDays"/> days before a paid period ends.</summary>
+    public const string PeriodEnding = "periodEnding";
+    /// <summary>To the shop's admins, once the trial or period has ended (grace days running).</summary>
+    public const string Ended = "ended";
+    /// <summary>To the platform admins, once per payment a shop reported.</summary>
+    public const string PaymentReported = "paymentReported";
+}

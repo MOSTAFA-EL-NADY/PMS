@@ -54,6 +54,10 @@ public class Program
         builder.Services.AddAccountEmails(builder.ReadEmailSettings(), builder.ReadAppLinkSettings());
         builder.Services.AddAuthRateLimiting(builder.Configuration.GetSection("RateLimiting").Get<RateLimitSettings>() ?? new RateLimitSettings());
 
+        // Trial / period reminders and "a payment is waiting" (docs/subscriptions-plan.md, phase 5).
+        builder.Services.AddSingleton(builder.Configuration.GetSection(NotificationSettings.SectionName).Get<NotificationSettings>() ?? new NotificationSettings());
+        builder.Services.AddHostedService<SubscriptionNotificationService>();
+
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<ITenantContext, NoTenantContext>();
         builder.Services.AddScoped<ICurrentAdmin, HttpCurrentAdmin>();

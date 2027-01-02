@@ -72,6 +72,7 @@ public static class DependencyInjection
         else
             services.AddSingleton<IEmailSender>(new PickupDirectoryEmailSender(email.PickupDirectory));
         services.AddScoped<IAccountEmails, AccountEmails>();
+        services.AddScoped<ISubscriptionEmails, SubscriptionEmails>();
         return services;
     }
 }

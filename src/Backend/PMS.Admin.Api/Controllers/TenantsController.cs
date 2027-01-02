@@ -1,4 +1,6 @@
 using MediatR;
+using PMS.Admin.Application.Features.Stats.Common;
+using PMS.Admin.Application.Features.Tenants.GetTenantStats;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PMS.Admin.Application.Common.Tenants;
@@ -64,6 +66,10 @@ public sealed class TenantsController : ControllerBase
     [HttpPost("{id:guid}/trial")]
     public async Task<ActionResult<ApiResponse<TenantDetailDto>>> Trial(Guid id, [FromBody] TrialRequest body, CancellationToken ct)
         => Ok(ApiResponse<TenantDetailDto>.Ok(await _sender.Send(new StartTrialCommand(id, body.Days, body.Note), ct)));
+
+    [HttpGet("{id:guid}/stats")]
+    public async Task<ActionResult<ApiResponse<TenantStatsDto>>> Stats(Guid id, [FromQuery] int days = StatsRules.DefaultDays, CancellationToken ct = default)
+        => Ok(ApiResponse<TenantStatsDto>.Ok(await _sender.Send(new GetTenantStatsQuery(id, days), ct)));
 
     [HttpGet("{id:guid}/events")]
     public async Task<ActionResult<ApiResponse<PagedResult<TenantEventDto>>>> Events(Guid id,
