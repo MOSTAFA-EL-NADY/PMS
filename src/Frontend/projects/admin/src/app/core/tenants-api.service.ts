@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 import { ADMIN_PAGE_SIZE } from './admin-constants';
 import { AdminApiService } from './admin-api.service';
 import {
-  BillingCycle, FoundUser, PagedResult, Plan, PlatformSettings, SubscriptionState, SuspendReason, TenantDetail, TenantEvent,
+  BillingCycle, FoundUser, PagedResult, PaymentMethod, PaymentStatus, PaymentsSummary, Plan, PlatformPayment, RecordPayment, PlatformSettings, SubscriptionState, SuspendReason, TenantDetail, TenantEvent,
   TenantListItem, TenantNote, TenantState, TenantUser,
 } from './tenant.models';
 
@@ -11,6 +11,15 @@ export interface TenantListQuery {
   search?: string;
   state?: TenantState | null;
   subscription?: SubscriptionState | null;
+  sort?: string;
+  page: number;
+}
+
+export interface PaymentListQuery {
+  status?: PaymentStatus | null;
+  tenantId?: string | null;
+  method?: PaymentMethod | null;
+  search?: string;
   sort?: string;
   page: number;
 }
@@ -94,5 +103,30 @@ export class TenantsApiService {
 
   searchUsers(email: string, page: number): Observable<PagedResult<FoundUser>> {
     return this.api.get('/users', { email, page, pageSize: ADMIN_PAGE_SIZE });
+  }
+
+  payments(q: PaymentListQuery): Observable<PagedResult<PlatformPayment>> {
+    return this.api.get('/payments', {
+      status: q.status, tenantId: q.tenantId, method: q.method, search: q.search, sort: q.sort, page: q.page, pageSize: ADMIN_PAGE_SIZE,
+    });
+  }
+
+  paymentsSummary(): Observable<PaymentsSummary> {
+    return this.api.get('/payments/summary');
+  }
+
+  /** The money arrived: the shop's period moves on by the payment's cycle. */
+  confirmPayment(id: string, note: string): Observable<PlatformPayment> {
+    return this.api.post(`/payments/${id}/confirm`, { note: note.trim() || null });
+  }
+
+  /** The shop's owner sees `reason` as typed. */
+  rejectPayment(id: string, reason: string): Observable<PlatformPayment> {
+    return this.api.post(`/payments/${id}/reject`, { reason: reason.trim() });
+  }
+
+  /** Money the shop sent another way: confirmed at once. */
+  recordPayment(p: RecordPayment): Observable<PlatformPayment> {
+    return this.api.post('/payments', p);
   }
 }

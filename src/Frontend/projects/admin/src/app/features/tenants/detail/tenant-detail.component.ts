@@ -13,8 +13,9 @@ import { TenantNotesComponent } from './tenant-notes.component';
 import { TenantTimelineComponent } from './tenant-timeline.component';
 import { TenantUsersComponent } from './tenant-users.component';
 import { TenantSubscriptionComponent } from './tenant-subscription.component';
+import { TenantPaymentsComponent } from './tenant-payments.component';
 
-export const TENANT_TABS = ['overview', 'subscription', 'users', 'timeline', 'notes'] as const;
+export const TENANT_TABS = ['overview', 'subscription', 'payments', 'users', 'timeline', 'notes'] as const;
 export type TenantTab = typeof TENANT_TABS[number];
 
 /**
@@ -24,7 +25,7 @@ export type TenantTab = typeof TENANT_TABS[number];
 @Component({
   selector: 'admin-tenant-detail',
   imports: [TranslocoDirective, RouterLink, FormsModule, DialogDirective, AdminDatePipe, AdminNumberPipe,
-    TenantUsersComponent, TenantTimelineComponent, TenantNotesComponent, TenantSubscriptionComponent],
+    TenantUsersComponent, TenantTimelineComponent, TenantNotesComponent, TenantSubscriptionComponent, TenantPaymentsComponent],
   templateUrl: './tenant-detail.component.html',
   styleUrl: './tenant-detail.component.scss',
 })
@@ -91,6 +92,12 @@ export class TenantDetailComponent implements OnInit {
   onSubscriptionChanged(t: TenantDetail): void {
     this.tenant.set(t);
     this.changes.update(n => n + 1);
+  }
+
+  /** A payment was decided or recorded: the subscription and the timeline changed. */
+  onPaymentsChanged(): void {
+    this.changes.update(n => n + 1);
+    this.load();
   }
 
   open(kind: 'suspend' | 'resume'): void {

@@ -44,6 +44,8 @@ export const PAGE_SIZES = {
   customerLedger: 25,
   /** A customer's purchase history on the detail page. */
   customerOrders: 10,
+  /** Settings → Subscription: payments per page. Mirror `Paging.SubscriptionPaymentsPageSize`. */
+  subscriptionPayments: 10,
   /** Matches the POS customer picker shows for a search. */
   customerPicker: 10,
   promotions: 24,

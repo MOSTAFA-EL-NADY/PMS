@@ -37,6 +37,12 @@ import { AdminPagerComponent } from '../../../shared/admin-pager.component';
                       @case ('subscription.changed') {
                         <p class="event-reason">{{ t('timeline.change', { from: cycleOf(e.from, t), to: cycleOf(e.to, t) }) }}</p>
                       }
+                      @case ('payment.confirmed') {
+                        <p class="event-reason">{{ t('timeline.ends', { from: (e.from ? (e.from | adminDate:'date') : '—'), to: (e.to | adminDate:'date') }) }}</p>
+                      }
+                      @case ('payment.recorded') {
+                        <p class="event-reason">{{ t('timeline.ends', { from: (e.from ? (e.from | adminDate:'date') : '—'), to: (e.to | adminDate:'date') }) }}</p>
+                      }
                       @case ('subscription.extended') {
                         <p class="event-reason">{{ t('timeline.ends', { from: (e.from ? (e.from | adminDate:'date') : '—'), to: (e.to | adminDate:'date') }) }}</p>
                       }
@@ -109,8 +115,8 @@ export class TenantTimelineComponent {
   }
 
   tone(action: string): string {
-    if (action === 'tenant.suspended' || action === 'user.disabled') return 'bad';
-    if (action === 'tenant.resumed' || action === 'user.enabled') return 'good';
+    if (action === 'tenant.suspended' || action === 'user.disabled' || action === 'payment.rejected') return 'bad';
+    if (action === 'tenant.resumed' || action === 'user.enabled' || action === 'payment.confirmed' || action === 'payment.recorded') return 'good';
     return 'info';
   }
 }
