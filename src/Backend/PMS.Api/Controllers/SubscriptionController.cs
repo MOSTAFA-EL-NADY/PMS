@@ -7,6 +7,7 @@ using PMS.Application.Common.Pagination;
 using PMS.Application.Features.Subscriptions.GetMySubscription;
 using PMS.Application.Features.Subscriptions.GetMySubscriptionPayments;
 using PMS.Application.Features.Subscriptions.ReportSubscriptionPayment;
+using PMS.Application.Features.Subscriptions.GetPublicPlans;
 using PMS.Application.Features.Subscriptions.GetSupportInfo;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
@@ -50,6 +51,14 @@ public class SubscriptionController : ControllerBase
     [HttpGet("public/support")]
     public async Task<ActionResult<ApiResponse<SupportInfoDto>>> Support(CancellationToken ct)
         => Ok(ApiResponse<SupportInfoDto>.Ok(await _sender.Send(new GetSupportInfoQuery(), ct)));
+
+    /// <summary>The public landing page: the plans on offer with their prices, the trial's days and PMS support. Anonymous, rate-limited.</summary>
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitSettings.PublicPolicy)]
+    [HttpGet("public/plans")]
+    public async Task<ActionResult<ApiResponse<PublicPlansDto>>> Plans(
+        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = Paging.PublicPlansPageSize, CancellationToken ct = default)
+        => Ok(ApiResponse<PublicPlansDto>.Ok(await _sender.Send(new GetPublicPlansQuery(page, pageSize), ct)));
 }
 
 /// <summary>The "I paid" form.</summary>

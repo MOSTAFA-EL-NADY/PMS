@@ -1,6 +1,7 @@
 using FluentValidation;
 using PMS.Application.Features.Identity.Common;
 using PMS.Domain.Common;
+using PMS.Domain.Subscriptions;
 using PMS.SharedKernel.Common;
 
 namespace PMS.Application.Features.Identity.RegisterTenant;
@@ -20,5 +21,9 @@ public class RegisterTenantCommandValidator : AbstractValidator<RegisterTenantCo
             .When(x => !string.IsNullOrWhiteSpace(x.Request.PreferredLanguage))
             .WithMessage($"Language must be one of: {string.Join(", ", SupportedLanguages.All)}.")
             .WithErrorCode(ErrorCodes.User.UnsupportedLanguage);
+        RuleFor(x => x.Request.BillingCycle)
+            .Must(c => BillingCycles.Paid.Contains(c!))
+            .When(x => x.Request.BillingCycle is not null)
+            .WithErrorCode(ErrorCodes.Validation.InvalidOption);
     }
 }

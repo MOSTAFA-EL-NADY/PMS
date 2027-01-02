@@ -76,13 +76,14 @@ for (const lang of LANGS) {
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
 
   test.describe(`localization audit (${lang})`, () => {
-    test(`login and register are fully ${lang}`, async ({ page }) => {
+    test(`the landing page, login and register are fully ${lang}`, async ({ page }) => {
       const problems = watchConsole(page);
       await page.addInitScript(l => localStorage.setItem('pms_lang', l), lang);
       const findings: Record<string, Finding[]> = {};
 
-      // The reset page without a token shows its "link doesn't work" message.
-      for (const route of ['/login', '/register', '/forgot-password', '/reset-password']) {
+      // The reset page without a token shows its "link doesn't work" message; `/` is the public
+      // landing page, and the cycle picked there shows on the sign-up.
+      for (const route of ['/', '/login', '/register', '/register?cycle=yearly', '/forgot-password', '/reset-password']) {
         await page.goto(route);
         await settle(page);
         await expect(page.locator('html')).toHaveAttribute('dir', dir);

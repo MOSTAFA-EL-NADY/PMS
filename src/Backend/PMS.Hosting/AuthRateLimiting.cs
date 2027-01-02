@@ -36,6 +36,14 @@ public static class AuthRateLimiting
                     Window = TimeSpan.FromSeconds(settings.ClientLogWindowSeconds),
                     QueueLimit = 0,
                 }));
+            options.AddPolicy(RateLimitSettings.PublicPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+                ClientAddress(context),
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = settings.PublicPermitLimit,
+                    Window = TimeSpan.FromSeconds(settings.PublicWindowSeconds),
+                    QueueLimit = 0,
+                }));
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = async (context, ct) =>
             {
@@ -43,9 +51,12 @@ public static class AuthRateLimiting
                 var seconds = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter)
                     ? (int)Math.Ceiling(retryAfter.TotalSeconds)
                     // Without metadata, the window of the policy that refused the request.
-                    : http.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName == RateLimitSettings.ClientLogPolicy
-                        ? settings.ClientLogWindowSeconds
-                        : settings.AuthWindowSeconds;
+                    : http.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName switch
+                    {
+                        RateLimitSettings.ClientLogPolicy => settings.ClientLogWindowSeconds,
+                        RateLimitSettings.PublicPolicy => settings.PublicWindowSeconds,
+                        _ => settings.AuthWindowSeconds,
+                    };
                 http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(AuthRateLimiting))
                     .LogWarning("Too many requests to {RequestPath} from {ClientIp}; retry after {RetryAfterSeconds} s",
                         http.Request.Path.Value, ClientAddress(http), seconds);

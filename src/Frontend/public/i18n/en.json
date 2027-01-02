@@ -341,7 +341,11 @@
       "missingFields": "Organization, email and password are required.",
       "passwordTooShort": "Password must be at least {{ min }} characters.",
       "currency": "Currency",
-      "currencyHint": "Prices and reports use this currency. It can't be changed later."
+      "currencyHint": "Prices and reports use this currency. It can't be changed later.",
+      "chosenCycle": {
+        "monthly": "You picked the monthly plan. It starts with a free trial; you pay only if you keep going.",
+        "yearly": "You picked the yearly plan. It starts with a free trial; you pay only if you keep going."
+      }
     },
     "copyright": "© {{ year }} PMS",
     "changePassword": {
@@ -2384,5 +2388,168 @@
       "rejectedBecause": "PMS said:",
       "recordedByPms": "Recorded by PMS"
     }
+  },
+  "landing": {
+    "title": "Point of sale and stock for shops",
+    "skip": "Skip to the page",
+    "home": "PMS home",
+    "nav": "Page sections",
+    "navFeatures": "What it does",
+    "navPricing": "Prices",
+    "navFaq": "Questions",
+    "signIn": "Sign in",
+    "start": "Start your free trial",
+    "seePrices": "See the prices",
+    "trialNote": "{{ days }} days free. No card needed.",
+    "hero": {
+      "title": "The till, the stock and every branch, in one place.",
+      "lead": "PMS runs your shop's sales and stock: sell by barcode even when the internet drops, move stock between branches, and see what you made. In English and Arabic."
+    },
+    "receipt": {
+      "shop": "Your shop",
+      "branch": "Main branch · Till 1",
+      "shirt": "Cotton shirt, M, navy",
+      "jeans": "Jeans, 32",
+      "socks": "Socks, pack of 3",
+      "total": "Total",
+      "paid": "Paid in cash",
+      "thanks": "Thank you for shopping with us"
+    },
+    "features": {
+      "title": "Everything a shop runs on",
+      "lead": "One system for the counter, the stockroom and the office, with every feature open from the first day.",
+      "selling": {
+        "title": "Selling",
+        "pos": {
+          "name": "Barcode till",
+          "text": "Scan, take cash, card or wallet, split a payment and print the receipt."
+        },
+        "offline": {
+          "name": "Keeps selling offline",
+          "text": "When the internet drops the till keeps going, and its sales sync when it's back."
+        },
+        "payments": {
+          "name": "Pay later",
+          "text": "Sell on account, collect the rest later, and see who still owes you."
+        },
+        "returns": {
+          "name": "Returns and refunds",
+          "text": "Take an item back against its receipt, refund it and put it back in stock."
+        },
+        "offers": {
+          "name": "Offers and loyalty",
+          "text": "Discounts, promotions and points your customers can spend."
+        }
+      },
+      "stock": {
+        "title": "Stock",
+        "branches": {
+          "name": "Branches and warehouses",
+          "text": "Stock per branch, transfers between them and a full history of every change."
+        },
+        "variants": {
+          "name": "Sizes and colours",
+          "text": "One product in every size and colour, each with its own barcode and stock."
+        },
+        "labels": {
+          "name": "Barcodes and labels",
+          "text": "Make barcodes and print shelf labels on a roll or an A4 sheet."
+        },
+        "lowStock": {
+          "name": "What's running low",
+          "text": "Each branch's low and sold-out items, judged against its own reorder point."
+        }
+      },
+      "buying": {
+        "title": "Buying",
+        "suppliers": {
+          "name": "Suppliers and orders",
+          "text": "Purchase orders, deliveries, supplier invoices and what you owe each supplier."
+        },
+        "import": {
+          "name": "Invoices from Excel",
+          "text": "Import a supplier's invoice from Excel and check every line before it's saved."
+        },
+        "cost": {
+          "name": "True cost",
+          "text": "Cost kept as a weighted average, so profit stays right after every delivery."
+        }
+      },
+      "running": {
+        "title": "Running the business",
+        "reports": {
+          "name": "Reports and profit",
+          "text": "Sales, profit, expenses and stock value, exported to Excel or PDF."
+        },
+        "customers": {
+          "name": "Customers",
+          "text": "Their purchases, balances and loyalty points in one place."
+        },
+        "roles": {
+          "name": "Users and roles",
+          "text": "Owner, manager and cashier, each seeing only what their role allows."
+        },
+        "languages": {
+          "name": "English and Arabic",
+          "text": "Every screen in both languages, right to left in Arabic, for each user."
+        },
+        "desktop": {
+          "name": "Desktop edition",
+          "text": "For a shop with no internet at all: PMS on one Windows PC."
+        }
+      }
+    },
+    "pricing": {
+      "title": "One plan with everything in it",
+      "lead": "No limits on branches, products or users. Pay monthly, or yearly for less.",
+      "cycle": "Billing cycle",
+      "per": {
+        "monthly": "a month",
+        "yearly": "a year"
+      },
+      "afterTrial": "Your first {{ days }} days are free. You pay only if you keep going.",
+      "soon": "Our prices are being set. Start your free trial now, and contact us for the price.",
+      "includedTitle": "Included",
+      "included": {
+        "all": "Every feature, from the till to the reports",
+        "limits": "As many branches, products and users as you need",
+        "updates": "New features as they come"
+      },
+      "payTitle": "How you pay",
+      "payHow": "Send the transfer from your phone, then tell us its reference in PMS. Your subscription moves on once we confirm it."
+    },
+    "faq": {
+      "title": "Questions",
+      "card": {
+        "q": "Do I need a card to start?",
+        "a": "No. The free trial starts when you sign up, and you pay only when you decide to keep going."
+      },
+      "trialEnds": {
+        "q": "What happens when the trial ends?",
+        "a": "Everything keeps working for {{ grace }} more days. Once your payment is confirmed the shop carries on as before; your data stays as it is."
+      },
+      "offline": {
+        "q": "Does it work without internet?",
+        "a": "The till keeps selling when the connection drops and sends its sales when it's back. For a shop with no internet at all there is a desktop edition for one Windows PC."
+      },
+      "data": {
+        "q": "Who can see my shop's data?",
+        "a": "Only your shop. Every shop's data is kept apart, and each of your users sees only what their role allows."
+      },
+      "pay": {
+        "q": "How do I pay?",
+        "a": "By InstaPay or Vodafone Cash, monthly or yearly. You send the transfer and tell us its reference in PMS, and we confirm it."
+      }
+    },
+    "closing": {
+      "title": "Open your shop on PMS today."
+    },
+    "support": {
+      "phone": "Phone",
+      "whatsApp": "WhatsApp",
+      "email": "Email"
+    },
+    "footer": "© {{ year }} PMS",
+    "footerNav": "Get started"
   }
 }

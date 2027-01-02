@@ -14,9 +14,15 @@ public class RateLimitSettings
     public const string ClientLogPolicy = "client-logs";
     public const int DefaultClientLogPermitLimit = 30;
     public const int DefaultClientLogWindowSeconds = 60;
+    /// <summary>The public landing page's reads (plans, support), per client address: looser than sign-in, and counted apart from it.</summary>
+    public const string PublicPolicy = "public";
+    public const int DefaultPublicPermitLimit = 60;
+    public const int DefaultPublicWindowSeconds = 60;
 
     public int AuthPermitLimit { get; set; } = DefaultAuthPermitLimit;
     public int AuthWindowSeconds { get; set; } = DefaultAuthWindowSeconds;
     public int ClientLogPermitLimit { get; set; } = DefaultClientLogPermitLimit;
     public int ClientLogWindowSeconds { get; set; } = DefaultClientLogWindowSeconds;
+    public int PublicPermitLimit { get; set; } = DefaultPublicPermitLimit;
+    public int PublicWindowSeconds { get; set; } = DefaultPublicWindowSeconds;
 }

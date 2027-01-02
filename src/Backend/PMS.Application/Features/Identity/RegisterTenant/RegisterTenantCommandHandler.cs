@@ -125,7 +125,7 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
 
         // Web edition: a free trial of the plan on sale, in the same transaction. The desktop edition has
         // no subscriptions (its license is a signed file).
-        var subscription = _edition.IsDesktop ? null : await StartTrialAsync(tenant.Id, ct);
+        var subscription = _edition.IsDesktop ? null : await StartTrialAsync(tenant.Id, r.BillingCycle, ct);
 
         // Single SaveChanges = one atomic transaction (Tenant + Roles + Store + User + trial).
         await _uow.SaveNewAccountAsync(_users.Query(), _admins.Query(), user.Email, ErrorCodes.Auth.EmailTaken, ct);
@@ -155,7 +155,7 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
     }
 
     /// <summary>Adds the trial (<see cref="PlatformSettings.TrialDays"/> days of the standard plan) and says where it stands.</summary>
-    private async Task<SharedKernel.Dtos.SubscriptionStatusDto?> StartTrialAsync(Guid tenantId, CancellationToken ct)
+    private async Task<SharedKernel.Dtos.SubscriptionStatusDto?> StartTrialAsync(Guid tenantId, string? cycle, CancellationToken ct)
     {
         var plan = await _plans.Query().Where(p => p.Code == PlanCodes.Standard)
             .Select(p => new { p.Id, p.Code }).FirstOrDefaultAsync(ct);
@@ -173,7 +173,8 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
             TenantID = tenantId,
             PlanId = plan.Id,
             Status = SubscriptionStatuses.Trial,
-            BillingCycle = BillingCycles.Monthly,
+            // The cycle picked on the landing page; what the owner pays for later is chosen with the payment.
+            BillingCycle = cycle ?? BillingCycles.Monthly,
             TrialEndsAt = now.AddDays(settings?.TrialDays ?? SubscriptionRules.DefaultTrialDays),
         };
         await _subscriptions.AddAsync(trial, ct);

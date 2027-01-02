@@ -41,6 +41,7 @@ public class RequestAccessMatrixTests
         ["GetMySubscriptionPaymentsQuery"] = "A",
         ["ReportSubscriptionPaymentCommand"] = "A",
         ["GetSupportInfoQuery"] = "anonymous",
+        ["GetPublicPlansQuery"] = "anonymous",
         ["UpdateMyPreferencesCommand"] = "AMC",
         ["ChangeMyPasswordCommand"] = "AMC",
         // Users: a manager manages cashiers only (checked in the handlers).

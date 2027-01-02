@@ -46,6 +46,8 @@ export const PAGE_SIZES = {
   customerOrders: 10,
   /** Settings → Subscription: payments per page. Mirror `Paging.SubscriptionPaymentsPageSize`. */
   subscriptionPayments: 10,
+  /** The landing page's plans — mirrors `Paging.PublicPlansPageSize`. */
+  publicPlans: 10,
   /** Matches the POS customer picker shows for a search. */
   customerPicker: 10,
   promotions: 24,

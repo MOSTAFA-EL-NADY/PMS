@@ -41,6 +41,8 @@ public static class Paging
 
     /// <summary>The subscription payments a shop's page shows at once.</summary>
     public const int SubscriptionPaymentsPageSize = 10;
+    /// <summary>The plans on the public landing page (a few; the page reads the first).</summary>
+    public const int PublicPlansPageSize = 10;
 
     /// <summary>
     /// Largest page of a bulk (cursor) list — the endpoints that hand a whole set to a client that

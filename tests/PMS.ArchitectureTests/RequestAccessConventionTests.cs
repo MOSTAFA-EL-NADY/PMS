@@ -38,8 +38,9 @@ public class RequestAccessConventionTests
         // Sign-in, registration and the "forgot password" pair (no account to sign in with yet), and on
         // the desktop edition: the setup state before sign-in, restoring the shop at first-run setup
         // (refused once the PC has a shop) and the owner's password reset with the recovery key; and on
-        // the web edition, PMS support's details (a suspended shop's users read them at sign-in).
-        Assert.Equal(["ForgotPasswordCommand", "GetDesktopStatusQuery", "GetSupportInfoQuery", "LoginCommand", "RecoverPasswordCommand",
+        // the web edition, PMS support's details (a suspended shop's users read them at sign-in) and the
+        // public landing page's plans and prices.
+        Assert.Equal(["ForgotPasswordCommand", "GetDesktopStatusQuery", "GetPublicPlansQuery", "GetSupportInfoQuery", "LoginCommand", "RecoverPasswordCommand",
             "RegisterTenantCommand", "ResetPasswordCommand", "RestoreAtSetupCommand"], anonymous);
     }
 

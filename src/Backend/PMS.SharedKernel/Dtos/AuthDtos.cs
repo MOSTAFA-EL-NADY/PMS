@@ -14,6 +14,8 @@ public class RegisterRequest
     public string? PreferredLanguage { get; set; }
     /// <summary>The business's main IANA time zone; the register screen sends the browser's. Default <c>Africa/Cairo</c>.</summary>
     public string? TimeZone { get; set; }
+    /// <summary>Web edition: the cycle picked on the landing page (<c>monthly</c> or <c>yearly</c>), kept on the trial. Default monthly.</summary>
+    public string? BillingCycle { get; set; }
 }
 
 public class LoginRequest

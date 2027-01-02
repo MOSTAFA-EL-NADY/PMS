@@ -1,5 +1,5 @@
 import { Component, signal, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { FormsModule } from '@angular/forms';
 import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher.component';
@@ -39,6 +39,9 @@ export class RegisterComponent {
   /** Desktop edition: this is the PC's one-time setup, not "create another organization". */
   readonly desktop = IS_DESKTOP;
 
+  /** Web edition: the monthly or yearly choice made on the landing page (`?cycle=`), kept on the trial. */
+  readonly cycle: 'monthly' | 'yearly' | null = IS_DESKTOP ? null : cycleFrom(inject(ActivatedRoute).snapshot.queryParamMap.get('cycle'));
+
   loading = signal(false);
   error = signal<string | null>(null);
 
@@ -71,10 +74,15 @@ export class RegisterComponent {
       currencyCode: this.currencyCode,
       // The language picked on this screen becomes the new admin's saved preference.
       preferredLanguage: this.language.current(),
+      billingCycle: this.cycle ?? undefined,
     }).subscribe({
       // Desktop edition: setup done; the owner keeps the recovery key before anything else.
       next: () => { this.loading.set(false); this.router.navigate([this.desktop ? '/setup/recovery-key' : '/dashboard']); },
       error: e => { this.loading.set(false); this.error.set(this.errors.message(e)); },
     });
   }
+}
+
+function cycleFrom(value: string | null): 'monthly' | 'yearly' | null {
+  return value === 'monthly' || value === 'yearly' ? value : null;
 }

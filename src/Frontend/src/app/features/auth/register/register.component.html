@@ -16,6 +16,7 @@
 
     <h1 class="heading">{{ desktop ? t('setup.newShopTitle') : t('auth.register.title') }}</h1>
     <p class="subheading">{{ desktop ? t('setup.newShopSubtitle') : t('auth.register.subtitle') }}</p>
+    @if (cycle) { <p class="chosen-cycle" data-testid="chosen-cycle">{{ t('auth.register.chosenCycle.' + cycle) }}</p> }
 
     <!-- novalidate: the browser's own "required" bubbles are in the browser's language, not the app's. -->
     <form (ngSubmit)="register()" novalidate>

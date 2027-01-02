@@ -1,0 +1,172 @@
+<ng-container *transloco="let t">
+  <a class="skip-link" href="#main">{{ t('landing.skip') }}</a>
+  <header class="top">
+    <a class="brand" routerLink="/" [attr.aria-label]="t('landing.home')">
+      <span class="brand-mark" aria-hidden="true"></span>PMS
+    </a>
+    <nav class="top-nav" [attr.aria-label]="t('landing.nav')">
+      <a href="#features">{{ t('landing.navFeatures') }}</a>
+      <a href="#pricing">{{ t('landing.navPricing') }}</a>
+      <a href="#faq">{{ t('landing.navFaq') }}</a>
+    </nav>
+    <div class="top-actions">
+      <app-language-switcher />
+      <a class="btn-ghost" routerLink="/login" data-testid="landing-sign-in">{{ t('landing.signIn') }}</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-text">
+        <h1 id="hero-title">{{ t('landing.hero.title') }}</h1>
+        <p class="hero-lead">{{ t('landing.hero.lead') }}</p>
+        <div class="hero-actions">
+          <a class="btn-primary btn-lg" routerLink="/register" [queryParams]="{ cycle: cycle() }" data-testid="hero-start">{{ t('landing.start') }}</a>
+          <a class="btn-ghost btn-lg" href="#pricing">{{ t('landing.seePrices') }}</a>
+        </div>
+        <p class="hero-note">
+          @if (offer(); as o) { {{ t('landing.trialNote', { days: (o.trialDays | appNumber) }) }} } @else { &nbsp; }
+        </p>
+      </div>
+
+      <figure class="receipt-wrap" aria-hidden="true">
+        <div class="printer-slot"></div>
+        <div class="receipt">
+          <p class="r-shop">{{ t('landing.receipt.shop') }}</p>
+          <p class="r-meta">{{ t('landing.receipt.branch') }}</p>
+          <hr>
+          @for (line of receipt; track line.key) {
+            <div class="r-line">
+              <span class="r-item">{{ t('landing.receipt.' + line.key) }}</span>
+              <span class="r-qty">{{ line.qty | appNumber }} ×</span>
+              <span class="r-amount">{{ line.qty * line.price | money: 'EGP' }}</span>
+            </div>
+          }
+          <hr>
+          <div class="r-line r-total"><span>{{ t('landing.receipt.total') }}</span><span class="r-amount">{{ receiptTotal | money: 'EGP' }}</span></div>
+          <div class="r-line"><span>{{ t('landing.receipt.paid') }}</span><span class="r-amount">{{ receiptTotal | money: 'EGP' }}</span></div>
+          <div class="r-bars"></div>
+          <p class="r-thanks">{{ t('landing.receipt.thanks') }}</p>
+        </div>
+      </figure>
+    </section>
+
+    <section id="features" class="features" aria-labelledby="features-title">
+      <div class="section-head">
+        <h2 id="features-title">{{ t('landing.features.title') }}</h2>
+        <p>{{ t('landing.features.lead') }}</p>
+      </div>
+      <div class="groups">
+        @for (g of groups; track g.key) {
+          <section class="group" [attr.aria-labelledby]="'group-' + g.key">
+            <h3 [id]="'group-' + g.key">{{ t('landing.features.' + g.key + '.title') }}</h3>
+            <ul>
+              @for (item of g.items; track item) {
+                <li>
+                  <strong>{{ t('landing.features.' + g.key + '.' + item + '.name') }}</strong>
+                  <span>{{ t('landing.features.' + g.key + '.' + item + '.text') }}</span>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+    </section>
+
+    <section id="pricing" class="pricing" aria-labelledby="pricing-title">
+      <div class="section-head">
+        <h2 id="pricing-title">{{ t('landing.pricing.title') }}</h2>
+        <p>{{ t('landing.pricing.lead') }}</p>
+      </div>
+
+      <div class="price-panel" data-testid="price-panel" [attr.aria-busy]="!offer() && !error()">
+        @if (error(); as message) {
+          <div class="price-error" role="alert">
+            <p>{{ message }}</p>
+            <button type="button" class="btn-ghost" (click)="load()">{{ t('common.tryAgain') }}</button>
+          </div>
+        } @else if (offer(); as o) {
+          @if (plan(); as p) {
+            <div class="price-main">
+              <p class="plan-name"><bdi>{{ planName(p) }}</bdi></p>
+              @if (cycles().length > 1) {
+                <div class="cycle-switch" role="radiogroup" [attr.aria-label]="t('landing.pricing.cycle')">
+                  @for (c of cycles(); track c) {
+                    <button type="button" role="radio" [attr.aria-checked]="cycle() === c" [class.active]="cycle() === c"
+                            (click)="cycle.set(c)" [attr.data-testid]="'cycle-' + c">
+                      {{ t('subscription.cycle.' + c) }}
+                      @if (c === 'yearly' && p.yearlySavingPercent) {
+                        <span class="saving" data-testid="yearly-saving">{{ t('subscription.plan.saving', { percent: (p.yearlySavingPercent | appPercent) }) }}</span>
+                      }
+                    </button>
+                  }
+                </div>
+              }
+              @if (price() !== null) {
+                <p class="price" data-testid="plan-price">
+                  <span class="amount">{{ price() | money: p.currencyCode }}</span>
+                  <span class="per">{{ t('landing.pricing.per.' + cycle()) }}</span>
+                </p>
+                <p class="price-after">{{ t('landing.pricing.afterTrial', { days: (o.trialDays | appNumber) }) }}</p>
+                <a class="btn-primary btn-lg price-cta" routerLink="/register" [queryParams]="{ cycle: cycle() }" data-testid="price-start">{{ t('landing.start') }}</a>
+              } @else {
+                <p class="price-soon" data-testid="price-soon">{{ t('landing.pricing.soon') }}</p>
+                <a class="btn-primary btn-lg price-cta" routerLink="/register" data-testid="price-start">{{ t('landing.start') }}</a>
+              }
+            </div>
+            <div class="price-side">
+              <h3>{{ t('landing.pricing.includedTitle') }}</h3>
+              <ul class="included">
+                <li>{{ t('landing.pricing.included.all') }}</li>
+                <li>{{ t('landing.pricing.included.limits') }}</li>
+                <li>{{ t('landing.pricing.included.updates') }}</li>
+              </ul>
+              <h3>{{ t('landing.pricing.payTitle') }}</h3>
+              <p class="pay-methods">
+                <span class="method">{{ t('subscription.method.instapay') }}</span>
+                <span class="method">{{ t('subscription.method.vodafoneCash') }}</span>
+              </p>
+              <p class="pay-how">{{ t('landing.pricing.payHow') }}</p>
+            </div>
+          } @else {
+            <p class="price-soon" data-testid="price-soon">{{ t('landing.pricing.soon') }}</p>
+          }
+        } @else {
+          <p class="price-loading" role="status">{{ t('common.loading') }}</p>
+        }
+      </div>
+    </section>
+
+    <section id="faq" class="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">{{ t('landing.faq.title') }}</h2>
+      @for (q of faq; track q) {
+        <details>
+          <summary>{{ t('landing.faq.' + q + '.q') }}</summary>
+          <p>{{ t('landing.faq.' + q + '.a', { grace: ((offer()?.graceDays ?? 7) | appNumber) }) }}</p>
+        </details>
+      }
+    </section>
+
+    <section class="closing" aria-labelledby="closing-title">
+      <h2 id="closing-title">{{ t('landing.closing.title') }}</h2>
+      <a class="btn-primary btn-lg" routerLink="/register" [queryParams]="{ cycle: cycle() }">{{ t('landing.start') }}</a>
+      @if (offer()?.support; as s) {
+        @if (s.phone || s.whatsApp || s.email) {
+          <ul class="support" data-testid="landing-support">
+            @if (s.phone) { <li>{{ t('landing.support.phone') }} <span dir="ltr">{{ s.phone }}</span></li> }
+            @if (s.whatsApp) { <li>{{ t('landing.support.whatsApp') }} <span dir="ltr">{{ s.whatsApp }}</span></li> }
+            @if (s.email) { <li>{{ t('landing.support.email') }} <span dir="ltr">{{ s.email }}</span></li> }
+          </ul>
+        }
+      }
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>{{ t('landing.footer', { year: year }) }}</span>
+    <nav [attr.aria-label]="t('landing.footerNav')">
+      <a routerLink="/login">{{ t('landing.signIn') }}</a>
+      <a routerLink="/register">{{ t('landing.start') }}</a>
+    </nav>
+  </footer>
+</ng-container>
