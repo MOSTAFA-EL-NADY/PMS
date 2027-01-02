@@ -8,7 +8,11 @@
     "switchTo": "Switch the panel to {{ language }}"
   },
   "common": {
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "close": "Close",
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "loading": "Loading…"
   },
   "signIn": {
     "title": "Sign in to PMS Admin",
@@ -51,7 +55,7 @@
     "title": "Home",
     "welcome": "You're signed in as {{ name }}.",
     "lastSignIn": "Signed in",
-    "next": "Shops, their users, their subscriptions and their payments will be managed from this panel."
+    "next": "Shops and their users are in Shops and Users. Plans, subscriptions and payments come next."
   },
   "account": {
     "title": "My account",
@@ -72,7 +76,10 @@
     "password": "Password",
     "currentPassword": "Current password",
     "newPassword": "New password",
-    "code": "Code"
+    "code": "Code",
+    "text": "The note",
+    "note": "The note",
+    "reasonCode": "The reason"
   },
   "errors": {
     "COMMON": {
@@ -102,13 +109,174 @@
       "EMAIL": "Enter a valid email address.",
       "NOT_EQUAL": "{{ field }} has an invalid value.",
       "INVALID_FORMAT": "{{ field }} is not in the correct format.",
-      "EQUAL": "{{ field }} is not the expected value."
+      "EQUAL": "{{ field }} is not the expected value.",
+      "INVALID_OPTION": "{{ field }} has an unsupported value."
     },
     "PLATFORM": {
       "FORBIDDEN": "This panel can't do that with your account.",
       "TOTP_INVALID": "That code is wrong, has expired or was already used. Type the code your app shows now.",
       "TOTP_SETUP_NOT_STARTED": "The QR code for this sign-in is no longer there. Sign in again to get a new one.",
-      "ACCOUNT_LOCKED": "Too many wrong passwords or codes. Sign-in is paused for {{ minutes }} more minutes."
+      "ACCOUNT_LOCKED": "Too many wrong passwords or codes. Sign-in is paused for {{ minutes }} more minutes.",
+      "TENANT_NOT_FOUND": "This shop doesn't exist (any more).",
+      "TENANT_ALREADY_SUSPENDED": "This shop is already suspended.",
+      "TENANT_NOT_SUSPENDED": "This shop isn't suspended, so there is nothing to resume.",
+      "TENANT_SUSPENDED": "The shop is suspended, so a password link wouldn't work. Resume the shop first.",
+      "USER_INACTIVE": "This user is off, so a password link wouldn't work. Turn them on first.",
+      "RESET_LIMIT_REACHED": "This user was already sent {{ max }} password links in the last hour. Try again later."
+    },
+    "USER": {
+      "LAST_ADMIN": "The organization needs at least one active Admin.",
+      "NOT_FOUND": "User not found."
     }
+  },
+  "pager": {
+    "label": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {{ page }} of {{ pages }}"
+  },
+  "tenants": {
+    "title": "Shops",
+    "count": "{{ count }} shops",
+    "search": "Search shops",
+    "searchPlaceholder": "Name or the email of any of its users",
+    "stateFilter": "Show",
+    "allStates": "All",
+    "noMatch": "No shop matches this search.",
+    "none": "No shop has signed up yet.",
+    "sortBy": "Sort by",
+    "breadcrumb": "Back to",
+    "state": {
+      "active": "Active",
+      "suspended": "Suspended"
+    },
+    "columns": {
+      "shop": "Shop",
+      "owner": "Owner",
+      "state": "State",
+      "branches": "Branches",
+      "users": "Users",
+      "products": "Products",
+      "joined": "Signed up",
+      "lastSignIn": "Last sign-in"
+    },
+    "detail": {
+      "title": "Shop",
+      "suspendedSince": "Suspended since {{ date }}",
+      "suspendedHint": "Nobody at this shop can sign in, and anyone who was signed in was signed out.",
+      "sections": "Shop sections",
+      "activeUsers": "{{ count }} of them on",
+      "contactEmail": "Contact email",
+      "contactPhone": "Contact phone",
+      "currency": "Currency",
+      "timeZone": "Time zone",
+      "lastSale": "Last sale"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "users": "Users",
+      "timeline": "Timeline",
+      "notes": "Notes"
+    },
+    "suspend": {
+      "action": "Suspend shop",
+      "title": "Suspend this shop?",
+      "lead": "Everyone at {{ name }} is signed out and can't sign in until you resume it. Their data stays as it is.",
+      "reason": "Why",
+      "missingReason": "Choose why you're suspending it.",
+      "confirm": "Suspend shop"
+    },
+    "resume": {
+      "action": "Resume shop",
+      "title": "Resume this shop?",
+      "lead": "Everyone at {{ name }} can sign in again straight away.",
+      "confirm": "Resume shop"
+    },
+    "dialog": {
+      "note": "Note (only admins see it)"
+    },
+    "suspendReason": {
+      "nonPayment": "Hasn't paid",
+      "ownerRequest": "The owner asked",
+      "abuse": "Misuse of PMS",
+      "other": "Another reason"
+    }
+  },
+  "tenantUsers": {
+    "search": "Search by name or email",
+    "none": "No user matches.",
+    "allBranches": "Every branch",
+    "active": "On",
+    "inactive": "Off",
+    "disable": "Turn off",
+    "enable": "Turn on",
+    "sendLink": "Send password link",
+    "columns": {
+      "name": "User",
+      "role": "Role",
+      "branch": "Branch",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "dialog": {
+      "disable": {
+        "title": "Turn this user off?",
+        "lead": "{{ name }} is signed out on their next step and can't sign in until you turn them back on.",
+        "confirm": "Turn off"
+      },
+      "enable": {
+        "title": "Turn this user back on?",
+        "lead": "{{ name }} can sign in again with their password.",
+        "confirm": "Turn on"
+      },
+      "link": {
+        "title": "Email a password link?",
+        "lead": "{{ name }} gets an email at {{ email }} with a link to choose a new password. It works for {{ minutes }} minutes. You never see the password.",
+        "confirm": "Send link"
+      }
+    },
+    "done": {
+      "disable": "{{ name }} is off.",
+      "enable": "{{ name }} is on again.",
+      "link": "A password link is on its way to {{ name }}."
+    }
+  },
+  "roles": {
+    "Admin": "Owner (Admin)",
+    "Manager": "Manager",
+    "Cashier": "Cashier"
+  },
+  "timeline": {
+    "none": "Nothing has been done to this shop from the panel yet.",
+    "by": "by",
+    "action": {
+      "admin.created": "Admin account made",
+      "admin.signedIn": "Signed in",
+      "admin.totpEnabled": "Two-step sign-in turned on",
+      "admin.totpReset": "Two-step sign-in reset",
+      "admin.passwordChanged": "Password changed",
+      "tenant.suspended": "Shop suspended",
+      "tenant.resumed": "Shop resumed",
+      "tenant.noteAdded": "Note added",
+      "user.disabled": "User turned off:",
+      "user.enabled": "User turned on:",
+      "user.passwordLinkSent": "Password link sent to"
+    }
+  },
+  "notes": {
+    "new": "New note",
+    "placeholder": "What you want the next admin to know about this shop",
+    "hint": "Only admins see notes. The shop never does.",
+    "add": "Add note",
+    "none": "No notes yet.",
+    "empty": "Write something before adding the note."
+  },
+  "userSearch": {
+    "title": "Users",
+    "subtitle": "Find anyone in any shop by their email, when they call and don't know their shop's name.",
+    "placeholder": "name@example.com",
+    "hint": "Type at least {{ min }} letters of the email.",
+    "none": "No user has an email like this.",
+    "shop": "Shop"
   }
 }

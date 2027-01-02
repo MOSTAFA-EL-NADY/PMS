@@ -36,7 +36,7 @@ If you ever see a table proposed without its own `TenantID`, that's a regression
 `Permissions`, `RolePermissions`, and `Roles` rows where `TenantID IS NULL` (shared system roles). Everything else in the schema is tenant-scoped — see [[Database Schema]].
 
 ## Security layering
-Global query filters + composite tenant FKs are **layered defenses**, not either/or — a bug in one shouldn't be able to leak data past the other. Admin-level platform operations (e.g. managing tenants themselves) are restricted to a separate system-admin role, distinct from a tenant's own admin.
+Global query filters + composite tenant FKs are **layered defenses**, not either/or — a bug in one shouldn't be able to leak data past the other. Admin-level platform operations (e.g. managing tenants themselves) are restricted to a separate system-admin role, distinct from a tenant's own admin: the platform admin (`PMS.Admin.Api`, its own JWT key and DB login). It has no tenant, so it reads across shops only through `PMS.Admin.Application/Common/CrossTenantReads.AcrossTenants()` (the one `IgnoreQueryFilters` Semgrep allows there), and an insert it makes into a tenant table (a password-reset token) sets `TenantID` explicitly. A suspended tenant (`Tenants.IsActive = false`, PR A2) can't sign in and its users get 401 `AUTH.TENANT_SUSPENDED` on their next request, checked in `CurrentUserPermissions` from the database.
 
 ## Verifying isolation
 

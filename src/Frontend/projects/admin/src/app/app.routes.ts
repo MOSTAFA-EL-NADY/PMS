@@ -35,6 +35,21 @@ export const routes: Routes = [
         loadComponent: () => import('./features/home/home.component').then(m => m.HomeComponent),
       },
       {
+        path: 'tenants',
+        title: 'tenants.title',
+        loadComponent: () => import('./features/tenants/list/tenant-list.component').then(m => m.TenantListComponent),
+      },
+      {
+        path: 'tenants/:id',
+        title: 'tenants.detail.title',
+        loadComponent: () => import('./features/tenants/detail/tenant-detail.component').then(m => m.TenantDetailComponent),
+      },
+      {
+        path: 'users',
+        title: 'userSearch.title',
+        loadComponent: () => import('./features/users/user-search.component').then(m => m.UserSearchComponent),
+      },
+      {
         path: 'account',
         title: 'account.title',
         loadComponent: () => import('./features/account/account.component').then(m => m.AccountComponent),

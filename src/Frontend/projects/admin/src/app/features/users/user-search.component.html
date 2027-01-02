@@ -1,0 +1,62 @@
+<ng-container *transloco="let t">
+  <h1 class="page-title">{{ t('userSearch.title') }}</h1>
+  <p class="search-sub">{{ t('userSearch.subtitle') }}</p>
+
+  <label class="search-bar user-search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <span class="visually-hidden">{{ t('fields.email') }}</span>
+    <input type="search" [value]="email()" (input)="onInput($any($event.target).value)" [placeholder]="t('userSearch.placeholder')"
+           [attr.maxlength]="maxSearch" dir="ltr" inputmode="email" autocomplete="off" data-testid="user-search">
+  </label>
+
+  <section class="card results-card">
+    @if (tooShort()) {
+      <p class="empty-state">{{ t('userSearch.hint', { min: minLength }) }}</p>
+    } @else if (error(); as message) {
+      <div class="empty-state error" role="alert">
+        <div>{{ message }}</div>
+        <button type="button" class="btn-ghost retry" (click)="retry()">{{ t('common.tryAgain') }}</button>
+      </div>
+    } @else if (result(); as r) {
+      @if (r.items.length === 0) {
+        <p class="empty-state">{{ t('userSearch.none') }}</p>
+      } @else {
+        <div class="table-scroll">
+          <table class="data-table cards">
+            <thead>
+              <tr>
+                <th>{{ t('tenantUsers.columns.name') }}</th>
+                <th>{{ t('tenantUsers.columns.role') }}</th>
+                <th>{{ t('tenantUsers.columns.status') }}</th>
+                <th>{{ t('userSearch.shop') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (u of r.items; track u.id) {
+                <tr>
+                  <td class="cell-title">
+                    <span class="data found-name">{{ u.username }}</span>
+                    <span class="found-email" dir="ltr">{{ u.email }}</span>
+                  </td>
+                  <td [attr.data-label]="t('tenantUsers.columns.role')">{{ t('roles.' + u.roleCode) }}</td>
+                  <td [attr.data-label]="t('tenantUsers.columns.status')">
+                    <span class="badge" [class.badge-success]="u.isActive" [class.badge-error]="!u.isActive">
+                      <span class="badge-dot"></span>{{ t(u.isActive ? 'tenantUsers.active' : 'tenantUsers.inactive') }}
+                    </span>
+                  </td>
+                  <td [attr.data-label]="t('userSearch.shop')">
+                    <a class="found-shop data" [routerLink]="['/tenants', u.tenantId]" [queryParams]="{ tab: 'users' }">{{ u.tenantName }}</a>
+                    @if (u.tenantState === 'suspended') { <span class="badge badge-error">{{ t('tenants.state.suspended') }}</span> }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <admin-pager [page]="r.page" [total]="r.totalCount" [pageSize]="pageSize" (pageChange)="setPage($event)" />
+      }
+    } @else {
+      <p class="empty-state" role="status">{{ t('common.loading') }}</p>
+    }
+  </section>
+</ng-container>

@@ -1,0 +1,8 @@
+.search-sub { margin-block: 8px 20px; color: var(--text-muted); font-size: 15px; max-inline-size: 60ch; }
+.user-search { max-inline-size: 480px; height: 44px; margin-block-end: 16px; }
+.results-card { overflow: hidden; }
+.retry { margin-block-start: 8px; }
+.found-name { display: block; font-weight: 600; }
+.found-email { display: block; font-size: 12px; color: var(--text-muted); margin-block-start: 2px; text-align: start; }
+:host-context([dir='rtl']) .found-email { text-align: end; }
+.found-shop { color: var(--color-primary-light); font-weight: 500; margin-inline-end: 8px; &:hover { text-decoration: underline; } }

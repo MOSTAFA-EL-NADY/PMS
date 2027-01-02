@@ -2,7 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 /**
  * The platform admin app's e2e run (docs/admin-app-plan.md): the shop API (it applies the
- * migrations in Development), the admin API on :5004 and the admin app on :4300. The global setup
+ * migrations in Development), the admin API on :5004, the shops' app on :4200 (what a suspended
+ * shop's owner sees) and the admin app on :4300. The global setup
  * makes a fresh admin with the admin API's command line, as the owner would.
  *
  * Secrets: the same as `npm run e2e` (the shop API's user-secrets), plus the admin API's own
@@ -53,6 +54,14 @@ export default defineConfig({
       // The run signs in a dozen times a minute from one address; the real limit (10 a minute) is
       // checked by the admin API's integration tests.
       env: { RateLimiting__AuthPermitLimit: '10000' },
+    },
+    {
+      // The shops' app: the admin's "suspend" is checked from the owner's side too.
+      command: 'npm start',
+      url: 'http://localhost:4200',
+      reuseExistingServer: true,
+      timeout: 180_000,
+      stdout: process.env['CI'] ? 'pipe' : 'ignore',
     },
     {
       command: 'npm run start:admin',

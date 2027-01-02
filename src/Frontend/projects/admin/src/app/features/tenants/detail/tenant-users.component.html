@@ -1,0 +1,96 @@
+<ng-container *transloco="let t">
+  <div class="users-tools">
+    <label class="search-bar users-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <span class="visually-hidden">{{ t('tenantUsers.search') }}</span>
+      <input type="search" (input)="onSearch($any($event.target).value)" [placeholder]="t('tenantUsers.search')"
+             [attr.maxlength]="maxSearch" dir="auto">
+    </label>
+  </div>
+
+  @if (done(); as d) { <div class="auth-success" role="status" data-testid="user-action-done">{{ t(d.key, { name: d.name }) }}</div> }
+
+  <section class="card users-card">
+    @if (error(); as message) {
+      <div class="empty-state error" role="alert">
+        <div>{{ message }}</div>
+        <button type="button" class="btn-ghost retry" (click)="retry()">{{ t('common.tryAgain') }}</button>
+      </div>
+    } @else if (result(); as r) {
+      @if (r.items.length === 0) {
+        <p class="empty-state">{{ t('tenantUsers.none') }}</p>
+      } @else {
+        <div class="table-scroll">
+          <table class="data-table cards">
+            <thead>
+              <tr>
+                <th>{{ t('tenantUsers.columns.name') }}</th>
+                <th>{{ t('tenantUsers.columns.role') }}</th>
+                <th class="col-wide">{{ t('tenantUsers.columns.branch') }}</th>
+                <th>{{ t('tenantUsers.columns.status') }}</th>
+                <th class="col-wide">{{ t('tenants.columns.lastSignIn') }}</th>
+                <th class="col-actions"><span class="visually-hidden">{{ t('tenantUsers.columns.actions') }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (u of r.items; track u.id) {
+                <tr [attr.data-testid]="'user-' + u.email">
+                  <td class="cell-title">
+                    <span class="data user-name">{{ u.username }}</span>
+                    <span class="user-email" dir="ltr">{{ u.email }}</span>
+                  </td>
+                  <td [attr.data-label]="t('tenantUsers.columns.role')">{{ t('roles.' + u.roleCode) }}</td>
+                  <td class="col-wide data" [attr.data-label]="t('tenantUsers.columns.branch')">{{ u.storeName || t('tenantUsers.allBranches') }}</td>
+                  <td [attr.data-label]="t('tenantUsers.columns.status')">
+                    <span class="badge" [class.badge-success]="u.isActive" [class.badge-error]="!u.isActive">
+                      <span class="badge-dot"></span>{{ t(u.isActive ? 'tenantUsers.active' : 'tenantUsers.inactive') }}
+                    </span>
+                  </td>
+                  <td class="col-wide" [attr.data-label]="t('tenants.columns.lastSignIn')">{{ u.lastLoginAt | adminDate }}</td>
+                  <td class="cell-actions">
+                    <div class="action-btns">
+                      @if (u.isActive) {
+                        <button type="button" class="btn-ghost btn-sm" (click)="ask('disable', u)">{{ t('tenantUsers.disable') }}</button>
+                        @if (!suspended()) {
+                          <button type="button" class="btn-ghost btn-sm" (click)="ask('link', u)">{{ t('tenantUsers.sendLink') }}</button>
+                        }
+                      } @else {
+                        <button type="button" class="btn-ghost btn-sm" (click)="ask('enable', u)">{{ t('tenantUsers.enable') }}</button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <admin-pager [page]="r.page" [total]="r.totalCount" [pageSize]="pageSize" (pageChange)="setPage($event)" />
+      }
+    } @else {
+      <p class="empty-state" role="status">{{ t('common.loading') }}</p>
+    }
+  </section>
+
+  @if (action(); as a) {
+    <div class="modal-overlay open" (click)="$event.target === $event.currentTarget ? close() : null">
+      <div class="modal-panel" appDialog (dialogClose)="close()" role="alertdialog">
+        <div class="modal-header">
+          <div class="modal-title">{{ t('tenantUsers.dialog.' + a.kind + '.title') }}</div>
+          <button type="button" class="modal-close" (click)="close()" [attr.aria-label]="t('common.close')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <p class="dialog-lead">{{ t('tenantUsers.dialog.' + a.kind + '.lead', { name: a.user.username, email: a.user.email, minutes: linkMinutes }) }}</p>
+          @if (actionError(); as message) { <div class="auth-error" role="alert">{{ message }}</div> }
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" (click)="close()">{{ t('common.cancel') }}</button>
+          <button type="button" [class]="a.kind === 'disable' ? 'btn-danger' : 'btn-primary'" [disabled]="saving()" (click)="confirm()" data-testid="confirm-user-action">
+            {{ saving() ? t('common.saving') : t('tenantUsers.dialog.' + a.kind + '.confirm') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</ng-container>

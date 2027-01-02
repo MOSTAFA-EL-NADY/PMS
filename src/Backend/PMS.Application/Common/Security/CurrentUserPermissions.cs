@@ -8,7 +8,7 @@ using PMS.SharedKernel.Common;
 namespace PMS.Application.Common.Security;
 
 /// <summary>
-/// Reads the signed-in user's role, active flag and session version from the database on every
+/// Reads the signed-in user's role, active flag (and their business's), and session version from the database on every
 /// request, so a user who is disabled, moved to another role or whose password was reset is
 /// affected on their very next call, whatever their token says. A role's permission keys are cached for <see cref="PermissionCaching.RolePermissionsLifetime"/>.
 /// One instance per request: the result is computed once and reused by every request it sends.
@@ -40,10 +40,13 @@ public sealed class CurrentUserPermissions : ICurrentUserPermissions
         // Tenant-filtered: a token can only ever resolve a user of its own tenant.
         var user = await _users.Query()
             .Where(u => u.Id == userId)
-            .Select(u => new { u.RoleId, RoleCode = u.Role!.Code, u.IsActive, u.MustChangePassword, u.SessionVersion, u.StoreId })
+            .Select(u => new { u.RoleId, RoleCode = u.Role!.Code, u.IsActive, TenantActive = u.Tenant!.IsActive, u.MustChangePassword, u.SessionVersion, u.StoreId })
             .FirstOrDefaultAsync(ct);
         if (user is null)
             throw new UnauthorizedException(ErrorCodes.Auth.InvalidToken, "The signed-in user no longer exists.");
+        // PMS suspended the business (platform admin API, another process): seen on the very next request.
+        if (!user.TenantActive)
+            throw new UnauthorizedException(ErrorCodes.Auth.TenantSuspended, "This business has been suspended.");
         if (!user.IsActive)
             throw new UnauthorizedException(ErrorCodes.Auth.UserDisabled, "This user has been disabled.");
         if (_currentUser.SessionVersion < user.SessionVersion)

@@ -1,0 +1,87 @@
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using PMS.Admin.Application.Common.Tenants;
+using PMS.Admin.Application.Features.Tenants.AddTenantNote;
+using PMS.Admin.Application.Features.Tenants.Common;
+using PMS.Admin.Application.Features.Tenants.GetTenant;
+using PMS.Admin.Application.Features.Tenants.GetTenantEvents;
+using PMS.Admin.Application.Features.Tenants.GetTenantNotes;
+using PMS.Admin.Application.Features.Tenants.GetTenants;
+using PMS.Admin.Application.Features.Tenants.ResumeTenant;
+using PMS.Admin.Application.Features.Tenants.SuspendTenant;
+using PMS.Admin.Application.Features.Users.Common;
+using PMS.Admin.Application.Features.Users.GetTenantUsers;
+using PMS.Admin.Application.Features.Users.SendTenantUserPasswordLink;
+using PMS.Admin.Application.Features.Users.SetTenantUserActive;
+using PMS.Application.Common.Pagination;
+using PMS.SharedKernel.Common;
+
+namespace PMS.Admin.Api.Controllers;
+
+/// <summary>The shops (tenants): the list, one shop, suspending it, its users, its timeline and notes.</summary>
+[ApiController]
+[Authorize]
+[Route("api/tenants")]
+public sealed class TenantsController : ControllerBase
+{
+    private readonly ISender _sender;
+
+    public TenantsController(ISender sender) => _sender = sender;
+
+    [HttpGet]
+    public async Task<ActionResult<ApiResponse<PagedResult<TenantListItemDto>>>> List(
+        [FromQuery] string? search, [FromQuery] string? state, [FromQuery] string? sort,
+        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = AdminLimits.DefaultPageSize, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<TenantListItemDto>>.Ok(await _sender.Send(new GetTenantsQuery(search, state, sort, page, pageSize), ct)));
+
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<ApiResponse<TenantDetailDto>>> Get(Guid id, CancellationToken ct)
+        => Ok(ApiResponse<TenantDetailDto>.Ok(await _sender.Send(new GetTenantQuery(id), ct)));
+
+    [HttpPost("{id:guid}/suspend")]
+    public async Task<ActionResult<ApiResponse<TenantDetailDto>>> Suspend(Guid id, [FromBody] SuspendTenantRequest body, CancellationToken ct)
+        => Ok(ApiResponse<TenantDetailDto>.Ok(await _sender.Send(new SuspendTenantCommand(id, body.ReasonCode, body.Note), ct)));
+
+    [HttpPost("{id:guid}/resume")]
+    public async Task<ActionResult<ApiResponse<TenantDetailDto>>> Resume(Guid id, [FromBody] NoteRequest body, CancellationToken ct)
+        => Ok(ApiResponse<TenantDetailDto>.Ok(await _sender.Send(new ResumeTenantCommand(id, body.Note), ct)));
+
+    [HttpGet("{id:guid}/events")]
+    public async Task<ActionResult<ApiResponse<PagedResult<TenantEventDto>>>> Events(Guid id,
+        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = AdminLimits.DefaultPageSize, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<TenantEventDto>>.Ok(await _sender.Send(new GetTenantEventsQuery(id, page, pageSize), ct)));
+
+    [HttpGet("{id:guid}/notes")]
+    public async Task<ActionResult<ApiResponse<PagedResult<TenantNoteDto>>>> Notes(Guid id,
+        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = AdminLimits.DefaultPageSize, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<TenantNoteDto>>.Ok(await _sender.Send(new GetTenantNotesQuery(id, page, pageSize), ct)));
+
+    [HttpPost("{id:guid}/notes")]
+    public async Task<ActionResult<ApiResponse<TenantNoteDto>>> AddNote(Guid id, [FromBody] AddNoteRequest body, CancellationToken ct)
+        => Ok(ApiResponse<TenantNoteDto>.Ok(await _sender.Send(new AddTenantNoteCommand(id, body.Text), ct)));
+
+    [HttpGet("{id:guid}/users")]
+    public async Task<ActionResult<ApiResponse<PagedResult<TenantUserDto>>>> Users(Guid id, [FromQuery] string? search,
+        [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = AdminLimits.DefaultPageSize, CancellationToken ct = default)
+        => Ok(ApiResponse<PagedResult<TenantUserDto>>.Ok(await _sender.Send(new GetTenantUsersQuery(id, search, page, pageSize), ct)));
+
+    [HttpPost("{id:guid}/users/{userId:guid}/disable")]
+    public async Task<ActionResult<ApiResponse<TenantUserDto>>> DisableUser(Guid id, Guid userId, CancellationToken ct)
+        => Ok(ApiResponse<TenantUserDto>.Ok(await _sender.Send(new SetTenantUserActiveCommand(id, userId, false), ct)));
+
+    [HttpPost("{id:guid}/users/{userId:guid}/enable")]
+    public async Task<ActionResult<ApiResponse<TenantUserDto>>> EnableUser(Guid id, Guid userId, CancellationToken ct)
+        => Ok(ApiResponse<TenantUserDto>.Ok(await _sender.Send(new SetTenantUserActiveCommand(id, userId, true), ct)));
+
+    [HttpPost("{id:guid}/users/{userId:guid}/send-reset")]
+    public async Task<ActionResult<ApiResponse<bool>>> SendPasswordLink(Guid id, Guid userId, CancellationToken ct)
+    {
+        await _sender.Send(new SendTenantUserPasswordLinkCommand(id, userId), ct);
+        return Ok(ApiResponse<bool>.Ok(true));
+    }
+}
+
+public sealed record SuspendTenantRequest(string ReasonCode, string? Note);
+public sealed record NoteRequest(string? Note);
+public sealed record AddNoteRequest(string Text);

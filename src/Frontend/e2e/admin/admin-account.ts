@@ -1,14 +1,18 @@
-/** The admin the global setup makes for this run; the specs read it from the environment it sets. */
+/** The admins the global setup makes for this run, one per spec file (each sets up its own two-step sign-in). */
 export interface E2eAdmin {
   email: string;
   name: string;
   password: string;
 }
 
-export const ADMIN_ENV = 'PMS_E2E_ADMIN';
+/** Which spec file an admin is for. */
+export const ADMIN_KEYS = ['signIn', 'tenants'] as const;
+export type AdminKey = typeof ADMIN_KEYS[number];
 
-export function e2eAdmin(): E2eAdmin {
+export const ADMIN_ENV = 'PMS_E2E_ADMINS';
+
+export function e2eAdmin(key: AdminKey): E2eAdmin {
   const raw = process.env[ADMIN_ENV];
-  if (!raw) throw new Error(`${ADMIN_ENV} is not set: run through playwright.admin.config.ts, whose global setup makes the admin.`);
-  return JSON.parse(raw) as E2eAdmin;
+  if (!raw) throw new Error(`${ADMIN_ENV} is not set: run through playwright.admin.config.ts, whose global setup makes the admins.`);
+  return (JSON.parse(raw) as Record<AdminKey, E2eAdmin>)[key];
 }

@@ -1,0 +1,85 @@
+<ng-container *transloco="let t">
+  <header class="list-head">
+    <div>
+      <h1 class="page-title">{{ t('tenants.title') }}</h1>
+      <p class="list-sub" aria-live="polite">
+        @if (result(); as r) { {{ t('tenants.count', { count: (r.totalCount | adminNumber) }) }} } @else { &nbsp; }
+      </p>
+    </div>
+  </header>
+
+  <div class="list-tools">
+    <label class="search-bar list-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <span class="visually-hidden">{{ t('tenants.search') }}</span>
+      <input type="search" [value]="state().search" (input)="onSearch($any($event.target).value)"
+             [placeholder]="t('tenants.searchPlaceholder')" [attr.maxlength]="maxSearch" dir="auto" data-testid="tenant-search">
+    </label>
+    <div class="list-filters" role="group" [attr.aria-label]="t('tenants.stateFilter')">
+      <button type="button" class="filter-pill" [class.active]="state().state === null" [attr.aria-pressed]="state().state === null"
+              (click)="setState(null)">{{ t('tenants.allStates') }}</button>
+      @for (s of states; track s) {
+        <button type="button" class="filter-pill" [class.active]="state().state === s" [attr.aria-pressed]="state().state === s"
+                (click)="setState(s)">{{ t('tenants.state.' + s) }}</button>
+      }
+    </div>
+  </div>
+
+  <section class="card list-card" [attr.aria-busy]="loading()">
+    @if (error(); as message) {
+      <div class="empty-state error" role="alert">
+        <div>{{ message }}</div>
+        <button type="button" class="btn-ghost retry" (click)="retry()">{{ t('common.tryAgain') }}</button>
+      </div>
+    } @else if (result(); as r) {
+      @if (r.items.length === 0) {
+        <p class="empty-state">{{ state().search || state().state ? t('tenants.noMatch') : t('tenants.none') }}</p>
+      } @else {
+        <div class="table-scroll">
+          <table class="data-table cards">
+            <thead>
+              <tr [attr.data-label]="t('tenants.sortBy')">
+                <th appSort="name" [sort]="state().sort" (sortChange)="setSort($event)">{{ t('tenants.columns.shop') }}</th>
+                <th>{{ t('tenants.columns.owner') }}</th>
+                <th>{{ t('tenants.columns.state') }}</th>
+                <th class="num col-wide">{{ t('tenants.columns.branches') }}</th>
+                <th class="num">{{ t('tenants.columns.users') }}</th>
+                <th class="num col-wide">{{ t('tenants.columns.products') }}</th>
+                <th appSort="createdAt" descFirst [sort]="state().sort" (sortChange)="setSort($event)">{{ t('tenants.columns.joined') }}</th>
+                <th class="col-wide">{{ t('tenants.columns.lastSignIn') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of r.items; track row.id) {
+                <tr>
+                  <td class="cell-title">
+                    <a class="shop-link data" [routerLink]="['/tenants', row.id]">{{ row.name }}</a>
+                    <span class="shop-slug" dir="ltr">{{ row.slug }}</span>
+                  </td>
+                  <td [attr.data-label]="t('tenants.columns.owner')">
+                    @if (row.ownerEmail) {
+                      <span class="owner"><span class="data">{{ row.ownerName }}</span><span class="owner-email" dir="ltr">{{ row.ownerEmail }}</span></span>
+                    } @else { — }
+                  </td>
+                  <td [attr.data-label]="t('tenants.columns.state')">
+                    <span class="badge" [class.badge-success]="row.state === 'active'" [class.badge-error]="row.state === 'suspended'">
+                      <span class="badge-dot"></span>{{ t('tenants.state.' + row.state) }}
+                    </span>
+                  </td>
+                  <td class="num col-wide" [attr.data-label]="t('tenants.columns.branches')">{{ row.branches | adminNumber }}</td>
+                  <td class="num" [attr.data-label]="t('tenants.columns.users')">{{ row.users | adminNumber }}</td>
+                  <td class="num col-wide" [attr.data-label]="t('tenants.columns.products')">{{ row.products | adminNumber }}</td>
+                  <td [attr.data-label]="t('tenants.columns.joined')">{{ row.createdAt | adminDate:'date' }}</td>
+                  <td class="col-wide" [attr.data-label]="t('tenants.columns.lastSignIn')">{{ row.lastSignInAt | adminDate }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <admin-pager [page]="r.page" [total]="r.totalCount" [pageSize]="pageSize" (pageChange)="setPage($event)" />
+      }
+    } @else {
+      <p class="empty-state" role="status">{{ t('common.loading') }}</p>
+    }
+  </section>
+</ng-container>

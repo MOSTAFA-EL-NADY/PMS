@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, OperatorFunction, catchError, map, throwError } from 'rxjs';
 import { ApiRequestError, ApiResponse, CLIENT_ERROR_CODES, CORRELATION_ID_HEADER } from '@pms/core/api/api-errors';
@@ -13,8 +13,12 @@ export class AdminApiService {
   private http = inject(HttpClient);
   private base = environment.apiBaseUrl;
 
-  get<T>(path: string): Observable<T> {
-    return this.http.get<ApiResponse<T>>(`${this.base}${path}`).pipe(this.handle<T>());
+  /** GET with optional query values; empty ones (null, undefined, '') are left out. */
+  get<T>(path: string, query?: Record<string, string | number | null | undefined>): Observable<T> {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(query ?? {}))
+      if (value !== null && value !== undefined && value !== '') params = params.set(key, String(value));
+    return this.http.get<ApiResponse<T>>(`${this.base}${path}`, { params }).pipe(this.handle<T>());
   }
 
   post<T>(path: string, body: unknown = {}): Observable<T> {

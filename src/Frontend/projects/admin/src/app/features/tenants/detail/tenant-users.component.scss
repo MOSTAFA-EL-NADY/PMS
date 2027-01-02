@@ -1,0 +1,8 @@
+.users-tools { margin-block-end: 16px; }
+.users-search { max-inline-size: 420px; height: 40px; }
+.users-card { overflow: hidden; }
+.retry { margin-block-start: 8px; }
+.user-name { display: block; font-weight: 600; }
+.user-email { display: block; font-size: 12px; color: var(--text-muted); margin-block-start: 2px; text-align: start; }
+:host-context([dir='rtl']) .user-email { text-align: end; }
+.dialog-lead { font-size: 14px; line-height: 1.6; color: var(--text-secondary); }

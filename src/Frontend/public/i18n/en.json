@@ -91,7 +91,8 @@
       "WRONG_PASSWORD": "The current password is wrong.",
       "PASSWORD_UNCHANGED": "Choose a new password that is different from the current one.",
       "STORE_NOT_ALLOWED": "You can only sell at your own branch.",
-      "RESET_TOKEN_INVALID": "This reset link doesn't work any more: it may have expired, been used, or been replaced by a newer one. Ask for a new link."
+      "RESET_TOKEN_INVALID": "This reset link doesn't work any more: it may have expired, been used, or been replaced by a newer one. Ask for a new link.",
+      "TENANT_SUSPENDED": "PMS has suspended this business's account, so nobody can sign in. Contact PMS support to turn it back on."
     },
     "USER": {
       "UNSUPPORTED_LANGUAGE": "This language is not supported.",

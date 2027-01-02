@@ -67,6 +67,11 @@ public static class ErrorCodes
         public const string WrongPassword = "AUTH.WRONG_PASSWORD";
         /// <summary>The new password is the same as the current one.</summary>
         public const string PasswordUnchanged = "AUTH.PASSWORD_UNCHANGED";
+        /// <summary>
+        /// The business was suspended by PMS: sign-in is refused (403, only after the right password)
+        /// and a signed-in user is signed out on their next request (401).
+        /// </summary>
+        public const string TenantSuspended = "AUTH.TENANT_SUSPENDED";
     }
 
     public static class User
@@ -435,5 +440,17 @@ public static class ErrorCodes
         public const string TotpSetupNotStarted = "PLATFORM.TOTP_SETUP_NOT_STARTED";
         /// <summary>Too many wrong passwords or codes: sign-in is paused. Param: minutes (400).</summary>
         public const string AccountLocked = "PLATFORM.ACCOUNT_LOCKED";
+        /// <summary>No shop with this id (404).</summary>
+        public const string TenantNotFound = "PLATFORM.TENANT_NOT_FOUND";
+        /// <summary>The shop is already suspended (400).</summary>
+        public const string TenantAlreadySuspended = "PLATFORM.TENANT_ALREADY_SUSPENDED";
+        /// <summary>The shop isn't suspended, so there is nothing to resume (400).</summary>
+        public const string TenantNotSuspended = "PLATFORM.TENANT_NOT_SUSPENDED";
+        /// <summary>The shop is suspended: its users get no password link until it is resumed (400).</summary>
+        public const string TenantSuspended = "PLATFORM.TENANT_SUSPENDED";
+        /// <summary>The user is disabled: turn them back on before sending a password link (400).</summary>
+        public const string UserInactive = "PLATFORM.USER_INACTIVE";
+        /// <summary>This user was sent as many password links this hour as anyone may ask for. Param: max (400).</summary>
+        public const string ResetLimitReached = "PLATFORM.RESET_LIMIT_REACHED";
     }
 }

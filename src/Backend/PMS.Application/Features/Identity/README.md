@@ -63,7 +63,8 @@ Login, registration, `PMS.Application/Common/Identity/UserEmails` (shared with t
 | Token older than the last password change/reset | `AUTH.SESSION_CHANGED` (401) | `CurrentUserPermissions` (token's `SessionVersion` < DB) |
 | With a temporary password, only `/me`, `/me/preferences`, `/me/password` work | `AUTH.PASSWORD_CHANGE_REQUIRED` (403) | `AuthorizationBehavior` (`[AllowedWithTemporaryPassword]`) |
 | Reset link wrong, expired, used, replaced, or its user/tenant disabled — one answer | `AUTH.RESET_TOKEN_INVALID` | `ResetPasswordCommandHandler`, `PasswordResetToken.IsUsable` |
-| At most 3 links per user per hour; only the newest link works | none (silent) | `ForgotPasswordCommandHandler`, `PasswordResetRules` |
+| At most 3 links per user per hour; only the newest link works | none (silent) | `ForgotPasswordCommandHandler`, `PasswordResetRules` (`PMS.Application/Common/Identity`, shared with the admin's password link) |
+| A business PMS suspended: nobody signs in, signed-in users are signed out, no reset link is sent | `AUTH.TENANT_SUSPENDED` (403 at login after the right password, 401 on any other request) | `LoginCommandHandler`, `Common/Security/CurrentUserPermissions`, `ForgotPasswordCommandHandler` |
 | Current password must be right; new must differ | `AUTH.WRONG_PASSWORD`; `AUTH.PASSWORD_UNCHANGED` | handler; validator |
 | Language must be supported (`en`, `ar`) | `USER.UNSUPPORTED_LANGUAGE` | validators |
 | Role code must be a system role | `ROLE.NOT_FOUND` | `UserRequestRules.ValidRole`; `RoleAsync` (404) |

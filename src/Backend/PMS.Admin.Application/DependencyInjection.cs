@@ -4,6 +4,7 @@ using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using PMS.Admin.Application.Common.Security;
+using PMS.Admin.Application.Features.Tenants.Common;
 using PMS.Admin.Application.Provisioning;
 using PMS.Application.Common.Behaviors;
 using PMS.Application.Common.Pagination;
@@ -29,6 +30,7 @@ public static class DependencyInjection
         services.AddSingleton<IPaginator, Paginator>();
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<IPlatformAdminProvisioning, PlatformAdminProvisioning>();
+        services.AddScoped<TenantFigures>();
         return services;
     }
 }
