@@ -1,3 +1,4 @@
+using PMS.SharedKernel.Common;
 namespace PMS.SharedKernel.Dtos;
 
 /// <summary>
@@ -32,6 +33,16 @@ public sealed class PlanPriceDto
     public string CurrencyCode { get; init; } = string.Empty;
     /// <summary>What a year costs less than twelve months, as a percentage (server-side); null without both prices.</summary>
     public decimal? YearlySavingPercent { get; init; }
+}
+
+/// <summary>The public landing page: the plans on offer, the free trial's days and PMS support (anonymous).</summary>
+public sealed class PublicPlansDto
+{
+    public int TrialDays { get; init; }
+    /// <summary>The days a shop keeps working after its trial or paid period ends.</summary>
+    public int GraceDays { get; init; }
+    public PagedResult<PlanPriceDto> Plans { get; init; } = new();
+    public SupportInfoDto Support { get; init; } = new();
 }
 
 /// <summary>How to reach PMS support; empty fields are not set yet. Public (the suspended message, the renewal page).</summary>

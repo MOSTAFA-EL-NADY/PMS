@@ -5,6 +5,7 @@ import { ShellComponent } from './shared/components/shell/shell.component';
 import { authGuard, screenGuard, temporaryPasswordGuard } from './core/auth/auth.guard';
 import { desktopOnlyGuard, desktopSetupGuard } from './core/desktop/desktop.guards';
 import { renewPageGuard, subscriptionGuard } from './core/subscription/subscription.guard';
+import { landingMatch } from './core/subscription/landing.guard';
 
 export const routes: Routes = [
   {
@@ -66,6 +67,14 @@ export const routes: Routes = [
     title: 'subscription.renew.title',
     canActivate: [authGuard, renewPageGuard],
     loadComponent: () => import('./features/subscription/renew.component').then(m => m.RenewComponent)
+  },
+  {
+    // Web edition, signed out: the public page with the plans and what PMS does. Light: no shell, no till.
+    path: '',
+    pathMatch: 'full',
+    title: 'landing.title',
+    canMatch: [landingMatch],
+    loadComponent: () => import('./features/landing/landing.component').then(m => m.LandingComponent)
   },
   {
     path: '',

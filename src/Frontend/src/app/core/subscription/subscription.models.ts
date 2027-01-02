@@ -12,6 +12,14 @@ export interface PlanPrice {
   yearlySavingPercent?: number | null;
 }
 
+/** The public landing page (anonymous): the plans on offer, the trial's and grace days, PMS support. */
+export interface PublicPlans {
+  trialDays: number;
+  graceDays: number;
+  plans: { items: PlanPrice[]; totalCount: number; page: number; pageSize: number };
+  support: SupportInfo;
+}
+
 export interface SupportInfo {
   phone?: string | null;
   whatsApp?: string | null;

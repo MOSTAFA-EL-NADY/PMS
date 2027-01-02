@@ -3,7 +3,7 @@ import { Observable } from 'rxjs';
 import { ApiService } from '../api/api.service';
 import { PagedResult } from '../models/catalog.models';
 import { PAGE_SIZES } from '../config/app-constants';
-import { MySubscription, ReportSubscriptionPayment, SubscriptionPayment, SupportInfo } from './subscription.models';
+import { MySubscription, PublicPlans, ReportSubscriptionPayment, SubscriptionPayment, SupportInfo } from './subscription.models';
 
 /** The shop's subscription (web edition: the desktop answers 404). */
 @Injectable({ providedIn: 'root' })
@@ -22,6 +22,11 @@ export class SubscriptionApi {
   /** "I paid": it waits until PMS confirms it. */
   reportPayment(body: ReportSubscriptionPayment): Observable<SubscriptionPayment> {
     return this.api.post<SubscriptionPayment>('subscription/payments', body);
+  }
+
+  /** The landing page's plans, prices and trial days; anonymous. The page reads the first page of plans (there are a few). */
+  publicPlans(): Observable<PublicPlans> {
+    return this.api.get<PublicPlans>('public/plans', { page: 1, pageSize: PAGE_SIZES.publicPlans });
   }
 
   /** PMS support's details; anonymous, for the sign-in page of a suspended shop. */

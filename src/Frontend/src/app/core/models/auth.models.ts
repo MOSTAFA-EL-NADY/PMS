@@ -68,4 +68,6 @@ export interface RegisterPayload {
   preferredLanguage?: AppLanguage;
   /** The browser's IANA zone, proposed as the business's main zone (editable in Settings). */
   timeZone?: string;
+  /** Web edition: the cycle picked on the landing page, kept on the trial. */
+  billingCycle?: 'monthly' | 'yearly';
 }

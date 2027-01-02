@@ -132,6 +132,7 @@ public class DesktopSetupTests
         Assert.Null((await client.GetFromJsonAsync<ApiResponse<UserDto>>("/api/auth/me"))!.Data!.Subscription);
         await Desktop.FailsAsync(await client.GetAsync("/api/subscription"), HttpStatusCode.NotFound, ErrorCodes.Subscription.NotAvailable);
         await Desktop.FailsAsync(await factory.CreateClient().GetAsync("/api/public/support"), HttpStatusCode.NotFound, ErrorCodes.Subscription.NotAvailable);
+        await Desktop.FailsAsync(await factory.CreateClient().GetAsync("/api/public/plans"), HttpStatusCode.NotFound, ErrorCodes.Subscription.NotAvailable);
     });
 
     [Fact]
