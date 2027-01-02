@@ -1,3 +1,4 @@
+using PMS.Application.Common.Subscriptions;
 using MediatR;
 using PMS.Application.Common.Security;
 using PMS.SharedKernel.Dtos;
@@ -11,4 +12,5 @@ namespace PMS.Application.Features.Diagnostics.ReportClientErrors;
 /// anonymous request can fill the log and the temporary-password rule stays as narrow as it is.
 /// </summary>
 [AnyAuthenticatedUser]
+[AllowedWithoutSubscription]
 public record ReportClientErrorsCommand(ReportClientErrorsRequest Request) : IRequest<int>;

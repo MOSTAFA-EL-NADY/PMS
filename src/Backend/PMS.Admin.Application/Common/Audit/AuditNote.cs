@@ -3,10 +3,12 @@ using System.Text.Json;
 namespace PMS.Admin.Application.Common.Audit;
 
 /// <summary>
-/// The details of an audit row that a shop's timeline shows: a reason code and the admin's own note
-/// (what they typed, not a shop's data). Stored as JSON in <c>PlatformAuditLog.Details</c>.
+/// The details of an audit row that a shop's timeline shows: a reason code, the admin's own note
+/// (what they typed, not a shop's data) and, for a subscription change, the value before and after
+/// (<see cref="From"/>, <see cref="To"/>: codes or ISO instants, never display text). Stored as JSON in
+/// <c>PlatformAuditLog.Details</c>.
 /// </summary>
-public sealed record AuditNote(string? Reason, string? Note)
+public sealed record AuditNote(string? Reason, string? Note, string? From = null, string? To = null)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

@@ -24,9 +24,10 @@ public static class TenantDetails
 
         var f = (await figures.ForAsync([tenantId], ct))[tenantId];
         var lastSale = await figures.LastSaleAtAsync(tenantId, ct);
+        var subscription = (await figures.SubscriptionsAsync(new Dictionary<Guid, bool> { [tenantId] = t.IsActive }, ct))[tenantId];
         return new TenantDetailDto(t.Id, t.Name, t.Slug, TenantStates.Of(t.IsActive), t.CreatedAt,
             t.CurrencyCode, t.TimeZone, t.ContactEmail, t.ContactPhone,
             t.IsActive ? null : t.SuspendedAt, t.IsActive ? null : t.SuspendReasonCode,
-            f.OwnerName, f.OwnerEmail, f.Branches, f.Users, f.ActiveUsers, f.Products, f.LastSignInAt, lastSale);
+            f.OwnerName, f.OwnerEmail, f.Branches, f.Users, f.ActiveUsers, f.Products, f.LastSignInAt, lastSale, subscription);
     }
 }

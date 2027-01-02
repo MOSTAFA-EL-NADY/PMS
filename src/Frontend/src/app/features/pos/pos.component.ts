@@ -711,6 +711,14 @@ export class PosComponent implements OnInit, AfterViewInit {
   private async completeOffline(request: CheckoutRequest): Promise<void> {
     const user = this.auth.user();
     if (!user) return;
+    // Web edition: past the end of the grace days (by this device's clock, the last `/me` said when)
+    // no new sale is rung up offline. Sales made before keep their place in the queue and sync.
+    const graceEnds = user.subscription?.graceEndsAt;
+    if (graceEnds && Date.now() > Date.parse(graceEnds)) {
+      this.completing.set(false);
+      this.paymentError.set(this.transloco.translate('pos.offline.subscriptionEnded'));
+      return;
+    }
     const sale: OfflineSale = {
       id: request.id,
       tenantId: user.tenantId,

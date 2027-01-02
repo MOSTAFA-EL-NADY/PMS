@@ -20,6 +20,12 @@
     @if (signedOutReason(); as reason) {
       <div class="signed-out-note" role="status">{{ t(reason) }}</div>
     }
+    @if (support(); as s) {
+      <div class="support-note" data-testid="suspended-support">
+        <p class="support-title">{{ t('subscription.support.title') }}</p>
+        <app-support-contact [info]="s" />
+      </div>
+    }
     @if (passwordReset()) {
       <div class="reset-done-note" role="status">{{ t('auth.reset.done') }}</div>
     }

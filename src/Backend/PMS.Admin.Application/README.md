@@ -1,6 +1,6 @@
 # Platform admin (PMS.Admin.Application + PMS.Admin.Api)
 
-The panel for the people who run PMS, apart from every shop. Plan: `docs/admin-app-plan.md` (in the project folder). PR A1 (2027-01-02) built the admin accounts and their sign-in; PR A2 the shops and their users (list, detail, suspend and resume, turn a user off or on, password link, notes, timeline, search by email). Subscriptions, payments and statistics follow in A3–A5.
+The panel for the people who run PMS, apart from every shop. Plan: `docs/admin-app-plan.md` (in the project folder). PR A1 (2027-01-02) built the admin accounts and their sign-in; PR A2 the shops and their users (list, detail, suspend and resume, turn a user off or on, password link, notes, timeline, search by email). PR A3 the subscriptions (a shop's plan, cycle and dates, the plans' prices, the platform settings). Payments and statistics follow in A4–A5.
 
 - `PMS.Admin.Application` holds the use cases (`Features/<Area>/<UseCase>/`, the same vertical slices as the shop), its own MediatR pipeline (`AdminAuthorizationBehavior` first, then `ValidationBehavior`) and its access attributes. It uses `PMS.Application.Common` (repositories, exceptions, validation, `Common/Identity/UserEmails`) and never `PMS.Application.Features`.
 - `PMS.Admin.Api` is the host: `https://localhost:5004` in Development, its own JWT key (`AdminJwt:Key`, issuer and audience `PMS.Admin`), the TOTP and QR services, the secret protector (ASP.NET Data Protection, keys in `AdminSecurity:KeysPath`, default `App_Data/keys`) and the command line (`Cli/AdminCli.cs`). It shares logging, the exception middleware and rate limits with the shop API through `PMS.Hosting`, and the database through `PMS.Infrastructure.AddPersistence`.
@@ -36,6 +36,13 @@ Shops (`Controllers/TenantsController.cs`, `api/tenants`) and users (`Controller
 | POST | `/api/tenants/{id}/users/{userId}/disable` · `/enable` | `SetTenantUserActiveCommand` | `TenantUserDto` |
 | POST | `/api/tenants/{id}/users/{userId}/send-reset` | `SendTenantUserPasswordLinkCommand` | nothing (the user gets the shop's usual reset email; the admin never sees a password or the link) |
 | GET | `/api/users?email=` | `SearchUsersQuery` (paged; at least 3 letters) | `PagedResult<UserSearchResultDto>` (the user and their shop) |
+| PUT | `/api/tenants/{id}/subscription` | `ChangeTenantSubscriptionCommand` (`planId`, `cycle`: `monthly`, `yearly`, `none`; `note`) | `TenantDetailDto` (the dates stay; `none` = active with no end; a shop with no row gets one) |
+| POST | `/api/tenants/{id}/extend` | `ExtendSubscriptionCommand` (`months` 1–36 **or** `until`, a day in the shop's main time zone, may be past; `note`) | `TenantDetailDto` (months count from when it ends now, or from now if that passed; a trial becomes paid) |
+| POST | `/api/tenants/{id}/trial` | `StartTrialCommand` (`days` 1–365, `note`) | `TenantDetailDto` |
+| GET / PUT | `/api/plans` · `/api/plans/{id}` | `GetPlansQuery` (paged) / `UpdatePlanCommand` (names ar + en, prices or null, `isPublic`, `isActive`) | `PlanDto` (with its shop count and the yearly saving) |
+| GET / PUT | `/api/settings` | `GetPlatformSettingsQuery` / `UpdatePlatformSettingsCommand` (trial days 1–365, grace days 0–365, InstaPay, Vodafone Cash, account name, support phone, WhatsApp, email) | `PlatformSettingsDto` |
+
+The shops list also takes `subscription=trial|active|grace|expired` (judged in the database with the same rule as `SubscriptionState.Effective`, `Common/Subscriptions/TenantSubscriptionFilters`) and sorts by `endsAt`; each row and the detail carry the subscription's state, cycle and end (`TenantSubscriptionDto` on the detail).
 
 ## Command line
 
@@ -65,7 +72,7 @@ The password is typed twice, hidden, or read as one line from stdin; it is never
 - `Tenants/GetTenantNotes`, `AddTenantNote` — notes only admins see (`PlatformTenantNotes`).
 - `Users/GetTenantUsers`, `SetTenantUserActive`, `SendTenantUserPasswordLink`, `SearchUsers`.
 
-Every success and security event is written to `PlatformAuditLog` (`PlatformAuditActions`: `admin.created`, `admin.signedIn`, `admin.totpEnabled`, `admin.totpReset`, `admin.passwordChanged`, `tenant.suspended`, `tenant.resumed`, `tenant.noteAdded`, `user.disabled`, `user.enabled`, `user.passwordLinkSent`) and logged by admin id only.
+Every success and security event is written to `PlatformAuditLog` (`PlatformAuditActions`: `admin.created`, `admin.signedIn`, `admin.totpEnabled`, `admin.totpReset`, `admin.passwordChanged`, `tenant.suspended`, `tenant.resumed`, `tenant.noteAdded`, `user.disabled`, `user.enabled`, `user.passwordLinkSent`, `subscription.changed`, `subscription.extended`, `subscription.trialStarted`, `plan.updated`, `settings.updated`; a subscription change keeps its before and after in the row's `From` / `To`) and logged by admin id only.
 
 **What a suspension does in the shop app:** the shop's login answers 403 `AUTH.TENANT_SUSPENDED` after the right password (a wrong one still gets `AUTH.INVALID_CREDENTIALS`, so it tells a guesser nothing), every request of a signed-in user answers 401 `AUTH.TENANT_SUSPENDED` (`Common/Security/CurrentUserPermissions`, read from the database on every request), the shop app signs them out and its sign-in page says to contact PMS support, and forgot-password sends nothing. A user turned off gets `AUTH.USER_DISABLED` the same way.
 
@@ -105,7 +112,12 @@ Every success and security event is written to `PlatformAuditLog` (`PlatformAudi
 | Turning off the shop's last active Admin | `USER.LAST_ADMIN` | `SetTenantUserActive` |
 | A password link for a suspended shop, a user who is off, or a 4th in an hour | `PLATFORM.TENANT_SUSPENDED`, `PLATFORM.USER_INACTIVE`, `PLATFORM.RESET_LIMIT_REACHED` (param `max`, `Common/Identity/PasswordResetRules`) | `SendTenantUserPasswordLink` |
 | A user search shorter than 3 letters | `VALIDATION.MIN_LENGTH` (param `minLength`) | `SearchUsersValidator` |
+| A plan that's off (unless the shop is already on it), or a cycle it has no price for | `PLATFORM.CYCLE_UNAVAILABLE` (param `cycle`) | `ChangeTenantSubscription` |
+| No such plan | `PLATFORM.PLAN_NOT_FOUND` (404) | `ChangeTenantSubscription`, `UpdatePlan` |
+| Extending or a trial for a shop with no subscription row | `PLATFORM.SUBSCRIPTION_MISSING` | `Features/Subscriptions/Common/SubscriptionLookups` |
+| Extending a subscription with no billing cycle | `PLATFORM.SUBSCRIPTION_HAS_NO_END` | `ExtendSubscription` |
+| Extending with both or neither of `months` and `until` | `VALIDATION.INVALID_OPTION` | `ExtendSubscriptionValidator` |
 
 ## Tests
 
-`tests/PMS.Admin.Api.IntegrationTests` (sign-in, setup, codes reused, lockout, rate limit, password change, provisioning; a fake clock for codes and locks; `AdminTenantTests` and `AdminTenantUserTests` for A2, with more shops than one page), `tests/PMS.Api.IntegrationTests/TenantSuspensionTests`, `tests/PMS.ArchitectureTests/AdminIsolationTests`, `tests/PMS.Api.IntegrationTests/PlatformAdminEmailTests` and `DatabaseRolesScriptTests`, and the admin app's Playwright run (`src/Frontend/e2e/admin`, `npm run e2e:admin`).
+`tests/PMS.Admin.Api.IntegrationTests` (sign-in, setup, codes reused, lockout, rate limit, password change, provisioning; a fake clock for codes and locks; `AdminTenantTests` and `AdminTenantUserTests` for A2, with more shops than one page; `AdminSubscriptionTests` for A3), `tests/PMS.Api.IntegrationTests/TenantSuspensionTests`, `tests/PMS.ArchitectureTests/AdminIsolationTests`, `tests/PMS.Api.IntegrationTests/PlatformAdminEmailTests` and `DatabaseRolesScriptTests`, and the admin app's Playwright run (`src/Frontend/e2e/admin`, `npm run e2e:admin`).

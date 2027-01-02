@@ -9,7 +9,9 @@ using PMS.Application.Common.Security;
 using PMS.Application.Features.Identity.Common;
 using PMS.Application.Interfaces;
 using PMS.Domain.Common;
+using PMS.Application.Common.Subscriptions;
 using PMS.Domain.Entities;
+using PMS.Domain.Subscriptions;
 using PMS.SharedKernel.Common;
 using PMS.SharedKernel.Dtos;
 using PMS.SharedKernel.Security;
@@ -28,14 +30,19 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
     private readonly IJwtTokenGenerator _jwt;
     private readonly IUnitOfWork _uow;
     private readonly IEditionInfo _edition;
+    private readonly IGenericRepository<Plan> _plans;
+    private readonly IGenericRepository<PlatformSettings> _settings;
+    private readonly IGenericRepository<TenantSubscription> _subscriptions;
+    private readonly TimeProvider _clock;
 
     public RegisterTenantCommandHandler(
         IGenericRepository<Tenant> tenants, IGenericRepository<Store> stores,
         IGenericRepository<Role> roles, IGenericRepository<User> users,
         IPasswordHasher hasher, IJwtTokenGenerator jwt, IUnitOfWork uow, IEditionInfo edition, ILogger<RegisterTenantCommandHandler> logger,
-        IGenericRepository<PlatformAdmin> admins)
+        IGenericRepository<PlatformAdmin> admins, IGenericRepository<Plan> plans, IGenericRepository<PlatformSettings> settings,
+        IGenericRepository<TenantSubscription> subscriptions, TimeProvider clock)
     {
-        _admins = admins;
+        _admins = admins; _plans = plans; _settings = settings; _subscriptions = subscriptions; _clock = clock;
         _tenants = tenants; _stores = stores; _roles = roles; _users = users;
         _hasher = hasher; _jwt = jwt; _uow = uow; _edition = edition; _logger = logger;
     }
@@ -116,7 +123,11 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
         };
         await _users.AddAsync(user, ct);
 
-        // Single SaveChanges = one atomic transaction (Tenant + Roles + Store + User).
+        // Web edition: a free trial of the plan on sale, in the same transaction. The desktop edition has
+        // no subscriptions (its license is a signed file).
+        var subscription = _edition.IsDesktop ? null : await StartTrialAsync(tenant.Id, ct);
+
+        // Single SaveChanges = one atomic transaction (Tenant + Roles + Store + User + trial).
         await _uow.SaveNewAccountAsync(_users.Query(), _admins.Query(), user.Email, ErrorCodes.Auth.EmailTaken, ct);
         _logger.LogInformation("Tenant {TenantId} registered with admin user {UserId}", user.TenantID, user.Id);
 
@@ -137,9 +148,38 @@ public class RegisterTenantCommandHandler : IRequestHandler<RegisterTenantComman
                 StoreId = store.Id,
                 PreferredLanguage = user.PreferredLanguage,
                 CurrencyCode = tenant.CurrencyCode,
-                TimeZone = tenant.TimeZone
+                TimeZone = tenant.TimeZone,
+                Subscription = subscription
             }
         };
+    }
+
+    /// <summary>Adds the trial (<see cref="PlatformSettings.TrialDays"/> days of the standard plan) and says where it stands.</summary>
+    private async Task<SharedKernel.Dtos.SubscriptionStatusDto?> StartTrialAsync(Guid tenantId, CancellationToken ct)
+    {
+        var plan = await _plans.Query().Where(p => p.Code == PlanCodes.Standard)
+            .Select(p => new { p.Id, p.Code }).FirstOrDefaultAsync(ct);
+        if (plan is null)
+        {
+            // The migration makes the plan; without it the shop starts with no subscription (never locked).
+            _logger.LogWarning("No {PlanCode} plan: tenant {TenantId} registered without a trial", PlanCodes.Standard, tenantId);
+            return null;
+        }
+        var settings = await _settings.Query()
+            .Select(s => new { s.TrialDays, s.GraceDays }).FirstOrDefaultAsync(ct);
+        var now = _clock.GetUtcNow().UtcDateTime;
+        var trial = new TenantSubscription
+        {
+            TenantID = tenantId,
+            PlanId = plan.Id,
+            Status = SubscriptionStatuses.Trial,
+            BillingCycle = BillingCycles.Monthly,
+            TrialEndsAt = now.AddDays(settings?.TrialDays ?? SubscriptionRules.DefaultTrialDays),
+        };
+        await _subscriptions.AddAsync(trial, ct);
+        return SubscriptionStatusBuilder.Build(new SubscriptionSnapshot(
+            new SubscriptionFacts(true, trial.Status, trial.TrialEndsAt, null, settings?.GraceDays ?? SubscriptionRules.DefaultGraceDays),
+            plan.Code, trial.BillingCycle), now);
     }
 
     private async Task<string> GenerateUniqueSlugAsync(string name, CancellationToken ct)

@@ -37,8 +37,9 @@ public class RequestAccessConventionTests
 
         // Sign-in, registration and the "forgot password" pair (no account to sign in with yet), and on
         // the desktop edition: the setup state before sign-in, restoring the shop at first-run setup
-        // (refused once the PC has a shop) and the owner's password reset with the recovery key.
-        Assert.Equal(["ForgotPasswordCommand", "GetDesktopStatusQuery", "LoginCommand", "RecoverPasswordCommand",
+        // (refused once the PC has a shop) and the owner's password reset with the recovery key; and on
+        // the web edition, PMS support's details (a suspended shop's users read them at sign-in).
+        Assert.Equal(["ForgotPasswordCommand", "GetDesktopStatusQuery", "GetSupportInfoQuery", "LoginCommand", "RecoverPasswordCommand",
             "RegisterTenantCommand", "ResetPasswordCommand", "RestoreAtSetupCommand"], anonymous);
     }
 
@@ -75,5 +76,21 @@ public class RequestAccessConventionTests
             .Select(t => t.Name).Order().ToList();
 
         Assert.Equal(["ChangeMyPasswordCommand", "GetCurrentUserQuery", "UpdateMyPreferencesCommand"], allowed);
+    }
+
+    /// <summary>
+    /// What still runs once a shop's subscription has expired: the renewal and support page (the user,
+    /// the subscription, the user's own password and language), the browser's error reports, and
+    /// offline sales made before it expired. Adding to this list opens the shop a little more: review it.
+    /// </summary>
+    [Fact]
+    public void OnlyTheRenewalPage_WorksWhenTheSubscriptionHasExpired()
+    {
+        var allowed = Requests
+            .Where(t => t.IsDefined(typeof(PMS.Application.Common.Subscriptions.AllowedWithoutSubscriptionAttribute), false))
+            .Select(t => t.Name).Order().ToList();
+
+        Assert.Equal(["ChangeMyPasswordCommand", "GetCurrentUserQuery", "GetMySubscriptionQuery", "ReportClientErrorsCommand",
+            "SyncOfflineSalesCommand", "UpdateMyPreferencesCommand"], allowed);
     }
 }

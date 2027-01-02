@@ -4,6 +4,7 @@ import { AuthService } from './core/auth/auth.service';
 import { ShellComponent } from './shared/components/shell/shell.component';
 import { authGuard, screenGuard, temporaryPasswordGuard } from './core/auth/auth.guard';
 import { desktopOnlyGuard, desktopSetupGuard } from './core/desktop/desktop.guards';
+import { renewPageGuard, subscriptionGuard } from './core/subscription/subscription.guard';
 
 export const routes: Routes = [
   {
@@ -60,10 +61,17 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/change-password/change-password.component').then(m => m.ChangePasswordComponent)
   },
   {
+    // Outside the shell: once the subscription has expired, the only page that opens (web edition).
+    path: 'subscription/renew',
+    title: 'subscription.renew.title',
+    canActivate: [authGuard, renewPageGuard],
+    loadComponent: () => import('./features/subscription/renew.component').then(m => m.RenewComponent)
+  },
+  {
     path: '',
     component: ShellComponent,
     canActivate: [authGuard],
-    canActivateChild: [temporaryPasswordGuard, screenGuard],
+    canActivateChild: [temporaryPasswordGuard, subscriptionGuard, screenGuard],
     children: [
       // The start page depends on the role (the dashboard needs sales figures, a cashier starts at the till).
       { path: '', pathMatch: 'full', redirectTo: () => inject(AuthService).landingRoute() },

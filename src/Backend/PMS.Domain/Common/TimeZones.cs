@@ -27,4 +27,16 @@ public static class TimeZones
 
     /// <summary>Today's date in an IANA zone.</summary>
     public static DateOnly Today(string zone) => LocalDay(DateTime.UtcNow, zone);
+
+    /// <summary>
+    /// The instant <paramref name="day"/> begins in <paramref name="zone"/> (UTC). A midnight that a clock
+    /// change skips counts from the first hour that exists.
+    /// </summary>
+    public static DateTime StartOfDayUtc(DateOnly day, string zone)
+    {
+        var tz = Find(zone);
+        var local = day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+        while (tz.IsInvalidTime(local)) local = local.AddHours(1);
+        return TimeZoneInfo.ConvertTimeToUtc(local, tz);
+    }
 }

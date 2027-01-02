@@ -6,13 +6,13 @@ import { Subject, debounceTime, switchMap, tap, catchError, of, distinctUntilCha
 import { ErrorMessageService } from '@pms/core/i18n/error-message.service';
 import { SortHeaderComponent } from '@pms/shared/components/sort-header/sort-header.component';
 import { ADMIN_PAGE_SIZE, MAX_SEARCH, SEARCH_DEBOUNCE_MS } from '../../../core/admin-constants';
-import { PagedResult, TENANT_STATES, TenantListItem, TenantState } from '../../../core/tenant.models';
+import { PagedResult, SUBSCRIPTION_FILTERS, SubscriptionState, TENANT_STATES, TenantListItem, TenantState } from '../../../core/tenant.models';
 import { TenantsApiService } from '../../../core/tenants-api.service';
 import { AdminDatePipe } from '../../../shared/admin-date.pipe';
 import { AdminNumberPipe } from '../../../shared/admin-number.pipe';
 import { AdminPagerComponent } from '../../../shared/admin-pager.component';
 
-interface ListState { search: string; state: TenantState | null; sort: string; page: number; }
+interface ListState { search: string; state: TenantState | null; subscription: SubscriptionState | null; sort: string; page: number; }
 
 /**
  * Every shop, searched, filtered, sorted and paged by the server. The search, filter, sort and page
@@ -32,6 +32,7 @@ export class TenantListComponent {
   private destroyRef = inject(DestroyRef);
 
   readonly states = TENANT_STATES;
+  readonly subscriptionStates = SUBSCRIPTION_FILTERS;
   readonly pageSize = ADMIN_PAGE_SIZE;
   readonly maxSearch = MAX_SEARCH;
   readonly state = signal<ListState>(this.fromUrl());
@@ -56,6 +57,9 @@ export class TenantListComponent {
   onSearch(value: string): void { this.typing$.next(value); }
   setState(state: TenantState | null): void { this.update({ state, page: 1 }); }
   setSort(sort: string): void { this.update({ sort, page: 1 }); }
+  setSubscription(value: string): void {
+    this.update({ subscription: SUBSCRIPTION_FILTERS.includes(value as SubscriptionState) ? value as SubscriptionState : null, page: 1 });
+  }
   setPage(page: number): void { this.update({ page }); }
   retry(): void { this.load$.next(this.state()); }
 
@@ -64,7 +68,7 @@ export class TenantListComponent {
     this.state.set(next);
     void this.router.navigate([], {
       relativeTo: this.route, replaceUrl: true,
-      queryParams: { q: next.search || null, state: next.state, sort: next.sort || null, page: next.page > 1 ? next.page : null },
+      queryParams: { q: next.search || null, state: next.state, subscription: next.subscription, sort: next.sort || null, page: next.page > 1 ? next.page : null },
     });
     this.load$.next(next);
   }
@@ -76,6 +80,7 @@ export class TenantListComponent {
     return {
       search: p.get('q') ?? '',
       state: TENANT_STATES.includes(state as TenantState) ? state as TenantState : null,
+      subscription: SUBSCRIPTION_FILTERS.includes(p.get('subscription') as SubscriptionState) ? p.get('subscription') as SubscriptionState : null,
       sort: p.get('sort') ?? '',
       page: Number.isInteger(page) && page > 1 ? page : 1,
     };

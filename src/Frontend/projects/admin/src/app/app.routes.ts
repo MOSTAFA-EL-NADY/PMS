@@ -50,6 +50,16 @@ export const routes: Routes = [
         loadComponent: () => import('./features/users/user-search.component').then(m => m.UserSearchComponent),
       },
       {
+        path: 'plans',
+        title: 'plans.title',
+        loadComponent: () => import('./features/plans/plans.component').then(m => m.PlansComponent),
+      },
+      {
+        path: 'settings',
+        title: 'platformSettings.title',
+        loadComponent: () => import('./features/settings/platform-settings.component').then(m => m.PlatformSettingsComponent),
+      },
+      {
         path: 'account',
         title: 'account.title',
         loadComponent: () => import('./features/account/account.component').then(m => m.AccountComponent),

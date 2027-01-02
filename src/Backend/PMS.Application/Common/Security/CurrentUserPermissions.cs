@@ -2,7 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using PMS.Application.Common.Exceptions;
 using PMS.Application.Common.Interfaces;
+using PMS.Application.Common.Subscriptions;
 using PMS.Domain.Entities;
+using PMS.Domain.Subscriptions;
 using PMS.SharedKernel.Common;
 
 namespace PMS.Application.Common.Security;
@@ -19,15 +21,16 @@ public sealed class CurrentUserPermissions : ICurrentUserPermissions
     private readonly ITenantContext _tenant;
     private readonly IGenericRepository<User> _users;
     private readonly IGenericRepository<RolePermission> _rolePermissions;
+    private readonly IGenericRepository<PlatformSettings> _settings;
     private readonly IMemoryCache _cache;
     private CurrentUserAccess? _access;
 
     public CurrentUserPermissions(
         ICurrentUser currentUser, ITenantContext tenant, IGenericRepository<User> users,
-        IGenericRepository<RolePermission> rolePermissions, IMemoryCache cache)
+        IGenericRepository<RolePermission> rolePermissions, IGenericRepository<PlatformSettings> settings, IMemoryCache cache)
     {
         _currentUser = currentUser; _tenant = tenant; _users = users;
-        _rolePermissions = rolePermissions; _cache = cache;
+        _rolePermissions = rolePermissions; _settings = settings; _cache = cache;
     }
 
     public async Task<CurrentUserAccess> GetAccessAsync(CancellationToken ct)
@@ -37,10 +40,22 @@ public sealed class CurrentUserPermissions : ICurrentUserPermissions
         if (_currentUser.UserId is not { } userId || _tenant.TenantId == Guid.Empty)
             throw new UnauthorizedException(ErrorCodes.Auth.InvalidToken, "No signed-in user.");
 
-        // Tenant-filtered: a token can only ever resolve a user of its own tenant.
+        // Tenant-filtered: a token can only ever resolve a user of its own tenant. The shop's subscription
+        // and the platform's grace days come in the same query (SubscriptionBehavior, /me): an admin's
+        // change in the other process counts on the next request, with no cache to clear.
+        var settings = _settings.Query();
         var user = await _users.Query()
             .Where(u => u.Id == userId)
-            .Select(u => new { u.RoleId, RoleCode = u.Role!.Code, u.IsActive, TenantActive = u.Tenant!.IsActive, u.MustChangePassword, u.SessionVersion, u.StoreId })
+            .Select(u => new
+            {
+                u.RoleId, RoleCode = u.Role!.Code, u.IsActive, TenantActive = u.Tenant!.IsActive, u.MustChangePassword, u.SessionVersion, u.StoreId,
+                Status = (string?)u.Tenant!.Subscription!.Status,
+                u.Tenant!.Subscription!.TrialEndsAt,
+                u.Tenant!.Subscription!.CurrentPeriodEnd,
+                Cycle = (string?)u.Tenant!.Subscription!.BillingCycle,
+                PlanCode = (string?)u.Tenant!.Subscription!.Plan!.Code,
+                GraceDays = settings.Select(s => (int?)s.GraceDays).FirstOrDefault(),
+            })
             .FirstOrDefaultAsync(ct);
         if (user is null)
             throw new UnauthorizedException(ErrorCodes.Auth.InvalidToken, "The signed-in user no longer exists.");
@@ -62,8 +77,12 @@ public sealed class CurrentUserPermissions : ICurrentUserPermissions
             return (IReadOnlySet<string>)keys.ToHashSet(StringComparer.Ordinal);
         }) ?? new HashSet<string>();
 
+        var subscription = new SubscriptionSnapshot(
+            new SubscriptionFacts(user.TenantActive, user.Status, user.TrialEndsAt, user.CurrentPeriodEnd,
+                user.GraceDays ?? SubscriptionRules.DefaultGraceDays),
+            user.PlanCode, user.Cycle);
         _access = new CurrentUserAccess(userId, user.RoleId, user.RoleCode, granted, user.MustChangePassword,
-            StoreBinding.BoundStore(user.RoleCode, user.StoreId));
+            StoreBinding.BoundStore(user.RoleCode, user.StoreId), subscription);
         return _access;
     }
 

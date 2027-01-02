@@ -1,0 +1,39 @@
+import { SubscriptionStatus } from '../models/auth.models';
+
+/** A plan's names and prices (mirrors `PlanPriceDto`). Prices are in the platform's currency, not the shop's. */
+export interface PlanPrice {
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  priceMonthly?: number | null;
+  priceYearly?: number | null;
+  currencyCode: string;
+  /** Worked out by the server. */
+  yearlySavingPercent?: number | null;
+}
+
+export interface SupportInfo {
+  phone?: string | null;
+  whatsApp?: string | null;
+  email?: string | null;
+}
+
+/** Where to send money: only for users who may manage settings. */
+export interface PaymentAccounts {
+  instaPay?: string | null;
+  vodafoneCash?: string | null;
+  accountName?: string | null;
+}
+
+/** `GET /api/subscription` (mirrors `MySubscriptionDto`). */
+export interface MySubscription {
+  status: SubscriptionStatus;
+  plan?: PlanPrice | null;
+  support: SupportInfo;
+  paymentAccounts?: PaymentAccounts | null;
+}
+
+/** The address of the renewal and support page: the only one open once a subscription has expired. */
+export const RENEW_ROUTE = '/subscription/renew';
+/** The API's refusal once a subscription has expired. */
+export const SUBSCRIPTION_EXPIRED = 'SUBSCRIPTION.EXPIRED';

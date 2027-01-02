@@ -20,6 +20,11 @@
           <span class="badge" [class.badge-success]="s.state === 'active'" [class.badge-error]="s.state === 'suspended'" data-testid="tenant-state">
             <span class="badge-dot"></span>{{ t('tenants.state.' + s.state) }}
           </span>
+          @if (!suspended()) {
+            <span class="badge" [class.badge-success]="s.subscription.state === 'active' || s.subscription.state === 'trial'"
+                  [class.badge-warning]="s.subscription.state === 'grace'" [class.badge-error]="s.subscription.state === 'expired'"
+                  data-testid="tenant-subscription-state">{{ t('subscription.state.' + s.subscription.state) }}</span>
+          }
           <span class="shop-slug" dir="ltr">{{ s.slug }}</span>
         </div>
       </div>
@@ -71,6 +76,7 @@
             <div><dt>{{ t('tenants.detail.lastSale') }}</dt><dd>{{ s.lastSaleAt | adminDate }}</dd></div>
           </dl>
         }
+        @case ('subscription') { <admin-tenant-subscription [shop]="s" (changed)="onSubscriptionChanged($event)" /> }
         @case ('users') { <admin-tenant-users [tenantId]="s.id" [suspended]="suspended()" (changed)="onUsersChanged()" /> }
         @case ('timeline') { <admin-tenant-timeline [tenantId]="s.id" [reload]="changes()" /> }
         @case ('notes') { <admin-tenant-notes [tenantId]="s.id" /> }

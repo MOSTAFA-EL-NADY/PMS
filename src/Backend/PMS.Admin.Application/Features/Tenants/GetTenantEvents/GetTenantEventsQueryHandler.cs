@@ -52,7 +52,7 @@ public sealed class GetTenantEventsQueryHandler : IRequestHandler<GetTenantEvent
                 return new TenantEventDto(e.Id, e.Action, e.CreatedAt,
                     e.AdminId is { } a ? adminNames.GetValueOrDefault(a) : null,
                     isUser ? e.TargetId : null, isUser ? userNames[e.TargetId!.Value] : null,
-                    note?.Reason, note?.Note);
+                    note?.Reason, note?.Note, note?.From, note?.To);
             }).ToList();
         }, ct);
     }

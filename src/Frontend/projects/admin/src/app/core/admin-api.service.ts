@@ -25,6 +25,10 @@ export class AdminApiService {
     return this.http.post<ApiResponse<T>>(`${this.base}${path}`, body).pipe(this.handle<T>());
   }
 
+  put<T>(path: string, body: unknown = {}): Observable<T> {
+    return this.http.put<ApiResponse<T>>(`${this.base}${path}`, body).pipe(this.handle<T>());
+  }
+
   /** True for a request to this API (the interceptor adds the admin token to these only). */
   isOwn(url: string): boolean {
     return url.startsWith(this.base);

@@ -19,9 +19,10 @@ public interface ICurrentUserPermissions
 
 /// <summary>The signed-in user as the database has them for this request.</summary>
 /// <param name="BoundStoreId">The one branch this user may sell at (see <see cref="StoreBinding"/>); null for every branch.</param>
+/// <param name="Subscription">The shop's subscription and the platform's grace days, read with the user (no cache).</param>
 public sealed record CurrentUserAccess(
     Guid UserId, Guid RoleId, string RoleCode, IReadOnlySet<string> Permissions, bool MustChangePassword,
-    Guid? BoundStoreId = null)
+    Guid? BoundStoreId = null, Subscriptions.SubscriptionSnapshot? Subscription = null)
 {
     public bool Has(string permission) => Permissions.Contains(permission);
 }

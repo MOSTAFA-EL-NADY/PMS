@@ -23,6 +23,13 @@
                 (click)="setState(s)">{{ t('tenants.state.' + s) }}</button>
       }
     </div>
+    <label class="sub-filter">
+      <span class="form-label">{{ t('tenants.subscriptionFilter') }}</span>
+      <select class="form-input" [value]="state().subscription ?? ''" (change)="setSubscription($any($event.target).value)" data-testid="subscription-filter">
+        <option value="">{{ t('tenants.anySubscription') }}</option>
+        @for (s of subscriptionStates; track s) { <option [value]="s" [selected]="state().subscription === s">{{ t('subscription.state.' + s) }}</option> }
+      </select>
+    </label>
   </div>
 
   <section class="card list-card" [attr.aria-busy]="loading()">
@@ -42,6 +49,7 @@
                 <th appSort="name" [sort]="state().sort" (sortChange)="setSort($event)">{{ t('tenants.columns.shop') }}</th>
                 <th>{{ t('tenants.columns.owner') }}</th>
                 <th>{{ t('tenants.columns.state') }}</th>
+                <th appSort="endsAt" [sort]="state().sort" (sortChange)="setSort($event)">{{ t('tenants.columns.subscription') }}</th>
                 <th class="num col-wide">{{ t('tenants.columns.branches') }}</th>
                 <th class="num">{{ t('tenants.columns.users') }}</th>
                 <th class="num col-wide">{{ t('tenants.columns.products') }}</th>
@@ -65,6 +73,11 @@
                     <span class="badge" [class.badge-success]="row.state === 'active'" [class.badge-error]="row.state === 'suspended'">
                       <span class="badge-dot"></span>{{ t('tenants.state.' + row.state) }}
                     </span>
+                  </td>
+                  <td [attr.data-label]="t('tenants.columns.subscription')">
+                    <span class="sub-state" [class.warn]="row.subscriptionState === 'grace'" [class.bad]="row.subscriptionState === 'expired'">
+                      {{ t('subscription.state.' + row.subscriptionState) }}</span>
+                    @if (row.endsAt) { <span class="sub-ends">{{ row.endsAt | adminDate:'date' }}</span> }
                   </td>
                   <td class="num col-wide" [attr.data-label]="t('tenants.columns.branches')">{{ row.branches | adminNumber }}</td>
                   <td class="num" [attr.data-label]="t('tenants.columns.users')">{{ row.users | adminNumber }}</td>

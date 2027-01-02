@@ -2,6 +2,9 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PMS.Admin.Application.Common.Tenants;
+using PMS.Admin.Application.Features.Subscriptions.ChangeTenantSubscription;
+using PMS.Admin.Application.Features.Subscriptions.ExtendSubscription;
+using PMS.Admin.Application.Features.Subscriptions.StartTrial;
 using PMS.Admin.Application.Features.Tenants.AddTenantNote;
 using PMS.Admin.Application.Features.Tenants.Common;
 using PMS.Admin.Application.Features.Tenants.GetTenant;
@@ -31,9 +34,9 @@ public sealed class TenantsController : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<ApiResponse<PagedResult<TenantListItemDto>>>> List(
-        [FromQuery] string? search, [FromQuery] string? state, [FromQuery] string? sort,
+        [FromQuery] string? search, [FromQuery] string? state, [FromQuery] string? sort, [FromQuery] string? subscription,
         [FromQuery] int page = Paging.FirstPage, [FromQuery] int pageSize = AdminLimits.DefaultPageSize, CancellationToken ct = default)
-        => Ok(ApiResponse<PagedResult<TenantListItemDto>>.Ok(await _sender.Send(new GetTenantsQuery(search, state, sort, page, pageSize), ct)));
+        => Ok(ApiResponse<PagedResult<TenantListItemDto>>.Ok(await _sender.Send(new GetTenantsQuery(search, state, sort, subscription, page, pageSize), ct)));
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ApiResponse<TenantDetailDto>>> Get(Guid id, CancellationToken ct)
@@ -46,6 +49,21 @@ public sealed class TenantsController : ControllerBase
     [HttpPost("{id:guid}/resume")]
     public async Task<ActionResult<ApiResponse<TenantDetailDto>>> Resume(Guid id, [FromBody] NoteRequest body, CancellationToken ct)
         => Ok(ApiResponse<TenantDetailDto>.Ok(await _sender.Send(new ResumeTenantCommand(id, body.Note), ct)));
+
+    /// <summary>Moves the shop to another plan or billing cycle (the dates stay).</summary>
+    [HttpPut("{id:guid}/subscription")]
+    public async Task<ActionResult<ApiResponse<TenantDetailDto>>> ChangeSubscription(Guid id, [FromBody] ChangeSubscriptionRequest body, CancellationToken ct)
+        => Ok(ApiResponse<TenantDetailDto>.Ok(await _sender.Send(new ChangeTenantSubscriptionCommand(id, body.PlanId, body.Cycle, body.Note), ct)));
+
+    /// <summary>Sets when the paid period ends: <c>months</c> more, or to the end of <c>until</c> (a day in the shop's time zone).</summary>
+    [HttpPost("{id:guid}/extend")]
+    public async Task<ActionResult<ApiResponse<TenantDetailDto>>> Extend(Guid id, [FromBody] ExtendRequest body, CancellationToken ct)
+        => Ok(ApiResponse<TenantDetailDto>.Ok(await _sender.Send(new ExtendSubscriptionCommand(id, body.Months, body.Until, body.Note), ct)));
+
+    /// <summary>A new free trial of <c>days</c> days from now.</summary>
+    [HttpPost("{id:guid}/trial")]
+    public async Task<ActionResult<ApiResponse<TenantDetailDto>>> Trial(Guid id, [FromBody] TrialRequest body, CancellationToken ct)
+        => Ok(ApiResponse<TenantDetailDto>.Ok(await _sender.Send(new StartTrialCommand(id, body.Days, body.Note), ct)));
 
     [HttpGet("{id:guid}/events")]
     public async Task<ActionResult<ApiResponse<PagedResult<TenantEventDto>>>> Events(Guid id,
@@ -85,3 +103,6 @@ public sealed class TenantsController : ControllerBase
 public sealed record SuspendTenantRequest(string ReasonCode, string? Note);
 public sealed record NoteRequest(string? Note);
 public sealed record AddNoteRequest(string Text);
+public sealed record ChangeSubscriptionRequest(Guid PlanId, string Cycle, string? Note);
+public sealed record ExtendRequest(int? Months, DateOnly? Until, string? Note);
+public sealed record TrialRequest(int Days, string? Note);

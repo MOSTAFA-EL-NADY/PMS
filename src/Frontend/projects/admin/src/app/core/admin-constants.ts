@@ -17,3 +17,14 @@ export const PASSWORD_LINK_MINUTES = 30;
 
 /** Pause after typing before a search runs. */
 export const SEARCH_DEBOUNCE_MS = 300;
+
+/** The longest trial an admin can give (mirrors SubscriptionRules.MaxDays). */
+export const MAX_SUBSCRIPTION_DAYS = 365;
+/** The "a month more" and "a year more" choices when extending a subscription, in months. */
+export const EXTEND_MONTH_CHOICES = { month: 1, year: 12 } as const;
+/** Text lengths the admin's forms allow (mirror PMS.Domain/Common/FieldLengths: PlanName, Phone, Email, PaymentAccount, PaymentAccountName). */
+export const MAX_PLAN_NAME = 100;
+export const MAX_PHONE = 40;
+export const MAX_EMAIL = 256;
+export const MAX_PAYMENT_ACCOUNT = 100;
+export const MAX_PAYMENT_ACCOUNT_NAME = 150;

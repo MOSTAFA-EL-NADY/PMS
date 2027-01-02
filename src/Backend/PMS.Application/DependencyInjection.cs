@@ -1,3 +1,5 @@
+using PMS.Application.Common.Subscriptions;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Globalization;
 using System.Reflection;
 using FluentValidation;
@@ -28,10 +30,14 @@ public static class DependencyInjection
         services.AddValidatorsFromAssembly(assembly);
         // Order matters: who may send a request is checked before its validation rules run.
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
+        // Web edition: once a shop's subscription has expired, only the renewal page's requests run.
+        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(SubscriptionBehavior<,>));
         // Desktop edition: changes stop when the trial is over (does nothing on the web edition).
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(LicenseBehavior<,>));
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
         services.AddMemoryCache();
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<ICurrentSubscriptionStatus, CurrentSubscriptionStatus>();
         services.AddScoped<ICurrentUserPermissions, CurrentUserPermissions>();
         services.AddSingleton<IPaginator, Paginator>();
         services.AddScoped<IBusinessTimeZones, BusinessTimeZones>();

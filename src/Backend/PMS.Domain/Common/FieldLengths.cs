@@ -34,6 +34,16 @@ public static class FieldLengths
     public const int SuspendReasonCode = 32;
     /// <summary>A platform admin's note on a shop, or on why they suspended or resumed it.</summary>
     public const int AdminNote = 1000;
+    /// <summary>A plan's stable code (<c>standard</c>, <c>internal</c>).</summary>
+    public const int PlanCode = 32;
+    /// <summary>A plan's name, in Arabic or English.</summary>
+    public const int PlanName = 100;
+    /// <summary>A subscription status or billing cycle code.</summary>
+    public const int SubscriptionCode = 16;
+    /// <summary>A payment account the platform shows shops: an InstaPay address or a wallet number.</summary>
+    public const int PaymentAccount = 100;
+    /// <summary>The name on the platform's payment accounts.</summary>
+    public const int PaymentAccountName = 150;
     /// <summary>A TOTP secret, encrypted with ASP.NET Data Protection (base64url of the ciphertext).</summary>
     public const int ProtectedSecret = 512;
     /// <summary>A platform audit action code (<c>PlatformAuditActions</c>).</summary>
